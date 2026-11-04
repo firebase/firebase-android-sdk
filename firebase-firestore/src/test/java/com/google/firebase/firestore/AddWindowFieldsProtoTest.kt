@@ -782,33 +782,6 @@ class AddWindowFieldsProtoTest {
       .isEqualTo(map("total" to fn("sum", fieldRef("salesPrice"))))
   }
 
-  @Test
-  fun supportsOverOnARankingWindowFunction() {
-    assertThat(
-        fieldsArg(
-          basePipeline()
-            .addWindowFields(
-              WindowSpec().sort(field("date").ascending()),
-              WindowFunction.rank()
-                .over(WindowSpec().documents(WindowBound.UNBOUNDED, WindowBound.CURRENT))
-                .alias("r")
-            )
-        )
-      )
-      .isEqualTo(
-        map(
-          "r" to
-            fn(
-              "over",
-              fn("rank"),
-              map(
-                "documents" to map("preceding" to str("unbounded"), "following" to str("current"))
-              )
-            )
-        )
-      )
-  }
-
   // The SDK does not reject `partition`/`sort` in `over()`. They are encoded into the same window
   // spec map as the frame, and the backend responds with
   // `Window frame has unexpected fields: [partition]`. Leaving this to the backend means
