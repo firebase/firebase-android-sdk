@@ -52,6 +52,18 @@ publishing {
       artifactId = project.artifactId
       version = project.version
 
+      // Populate resolved versions in the published POM for BOM-managed dependencies, since
+      // Google's Maven repository and some POM consumers do not resolve versionless dependencies
+      // against external BOM imports.
+      versionMapping {
+        usage('java-api') {
+          fromResolutionOf('runtimeClasspath')
+        }
+        usage('java-runtime') {
+          fromResolutionResult()
+        }
+      }
+
       pom {
         licenses {
           license {
@@ -219,23 +231,22 @@ test {
 }
 
 dependencies {
-  implementation(gradleApi())
-  implementation(localGroovy())
-
   compileOnly("com.android.tools.build:gradle:7.2.0")
 
-  implementation("com.google.guava:guava:31.1-jre")
-  implementation("com.google.api-client:google-api-client:2.7.1")
+  implementation(gradleApi())
+  implementation(localGroovy())
+  implementation(platform("com.google.guava:guava-bom:31.1-jre"))
+  implementation("com.google.guava:guava")
+  implementation(platform("com.google.api-client:google-api-client-bom:2.7.1"))
+  implementation("com.google.api-client:google-api-client")
   implementation("commons-io:commons-io:2.18.0")
   implementation("commons-cli:commons-cli:1.9.0")
   implementation("com.google.code.gson:gson:2.11.0")
-  implementation("com.google.auth:google-auth-library-oauth2-http:1.30.1")
-  // Pin versions of io.grpc:grpc-* libraries to avoid issues with AGP tasks
+  implementation(platform("com.google.auth:google-auth-library-bom:1.30.1"))
+  implementation("com.google.auth:google-auth-library-oauth2-http")
+  // Align versions of io.grpc:grpc-* libraries to avoid issues with AGP tasks
   // https://github.com/firebase/firebase-android-sdk/issues/6634
-  implementation("io.grpc:grpc-protobuf:1.69.1")
-  implementation("io.grpc:grpc-core:1.69.1")
-  implementation("io.grpc:grpc-stub:1.69.1")
-  implementation("io.grpc:grpc-netty:1.69.1")
+  implementation(platform("io.grpc:grpc-bom:1.86.0"))
 
   testImplementation(gradleApi())
   testImplementation(libs.junit)
@@ -245,7 +256,6 @@ dependencies {
   testImplementation("org.mockito.kotlin:mockito-kotlin:5.4.0")
   testImplementation("org.jetbrains.kotlin:kotlin-test")
   testImplementation("org.jetbrains.kotlin:kotlin-test-junit")
-
 
   integrationTestImplementation(gradleApi())
   integrationTestImplementation(gradleTestKit())
