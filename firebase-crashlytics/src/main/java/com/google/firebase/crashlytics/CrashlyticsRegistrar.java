@@ -25,6 +25,7 @@ import com.google.firebase.components.ComponentContainer;
 import com.google.firebase.components.ComponentRegistrar;
 import com.google.firebase.components.Dependency;
 import com.google.firebase.components.Qualified;
+import com.google.firebase.crashlytics.internal.AppQualitySessionSource;
 import com.google.firebase.crashlytics.internal.CrashlyticsNativeComponent;
 import com.google.firebase.crashlytics.internal.Logger;
 import com.google.firebase.crashlytics.internal.concurrency.CrashlyticsWorkers;
@@ -68,6 +69,17 @@ public class CrashlyticsRegistrar implements ComponentRegistrar {
             .add(Dependency.deferred(FirebaseRemoteConfigInterop.class))
             .factory(this::buildCrashlytics)
             .eagerInDefaultApp()
+            .build(),
+        Component.builder(AppQualitySessionSource.class)
+            .add(Dependency.required(FirebaseCrashlytics.class))
+            .factory(
+                container -> {
+                  FirebaseCrashlytics crashlytics = container.get(FirebaseCrashlytics.class);
+                  if (crashlytics == null) {
+                    return listener -> {};
+                  }
+                  return crashlytics.core.getAppQualitySessionSource();
+                })
             .build(),
         LibraryVersionComponent.create(LIBRARY_NAME, BuildConfig.VERSION_NAME));
   }

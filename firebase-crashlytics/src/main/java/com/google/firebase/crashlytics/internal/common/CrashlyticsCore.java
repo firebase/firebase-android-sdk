@@ -27,6 +27,7 @@ import com.google.android.gms.tasks.Tasks;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.crashlytics.BuildConfig;
+import com.google.firebase.crashlytics.internal.AppQualitySessionSource;
 import com.google.firebase.crashlytics.internal.CrashlyticsNativeComponent;
 import com.google.firebase.crashlytics.internal.Logger;
 import com.google.firebase.crashlytics.internal.RemoteConfigDeferredProxy;
@@ -457,6 +458,12 @@ public class CrashlyticsCore {
               Integer.toString(onDemandCounter.getDroppedOnDemandExceptions()));
           controller.logFatalException(Thread.currentThread(), throwable);
         });
+  }
+
+  /** Returns the source that forwards App Quality Session ID updates from Firebase Sessions. */
+  @NonNull
+  public AppQualitySessionSource getAppQualitySessionSource() {
+    return sessionsSubscriber;
   }
 
   // endregion

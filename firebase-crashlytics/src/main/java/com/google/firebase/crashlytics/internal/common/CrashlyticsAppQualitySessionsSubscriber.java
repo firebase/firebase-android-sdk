@@ -18,22 +18,43 @@ package com.google.firebase.crashlytics.internal.common;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import com.google.firebase.crashlytics.internal.AppQualitySessionSource;
 import com.google.firebase.crashlytics.internal.Logger;
 import com.google.firebase.crashlytics.internal.persistence.FileStore;
 import com.google.firebase.sessions.api.SessionSubscriber;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 
 /**
  * App Quality Sessions subscriber for Crashlytics to subscribe to and store the
  * appQualitySessionId, which is different than the Crashlytics sessionId.
  */
-public class CrashlyticsAppQualitySessionsSubscriber implements SessionSubscriber {
+public class CrashlyticsAppQualitySessionsSubscriber
+    implements SessionSubscriber, AppQualitySessionSource {
   private final DataCollectionArbiter dataCollectionArbiter;
   private final CrashlyticsAppQualitySessionsStore appQualitySessionsStore;
+  private final Object listenerLock = new Object();
+  private final List<AppQualitySessionSource.Listener> listeners = new ArrayList<>();
+  @Nullable private String latestAppQualitySessionId = null;
 
   public CrashlyticsAppQualitySessionsSubscriber(
       DataCollectionArbiter dataCollectionArbiter, FileStore fileStore) {
     this.dataCollectionArbiter = dataCollectionArbiter;
     appQualitySessionsStore = new CrashlyticsAppQualitySessionsStore(fileStore);
+  }
+
+  @Override
+  public void registerListener(@NonNull AppQualitySessionSource.Listener listener) {
+    synchronized (listenerLock) {
+      if (listeners.contains(listener)) {
+        return;
+      }
+      listeners.add(listener);
+      if (latestAppQualitySessionId != null) {
+        notifyListener(listener, latestAppQualitySessionId);
+      }
+    }
   }
 
   /** Gets the App Quality Sessions session id for the given Crashlytics session id. */
@@ -51,7 +72,25 @@ public class CrashlyticsAppQualitySessionsSubscriber implements SessionSubscribe
   @Override
   public void onSessionChanged(@NonNull SessionDetails sessionDetails) {
     Logger.getLogger().d("App Quality Sessions session changed: " + sessionDetails);
-    appQualitySessionsStore.rotateAppQualitySessionId(sessionDetails.getSessionId());
+    String sessionId = sessionDetails.getSessionId();
+    appQualitySessionsStore.rotateAppQualitySessionId(sessionId);
+    synchronized (listenerLock) {
+      if (Objects.equals(latestAppQualitySessionId, sessionId)) {
+        return;
+      }
+      latestAppQualitySessionId = sessionId;
+      for (AppQualitySessionSource.Listener listener : listeners) {
+        notifyListener(listener, sessionId);
+      }
+    }
+  }
+
+  private static void notifyListener(AppQualitySessionSource.Listener listener, String sessionId) {
+    try {
+      listener.onAppQualitySessionChanged(sessionId);
+    } catch (RuntimeException ex) {
+      Logger.getLogger().w("App Quality Sessions listener failed.", ex);
+    }
   }
 
   @Override
