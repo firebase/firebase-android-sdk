@@ -18,9 +18,11 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.mockito.Mockito.when;
 
 import com.google.android.gms.tasks.Tasks;
+import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseException;
 import com.google.firebase.appcheck.AppCheckTokenResult;
 import com.google.firebase.appcheck.interop.InteropAppCheckTokenProvider;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -40,12 +42,29 @@ public class UtilTest {
   // Tasks.await() cannot be invoked on the main thread, so we need a real executor.
   private final ExecutorService executorService = Executors.newSingleThreadExecutor();
 
+  @Mock FirebaseApp mockFirebaseApp;
   @Mock InteropAppCheckTokenProvider mockAppCheckTokenProvider;
   @Mock AppCheckTokenResult mockAppCheckTokenResult;
 
   @Before
   public void setup() {
     MockitoAnnotations.initMocks(this);
+  }
+
+  @Test
+  public void normalize_uppercaseHostInTurkishLocale_preservesObjectPath() throws Exception {
+    Locale originalLocale = Locale.getDefault();
+    try {
+      Locale.setDefault(new Locale("tr", "TR"));
+      assertThat(
+              Util.normalize(
+                      mockFirebaseApp,
+                      "https://FIREBASESTORAGE.GOOGLEAPIS.COM/v0/b/example/o/Photo.JPG")
+                  .toString())
+          .isEqualTo("gs://example/Photo.JPG");
+    } finally {
+      Locale.setDefault(originalLocale);
+    }
   }
 
   @Test
