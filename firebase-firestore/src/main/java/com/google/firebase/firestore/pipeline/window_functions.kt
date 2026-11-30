@@ -112,8 +112,21 @@ private constructor(
     return Value.newBuilder().setFunctionValue(over).build()
   }
 
-  override fun equals(other: Any?): Boolean =
-    this === other || (other is WindowFunction && canonicalId() == other.canonicalId())
+  override fun equals(other: Any?): Boolean {
+    if (this === other) return true
+    if (other !is WindowFunction) return false
+    if (name != other.name) return false
+    if (!params.contentEquals(other.params)) return false
+    if (options != other.options) return false
+    if (window != other.window) return false
+    return true
+  }
 
-  override fun hashCode(): Int = canonicalId().hashCode()
+  override fun hashCode(): Int {
+    var result = name.hashCode()
+    result = 31 * result + params.contentHashCode()
+    result = 31 * result + options.hashCode()
+    result = 31 * result + (window?.hashCode() ?: 0)
+    return result
+  }
 }

@@ -109,7 +109,7 @@ internal constructor(
    * to `range(WindowBound.UNBOUNDED, WindowBound.CURRENT)` (when `sort` is specified).
    */
   fun sort(orders: List<Ordering>): WindowSpec =
-    WindowSpec(partition, orders, documentsFrame, rangeFrame)
+    WindowSpec(partition, orders.toList(), documentsFrame, rangeFrame)
 
   // A window has at most one frame: `documents` and `range` are mutually exclusive (the backend
   // rejects a spec carrying both). The frame setters therefore *replace* the whole frame state
@@ -498,10 +498,23 @@ internal constructor(
     return "window(${parts.joinToString("|")})"
   }
 
-  override fun equals(other: Any?): Boolean =
-    this === other || (other is WindowSpec && canonicalId() == other.canonicalId())
+  override fun equals(other: Any?): Boolean {
+    if (this === other) return true
+    if (other !is WindowSpec) return false
+    if (partition != other.partition) return false
+    if (sort != other.sort) return false
+    if (documentsFrame != other.documentsFrame) return false
+    if (rangeFrame != other.rangeFrame) return false
+    return true
+  }
 
-  override fun hashCode(): Int = canonicalId().hashCode()
+  override fun hashCode(): Int {
+    var result = partition.hashCode()
+    result = 31 * result + sort.hashCode()
+    result = 31 * result + (documentsFrame?.hashCode() ?: 0)
+    result = 31 * result + (rangeFrame?.hashCode() ?: 0)
+    return result
+  }
 }
 
 internal fun resolveGroups(groups: Array<out Any>): List<Expression> {

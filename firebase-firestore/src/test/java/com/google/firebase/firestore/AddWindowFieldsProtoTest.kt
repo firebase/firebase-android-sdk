@@ -952,4 +952,66 @@ class AddWindowFieldsProtoTest {
         )
       )
   }
+
+  // --------------------------------------------------------------------------------------------
+  // Immutability and structural equality
+  // --------------------------------------------------------------------------------------------
+
+  @Test
+  fun sortListDefensivelyCopiesInputList() {
+    val orders = mutableListOf(field("date").ascending())
+    val spec = WindowSpec().sort(orders)
+    val expectedHash = spec.hashCode()
+
+    orders.add(field("id").descending())
+    orders.clear()
+
+    assertThat(spec).isEqualTo(WindowSpec().sort(field("date").ascending()))
+    assertThat(spec.hashCode()).isEqualTo(expectedHash)
+    assertThat(windowSpecArg(basePipeline().addWindowFields(spec, countAll().alias("c"))))
+      .isEqualTo(map("sort" to array(ordering(fieldRef("date"), "ascending"))))
+  }
+
+  @Test
+  fun windowSpecEqualityIsStructural() {
+    val a = WindowSpec().partition("dept").sort(field("date").ascending()).range(0, 0)
+    val b = WindowSpec().partition("dept").sort(field("date").ascending()).range(0, 0)
+    assertThat(a).isEqualTo(b)
+    assertThat(a.hashCode()).isEqualTo(b.hashCode())
+
+    // Numeric 0 vs string "0" share canonicalId() cst(0) but must not compare equal.
+    assertThat(WindowSpec().range(0, 0))
+      .isNotEqualTo(WindowSpec().range(constant("0"), constant("0")))
+
+    // Distinct constant types in partition expressions must not collide.
+    assertThat(WindowSpec().partition(field("a").equal(42)))
+      .isNotEqualTo(WindowSpec().partition(field("a").equal("42")))
+
+    // Delimiter characters in constant strings must not collide with multiple constants.
+    assertThat(WindowSpec().partition(constant("a),cst(b")))
+      .isNotEqualTo(WindowSpec().partition(constant("a"), constant("b")))
+
+    // Distinct units must not compare equal.
+    assertThat(WindowSpec().range(1, 2, "day")).isNotEqualTo(WindowSpec().range(1, 2))
+  }
+
+  @Test
+  fun windowFunctionEqualityIsStructural() {
+    val f1 = sum("amount").over(WindowSpec().documents(1, 1))
+    val f2 = sum("amount").over(WindowSpec().documents(1, 1))
+    assertThat(f1).isEqualTo(f2)
+    assertThat(f1.hashCode()).isEqualTo(f2.hashCode())
+
+    // Distinct constant types in arguments must not collide.
+    assertThat(sum(constant(0)).over(WindowSpec()))
+      .isNotEqualTo(sum(constant("0")).over(WindowSpec()))
+
+    // Distinct window specs must not collide.
+    assertThat(WindowFunction.rank().over(WindowSpec().range(0, 0)))
+      .isNotEqualTo(WindowFunction.rank().over(WindowSpec().range(constant("0"), constant("0"))))
+
+    assertThat(WindowFunction.rank()).isEqualTo(WindowFunction.rank())
+    assertThat(WindowFunction.rank().hashCode()).isEqualTo(WindowFunction.rank().hashCode())
+    assertThat(WindowFunction.rank()).isNotEqualTo(WindowFunction.rank().over(WindowSpec()))
+  }
 }
