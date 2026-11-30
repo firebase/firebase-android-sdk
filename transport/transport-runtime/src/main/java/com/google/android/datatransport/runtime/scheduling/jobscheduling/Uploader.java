@@ -138,6 +138,9 @@ public class Uploader {
       if (backend == null) {
         Logging.d(
             LOG_TAG, "Unknown backend for %s, deleting event batch for it...", transportContext);
+        for (PersistedEvent persistedEvent : persistedEvents) {
+          sentEvents.add(persistedEvent);
+        }
         response = BackendResponse.fatalError();
       } else {
         List<EventInternal> eventInternals = new ArrayList<>();
