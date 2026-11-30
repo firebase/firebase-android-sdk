@@ -1,5 +1,7 @@
 # Unreleased
 
+- [changed] Window functions in Pipelines are now generally available.
+
 # 27.2.0
 
 - [feature] Added support for window functions in Pipelines. Window functions are in preview
