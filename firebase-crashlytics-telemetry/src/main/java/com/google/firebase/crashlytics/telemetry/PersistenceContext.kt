@@ -19,20 +19,16 @@ package com.google.firebase.crashlytics.telemetry
 import android.util.Log
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 
 /**
  * The companion lifecycle manager for interacting with the firebase telemetry persistence library
  *
- * Exposes thread-safe initialization, standard shutdown lifecycles, and returns a synchronized
- * [MutationContext] for safe span storage operations.
+ * Exposes thread-safe initialization, read-only span recovery, and standard shutdown lifecycles,
+ * returning a synchronized [MutationContext] for safe span storage operations.
  */
 internal class PersistenceContext private constructor() {
 
   companion object {
-    private const val LOG_TAG = "PersistenceContext"
     private val lock = ReentrantLock()
     private var mutationContext: MutationContext? = null
 
@@ -42,7 +38,7 @@ internal class PersistenceContext private constructor() {
 
     @JvmStatic private external fun initializeNative(filePath: String, sizeOrdinal: Int): Long
 
-    @JvmStatic private external fun recoverSpansNative(contextPtr: Long): Array<Span>
+    @JvmStatic private external fun recoverSpansNative(filePath: String): Array<Span?>?
 
     @JvmStatic private external fun shutdownNative(contextPtr: Long)
 
@@ -50,7 +46,6 @@ internal class PersistenceContext private constructor() {
      * Shuts down the active memory mapped active span storage. Exposes standard lifecycle cleanup
      * for testing and dynamic teardown contexts.
      */
-    @JvmStatic
     fun shutdown() =
       lock.withLock {
         mutationContext?.let { context ->
@@ -60,33 +55,25 @@ internal class PersistenceContext private constructor() {
       }
 
     /**
-     * Initializes the crashlytics-otel active span storage at the specified [filePath] with a given
-     * [mmapSize].
-     *
-     * If any spans were recovered from a previous crash/run, they are passed to the optional
-     * [onRecovery] lambda. Returns a synchronized [MutationContext] instance.
+     * Initializes the active span file at [filePath] with [mmapSize] for a new session, discarding
+     * any spans still in it, and returns the synchronized [MutationContext] instance.
      */
-    @JvmStatic
-    fun initialize(
-      filePath: String,
-      mmapSize: MmapSize,
-      onRecovery: (suspend (List<Span>) -> Unit)? = null,
-    ): MutationContext =
+    fun initialize(filePath: String, mmapSize: MmapSize): MutationContext =
       lock.withLock {
         if (mutationContext == null) {
           val ptr = initializeNative(filePath, mmapSize.ordinal)
           mutationContext = MutationContext(ptr)
-          if (ptr != 0L) {
-            val recovered = recoverSpansNative(ptr)
-            Log.d(LOG_TAG, "Found ${recovered.size} recovered spans to export.")
-            if (onRecovery != null && recovered.isNotEmpty()) {
-              // Don't block on export
-              CoroutineScope(Dispatchers.Default).launch { onRecovery(recovered.toList()) }
-            }
-          }
         }
         return mutationContext!!
       }
+
+    /**
+     * Reads the active spans persisted in [filePath] without modifying or creating the file.
+     *
+     * Returns an empty list if the file does not exist, holds no active spans, or cannot be read.
+     */
+    fun recoverSpans(filePath: String): List<Span> =
+      recoverSpansNative(filePath)?.filterNotNull().orEmpty()
   }
 }
 
