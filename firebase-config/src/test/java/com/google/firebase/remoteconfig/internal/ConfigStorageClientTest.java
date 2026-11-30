@@ -18,6 +18,7 @@ import static com.google.common.truth.Truth.assertThat;
 import static com.google.firebase.remoteconfig.testutil.Assert.assertThrows;
 
 import android.content.Context;
+import android.content.ContextWrapper;
 import androidx.test.core.app.ApplicationProvider;
 import com.google.android.gms.common.internal.Preconditions;
 import com.google.common.collect.ImmutableMap;
@@ -25,6 +26,7 @@ import java.io.BufferedReader;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
@@ -83,6 +85,28 @@ public class ConfigStorageClientTest {
 
     ConfigContainer container = storageClient.read();
     assertThat(container).isEqualTo(configContainer);
+  }
+
+  @Test
+  public void read_validContainerWithShortReads_returnsContainer() throws Exception {
+    storageClient.write(configContainer);
+
+    Context shortReadContext =
+        new ContextWrapper(context) {
+          @Override
+          public FileInputStream openFileInput(String name) throws FileNotFoundException {
+            return new FileInputStream(getFileStreamPath(name)) {
+              @Override
+              public int read(byte[] bytes, int offset, int length) throws IOException {
+                return super.read(bytes, offset, Math.min(length, 4));
+              }
+            };
+          }
+        };
+    ConfigStorageClient.clearInstancesForTest();
+    ConfigStorageClient shortReadClient = ConfigStorageClient.getInstance(shortReadContext, FILE_NAME);
+
+    assertThat(shortReadClient.read()).isEqualTo(configContainer);
   }
 
   @Test
