@@ -1,9 +1,6 @@
 # Unreleased
 
 - [changed] Window functions in Pipelines are now generally available.
-- [removed] Removed `WindowFunction.over()`; `rank()` does not accept a window frame.
-- [removed] Removed the `WindowSpec.range()` overloads that accepted an `Expression` time unit; pass
-  the unit as a `String`.
 
 # 27.2.0
 
