@@ -1,5 +1,7 @@
 # Unreleased
 
+- [fixed] Fixed parsing of uppercase Storage URL hosts in Turkish locales.
+
 - [fixed] Fixed truncated uploads that were reported as successful. This could
   happen for uploads larger than 512 KiB when the last chunk failed and was
   retried, because the upload was finalized before all data was sent. (#8810)
