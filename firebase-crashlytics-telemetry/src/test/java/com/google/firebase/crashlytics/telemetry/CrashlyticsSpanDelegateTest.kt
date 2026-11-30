@@ -17,6 +17,7 @@
 package com.google.firebase.crashlytics.telemetry
 
 import com.google.common.truth.Truth.assertThat
+import com.google.firebase.concurrent.FirebaseExecutors
 import io.opentelemetry.api.common.AttributeKey.booleanKey
 import io.opentelemetry.api.common.AttributeKey.doubleKey
 import io.opentelemetry.api.common.AttributeKey.longKey
@@ -37,6 +38,7 @@ import io.opentelemetry.sdk.trace.data.SpanData
 import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor
 import java.time.Instant
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.asCoroutineDispatcher
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
@@ -60,7 +62,10 @@ class CrashlyticsSpanDelegateTest {
     tracer =
       CrashlyticsTracerDelegate(
         tracerProvider.get("scope"),
-        CrashlyticsSpanProcessor(MutationContext(0L)),
+        CrashlyticsSpanProcessor(
+          MutationContext(0L),
+          FirebaseExecutors.directExecutor().asCoroutineDispatcher()
+        ),
       )
   }
 

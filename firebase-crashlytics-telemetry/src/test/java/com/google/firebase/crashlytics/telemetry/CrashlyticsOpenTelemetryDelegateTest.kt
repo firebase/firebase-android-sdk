@@ -17,6 +17,7 @@
 package com.google.firebase.crashlytics.telemetry
 
 import com.google.common.truth.Truth.assertThat
+import com.google.firebase.concurrent.FirebaseExecutors
 import io.opentelemetry.sdk.OpenTelemetrySdk
 import io.opentelemetry.sdk.logs.SdkLoggerProvider
 import io.opentelemetry.sdk.logs.export.SimpleLogRecordProcessor
@@ -24,6 +25,7 @@ import io.opentelemetry.sdk.testing.exporter.InMemoryLogRecordExporter
 import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter
 import io.opentelemetry.sdk.trace.SdkTracerProvider
 import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor
+import kotlinx.coroutines.asCoroutineDispatcher
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
@@ -49,7 +51,14 @@ class CrashlyticsOpenTelemetryDelegateTest {
         )
         .build()
     // A zero pointer makes every persistence call a logged no-op, so no native library is needed.
-    delegate = CrashlyticsOpenTelemetryDelegate(sdk, CrashlyticsSpanProcessor(MutationContext(0L)))
+    delegate =
+      CrashlyticsOpenTelemetryDelegate(
+        sdk,
+        CrashlyticsSpanProcessor(
+          MutationContext(0L),
+          FirebaseExecutors.directExecutor().asCoroutineDispatcher()
+        )
+      )
   }
 
   @Test

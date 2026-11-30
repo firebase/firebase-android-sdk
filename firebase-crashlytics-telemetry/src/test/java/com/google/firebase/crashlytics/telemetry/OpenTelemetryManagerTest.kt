@@ -17,11 +17,14 @@
 package com.google.firebase.crashlytics.telemetry
 
 import com.google.common.truth.Truth.assertThat
+import com.google.firebase.annotations.concurrent.Background
+import com.google.firebase.annotations.concurrent.Blocking
 import com.google.firebase.components.Dependency
 import com.google.firebase.components.Qualified
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.google.firebase.crashlytics.internal.common.CommonUtils
 import java.io.File
+import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
@@ -69,5 +72,25 @@ class OpenTelemetryManagerTest {
 
     assertThat(component.dependencies)
       .contains(Dependency.required(FirebaseCrashlytics::class.java))
+  }
+
+  @Test
+  fun registrar_requiresBackgroundAndBlockingDispatchers() {
+    val component =
+      FirebaseCrashlyticsTelemetryRegistrar().getComponents().single {
+        it.providedInterfaces.contains(
+          Qualified.unqualified(FirebaseCrashlyticsTelemetry::class.java)
+        )
+      }
+
+    assertThat(component.dependencies)
+      .containsAtLeast(
+        Dependency.required(
+          Qualified.qualified(Background::class.java, CoroutineDispatcher::class.java)
+        ),
+        Dependency.required(
+          Qualified.qualified(Blocking::class.java, CoroutineDispatcher::class.java)
+        ),
+      )
   }
 }

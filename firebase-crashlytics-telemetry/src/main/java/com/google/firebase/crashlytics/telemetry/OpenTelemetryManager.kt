@@ -38,9 +38,12 @@ import io.opentelemetry.sdk.trace.export.BatchSpanProcessor
 import java.io.File
 import java.security.MessageDigest
 import java.util.Locale
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val BASE_ENDPOINT = "https://firebasetelemetry.googleapis.com"
 private const val STORAGE_DIR_NAME = ".crashlytics.telemetry.v1"
@@ -48,10 +51,12 @@ private const val MAX_UNHASHED_PROCESS_NAME_LENGTH = 40
 private val UNSAFE_FILENAME_CHAR_REGEX = Regex("[^a-zA-Z0-9.]")
 
 internal object OpenTelemetryManager {
-  private val scope = CoroutineScope(Dispatchers.Default)
-
   // Called eagerly on startup to initialize persistence and upload previous crashes ASAP.
-  fun create(firebaseCrashlytics: FirebaseCrashlytics?): OpenTelemetry {
+  fun create(
+    firebaseCrashlytics: FirebaseCrashlytics?,
+    backgroundDispatcher: CoroutineDispatcher,
+    blockingDispatcher: CoroutineDispatcher,
+  ): OpenTelemetry {
     val firebaseApp = getFirebaseApp()
 
     val options = firebaseApp.options
@@ -69,6 +74,14 @@ internal object OpenTelemetryManager {
     val spanExporter = createSpanExporter(projectId, googleAppId, apiKey)
     val logExporter = createLogExporter(projectId, googleAppId, apiKey)
 
+    val backgroundScope =
+      CoroutineScope(
+        SupervisorJob() +
+          backgroundDispatcher +
+          CoroutineExceptionHandler { _, throwable ->
+            Log.w("OpenTelemetryManager", "Telemetry background task failed.", throwable)
+          }
+      )
     val openSessionStore = OpenSessionStore(storageRoot, MmapSize.SMALL)
     val finalizedSessionStore = FinalizedSessionStore(storageRoot)
     if (firebaseCrashlytics?.didCrashOnPreviousExecution() == true) {
@@ -78,7 +91,7 @@ internal object OpenTelemetryManager {
     }
     val mutationContext = openSessionStore.openCurrentSession()
 
-    scope.launch {
+    backgroundScope.launch {
       // Prune unmarked folders and finalize every crashed session on disk before deleting its open
       // folder.
       for (session in openSessionStore.recoverCrashedSessions()) {
@@ -92,16 +105,23 @@ internal object OpenTelemetryManager {
           "OpenTelemetryManager",
           "Exporting ${session.spans.size} spans from finalized session ${session.telemetrySessionId}.",
         )
-        val result = spanExporter.export(session.spans.map { it.toSpanData() })
+        // Run export on Firebase's @Blocking dispatcher to respect @Background StrictMode network
+        // checks.
+        val result =
+          withContext(blockingDispatcher) {
+            spanExporter.export(session.spans.map { it.toSpanData() })
+          }
         // Delete the finalized file only once the upload succeeds. Otherwise the next launch
         // retries.
         result.whenComplete {
-          if (result.isSuccess) finalizedSessionStore.delete(session.telemetrySessionId)
+          if (result.isSuccess) {
+            backgroundScope.launch { finalizedSessionStore.delete(session.telemetrySessionId) }
+          }
         }
       }
     }
 
-    val crashlyticsSpanProcessor = CrashlyticsSpanProcessor(mutationContext)
+    val crashlyticsSpanProcessor = CrashlyticsSpanProcessor(mutationContext, backgroundDispatcher)
 
     val sdk = createOpenTelemetrySdk(resource, spanExporter, logExporter, crashlyticsSpanProcessor)
 

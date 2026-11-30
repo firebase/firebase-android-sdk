@@ -17,11 +17,15 @@
 package com.google.firebase.crashlytics.telemetry
 
 import androidx.annotation.Keep
+import com.google.firebase.annotations.concurrent.Background
+import com.google.firebase.annotations.concurrent.Blocking
 import com.google.firebase.components.Component
 import com.google.firebase.components.ComponentRegistrar
 import com.google.firebase.components.Dependency
+import com.google.firebase.components.Qualified
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.google.firebase.platforminfo.LibraryVersionComponent
+import kotlinx.coroutines.CoroutineDispatcher
 
 /**
  * [ComponentRegistrar] for setting up [FirebaseCrashlyticsTelemetry] and its internal dependencies.
@@ -35,9 +39,15 @@ internal class FirebaseCrashlyticsTelemetryRegistrar : ComponentRegistrar {
       Component.builder(FirebaseCrashlyticsTelemetry::class.java)
         .name(LIBRARY_NAME)
         .add(Dependency.required(FirebaseCrashlytics::class.java))
+        .add(Dependency.required(backgroundDispatcher))
+        .add(Dependency.required(blockingDispatcher))
         .factory { container ->
           FirebaseCrashlyticsTelemetry(
-            OpenTelemetryManager.create(container.get(FirebaseCrashlytics::class.java))
+            OpenTelemetryManager.create(
+              container.get(FirebaseCrashlytics::class.java),
+              container.get(backgroundDispatcher),
+              container.get(blockingDispatcher),
+            )
           )
         }
         .eagerInDefaultApp()
@@ -47,5 +57,9 @@ internal class FirebaseCrashlyticsTelemetryRegistrar : ComponentRegistrar {
 
   private companion object {
     const val LIBRARY_NAME = "firebase-crashlytics-telemetry"
+    val backgroundDispatcher =
+      Qualified.qualified(Background::class.java, CoroutineDispatcher::class.java)
+    val blockingDispatcher =
+      Qualified.qualified(Blocking::class.java, CoroutineDispatcher::class.java)
   }
 }

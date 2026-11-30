@@ -19,9 +19,13 @@ package com.google.firebase.crashlytics.telemetry
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.truth.Truth.assertThat
+import io.opentelemetry.sdk.OpenTelemetrySdk
+import io.opentelemetry.sdk.trace.SdkTracerProvider
 import java.io.File
 import java.util.Locale
 import java.util.UUID
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -242,6 +246,38 @@ class CrashTelemetryPersistenceTest {
     val launch2Mmap = sessionMmapFile(launch2Store.currentTelemetrySessionId)
     assertThat(PersistenceContext.recoverSpans(launch2Mmap.absolutePath).map { it.name })
       .containsExactly("active-after-corruption")
+  }
+
+  @Test
+  fun spanProcessor_rapidStartAttributeAndEnd_preservesAllAttributesInOrder() {
+    val store = newOpenStore()
+    val context = store.openCurrentSession()
+    // Pass a multi-threaded dispatcher to verify CrashlyticsSpanProcessor serializes mutations.
+    val processor = CrashlyticsSpanProcessor(context, Dispatchers.Default)
+    val sdk =
+      OpenTelemetrySdk.builder()
+        .setTracerProvider(SdkTracerProvider.builder().addSpanProcessor(processor).build())
+        .build()
+    val delegate = CrashlyticsOpenTelemetryDelegate(sdk, processor)
+    val tracer = delegate.getTracer("fifo-test")
+
+    val spanCount = 50
+    for (i in 1..spanCount) {
+      val span = tracer.spanBuilder("span-$i").startSpan()
+      span.setAttribute("dynamic.index", "$i")
+      span.end()
+    }
+
+    assertThat(processor.forceFlush().join(5, TimeUnit.SECONDS).isSuccess).isTrue()
+    PersistenceContext.shutdown()
+
+    val currentMmap = sessionMmapFile(store.currentTelemetrySessionId)
+    val recovered =
+      PersistenceContext.recoverSpans(currentMmap.absolutePath).associateBy { it.name }
+    assertThat(recovered).hasSize(spanCount)
+    for (i in 1..spanCount) {
+      assertThat(recovered.getValue("span-$i").attributes["dynamic.index"]).isEqualTo("$i")
+    }
   }
 
   private fun newOpenStore(): OpenSessionStore =

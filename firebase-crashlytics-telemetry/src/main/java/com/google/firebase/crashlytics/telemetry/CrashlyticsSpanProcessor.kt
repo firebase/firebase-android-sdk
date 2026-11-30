@@ -23,17 +23,31 @@ import io.opentelemetry.sdk.common.CompletableResultCode
 import io.opentelemetry.sdk.trace.ReadWriteSpan
 import io.opentelemetry.sdk.trace.ReadableSpan
 import io.opentelemetry.sdk.trace.SpanProcessor
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
  * A [SpanProcessor] that coordinates with Crashlytics, writing active span states to the
  * file-backed mutable memory mapping via the injected [mutationContext].
  */
-internal class CrashlyticsSpanProcessor(private val mutationContext: MutationContext) :
-  SpanProcessor {
-  val scope = CoroutineScope(Dispatchers.Default)
+internal class CrashlyticsSpanProcessor(
+  private val mutationContext: MutationContext,
+  backgroundDispatcher: CoroutineDispatcher,
+) : SpanProcessor {
+  // Serialize span mutations onto a single concurrency slot of Firebase's @Background dispatcher so
+  // onStart, onAttributeAdded, and onEnd reach MutationContext in FIFO order without spawning a new
+  // thread.
+  private val scope =
+    CoroutineScope(
+      SupervisorJob() +
+        backgroundDispatcher.limitedParallelism(1) +
+        CoroutineExceptionHandler { _, throwable ->
+          Log.w("CrashlyticsSpanProcessor", "Span persistence task failed.", throwable)
+        }
+    )
 
   override fun onStart(parentContext: Context, span: ReadWriteSpan) {
     span.setAttribute("gcp.firebase.app_version", "1.0")
@@ -86,7 +100,11 @@ internal class CrashlyticsSpanProcessor(private val mutationContext: MutationCon
 
   override fun isEndRequired(): Boolean = true
 
-  override fun shutdown(): CompletableResultCode = CompletableResultCode.ofSuccess()
+  override fun shutdown(): CompletableResultCode = forceFlush()
 
-  override fun forceFlush(): CompletableResultCode = CompletableResultCode.ofSuccess()
+  override fun forceFlush(): CompletableResultCode {
+    val result = CompletableResultCode()
+    scope.launch { result.succeed() }.invokeOnCompletion { result.succeed() }
+    return result
+  }
 }
