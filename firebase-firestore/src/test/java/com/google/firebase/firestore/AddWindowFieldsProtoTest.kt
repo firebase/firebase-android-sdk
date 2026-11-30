@@ -1007,11 +1007,11 @@ class AddWindowFieldsProtoTest {
       .isNotEqualTo(sum(constant("0")).over(WindowSpec()))
 
     // Distinct window specs must not collide.
-    assertThat(WindowFunction.rank().over(WindowSpec().range(0, 0)))
-      .isNotEqualTo(WindowFunction.rank().over(WindowSpec().range(constant("0"), constant("0"))))
+    assertThat(sum("amount").over(WindowSpec().range(0, 0)))
+      .isNotEqualTo(sum("amount").over(WindowSpec().range(constant("0"), constant("0"))))
 
     assertThat(WindowFunction.rank()).isEqualTo(WindowFunction.rank())
     assertThat(WindowFunction.rank().hashCode()).isEqualTo(WindowFunction.rank().hashCode())
-    assertThat(WindowFunction.rank()).isNotEqualTo(WindowFunction.rank().over(WindowSpec()))
+    assertThat(WindowFunction.rank()).isNotEqualTo(sum("amount").over(WindowSpec()))
   }
 }
