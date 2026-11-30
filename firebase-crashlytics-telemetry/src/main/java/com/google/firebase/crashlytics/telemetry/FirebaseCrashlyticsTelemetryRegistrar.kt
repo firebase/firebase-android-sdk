@@ -17,12 +17,15 @@
 package com.google.firebase.crashlytics.telemetry
 
 import androidx.annotation.Keep
+import com.google.firebase.FirebaseApp
 import com.google.firebase.components.Component
 import com.google.firebase.components.ComponentRegistrar
+import com.google.firebase.components.Dependency
+import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.google.firebase.platforminfo.LibraryVersionComponent
 
 /**
- * [ComponentRegistrar] for setting up [FirebaseCrashlyticsTelemetry] and its internal dependencies
+ * [ComponentRegistrar] for setting up [FirebaseCrashlyticsTelemetry] and its internal dependencies.
  *
  * @hide
  */
@@ -32,7 +35,16 @@ internal class FirebaseCrashlyticsTelemetryRegistrar : ComponentRegistrar {
     listOf(
       Component.builder(FirebaseCrashlyticsTelemetry::class.java)
         .name(LIBRARY_NAME)
-        .factory { FirebaseCrashlyticsTelemetry(OpenTelemetryManager.instance) }
+        .add(Dependency.required(FirebaseApp::class.java))
+        .add(Dependency.required(FirebaseCrashlytics::class.java))
+        .factory { container ->
+          FirebaseCrashlyticsTelemetry(
+            OpenTelemetryManager.create(
+              container.get(FirebaseApp::class.java),
+              container.get(FirebaseCrashlytics::class.java),
+            )
+          )
+        }
         .eagerInDefaultApp()
         .build(),
       LibraryVersionComponent.create(LIBRARY_NAME, BuildConfig.VERSION_NAME),

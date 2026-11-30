@@ -16,10 +16,14 @@
 
 package com.google.firebase.crashlytics.telemetry
 
+import android.app.ActivityManager
+import android.app.Application
+import android.content.Context
+import android.os.Build
+import android.os.Process
 import android.util.Log
-import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
-import com.google.firebase.crashlytics.crashlytics
+import com.google.firebase.crashlytics.FirebaseCrashlytics
 import io.opentelemetry.api.OpenTelemetry
 import io.opentelemetry.api.common.AttributeKey.stringKey
 import io.opentelemetry.api.common.Attributes
@@ -31,21 +35,28 @@ import io.opentelemetry.sdk.logs.export.BatchLogRecordProcessor
 import io.opentelemetry.sdk.resources.Resource
 import io.opentelemetry.sdk.trace.SdkTracerProvider
 import io.opentelemetry.sdk.trace.export.BatchSpanProcessor
+import io.opentelemetry.sdk.trace.export.SpanExporter
 import java.io.File
+import java.security.MessageDigest
+import java.util.Locale
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 private const val BASE_ENDPOINT = "https://firebasetelemetry.googleapis.com"
 private const val STORAGE_DIR_NAME = ".crashlytics.telemetry.v1"
+private const val MAX_UNHASHED_PROCESS_NAME_LENGTH = 40
+private val UNSAFE_FILENAME_CHAR_REGEX = Regex("[^a-zA-Z0-9.]")
 
 internal object OpenTelemetryManager {
-  private val scope = CoroutineScope(Dispatchers.Default)
+  private const val LOG_TAG = "OpenTelemetryManager"
 
-  // This is run, and not lazy, to initialize persistence and upload previous crashes ASAP.
-  val instance: OpenTelemetry = run {
-    val firebaseApp = getFirebaseApp()
-
+  // Called eagerly on startup to initialize persistence and upload previous crashes ASAP.
+  fun create(
+    firebaseApp: FirebaseApp,
+    firebaseCrashlytics: FirebaseCrashlytics?,
+  ): OpenTelemetry {
     val options = firebaseApp.options
     val projectId =
       requireNotNull(options.projectId) {
@@ -53,30 +64,40 @@ internal object OpenTelemetryManager {
       }
     val googleAppId = options.applicationId
     val apiKey = options.apiKey
-    val storageRoot = telemetryStorageRootDir(firebaseApp.applicationContext.noBackupFilesDir)
-    storageRoot.mkdirs()
+    val context = firebaseApp.applicationContext
+    val storageRoot = telemetryStorageRootDir(context.noBackupFilesDir, resolveProcessName(context))
 
     val resource = Resource.create(Attributes.of(stringKey("gcp.project_id"), projectId))
 
     val spanExporter = createSpanExporter(projectId, googleAppId, apiKey)
     val logExporter = createLogExporter(projectId, googleAppId, apiKey)
 
-    val mmapFileCurrent = File(storageRoot, "crashlytics_otel_current.mmap")
-    Log.d("OpenTelemetryManager", "mmap file: $mmapFileCurrent")
+    val openSessionStore =
+      OpenSessionStore(
+        storageRoot = storageRoot,
+        openSession = { filePath -> PersistenceContext.initialize(filePath, MmapSize.SMALL) },
+      )
+    val finalizedSessionStore = FinalizedSessionStore(storageRoot)
+    val crashTelemetryUploader =
+      CrashTelemetryUploader(
+        openSessionStore,
+        finalizedSessionStore,
+        OtlpSessionExporter(spanExporter),
+      )
+    if (firebaseCrashlytics?.didCrashOnPreviousExecution() == true) {
+      // Mark the previous launch's folder before opening the new session so a crash during
+      // startup cannot cause the next launch to prune it as unmarked.
+      openSessionStore.markPreviousSessionCrashed()
+    }
+    val mutationContext = openSessionStore.openCurrentSession()
 
-    val recoveredSpans = PersistenceContext.recoverSpans(mmapFileCurrent.absolutePath)
-    val mutationContext =
-      PersistenceContext.initialize(mmapFileCurrent.absolutePath, MmapSize.SMALL)
-    if (recoveredSpans.isNotEmpty()) {
-      scope.launch {
-        if (Firebase.crashlytics.didCrashOnPreviousExecution()) {
-          Log.d("OpenTelemetryManager", "Found ${recoveredSpans.size} recovered spans to export.")
-          Log.d(
-            "OpenTelemetryManager",
-            "Exporting ${recoveredSpans.size} recovered spans: ${recoveredSpans.map { it.name }}",
-          )
-          spanExporter.export(recoveredSpans.map { it.toSpanData() })
-        }
+    CoroutineScope(Dispatchers.Default).launch {
+      try {
+        crashTelemetryUploader.uploadPendingSessions()
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        Log.w(LOG_TAG, "Failed to upload pending crash telemetry.", e)
       }
     }
 
@@ -87,12 +108,12 @@ internal object OpenTelemetryManager {
     // This wraps it around the Crashlytics delegate.
     // TODO: Document how this won't be necessary after the SpanProcessor interface
     // supports onAttribute.
-    CrashlyticsOpenTelemetryDelegate(sdk, crashlyticsSpanProcessor)
+    return CrashlyticsOpenTelemetryDelegate(sdk, crashlyticsSpanProcessor)
   }
 
   private fun createOpenTelemetrySdk(
     resource: Resource,
-    spanExporter: OtlpHttpSpanExporter,
+    spanExporter: SpanExporter,
     logExporter: OtlpHttpLogRecordExporter,
     crashlyticsSpanProcessor: CrashlyticsSpanProcessor,
   ): OpenTelemetrySdk {
@@ -116,17 +137,6 @@ internal object OpenTelemetryManager {
       .build()
   }
 
-  private fun getFirebaseApp(): FirebaseApp {
-    return try {
-      FirebaseApp.getInstance()
-    } catch (e: IllegalStateException) {
-      throw IllegalStateException(
-        "Please add a google-service.json file to the app to configure logs",
-        e,
-      )
-    }
-  }
-
   private fun createSpanExporter(
     projectId: String,
     googleAppId: String,
@@ -147,7 +157,7 @@ internal object OpenTelemetryManager {
   ): OtlpHttpLogRecordExporter {
     val logsEndpoint =
       "$BASE_ENDPOINT/v1/projects/$projectId/apps/$googleAppId/locations/global/logs"
-    Log.d("OpenTelemetryManager", "Picking telemetry logs endpoint: $logsEndpoint")
+    Log.d(LOG_TAG, "Picking telemetry logs endpoint: $logsEndpoint")
     return OtlpHttpLogRecordExporter.builder()
       .setEndpoint(logsEndpoint)
       .addHeader("X-Goog-Api-Key", apiKey)
@@ -155,8 +165,41 @@ internal object OpenTelemetryManager {
   }
 }
 
-internal fun telemetryStorageRootDir(noBackupFilesDir: File): File =
-  File(noBackupFilesDir, STORAGE_DIR_NAME)
+internal fun telemetryStorageRootDir(noBackupFilesDir: File, processName: String): File {
+  val base = File(noBackupFilesDir, STORAGE_DIR_NAME)
+  return if (processName.isBlank()) base else File(base, sanitizeProcessName(processName))
+}
+
+internal fun sanitizeProcessName(processName: String): String {
+  if (processName.length > MAX_UNHASHED_PROCESS_NAME_LENGTH) {
+    return sha1Hex(processName)
+  }
+  val sanitized = processName.replace(UNSAFE_FILENAME_CHAR_REGEX, "_")
+  return if (sanitized == "." || sanitized == "..") sha1Hex(processName) else sanitized
+}
+
+internal fun resolveProcessName(context: Context): String {
+  // Avoid Process.myProcessName() on Android 13 because some OEM builds omit it.
+  val processName =
+    when {
+      Build.VERSION.SDK_INT > Build.VERSION_CODES.TIRAMISU -> Process.myProcessName()
+      Build.VERSION.SDK_INT >= Build.VERSION_CODES.P -> Application.getProcessName()
+      else -> null
+    }
+  return processName?.takeIf { it.isNotBlank() }
+    ?: (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)
+      ?.runningAppProcesses
+      ?.firstOrNull { it.pid == Process.myPid() }
+      ?.processName
+      .orEmpty()
+}
+
+private fun sha1Hex(value: String): String =
+  MessageDigest.getInstance("SHA-1").digest(value.toByteArray(Charsets.UTF_8)).joinToString(
+    separator = ""
+  ) {
+    "%02x".format(Locale.US, it)
+  }
 
 // region Helper
 
