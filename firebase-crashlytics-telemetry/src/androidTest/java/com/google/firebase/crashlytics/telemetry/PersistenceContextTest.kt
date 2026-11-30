@@ -24,12 +24,11 @@ import io.opentelemetry.api.trace.Span
 import io.opentelemetry.sdk.testing.junit4.OpenTelemetryRule
 import java.io.File
 import java.io.RandomAccessFile
+import java.util.Collections
 import java.util.Locale
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicInteger
-import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -76,21 +75,114 @@ class PersistenceContextTest {
   }
 
   @Test
-  fun initialize_withOnRecovery_returnsRecoveredSpans() {
+  fun recoverSpans_returnsSpansWrittenToFile() {
     val originalSpan = createTestSpan("RecoverableSpan")
     mutationContext.addSpan(originalSpan)
     PersistenceContext.shutdown()
 
-    val latch = CountDownLatch(1)
-    PersistenceContext.initialize(testMmapFile.absolutePath, MmapSize.SMALL) { recoveredSpans ->
-      assertThat(recoveredSpans.size).isEqualTo(1)
-      latch.countDown()
-    }
-    assertThat(latch.await(5, TimeUnit.SECONDS)).isTrue()
+    val recoveredSpans = PersistenceContext.recoverSpans(testMmapFile.absolutePath)
+    assertThat(recoveredSpans).hasSize(1)
+    assertThat(recoveredSpans[0].name).isEqualTo("RecoverableSpan")
   }
 
   @Test
-  fun initialize_withCorruptedNonTerminatedSpanName_recoversSafelyWithoutCrash() {
+  fun recoverSpans_leavesFileUnchangedAndCanBeCalledRepeatedly() {
+    mutationContext.addSpan(createTestSpan("RepeatableSpan"))
+    PersistenceContext.shutdown()
+
+    assertThat(PersistenceContext.recoverSpans(testMmapFile.absolutePath)).hasSize(1)
+    assertThat(PersistenceContext.recoverSpans(testMmapFile.absolutePath)).hasSize(1)
+  }
+
+  @Test
+  fun recoverSpans_missingFile_returnsEmptyList() {
+    val missing = File(testMmapFile.parentFile, "no_such_session.mmap")
+
+    assertThat(PersistenceContext.recoverSpans(missing.absolutePath)).isEmpty()
+  }
+
+  @Test
+  fun recoverSpans_whileActiveContextOpenOnDifferentFile_recoversPreviousWithoutAffectingActive() {
+    val previousFile = File(testMmapFile.parentFile, "previous_session.mmap")
+    if (previousFile.exists()) previousFile.delete()
+    try {
+      mutationContext.addSpan(createTestSpan("PreviousLaunchSpan", mapOf("phase" to "launch-1")))
+      PersistenceContext.shutdown()
+      assertThat(testMmapFile.renameTo(previousFile)).isTrue()
+
+      val activeContext = PersistenceContext.initialize(testMmapFile.absolutePath, MmapSize.SMALL)
+      activeContext.addSpan(createTestSpan("ActiveBeforeRecovery", mapOf("phase" to "launch-2")))
+
+      val recoveredPrevious = PersistenceContext.recoverSpans(previousFile.absolutePath)
+      assertThat(recoveredPrevious).hasSize(1)
+      assertThat(recoveredPrevious[0].name).isEqualTo("PreviousLaunchSpan")
+      assertThat(recoveredPrevious[0].attributes["phase"]).isEqualTo("launch-1")
+
+      activeContext.addSpan(createTestSpan("ActiveAfterRecovery", mapOf("phase" to "launch-2b")))
+      PersistenceContext.shutdown()
+
+      val recoveredActive = PersistenceContext.recoverSpans(testMmapFile.absolutePath)
+      assertThat(recoveredActive.map { it.name })
+        .containsExactly("ActiveBeforeRecovery", "ActiveAfterRecovery")
+    } finally {
+      if (previousFile.exists()) previousFile.delete()
+    }
+  }
+
+  @Test
+  fun recoverSpans_differentMmapSizeThanActiveSession_recoversUsingFileHeader() {
+    val previousFile = File(testMmapFile.parentFile, "medium_previous_session.mmap")
+    if (previousFile.exists()) previousFile.delete()
+    try {
+      PersistenceContext.shutdown()
+      val mediumAttrs = (1..20).associate { "k$it" to "v$it" }
+      val mediumContext = PersistenceContext.initialize(previousFile.absolutePath, MmapSize.MEDIUM)
+      mediumContext.addSpan(createTestSpan("MediumSessionSpan", mediumAttrs))
+      PersistenceContext.shutdown()
+
+      // Open an active SMALL session while recovering the larger MEDIUM file.
+      PersistenceContext.initialize(testMmapFile.absolutePath, MmapSize.SMALL)
+
+      val recovered = PersistenceContext.recoverSpans(previousFile.absolutePath)
+      assertThat(recovered).hasSize(1)
+      assertThat(recovered[0].name).isEqualTo("MediumSessionSpan")
+      for ((key, value) in mediumAttrs) {
+        assertThat(recovered[0].attributes[key]).isEqualTo(value)
+      }
+    } finally {
+      if (previousFile.exists()) previousFile.delete()
+    }
+  }
+
+  @Test
+  fun recoverSpans_truncatedOrCorruptedFile_returnsEmptyListWithoutCrash() {
+    val corruptFile = File(testMmapFile.parentFile, "corrupt_session.mmap")
+    try {
+      corruptFile.writeBytes("not-a-valid-mmap".toByteArray(Charsets.UTF_8))
+      assertThat(PersistenceContext.recoverSpans(corruptFile.absolutePath)).isEmpty()
+
+      mutationContext.addSpan(createTestSpan("TruncatedSpan"))
+      PersistenceContext.shutdown()
+      RandomAccessFile(testMmapFile, "rw").use { it.setLength(128L) }
+      assertThat(PersistenceContext.recoverSpans(testMmapFile.absolutePath)).isEmpty()
+    } finally {
+      if (corruptFile.exists()) corruptFile.delete()
+    }
+  }
+
+  @Test
+  fun initialize_discardsUnrecoveredSpans() {
+    mutationContext.addSpan(createTestSpan("DiscardedSpan"))
+    PersistenceContext.shutdown()
+
+    PersistenceContext.initialize(testMmapFile.absolutePath, MmapSize.SMALL)
+    PersistenceContext.shutdown()
+
+    assertThat(PersistenceContext.recoverSpans(testMmapFile.absolutePath)).isEmpty()
+  }
+
+  @Test
+  fun recoverSpans_withCorruptedNonTerminatedSpanName_recoversSafelyWithoutCrash() {
     val originalSpan = createTestSpan("InitialSpan")
     mutationContext.addSpan(originalSpan)
     PersistenceContext.shutdown()
@@ -102,15 +194,7 @@ class PersistenceContextTest {
       raf.write("X".repeat(64).toByteArray(Charsets.UTF_8))
     }
 
-    val latch = CountDownLatch(1)
-    var recoveredSpans: List<CrashlyticsSpan>? = null
-    PersistenceContext.initialize(testMmapFile.absolutePath, MmapSize.SMALL) { recovered ->
-      recoveredSpans = recovered
-      latch.countDown()
-    }
-
-    assertThat(latch.await(5, TimeUnit.SECONDS)).isTrue()
-    val spans = requireNotNull(recoveredSpans)
+    val spans = PersistenceContext.recoverSpans(testMmapFile.absolutePath)
     assertThat(spans).hasSize(1)
     assertThat(spans[0].name.length).isEqualTo(63)
     assertThat(spans[0].name).isEqualTo("X".repeat(63))
@@ -132,41 +216,24 @@ class PersistenceContextTest {
   }
 
   @Test
-  fun initialize_calledConcurrently_callsRecoverOnce() = runBlocking {
+  fun initialize_calledConcurrently_returnsSameSingleton() {
     val threads = 10
     val threadPool = Executors.newFixedThreadPool(threads)
-    val countDownLatch = CountDownLatch(threads + 1)
+    val countDownLatch = CountDownLatch(threads)
+    val contexts = Collections.synchronizedSet(mutableSetOf<MutationContext>())
 
     PersistenceContext.shutdown()
 
     val targetContext = InstrumentationRegistry.getInstrumentation().targetContext
-    val recoveryMmapFile = File(targetContext.cacheDir, "concurrent_recovery.mmap")
-    if (recoveryMmapFile.exists()) recoveryMmapFile.delete()
-
-    val prePopulateContext =
-      PersistenceContext.initialize(recoveryMmapFile.absolutePath, MmapSize.SMALL)
-    prePopulateContext.addSpan(createThreadSafeTestSpan(1, 1))
-    PersistenceContext.shutdown()
-
-    val recoveryInvocationCount = AtomicInteger(0)
-    val onRecovery: suspend (List<CrashlyticsSpan>) -> Unit = {
-      threadPool.submit {
-        try {
-          recoveryInvocationCount.incrementAndGet()
-        } finally {
-          countDownLatch.countDown()
-        }
-      }
-    }
+    val concurrentMmapFile = File(targetContext.cacheDir, "concurrent_init.mmap")
+    if (concurrentMmapFile.exists()) concurrentMmapFile.delete()
 
     try {
       for (i in 0 until threads) {
         threadPool.submit {
           try {
-            PersistenceContext.initialize(
-              recoveryMmapFile.absolutePath,
-              MmapSize.SMALL,
-              onRecovery,
+            contexts.add(
+              PersistenceContext.initialize(concurrentMmapFile.absolutePath, MmapSize.SMALL)
             )
           } finally {
             countDownLatch.countDown()
@@ -175,11 +242,11 @@ class PersistenceContextTest {
       }
 
       assertThat(countDownLatch.await(10, TimeUnit.SECONDS)).isTrue()
-      assertThat(recoveryInvocationCount.get()).isEqualTo(1)
+      assertThat(contexts).hasSize(1)
     } finally {
       threadPool.shutdown()
       PersistenceContext.shutdown()
-      if (recoveryMmapFile.exists()) recoveryMmapFile.delete()
+      if (concurrentMmapFile.exists()) concurrentMmapFile.delete()
     }
   }
 
@@ -302,9 +369,7 @@ class PersistenceContextTest {
 
     PersistenceContext.shutdown()
 
-    PersistenceContext.initialize(testMmapFile.absolutePath, MmapSize.SMALL) { recovered ->
-      assertThat(recovered).isNotEmpty()
-    }
+    assertThat(PersistenceContext.recoverSpans(testMmapFile.absolutePath)).isNotEmpty()
   }
 
   @Test
@@ -315,15 +380,7 @@ class PersistenceContextTest {
 
     PersistenceContext.shutdown()
 
-    val latch = CountDownLatch(1)
-    var recoveredSpans: List<CrashlyticsSpan>? = null
-    PersistenceContext.initialize(testMmapFile.absolutePath, MmapSize.SMALL) { recovered ->
-      recoveredSpans = recovered
-      latch.countDown()
-    }
-
-    assertThat(latch.await(5, TimeUnit.SECONDS)).isTrue()
-    val spans = requireNotNull(recoveredSpans)
+    val spans = PersistenceContext.recoverSpans(testMmapFile.absolutePath)
     assertThat(spans).hasSize(1)
     assertThat(spans[0].name.length).isEqualTo(63)
     assertThat(spans[0].name).isEqualTo("a".repeat(63))
@@ -338,15 +395,7 @@ class PersistenceContextTest {
 
     PersistenceContext.shutdown()
 
-    val latch = CountDownLatch(1)
-    var recoveredSpans: List<CrashlyticsSpan>? = null
-    PersistenceContext.initialize(testMmapFile.absolutePath, MmapSize.SMALL) { recovered ->
-      recoveredSpans = recovered
-      latch.countDown()
-    }
-
-    assertThat(latch.await(5, TimeUnit.SECONDS)).isTrue()
-    val spans = requireNotNull(recoveredSpans)
+    val spans = PersistenceContext.recoverSpans(testMmapFile.absolutePath)
     assertThat(spans).hasSize(1)
     val attributes = spans[0].attributes
     assertThat(attributes.size).isEqualTo(1)
@@ -366,15 +415,7 @@ class PersistenceContextTest {
 
     PersistenceContext.shutdown()
 
-    val latch = CountDownLatch(1)
-    var recoveredSpans: List<CrashlyticsSpan>? = null
-    PersistenceContext.initialize(testMmapFile.absolutePath, MmapSize.SMALL) { recovered ->
-      recoveredSpans = recovered
-      latch.countDown()
-    }
-
-    assertThat(latch.await(5, TimeUnit.SECONDS)).isTrue()
-    val spans = requireNotNull(recoveredSpans)
+    val spans = PersistenceContext.recoverSpans(testMmapFile.absolutePath)
     assertThat(spans).hasSize(1)
     assertThat(spans[0].name).isEqualTo(utf8Name)
     assertThat(spans[0].attributes[utf8Key]).isEqualTo(utf8Value)
@@ -387,15 +428,7 @@ class PersistenceContextTest {
 
     PersistenceContext.shutdown()
 
-    val latch = CountDownLatch(1)
-    var recoveredSpans: List<CrashlyticsSpan>? = null
-    PersistenceContext.initialize(testMmapFile.absolutePath, MmapSize.SMALL) { recovered ->
-      recoveredSpans = recovered
-      latch.countDown()
-    }
-
-    assertThat(latch.await(5, TimeUnit.SECONDS)).isTrue()
-    val spans = requireNotNull(recoveredSpans)
+    val spans = PersistenceContext.recoverSpans(testMmapFile.absolutePath)
     assertThat(spans).hasSize(1)
     assertThat(spans[0].name).isEqualTo("<unspecified span name>")
     assertThat(spans[0].attributes).isEmpty()
@@ -424,15 +457,7 @@ class PersistenceContextTest {
 
     PersistenceContext.shutdown()
 
-    val latch = CountDownLatch(1)
-    var recoveredSpans: List<CrashlyticsSpan>? = null
-    PersistenceContext.initialize(testMmapFile.absolutePath, MmapSize.SMALL) { recovered ->
-      recoveredSpans = recovered
-      latch.countDown()
-    }
-
-    assertThat(latch.await(5, TimeUnit.SECONDS)).isTrue()
-    val spans = requireNotNull(recoveredSpans)
+    val spans = PersistenceContext.recoverSpans(testMmapFile.absolutePath)
     assertThat(spans).hasSize(1)
     assertThat(spans[0].attributes).hasSize(maxAttributes)
   }
@@ -591,15 +616,7 @@ class PersistenceContextTest {
 
     PersistenceContext.shutdown()
 
-    val latch = CountDownLatch(1)
-    var recoveredSpans: List<CrashlyticsSpan>? = null
-    PersistenceContext.initialize(testMmapFile.absolutePath, MmapSize.SMALL) { recovered ->
-      recoveredSpans = recovered
-      latch.countDown()
-    }
-
-    assertThat(latch.await(5, TimeUnit.SECONDS)).isTrue()
-    val spans = requireNotNull(recoveredSpans)
+    val spans = PersistenceContext.recoverSpans(testMmapFile.absolutePath)
     assertThat(spans).hasSize(1)
     val attributes = spans[0].attributes
     val expectedKey = "k".repeat(63)
@@ -699,15 +716,7 @@ class PersistenceContextTest {
 
       PersistenceContext.shutdown()
 
-      val recoveryLatch = CountDownLatch(1)
-      var recoveredSpans: List<CrashlyticsSpan>? = null
-      PersistenceContext.initialize(testMmapFile.absolutePath, MmapSize.LARGE) { recovered ->
-        recoveredSpans = recovered
-        recoveryLatch.countDown()
-      }
-
-      assertThat(recoveryLatch.await(5, TimeUnit.SECONDS)).isTrue()
-      val spans = requireNotNull(recoveredSpans)
+      val spans = PersistenceContext.recoverSpans(testMmapFile.absolutePath)
       assertThat(spans).hasSize(threads * iterations)
     } finally {
       threadPool.shutdown()
