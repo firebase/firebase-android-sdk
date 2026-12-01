@@ -31,9 +31,14 @@ import static com.google.firebase.inappmessaging.testutil.TestProtos.MODAL_MESSA
 import static io.reactivex.BackpressureStrategy.BUFFER;
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.awaitility.Awaitility.await;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -344,6 +349,35 @@ public class FirebaseInAppMessagingFlowableTest {
     programaticContextualTriggers.triggerEvent(ANALYTICS_EVENT_NAME);
     waitUntilNotified(subscriber);
     assertSingleSuccessNotification(subscriber);
+  }
+
+  @Test
+  public void whenDataCollectionDisabled_doesNotRequestInstallationIdUntilEnabled() {
+    instance.setAutomaticDataCollectionEnabled(false);
+    try {
+      clearInvocations(firebaseInstallations, testDeviceHelper);
+
+      simulateAppResume();
+      analyticsConnector.invokeListenerOnEvent(ANALYTICS_EVENT_NAME);
+      programaticContextualTriggers.triggerEvent(ANALYTICS_EVENT_NAME);
+      // The stream checks for a fresh install once for each trigger, so wait until it has
+      // started on all three.
+      verify(testDeviceHelper, timeout(2000).times(3)).isAppInstallFresh();
+
+      verify(firebaseInstallations, never()).getId();
+      verify(firebaseInstallations, never()).getToken(anyBoolean());
+      assertNoNotification(subscriber);
+
+      instance.setAutomaticDataCollectionEnabled(true);
+      simulateAppResume();
+      waitUntilNotified(subscriber);
+
+      assertSingleSuccessNotification(subscriber);
+      verify(firebaseInstallations, atLeastOnce()).getId();
+      verify(firebaseInstallations, atLeastOnce()).getToken(false);
+    } finally {
+      instance.setAutomaticDataCollectionEnabled(null);
+    }
   }
 
   @Test

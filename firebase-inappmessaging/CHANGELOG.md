@@ -4,6 +4,11 @@
   such as a background color or title. Such campaigns are now skipped, and the
   next eligible campaign is displayed instead. (#8759)
 
+- [fixed] Fixed an issue where In-App Messaging created and registered a
+  Firebase installation ID at app startup and on every trigger event, even
+  when automatic data collection was disabled. In-App Messaging now requests
+  the ID only when it fetches messages. (#NNNN)
+
 # 23.0.0
 
 - [changed] **Breaking Change**: Updated minSdkVersion to API level 24 or higher. (#8638)
