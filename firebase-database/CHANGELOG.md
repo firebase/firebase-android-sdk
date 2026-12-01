@@ -1,5 +1,9 @@
 # Unreleased
 
+- [fixed] Fixed a crash when the Realtime Database server sent a message with
+  a missing or malformed field. The SDK now fails the affected request, ignores
+  the message, or reconnects instead. (#8764)
+
 - [fixed] Fixed `startAfter()` and `endBefore()` queries crashing or skipping
   matching keys when using valid keys containing characters outside the
   push ID character set (such as spaces, punctuation, or Unicode

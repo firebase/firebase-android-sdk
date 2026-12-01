@@ -14,19 +14,11 @@
 
 package com.google.firebase.firestore.pipeline
 
-import com.google.common.annotations.Beta
 import com.google.firebase.firestore.UserDataReader
 import com.google.firestore.v1.Function as ProtoFunction
 import com.google.firestore.v1.Value
 
-/**
- * A [WindowFunction] associated with an alias name.
- *
- * Window Functions SDK features are in preview until the backend feature launches. Look for a
- * launch announcement in the
- * [Firestore release notes](https://docs.cloud.google.com/firestore/docs/release-notes).
- */
-@Beta
+/** A [WindowFunction] associated with an alias name. */
 class AliasedWindowFunction
 internal constructor(internal val alias: String, internal val expr: WindowFunction) {
   internal fun toProto(userDataReader: UserDataReader): Value = expr.toProto(userDataReader)
@@ -57,14 +49,7 @@ internal constructor(internal val alias: String, internal val expr: WindowFuncti
   }
 }
 
-/**
- * A class that represents a window function.
- *
- * Window Functions SDK features are in preview until the backend feature launches. Look for a
- * launch announcement in the
- * [Firestore release notes](https://docs.cloud.google.com/firestore/docs/release-notes).
- */
-@Beta
+/** A class that represents a window function. */
 class WindowFunction
 private constructor(
   internal val name: String,
@@ -80,13 +65,9 @@ private constructor(
      * Documents with equal sort values receive the same rank, and the following rank is skipped.
      * The window must specify exactly one sort ordering.
      *
-     * Window Functions SDK features are in preview until the backend feature launches. Look for a
-     * launch announcement in the
-     * [Firestore release notes](https://docs.cloud.google.com/firestore/docs/release-notes).
-     *
      * @return A new [WindowFunction] representing the rank window function.
      */
-    @Beta @JvmStatic fun rank() = WindowFunction("rank")
+    @JvmStatic fun rank() = WindowFunction("rank")
 
     /**
      * Lifts an [AggregateFunction] into a window function, preserving its name, arguments and
@@ -99,33 +80,11 @@ private constructor(
   /**
    * Assigns an alias to this window function.
    *
-   * Window Functions SDK features are in preview until the backend feature launches. Look for a
-   * launch announcement in the
-   * [Firestore release notes](https://docs.cloud.google.com/firestore/docs/release-notes).
-   *
    * @param alias The alias to assign to this window function.
    * @return A new [AliasedWindowFunction] that wraps this window function and associates it with
    * the provided alias.
    */
-  @Beta fun alias(alias: String) = AliasedWindowFunction(alias, this)
-
-  /**
-   * Evaluates this function over an explicit window frame.
-   *
-   * Window Functions SDK features are in preview until the backend feature launches. Look for a
-   * launch announcement in the
-   * [Firestore release notes](https://docs.cloud.google.com/firestore/docs/release-notes).
-   *
-   * The returned function carries its own framing, overriding the window declared on the enclosing
-   * `addWindowFields` stage. Only `documents` or `range` window frames (created via
-   * [WindowSpec.documents] or [WindowSpec.range]) are supported on individual accumulators; other
-   * window parameters such as [WindowSpec.partition] or [WindowSpec.sort] are not supported on
-   * accumulator-level `over()` and must be specified on the enclosing `addWindowFields` stage.
-   *
-   * @param window The window frame specification to evaluate this function over.
-   * @return A new [WindowFunction] with the given framing.
-   */
-  @Beta fun over(window: WindowSpec) = WindowFunction(name, params, options, window)
+  fun alias(alias: String) = AliasedWindowFunction(alias, this)
 
   internal fun canonicalId(): String {
     val base = "$name(${params.joinToString(",") { it.canonicalId() }})"
@@ -153,8 +112,21 @@ private constructor(
     return Value.newBuilder().setFunctionValue(over).build()
   }
 
-  override fun equals(other: Any?): Boolean =
-    this === other || (other is WindowFunction && canonicalId() == other.canonicalId())
+  override fun equals(other: Any?): Boolean {
+    if (this === other) return true
+    if (other !is WindowFunction) return false
+    if (name != other.name) return false
+    if (!params.contentEquals(other.params)) return false
+    if (options != other.options) return false
+    if (window != other.window) return false
+    return true
+  }
 
-  override fun hashCode(): Int = canonicalId().hashCode()
+  override fun hashCode(): Int {
+    var result = name.hashCode()
+    result = 31 * result + params.contentHashCode()
+    result = 31 * result + options.hashCode()
+    result = 31 * result + (window?.hashCode() ?: 0)
+    return result
+  }
 }
