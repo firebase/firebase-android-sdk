@@ -2,7 +2,7 @@
 
 - [fixed] Fixed the manifest key in the `setAutomaticDataCollectionEnabled`
   reference docs. The correct key is
-  `firebase_inapp_messaging_auto_data_collection_enabled`. (#NNNN)
+  `firebase_inapp_messaging_auto_data_collection_enabled`. (#8885)
 
 - [fixed] Fixed an app crash when a campaign was missing a required field,
   such as a background color or title. Such campaigns are now skipped, and the
