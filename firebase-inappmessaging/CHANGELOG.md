@@ -7,7 +7,7 @@
 - [fixed] Fixed an issue where In-App Messaging created and registered a
   Firebase installation ID at app startup and on every trigger event, even
   when automatic data collection was disabled. In-App Messaging now requests
-  the ID only when it fetches messages. (#NNNN)
+  the ID only when it fetches messages. (#8884)
 
 # 23.0.0
 
