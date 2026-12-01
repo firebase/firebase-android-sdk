@@ -10,6 +10,7 @@
   conversation, such as a server message that the SDK couldn't process or an
   exception from a function call handler. The conversation now stops and logs
   the error. (#8783)
+
 - [fixed] Fixed high CPU usage and battery drain while a `LiveSession` is
   waiting for responses from the model or for audio to play. (#8637)
 
