@@ -387,16 +387,17 @@ public class InAppMessageStreamManager {
   /**
    * Requests the installation ID and its auth token from Firebase Installations.
    *
-   * <p>The requests start when this method is called, not when the returned {@link Maybe} is
-   * subscribed to, and they create and register an installation ID if there isn't one. So only
-   * call this method to fetch campaigns from the service, after checking that automatic data
-   * collection is enabled.
+   * <p>The requests start only when the returned {@link Maybe} is subscribed to, and they create
+   * and register an installation ID if there isn't one. So only subscribe to it to fetch campaigns
+   * from the service, after checking that automatic data collection is enabled.
    */
   private Maybe<InstallationIdResult> getInstallationIdResult() {
-    return Maybe.zip(
-            taskToMaybe(firebaseInstallations.getId(), blockingExecutor),
-            taskToMaybe(firebaseInstallations.getToken(false), blockingExecutor),
-            InstallationIdResult::create)
+    return Maybe.defer(
+            () ->
+                Maybe.zip(
+                    taskToMaybe(firebaseInstallations.getId(), blockingExecutor),
+                    taskToMaybe(firebaseInstallations.getToken(false), blockingExecutor),
+                    InstallationIdResult::create))
         .observeOn(schedulers.io());
   }
 
