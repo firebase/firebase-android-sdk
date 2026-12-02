@@ -7,6 +7,12 @@
   an OOM issue on API levels 37+ [#8846]
 - [fixed] Aligned heap dump uploads on API levels 37+ with the Crashlytics automatic data collection
   setting, including when it is enabled during the app run [#8862]
+- [fixed] Fixed an issue where cached settings that crashed the app during
+  Crashlytics initialization caused a crash on every launch. Crashlytics now
+  discards those settings on the next launch and fetches new ones. (#8779)
+- [fixed] Fixed a `NullPointerException` thrown by `checkForUnsentReports()`,
+  `sendUnsentReports()`, and `deleteUnsentReports()` when Crashlytics failed to
+  initialize. (#8757)
 
 # 21.1.0
 
