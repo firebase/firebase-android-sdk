@@ -36,22 +36,11 @@ android {
 
   namespace = "com.google.firebase.crashlytics.telemetry"
   compileSdk = compileSdkVersion
+  ndkVersion = "27.2.12479018"
 
   defaultConfig {
     minSdk = minSdkVersion
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-  }
-
-  buildTypes {
-    release {
-      isMinifyEnabled = false
-      proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-    }
-  }
-
-  compileOptions {
-    sourceCompatibility = JavaVersion.VERSION_1_8
-    targetCompatibility = JavaVersion.VERSION_1_8
   }
 
   externalNativeBuild {
@@ -74,8 +63,6 @@ kotlin {
 
 dependencies {
   api(project(":firebase-crashlytics"))
-
-  implementation(libs.androidx.core.ktx)
 
   implementation(platform(libs.opentelemetry.bom))
   implementation(libs.opentelemetry.sdk)
