@@ -1,5 +1,7 @@
 # Unreleased
 
+- [unchanged] Updated to keep [app_check] SDK versions aligned.
+
 # 20.1.0
 
 - [feature] Added support for loading the App Check debug token from the
