@@ -22,9 +22,11 @@ import static com.google.firebase.inappmessaging.testutil.TestData.CAMPAIGN_NAME
 import static io.reactivex.BackpressureStrategy.BUFFER;
 import static io.reactivex.schedulers.Schedulers.trampoline;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import android.app.Application;
@@ -294,6 +296,37 @@ public class FirebaseInAppMessagingTest {
   }
 
   @Test
+  public void constructor_whenDataCollectionEnabled_logsInstallationId() {
+    clearInvocations(firebaseInstallations);
+
+    FirebaseInAppMessaging unused = createFirebaseInAppMessagingWithDirectExecutor();
+
+    verify(firebaseInstallations).getId();
+    assertThat(
+            ShadowLog.getLogsForTag(Logging.TAG).stream()
+                .anyMatch(
+                    log ->
+                        log.msg.equals(
+                            "Starting InAppMessaging runtime with Installation ID "
+                                + INSTALLATION_ID)))
+        .isTrue();
+  }
+
+  @Test
+  public void constructor_whenDataCollectionDisabled_doesNotRequestInstallationId() {
+    when(dataCollectionHelper.isAutomaticDataCollectionEnabled()).thenReturn(false);
+    clearInvocations(firebaseInstallations);
+
+    FirebaseInAppMessaging unused = createFirebaseInAppMessagingWithDirectExecutor();
+
+    verifyNoInteractions(firebaseInstallations);
+    assertThat(
+            ShadowLog.getLogsForTag(Logging.TAG).stream()
+                .anyMatch(log -> log.msg.contains("automatic data collection disabled")))
+        .isTrue();
+  }
+
+  @Test
   public void messagesSuppressed_isFalseOnInitialization() {
     assertThat(firebaseInAppMessaging.areMessagesSuppressed()).isFalse();
   }
@@ -404,5 +437,20 @@ public class FirebaseInAppMessagingTest {
     }
 
     assertThat(listeners.keySet().size()).isEqualTo(listenersCount);
+  }
+
+  /**
+   * Creates an instance that runs its listeners on the calling thread, so tests can check what the
+   * constructor logs.
+   */
+  private FirebaseInAppMessaging createFirebaseInAppMessagingWithDirectExecutor() {
+    return new FirebaseInAppMessaging(
+        inAppMessageStreamManager,
+        programaticContextualTriggers,
+        dataCollectionHelper,
+        firebaseInstallations,
+        displayCallbacksFactory,
+        developerListenerManager,
+        Runnable::run);
   }
 }

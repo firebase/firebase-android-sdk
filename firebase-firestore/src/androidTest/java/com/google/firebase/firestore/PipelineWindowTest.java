@@ -328,6 +328,185 @@ public class PipelineWindowTest {
     assertThat(exception.getMessage()).contains("Duplicate alias: 'total'");
   }
 
+  // --- default suite: window frame API behavior ----------------------------------------------
+
+  private static void assertWindowError(Pipeline pipeline, String expectedMessage) {
+    RuntimeException exception =
+        assertThrows(RuntimeException.class, () -> waitFor(pipeline.execute()));
+    assertThat(exception.getMessage()).contains(expectedMessage);
+  }
+
+  @Test
+  public void testWindowFieldsRejectsDynamicExpressionBounds() {
+    CollectionReference salesCol = windowTestCollection();
+    for (Expression preceding : Arrays.asList(field("quantity"), field("quantity").add(1))) {
+      assertWindowError(
+          firestore
+              .pipeline()
+              .collection(salesCol)
+              .addWindowFields(
+                  new WindowSpec()
+                      .sort(ascending("salesPrice"))
+                      .documents(preceding, WindowBound.CURRENT),
+                  AggregateFunction.count("quantity").alias("windowCount")),
+          "Dynamic boundary expressions in window frames are not supported yet");
+    }
+  }
+
+  @Test
+  public void testWindowFieldsRejectsAccumulatorLevelFramingWhenTheStageSpecifiesAFrame() {
+    assertWindowError(
+        firestore
+            .pipeline()
+            .collection(windowTestCollection())
+            .addWindowFields(
+                new WindowSpec()
+                    .sort(ascending("salesPrice"))
+                    .range(WindowBound.UNBOUNDED, WindowBound.CURRENT),
+                AggregateFunction.count("quantity")
+                    .over(new WindowSpec().documents(1, 1))
+                    .alias("windowCount")),
+        "Cannot specify window framing on individual aggregations when stage-level window framing"
+            + " is already specified");
+  }
+
+  @Test
+  public void testWindowFieldsUsesThePeerInclusiveDefaultFrameForAccumulatorsWithoutOver() {
+    Task<Pipeline.Snapshot> execute =
+        firestore
+            .pipeline()
+            .collection(windowTestCollection())
+            .addWindowFields(
+                new WindowSpec().sort(ascending("salesPrice")),
+                AggregateFunction.count("quantity")
+                    .over(new WindowSpec().range(WindowBound.CURRENT, WindowBound.CURRENT))
+                    .alias("framed"),
+                AggregateFunction.count("quantity").alias("unframed"))
+            .sort(ascending("date"))
+            .select("salesPrice", "framed", "unframed")
+            .execute();
+    expectResults(
+        waitFor(execute).getResults(),
+        Arrays.asList(
+            mapOfEntries(entry("salesPrice", 12L), entry("framed", 1L), entry("unframed", 1L)),
+            mapOfEntries(entry("salesPrice", 30L), entry("framed", 2L), entry("unframed", 3L)),
+            mapOfEntries(entry("salesPrice", 30L), entry("framed", 2L), entry("unframed", 3L)),
+            mapOfEntries(entry("salesPrice", 60L), entry("framed", 2L), entry("unframed", 5L)),
+            mapOfEntries(entry("salesPrice", 60L), entry("framed", 2L), entry("unframed", 5L))));
+  }
+
+  @Test
+  public void testWindowFieldsRejectsAFractionalDocumentsOffset() {
+    assertWindowError(
+        firestore
+            .pipeline()
+            .collection(windowTestCollection())
+            .addWindowFields(
+                new WindowSpec().sort(ascending("salesPrice")).documents(1.5, 0),
+                AggregateFunction.sum("salesPrice").alias("total")),
+        "Documents window frame offset must be a 32-bit integer");
+  }
+
+  @Test
+  public void testWindowFieldsRejectsAFractionalTimeRangeOffset() {
+    assertWindowError(
+        firestore
+            .pipeline()
+            .collection(windowTestCollection())
+            .addWindowFields(
+                new WindowSpec().sort(ascending("date")).range(1.5, WindowBound.CURRENT, "day"),
+                AggregateFunction.sum("salesPrice").alias("total")),
+        "Time range window frame offset must be an integer");
+  }
+
+  @Test
+  public void testWindowFieldsTreatsCurrentAsPeerInclusiveForNonNumericAndMultipleSortKeys() {
+    Task<Pipeline.Snapshot> execute =
+        firestore
+            .pipeline()
+            .collection(windowTestCollection())
+            .addWindowFields(
+                new WindowSpec()
+                    .sort(ascending("product"))
+                    .range(WindowBound.CURRENT, WindowBound.CURRENT),
+                AggregateFunction.count("quantity").alias("sameProductCount"))
+            .addWindowFields(
+                new WindowSpec()
+                    .sort(ascending("product"), ascending("region"))
+                    .range(WindowBound.CURRENT, WindowBound.CURRENT),
+                AggregateFunction.count("quantity").alias("sameProductRegionCount"))
+            .sort(ascending("date"))
+            .select("sameProductCount", "sameProductRegionCount")
+            .execute();
+    expectResults(
+        waitFor(execute).getResults(),
+        Arrays.asList(
+            mapOfEntries(entry("sameProductCount", 2L), entry("sameProductRegionCount", 1L)),
+            mapOfEntries(entry("sameProductCount", 2L), entry("sameProductRegionCount", 1L)),
+            mapOfEntries(entry("sameProductCount", 3L), entry("sameProductRegionCount", 2L)),
+            mapOfEntries(entry("sameProductCount", 3L), entry("sameProductRegionCount", 1L)),
+            mapOfEntries(entry("sameProductCount", 3L), entry("sameProductRegionCount", 2L))));
+  }
+
+  @Test
+  public void testWindowFieldsRejectsNumericRangeOffsetsWithANonNumericSortKey() {
+    // Unlike CURRENT, a numeric offset (even 0) requires numeric sort values.
+    CollectionReference salesCol = windowTestCollection();
+    for (WindowSpec window :
+        Arrays.asList(
+            new WindowSpec().sort(ascending("product")).range(1, WindowBound.CURRENT),
+            new WindowSpec().sort(ascending("product")).range(0, 0))) {
+      assertWindowError(
+          firestore
+              .pipeline()
+              .collection(salesCol)
+              .addWindowFields(window, AggregateFunction.count("quantity").alias("windowCount")),
+          "Range windows require all sortBy values to be numbers");
+    }
+  }
+
+  @Test
+  public void testWindowFieldsRejectsNumericRangeOffsetsWithMultipleSortKeys() {
+    CollectionReference salesCol = windowTestCollection();
+    for (WindowSpec window :
+        Arrays.asList(
+            new WindowSpec()
+                .sort(ascending("salesPrice"), ascending("quantity"))
+                .range(1, WindowBound.CURRENT),
+            new WindowSpec().sort(ascending("salesPrice"), ascending("quantity")).range(0, 0))) {
+      assertWindowError(
+          firestore
+              .pipeline()
+              .collection(salesCol)
+              .addWindowFields(window, AggregateFunction.count("quantity").alias("windowCount")),
+          "requires exactly 1 sort ordering, but 2 were specified");
+    }
+  }
+
+  @Test
+  public void testWindowFieldsRejectsARangeFrameWhoseLowerBoundIsAfterItsUpperBound() {
+    assertWindowError(
+        firestore
+            .pipeline()
+            .collection(windowTestCollection())
+            .addWindowFields(
+                new WindowSpec().sort(ascending("salesPrice")).range(-2, 1),
+                AggregateFunction.count("quantity").alias("windowCount")),
+        "lower bound must be less than or equal to upper bound");
+  }
+
+  @Test
+  public void testWindowFieldsRejectsATimeUnitWithANumericSortKey() {
+    assertWindowError(
+        firestore
+            .pipeline()
+            .collection(windowTestCollection())
+            .addWindowFields(
+                new WindowSpec().sort(ascending("salesPrice")).range(1, WindowBound.CURRENT, "day"),
+                AggregateFunction.count("quantity").alias("windowCount")),
+        "Time range windows require all sortBy values to be dates");
+  }
+
   // --- comprehensive (count): partitioning ---------------------------------------------------
 
   @Test
@@ -453,27 +632,26 @@ public class PipelineWindowTest {
   @Test
   public void testWindowFieldsRunningCountWithTheDefaultFrame() {
     assumeComprehensiveTests();
-    // The implicit default frame when `sort` is specified is `range(UNBOUNDED, CURRENT)`.
-    // `quantity` is 1..5 in the same order as `date`, and has no ties, so the running count is
-    // 1..5.
+    // The implicit default frame when `sort` is specified is `range(UNBOUNDED, CURRENT)`, which is
+    // peer-inclusive. `salesPrice` has ties, so tied documents share the same running count.
     Task<Pipeline.Snapshot> execute =
         firestore
             .pipeline()
             .collection(windowTestCollection())
             .addWindowFields(
-                new WindowSpec().sort(ascending("quantity")),
+                new WindowSpec().sort(ascending("salesPrice")),
                 AggregateFunction.count("quantity").alias("runningCount"))
             .sort(ascending("date"))
-            .select("product", "runningCount")
+            .select("salesPrice", "runningCount")
             .execute();
     expectResults(
         waitFor(execute).getResults(),
         Arrays.asList(
-            mapOfEntries(entry("product", "phone"), entry("runningCount", 1L)),
-            mapOfEntries(entry("product", "phone"), entry("runningCount", 2L)),
-            mapOfEntries(entry("product", "tablet"), entry("runningCount", 3L)),
-            mapOfEntries(entry("product", "tablet"), entry("runningCount", 4L)),
-            mapOfEntries(entry("product", "tablet"), entry("runningCount", 5L))));
+            mapOfEntries(entry("salesPrice", 12L), entry("runningCount", 1L)),
+            mapOfEntries(entry("salesPrice", 30L), entry("runningCount", 3L)),
+            mapOfEntries(entry("salesPrice", 30L), entry("runningCount", 3L)),
+            mapOfEntries(entry("salesPrice", 60L), entry("runningCount", 5L)),
+            mapOfEntries(entry("salesPrice", 60L), entry("runningCount", 5L))));
   }
 
   @Test
@@ -1112,56 +1290,6 @@ public class PipelineWindowTest {
   // --- comprehensive (count): error handling -------------------------------------------------
 
   @Test
-  public void testWindowFieldsRejectsMixingStageAndAccumulatorFraming() {
-    assumeComprehensiveTests();
-    CollectionReference salesCol = windowTestCollection();
-    assertThrows(
-        RuntimeException.class,
-        () ->
-            waitFor(
-                firestore
-                    .pipeline()
-                    .collection(salesCol)
-                    .addWindowFields(
-                        new WindowSpec()
-                            .sort(ascending("date"))
-                            .documents(WindowBound.UNBOUNDED, WindowBound.CURRENT),
-                        AggregateFunction.count("quantity")
-                            .over(
-                                new WindowSpec()
-                                    .documents(WindowBound.UNBOUNDED, WindowBound.UNBOUNDED))
-                            .alias("windowCount"))
-                    .execute()));
-  }
-
-  @Test
-  public void
-      testWindowFieldsEvaluatesAccumulatorsWithoutOverUsingTheDefaultFrameWhenOthersUseOver() {
-    assumeComprehensiveTests();
-    Task<Pipeline.Snapshot> execute =
-        firestore
-            .pipeline()
-            .collection(windowTestCollection())
-            .addWindowFields(
-                new WindowSpec().sort(ascending("date")),
-                AggregateFunction.count("quantity")
-                    .over(new WindowSpec().documents(0, 0))
-                    .alias("framed"),
-                AggregateFunction.count("quantity").alias("unframed"))
-            .sort(ascending("date"))
-            .select("product", "framed", "unframed")
-            .execute();
-    expectResults(
-        waitFor(execute).getResults(),
-        Arrays.asList(
-            mapOfEntries(entry("product", "phone"), entry("framed", 1L), entry("unframed", 1L)),
-            mapOfEntries(entry("product", "phone"), entry("framed", 1L), entry("unframed", 2L)),
-            mapOfEntries(entry("product", "tablet"), entry("framed", 1L), entry("unframed", 3L)),
-            mapOfEntries(entry("product", "tablet"), entry("framed", 1L), entry("unframed", 4L)),
-            mapOfEntries(entry("product", "tablet"), entry("framed", 1L), entry("unframed", 5L))));
-  }
-
-  @Test
   public void testWindowFieldsRejectsAPartitionSuppliedToAnAccumulatorLevelOver() {
     assumeComprehensiveTests();
     CollectionReference salesCol = windowTestCollection();
@@ -1610,6 +1738,31 @@ public class PipelineWindowTest {
             mapOfEntries(entry("salesPrice", 12L), entry("nearbyTotal", 12L)),
             mapOfEntries(entry("salesPrice", 30L), entry("nearbyTotal", 72L)),
             mapOfEntries(entry("salesPrice", 30L), entry("nearbyTotal", 72L)),
+            mapOfEntries(entry("salesPrice", 60L), entry("nearbyTotal", 120L)),
+            mapOfEntries(entry("salesPrice", 60L), entry("nearbyTotal", 120L))));
+  }
+
+  @Test
+  public void testWindowFieldsComputesAValueBasedRangeWindowWithADescendingSort() {
+    assumeComprehensiveTests();
+    // With a descending sort, `preceding` refers to larger values, so the frame is
+    // [value, value + 20].
+    Task<Pipeline.Snapshot> execute =
+        firestore
+            .pipeline()
+            .collection(windowTestCollection())
+            .addWindowFields(
+                new WindowSpec().range(20, 0).sort(descending("salesPrice")),
+                AggregateFunction.sum("salesPrice").alias("nearbyTotal"))
+            .sort(ascending("date"))
+            .select("salesPrice", "nearbyTotal")
+            .execute();
+    expectResults(
+        waitFor(execute).getResults(),
+        Arrays.asList(
+            mapOfEntries(entry("salesPrice", 12L), entry("nearbyTotal", 72L)),
+            mapOfEntries(entry("salesPrice", 30L), entry("nearbyTotal", 60L)),
+            mapOfEntries(entry("salesPrice", 30L), entry("nearbyTotal", 60L)),
             mapOfEntries(entry("salesPrice", 60L), entry("nearbyTotal", 120L)),
             mapOfEntries(entry("salesPrice", 60L), entry("nearbyTotal", 120L))));
   }

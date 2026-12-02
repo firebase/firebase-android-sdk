@@ -4,6 +4,10 @@
   response that this SDK version does not recognize, for example one with a
   new response type or target change type. Such responses are now ignored and
   a warning is logged. (#8760)
+- [changed] Window functions in Pipelines are now generally available.
+- [fixed] Fixed a crash when the server closed a listen or write stream with
+  an `OK` status while it was still needed. Firestore now reconnects with
+  backoff. (#8778)
 
 # 27.2.0
 
@@ -15,9 +19,6 @@
   `error_prone_annotations` from the `io.grpc` dependencies. (#8772)
 - [feature] Graduate Pipeline Search from Public Preview to GA.
   ([#8751](https://github.com/firebase/firebase-android-sdk/pull/8751))
-- [fixed] Fixed a crash when the server closed a listen or write stream with
-  an `OK` status while it was still needed. Firestore now reconnects with
-  backoff. (#8778)
 
 # 27.1.0
 
