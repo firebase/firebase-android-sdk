@@ -2,14 +2,11 @@
 
 The Firebase Crashlytics Telemetry SDK (`firebase-crashlytics-telemetry`) provides OpenTelemetry-based tracing and log correlation for [Firebase Crashlytics](https://firebase.google.com/docs/crashlytics/) on Android, backed by native on-disk span persistence via [`firebase-telemetry-persistence`](https://github.com/firebase/firebase-telemetry-persistence).
 
-## Native Persistence Dependency (`firebase-telemetry-persistence`)
+## Prerequisites
 
-By default, CMake resolves [`firebase/firebase-telemetry-persistence`](https://github.com/firebase/firebase-telemetry-persistence) automatically via `FetchContent` if a local checkout is not provided.
+This project depends on the [`firebase-telemetry-persistence`](https://github.com/firebase/firebase-telemetry-persistence) submodule in the `src/third_party` directory. Initialize it by running the following commands:
 
-For local cross-repo development against an unsubmitted or sibling checkout of `firebase-telemetry-persistence`, you can override the path using either:
-
-- **Environment Variable**: `export FIREBASE_PERSISTENCE_DIR=/path/to/firebase-telemetry-persistence`
-- **Gradle Property**: Add `firebase.persistence.dir=/path/to/firebase-telemetry-persistence` in `gradle.properties` (or `~/.gradle/gradle.properties`).
+`git submodule init && git submodule update`
 
 ## Building
 
