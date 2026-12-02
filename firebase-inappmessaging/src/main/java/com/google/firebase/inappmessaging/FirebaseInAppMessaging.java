@@ -82,13 +82,22 @@ public class FirebaseInAppMessaging {
     this.developerListenerManager = developerListenerManager;
     this.lightWeightExecutor = lightWeightExecutor;
 
-    firebaseInstallations
-        .getId()
-        .addOnSuccessListener(
-            lightWeightExecutor,
-            id -> {
-              Logging.logi("Starting InAppMessaging runtime with Installation ID " + id);
-            });
+    // Requesting the installation ID creates and registers one if there isn't one, so only request
+    // it when automatic data collection is enabled.
+    if (dataCollectionHelper.isAutomaticDataCollectionEnabled()) {
+      firebaseInstallations
+          .getId()
+          .addOnSuccessListener(
+              lightWeightExecutor,
+              id -> {
+                Logging.logi("Starting InAppMessaging runtime with Installation ID " + id);
+              });
+    } else {
+      Logging.logi(
+          "Starting InAppMessaging runtime with automatic data collection disabled. In-App"
+              + " Messaging won't fetch messages or use the Firebase installation ID until data"
+              + " collection is enabled.");
+    }
 
     // Log stream errors instead of letting RxJava crash the app with
     // OnErrorNotImplementedException.
