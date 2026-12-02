@@ -7,3 +7,6 @@
 [submodule "firebase-crashlytics-ndk/src/third_party/lss"]
 	path = firebase-crashlytics-ndk/src/third_party/lss
 	url = https://chromium.googlesource.com/linux-syscall-support.git
+[submodule "firebase-crashlytics-telemetry/src/third_party/firebase-telemetry-persistence"]
+	path = firebase-crashlytics-telemetry/src/third_party/firebase-telemetry-persistence
+	url = https://github.com/firebase/firebase-telemetry-persistence.git
