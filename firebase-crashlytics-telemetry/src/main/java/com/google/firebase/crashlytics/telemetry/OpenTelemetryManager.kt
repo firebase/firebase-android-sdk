@@ -61,25 +61,24 @@ internal object OpenTelemetryManager {
     val spanExporter = createSpanExporter(projectId, googleAppId, apiKey)
     val logExporter = createLogExporter(projectId, googleAppId, apiKey)
 
-    // Unify file-mapping initialization and span recovery inline using the trailing lambda API.
     val mmapFileCurrent = File(storageRoot, "crashlytics_otel_current.mmap")
     Log.d("OpenTelemetryManager", "mmap file: $mmapFileCurrent")
 
+    val recoveredSpans = PersistenceContext.recoverSpans(mmapFileCurrent.absolutePath)
     val mutationContext =
-      PersistenceContext.initialize(mmapFileCurrent.absolutePath, MmapSize.SMALL) { recoveredSpans
-        ->
-        val recoverPreviousSpans = Firebase.crashlytics.didCrashOnPreviousExecution()
-        if (recoverPreviousSpans) {
+      PersistenceContext.initialize(mmapFileCurrent.absolutePath, MmapSize.SMALL)
+    if (recoveredSpans.isNotEmpty()) {
+      scope.launch {
+        if (Firebase.crashlytics.didCrashOnPreviousExecution()) {
           Log.d("OpenTelemetryManager", "Found ${recoveredSpans.size} recovered spans to export.")
-          scope.launch {
-            Log.d(
-              "OpenTelemetryManager",
-              "Exporting ${recoveredSpans.size} recovered spans: ${recoveredSpans.map { it.name }}",
-            )
-            spanExporter.export(recoveredSpans.map { it.toSpanData() })
-          }
+          Log.d(
+            "OpenTelemetryManager",
+            "Exporting ${recoveredSpans.size} recovered spans: ${recoveredSpans.map { it.name }}",
+          )
+          spanExporter.export(recoveredSpans.map { it.toSpanData() })
         }
       }
+    }
 
     val crashlyticsSpanProcessor = CrashlyticsSpanProcessor(mutationContext)
 
