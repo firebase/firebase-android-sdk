@@ -76,6 +76,8 @@ import com.google.firebase.ai.type.Schema;
 import com.google.firebase.ai.type.SpeakerVoiceConfig;
 import com.google.firebase.ai.type.SpeechConfig;
 import com.google.firebase.ai.type.TextPart;
+import com.google.firebase.ai.type.ThinkingConfig;
+import com.google.firebase.ai.type.ThinkingLevel;
 import com.google.firebase.ai.type.ToolConfig;
 import com.google.firebase.ai.type.UsageMetadata;
 import com.google.firebase.ai.type.Voice;
@@ -188,6 +190,11 @@ public class JavaCompileTests {
         .setPresencePenalty(2.0F)
         .setResponseModality(ResponseModality.AUDIO)
         .setSpeechConfig(new SpeechConfig(new Voice("AOEDE")))
+        .setThinkingConfig(
+            new ThinkingConfig.Builder()
+                .setThinkingLevel(ThinkingLevel.MEDIUM)
+                .setIncludeThoughts(true)
+                .build())
         .setRealtimeInputConfig(
             new RealtimeInputConfig.Builder()
                 .setActivityHandling(RealtimeInputConfig.ActivityHandling.NO_INTERRUPT)
