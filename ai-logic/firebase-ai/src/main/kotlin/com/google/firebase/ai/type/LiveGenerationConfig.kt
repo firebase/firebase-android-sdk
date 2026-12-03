@@ -113,7 +113,7 @@ private constructor(
    *
    * @property realtimeInputConfig see [LiveGenerationConfig.realtimeInputConfig]
    *
-   * @property thinkingConfig See [LiveGenerationConfig.thinkingConfig].
+   * @property thinkingConfig see [LiveGenerationConfig.thinkingConfig]
    */
   public class Builder {
     @JvmField public var temperature: Float? = null
