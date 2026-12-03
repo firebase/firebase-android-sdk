@@ -1,5 +1,9 @@
 # Unreleased
 
+- [feature] Added `thinkingConfig` (`ThinkingConfig`) to
+  `LiveGenerationConfig.Builder` and the `liveGenerationConfig` DSL to
+  configure model thinking behavior in the Live API. (#8890)
+
 - [feature] Added support for multi-turn prompts and `Content` roles
   (`"user"` and `"model"`) for on-device and hybrid inference modes. (#8856)
 
