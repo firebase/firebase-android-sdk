@@ -21,12 +21,13 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Application;
 import android.content.pm.PackageInfo;
-import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.NameNotFoundException;
 import androidx.annotation.NonNull;
+import androidx.test.core.app.ApplicationProvider;
 import com.google.developers.mobile.targeting.proto.ClientSignalsProto.ClientSignals;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
@@ -93,7 +94,6 @@ public class ApiClientTest {
           .build();
   private FetchEligibleCampaignsResponse testFetchEligibleCampaignsResponse =
       FetchEligibleCampaignsResponse.getDefaultInstance();
-  private static final String PACKAGE_NAME = "package_name";
   private static final String VERSION_NAME = "version_name";
   private static final String APPLICATION_ID = "application_id";
   // This can never be static because of the some validations in firebase options
@@ -111,8 +111,7 @@ public class ApiClientTest {
 
   @Mock private GrpcClient mockGrpcClient;
   @Mock private FirebaseApp firebaseApp;
-  @Mock private Application application;
-  @Mock private PackageManager packageManager;
+  private Application application;
   @Mock private FirebaseInstallationsApi firebaseInstallations;
   @Mock private DataCollectionHelper dataCollectionHelper;
   private ProviderInstaller providerInstaller;
@@ -123,10 +122,12 @@ public class ApiClientTest {
   public void setup() throws NameNotFoundException {
     MockitoAnnotations.initMocks(this);
 
+    application = ApplicationProvider.getApplicationContext();
     providerInstaller = spy(new ProviderInstaller(application));
+    packageInfo.packageName = application.getPackageName();
     packageInfo.versionName = VERSION_NAME;
+    shadowOf(application.getPackageManager()).installPackage(packageInfo);
     when(firebaseApp.getOptions()).thenReturn(firebaseOptions);
-    when(application.getPackageManager()).thenReturn(packageManager);
     doNothing().when(providerInstaller).install();
     clock = new FakeClock(new SystemClock().now());
     testFetchEligibleCampaignsResponse =
@@ -136,8 +137,6 @@ public class ApiClientTest {
 
     apiClient =
         new ApiClient(() -> mockGrpcClient, firebaseApp, application, clock, providerInstaller);
-    when(application.getPackageName()).thenReturn(PACKAGE_NAME);
-    when(packageManager.getPackageInfo(PACKAGE_NAME, 0)).thenReturn(packageInfo);
     TimeZone.setDefault(TimeZone.getTimeZone(TIME_ZONE));
   }
 
@@ -190,7 +189,7 @@ public class ApiClientTest {
       throws NameNotFoundException {
     when(mockGrpcClient.fetchEligibleCampaigns(fetchEligibleCampaignsRequestArgcaptor.capture()))
         .thenReturn(testFetchEligibleCampaignsResponse);
-    when(packageManager.getPackageInfo(PACKAGE_NAME, 0)).thenThrow(new NameNotFoundException());
+    shadowOf(application.getPackageManager()).removePackage(application.getPackageName());
 
     apiClient.getFiams(FID_RESULT, campaignImpressionList);
 

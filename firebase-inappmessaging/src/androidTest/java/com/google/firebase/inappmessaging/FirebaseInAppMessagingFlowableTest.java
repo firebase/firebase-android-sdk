@@ -34,17 +34,13 @@ import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.clearInvocations;
-import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.MockitoAnnotations.initMocks;
 
-import android.app.Application;
 import android.content.Context;
 import android.os.Bundle;
 import android.os.Looper;
@@ -77,6 +73,7 @@ import com.google.firebase.inappmessaging.internal.injection.modules.Programmati
 import com.google.firebase.inappmessaging.model.BannerMessage;
 import com.google.firebase.inappmessaging.model.CampaignMetadata;
 import com.google.firebase.inappmessaging.model.InAppMessage;
+import com.google.firebase.inappmessaging.testutil.FakeApplication;
 import com.google.firebase.installations.FirebaseInstallationsApi;
 import com.google.firebase.installations.InstallationTokenResult;
 import com.google.internal.firebase.inappmessaging.v1.CampaignProto.ThickContent;
@@ -207,7 +204,7 @@ public class FirebaseInAppMessagingFlowableTest {
   private TestSubscriber<InAppMessage> subscriber;
   private FirebaseInAppMessaging instance;
   private TestForegroundNotifier foregroundNotifier;
-  private Application application;
+  private FakeApplication application;
   private DisplayCallbacksFactory displayCallbacksFactory;
   private ProgramaticContextualTriggers programaticContextualTriggers;
   // CampaignId to display callbacks
@@ -254,7 +251,7 @@ public class FirebaseInAppMessagingFlowableTest {
     callbacksHashMap = new HashMap<>();
     clearProtoDiskCache(InstrumentationRegistry.getTargetContext());
     application =
-        spy((Application) InstrumentationRegistry.getTargetContext().getApplicationContext());
+        new FakeApplication(InstrumentationRegistry.getTargetContext().getApplicationContext());
     when(firebaseInstallations.getId()).thenReturn(Tasks.forResult(INSTALLATION_ID));
     when(firebaseInstallations.getToken(false))
         .thenReturn(Tasks.forResult(INSTALLATION_TOKEN_RESULT));
@@ -454,13 +451,12 @@ public class FirebaseInAppMessagingFlowableTest {
   public void onCacheDiskReadFailure_notifiesValueFromService()
       throws InterruptedException, FileNotFoundException {
     CountDownLatch readExceptionLatch = new CountDownLatch(1);
-    doAnswer(
-            i -> {
-              readExceptionLatch.countDown();
-              throw new NullPointerException();
-            })
-        .when(application)
-        .openFileInput(CAMPAIGN_CACHE_FILE);
+    application.setFileInputOpener(
+        CAMPAIGN_CACHE_FILE,
+        () -> {
+          readExceptionLatch.countDown();
+          throw new NullPointerException();
+        });
     subscriber = listenerToFlowable(instance);
 
     analyticsConnector.invokeListenerOnEvent(ANALYTICS_EVENT_NAME);
@@ -476,13 +472,12 @@ public class FirebaseInAppMessagingFlowableTest {
     FaultyService faultyService = new FaultyService();
     grpcServerRule.getServiceRegistry().addService(faultyService);
     CountDownLatch readExceptionLatch = new CountDownLatch(1);
-    doAnswer(
-            i -> {
-              readExceptionLatch.countDown();
-              throw new NullPointerException();
-            })
-        .when(application)
-        .openFileInput(CAMPAIGN_CACHE_FILE);
+    application.setFileInputOpener(
+        CAMPAIGN_CACHE_FILE,
+        () -> {
+          readExceptionLatch.countDown();
+          throw new NullPointerException();
+        });
     subscriber = listenerToFlowable(instance);
 
     analyticsConnector.invokeListenerOnEvent(ANALYTICS_EVENT_NAME);
@@ -496,13 +491,12 @@ public class FirebaseInAppMessagingFlowableTest {
   public void onCacheWriteFailure_notifiesValueFetchedFromService()
       throws FileNotFoundException, InterruptedException {
     CountDownLatch writeExceptionLatch = new CountDownLatch(1);
-    doAnswer(
-            i -> {
-              writeExceptionLatch.countDown();
-              throw new NullPointerException();
-            })
-        .when(application)
-        .openFileInput(CAMPAIGN_CACHE_FILE);
+    application.setFileInputOpener(
+        CAMPAIGN_CACHE_FILE,
+        () -> {
+          writeExceptionLatch.countDown();
+          throw new NullPointerException();
+        });
     subscriber = listenerToFlowable(instance);
 
     analyticsConnector.invokeListenerOnEvent(ANALYTICS_EVENT_NAME);
@@ -876,7 +870,11 @@ public class FirebaseInAppMessagingFlowableTest {
   @Ignore("Broken due to Impression Store changes. Needs fixing.")
   public void whenlogImpressionFails_doesNotFilterCampaign()
       throws ExecutionException, InterruptedException, TimeoutException, FileNotFoundException {
-    doThrow(new NullPointerException("e1")).when(application).openFileInput(IMPRESSIONS_STORE_FILE);
+    application.setFileInputOpener(
+        IMPRESSIONS_STORE_FILE,
+        () -> {
+          throw new NullPointerException("e1");
+        });
 
     Task<Void> logImpressionTask =
         displayCallbacksFactory
@@ -916,7 +914,11 @@ public class FirebaseInAppMessagingFlowableTest {
             .build();
     GoodFiamService impl = new GoodFiamService(response);
     grpcServerRule.getServiceRegistry().addService(impl);
-    doThrow(new NullPointerException("e1")).when(application).openFileInput(RATE_LIMIT_STORE_FILE);
+    application.setFileInputOpener(
+        RATE_LIMIT_STORE_FILE,
+        () -> {
+          throw new NullPointerException("e1");
+        });
 
     // We have 2 campaigns configured for app foreground.
     // We log impression for one of them during which limiter fails
@@ -973,7 +975,11 @@ public class FirebaseInAppMessagingFlowableTest {
     Task<Void> logImpressionTask =
         callbacksHashMap.get(message.getCampaignMetadata().getCampaignId()).impressionDetected();
     await().timeout(2, SECONDS).until(logImpressionTask::isComplete);
-    doThrow(new NullPointerException("e1")).when(application).openFileInput(RATE_LIMIT_STORE_FILE);
+    application.setFileInputOpener(
+        RATE_LIMIT_STORE_FILE,
+        () -> {
+          throw new NullPointerException("e1");
+        });
     simulateAppResume();
     analyticsConnector.invokeListenerOnEvent(ANALYTICS_EVENT_NAME);
     await().timeout(2, SECONDS).until(() -> subscriber.valueCount() > 0);
@@ -1033,7 +1039,11 @@ public class FirebaseInAppMessagingFlowableTest {
             .generateDisplayCallback(MODAL_MESSAGE_MODEL, ANALYTICS_EVENT_NAME)
             .impressionDetected();
     Tasks.await(logImpressionTask, 1000, TimeUnit.MILLISECONDS);
-    doThrow(new NullPointerException("e1")).when(application).openFileInput(IMPRESSIONS_STORE_FILE);
+    application.setFileInputOpener(
+        IMPRESSIONS_STORE_FILE,
+        () -> {
+          throw new NullPointerException("e1");
+        });
 
     analyticsConnector.invokeListenerOnEvent(ANALYTICS_EVENT_NAME);
     analyticsConnector.invokeListenerOnEvent("event2");
@@ -1059,7 +1069,11 @@ public class FirebaseInAppMessagingFlowableTest {
   @Ignore("Broken due to Impression Store changes. Needs fixing.")
   public void onImpressionStoreReadFailure_doesNotFilter()
       throws ExecutionException, InterruptedException, TimeoutException, IOException {
-    doThrow(new NullPointerException("e1")).when(application).openFileInput(IMPRESSIONS_STORE_FILE);
+    application.setFileInputOpener(
+        IMPRESSIONS_STORE_FILE,
+        () -> {
+          throw new NullPointerException("e1");
+        });
 
     analyticsConnector.invokeListenerOnEvent(ANALYTICS_EVENT_NAME);
     waitUntilNotified(subscriber);
@@ -1109,7 +1123,11 @@ public class FirebaseInAppMessagingFlowableTest {
           }
         };
     grpcServerRule.getServiceRegistry().addService(fakeFilteringService);
-    doThrow(new NullPointerException("e1")).when(application).openFileInput(IMPRESSIONS_STORE_FILE);
+    application.setFileInputOpener(
+        IMPRESSIONS_STORE_FILE,
+        () -> {
+          throw new NullPointerException("e1");
+        });
     analyticsConnector.invokeListenerOnEvent(ANALYTICS_EVENT_NAME);
     analyticsConnector.invokeListenerOnEvent("event2");
 
