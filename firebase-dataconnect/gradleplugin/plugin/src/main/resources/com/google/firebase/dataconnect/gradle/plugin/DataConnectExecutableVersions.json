@@ -1,5 +1,5 @@
 {
-  "defaultVersion": "3.4.28",
+  "defaultVersion": "3.4.29",
   "versions": [
     {
       "version": "1.3.4",
@@ -2676,6 +2676,34 @@
       "arch": "amd64",
       "size": 35291298,
       "sha512DigestHex": "a0484cfd31575144cb8c7c612b23d880be78a90960c9b87d98cedfba9dd1ff4cb4c3d9174b54be97651e3812f577fdbd0510f74dace0c8784c245cdf208d3a19"
+    },
+    {
+      "version": "3.4.29",
+      "os": "windows",
+      "arch": "amd64",
+      "size": 38045696,
+      "sha512DigestHex": "67bdc4cd411b3a6950f3112c8d7e7057a8b9cc04ccdaf13ce3863cc7341839bd03c7f3bc4ead74576769462e96d348a3b4d191991fc74a7c1deeeb49972ffa09"
+    },
+    {
+      "version": "3.4.29",
+      "os": "macos",
+      "arch": "amd64",
+      "size": 38102624,
+      "sha512DigestHex": "72fe21ec073d9f4942c8229acbad3b2c2fce03cae2a7305528c803dbd55578969894f6f4972d82d5c751816f4b085aaa1a992f9bd5821b6e68dae06f609f2be8"
+    },
+    {
+      "version": "3.4.29",
+      "os": "macos",
+      "arch": "arm64",
+      "size": 35919234,
+      "sha512DigestHex": "a8353aa33f3f4e3922f3b044237b27ebf9c5feb1738be6b24fda1f032a80fa3e551b37733ac6e6992b68e19b2ad1b6b6ce14b42c0d43d674c4096e75627dbeb8"
+    },
+    {
+      "version": "3.4.29",
+      "os": "linux",
+      "arch": "amd64",
+      "size": 37007522,
+      "sha512DigestHex": "344be39d3847d95d81731586baf6031f8af7c7df29f7dcba3193ebf0684a2cc96c0f48da83e8ad05294fb658b7dc7f77874f877b71893ec7b40c789b9bd044e1"
     }
   ]
 }
