@@ -18,7 +18,9 @@ package com.google.firebase.ai.type
 
 import com.google.firebase.ai.common.JSON
 import io.kotest.assertions.json.shouldEqualJson
+import io.kotest.matchers.shouldBe
 import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.jsonObject
 import org.junit.Test
 
 @OptIn(PublicPreviewAPI::class)
@@ -67,5 +69,130 @@ internal class LiveGenerationConfigTest {
         .trimIndent()
 
     JSON.encodeToString(config.toInternal()).shouldEqualJson(expectedJson)
+  }
+
+  @Test
+  fun `LiveGenerationConfig omits thinkingConfig when null`() {
+    val config = liveGenerationConfig { responseModality = ResponseModality.AUDIO }
+
+    val encoded = JSON.parseToJsonElement(JSON.encodeToString(config.toInternal())).jsonObject
+    ("thinkingConfig" in encoded) shouldBe false
+
+    val expectedJson =
+      """
+      {
+        "responseModalities": ["AUDIO"]
+      }
+      """
+        .trimIndent()
+    JSON.encodeToString(config.toInternal()).shouldEqualJson(expectedJson)
+  }
+
+  @Test
+  fun `LiveGenerationConfig DSL serializes thinkingConfig`() {
+    val config = liveGenerationConfig {
+      responseModality = ResponseModality.AUDIO
+      speechConfig = SpeechConfig(voice = Voice("Puck"))
+      thinkingConfig = thinkingConfig {
+        thinkingLevel = ThinkingLevel.MEDIUM
+        includeThoughts = true
+      }
+    }
+
+    val expectedJson =
+      """
+      {
+        "responseModalities": ["AUDIO"],
+        "speechConfig": {
+          "voiceConfig": {
+            "prebuiltVoiceConfig": {
+              "voiceName": "Puck"
+            }
+          }
+        },
+        "thinkingConfig": {
+          "thinkingLevel": "MEDIUM",
+          "includeThoughts": true
+        }
+      }
+      """
+        .trimIndent()
+
+    JSON.encodeToString(config.toInternal()).shouldEqualJson(expectedJson)
+  }
+
+  @Test
+  fun `LiveGenerationConfig Builder setThinkingConfig serializes thinkingConfig and supports null reset`() {
+    val tc = ThinkingConfig.Builder().setThinkingLevel(ThinkingLevel.HIGH).build()
+    val config =
+      LiveGenerationConfig.Builder()
+        .setResponseModality(ResponseModality.AUDIO)
+        .setThinkingConfig(tc)
+        .build()
+
+    val expectedJson =
+      """
+      {
+        "responseModalities": ["AUDIO"],
+        "thinkingConfig": {
+          "thinkingLevel": "HIGH"
+        }
+      }
+      """
+        .trimIndent()
+    JSON.encodeToString(config.toInternal()).shouldEqualJson(expectedJson)
+
+    val cleared =
+      LiveGenerationConfig.Builder()
+        .setResponseModality(ResponseModality.AUDIO)
+        .setThinkingConfig(tc)
+        .setThinkingConfig(null)
+        .build()
+    val clearedEncoded =
+      JSON.parseToJsonElement(JSON.encodeToString(cleared.toInternal())).jsonObject
+    ("thinkingConfig" in clearedEncoded) shouldBe false
+  }
+
+  @Test
+  fun `LiveClientSetupMessage serializes thinkingConfig`() {
+    val config = liveGenerationConfig {
+      responseModality = ResponseModality.AUDIO
+      thinkingConfig = thinkingConfig {
+        thinkingLevel = ThinkingLevel.LOW
+        includeThoughts = true
+      }
+    }
+    val setup =
+      LiveClientSetupMessage(
+          model = "my-model",
+          generationConfig = config.toInternal(),
+          tools = null,
+          systemInstruction = null,
+          inputAudioTranscription = null,
+          outputAudioTranscription = null,
+          sessionResumption = null,
+          contextWindowCompression = null,
+          realtimeInputConfig = null,
+        )
+        .toInternal()
+
+    val expectedJson =
+      """
+      {
+        "setup": {
+          "model": "my-model",
+          "generationConfig": {
+            "responseModalities": ["AUDIO"],
+            "thinkingConfig": {
+              "thinkingLevel": "LOW",
+              "includeThoughts": true
+            }
+          }
+        }
+      }
+      """
+        .trimIndent()
+
+    JSON.encodeToString(setup).shouldEqualJson(expectedJson)
   }
 }

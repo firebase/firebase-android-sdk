@@ -1,8 +1,17 @@
 # Unreleased
 
+- [fixed] Fixed the manifest key in the `setAutomaticDataCollectionEnabled`
+  reference docs. The correct key is
+  `firebase_inapp_messaging_auto_data_collection_enabled`. (#8885)
+
 - [fixed] Fixed an app crash when a campaign was missing a required field,
   such as a background color or title. Such campaigns are now skipped, and the
   next eligible campaign is displayed instead. (#8759)
+
+- [fixed] Fixed an issue where In-App Messaging created and registered a
+  Firebase installation ID at app startup and on every trigger event, even
+  when automatic data collection was disabled. In-App Messaging now requests
+  the ID only when it fetches messages. (#8884)
 
 # 23.0.0
 

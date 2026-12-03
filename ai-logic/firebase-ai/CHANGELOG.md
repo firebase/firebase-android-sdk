@@ -1,5 +1,9 @@
 # Unreleased
 
+- [feature] Added `thinkingConfig` (`ThinkingConfig`) to
+  `LiveGenerationConfig.Builder` and the `liveGenerationConfig` DSL to
+  configure model thinking behavior in the Live API. (#8890)
+
 - [feature] Added support for multi-turn prompts and `Content` roles
   (`"user"` and `"model"`) for on-device and hybrid inference modes. (#8856)
 
@@ -11,6 +15,9 @@
   exception from a function call handler. The conversation now stops and logs
   the error. (#8783)
 
+- [fixed] Fixed high CPU usage and battery drain while a `LiveSession` is
+  waiting for responses from the model or for audio to play. (#8637)
+
 # 18.2.0
 
 - [feature] Added `LiveServerVoiceActivity` and `VoiceActivityType` to
@@ -21,8 +28,6 @@
   not support function calling. (#8758)
 - [feature] Added support for multiple `TextPart` and `ImagePart` instances in
   on-device and hybrid inference modes. (#8754)
-- [fixed] Fixed high CPU usage and battery drain while a `LiveSession` is
-  waiting for responses from the model or for audio to play. (#8637)
 
 # 18.1.0
 
