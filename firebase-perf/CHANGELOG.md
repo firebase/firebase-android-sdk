@@ -6,6 +6,8 @@
   (#8642)
 - [fixed] Fixed an `IllegalArgumentException` crash that could occur when the
   CPU or memory gauge capture frequency was very large. (#8755)
+- [fixed] Skipped redundant `SharedPreferences.Editor.apply()` calls in
+  `DeviceCacheManager` when the cached value is unchanged. (#8850)
 
 # 23.0.1
 
