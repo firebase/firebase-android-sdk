@@ -92,8 +92,7 @@ import okhttp3.HttpUrl
  *
  * [close] stops the requests in flight at once, whether they are getting their tokens, waiting for
  * the server, or waiting before a retry: their [execute] returns a response with a status of 0 and
- * the error [CLOSED_MESSAGE]. A request that starts after [close] throws an [IllegalStateException]
- * .
+ * the error that [terminatedError] returns. A request that starts after [close] throws that error.
  *
  * @param schemaName The schema of the requests. PostgREST reads the schema from the
  * `Content-Profile` header of POST, PUT, PATCH, and DELETE requests, and from the `Accept-Profile`
@@ -164,7 +163,8 @@ internal open class OperationsExecutor(
 
   /**
    * Closes the executor, and returns without waiting: no request can start, and the requests in
-   * flight end with a response whose error is [CLOSED_MESSAGE]. Calling it again has no effect.
+   * flight end with a response whose error is the one that [terminatedError] returns. Calling it
+   * again has no effect.
    */
   fun close() {
     // Cancelling the scope also makes isClosed true, so a request that it stops always sees a
@@ -197,13 +197,14 @@ internal open class OperationsExecutor(
    * returned as it is, because new tokens cannot change it.
    *
    * When [close] is called before the response arrives, the request stops, and the response has a
-   * status of 0 and an [IllegalStateException] with the message [CLOSED_MESSAGE] as its error.
+   * status of 0 and the error that [terminatedError] returns.
    *
    * @throws CancellationException When the coroutine is cancelled.
-   * @throws IllegalStateException When the executor was closed before the call.
+   * @throws FirebaseSqlException The error that [terminatedError] returns, when the executor was
+   * closed before the call.
    */
   open suspend fun execute(request: QueryRequest): NetworkResponse {
-    check(!isClosed) { CLOSED_MESSAGE }
+    if (isClosed) throw terminatedError()
     // The attempts run in the scope that close() cancels, on the non-blocking dispatcher, so that
     // their work never runs on the thread of the caller, which can be the main thread.
     val attempts = requestScope.async { executeWithRetries(request) }
@@ -362,12 +363,7 @@ internal open class OperationsExecutor(
 
   /** The response of a request that [close] stopped. */
   private fun closedResponse() =
-    NetworkResponse(
-      status = 0,
-      statusText = "Closed",
-      body = null,
-      error = IllegalStateException(CLOSED_MESSAGE)
-    )
+    NetworkResponse(status = 0, statusText = "Closed", body = null, error = terminatedError())
 
   /**
    * Returns the Firebase App Check token: the placeholder token when App Check fails with an error,
@@ -514,6 +510,17 @@ internal fun retryAfterMillis(value: String, nowMillis: Long): Long? {
 internal const val CLOSED_MESSAGE =
   "The FirebaseSql instance has been terminated; call Firebase.sql() or FirebaseSql.getInstance() " +
     "to get a new instance."
+
+/** The code of the [FirebaseSqlException] for a call on a terminated `FirebaseSql` instance. */
+internal const val TERMINATED_CODE = "TERMINATED"
+
+/**
+ * Returns the error of a call on a terminated `FirebaseSql` instance: a [FirebaseSqlException] with
+ * the category [FirebaseSqlExceptionCategory.CLIENT], the code [TERMINATED_CODE], the message
+ * [CLOSED_MESSAGE], and no status. Each call returns a new exception, with its own stack trace.
+ */
+internal fun terminatedError(): FirebaseSqlException =
+  FirebaseSqlException(CLOSED_MESSAGE, FirebaseSqlExceptionCategory.CLIENT, code = TERMINATED_CODE)
 
 /**
  * The headers that the SDK reserves, in lowercase: the headers that it sets itself,

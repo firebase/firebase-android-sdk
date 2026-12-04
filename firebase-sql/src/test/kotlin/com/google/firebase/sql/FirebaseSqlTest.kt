@@ -32,12 +32,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
+import okhttp3.mockwebserver.SocketPolicy
 import org.junit.After
 import org.junit.Assert.assertThrows
 import org.junit.Before
@@ -294,14 +296,14 @@ class FirebaseSqlTest {
 
     val errors =
       listOf(
-        assertThrows(IllegalStateException::class.java) { fsql.from("products") },
-        assertThrows(IllegalStateException::class.java) { fsql.rpc("my_function") },
-        assertThrows(IllegalStateException::class.java) {
+        assertThrows(FirebaseSqlException::class.java) { fsql.from("products") },
+        assertThrows(FirebaseSqlException::class.java) { fsql.rpc("my_function") },
+        assertThrows(FirebaseSqlException::class.java) {
           fsql.rpc("my_function", mapOf("a" to 1), method = RpcMethod.GET)
         }
       )
     for (error in errors) {
-      assertThat(error).hasMessageThat().contains("terminated")
+      assertTerminatedError(error)
     }
   }
 
@@ -325,10 +327,10 @@ class FirebaseSqlTest {
 
         for ((kind, builder) in builders) {
           val error =
-            assertThrows(kind, IllegalStateException::class.java) {
+            assertThrows(kind, FirebaseSqlException::class.java) {
               runBlocking { builder.execute() }
             }
-          assertWithMessage(kind).that(error).hasMessageThat().contains("terminated")
+          assertTerminatedError(error, kind)
         }
         assertThat(server.requestCount).isEqualTo(0)
       }
@@ -344,8 +346,32 @@ class FirebaseSqlTest {
 
         fsql.terminate()
 
-        assertThrows(IllegalStateException::class.java) { runBlocking { query.execute() } }
+        val error =
+          assertThrows(FirebaseSqlException::class.java) { runBlocking { query.execute() } }
+        assertTerminatedError(error)
         assertThat(server.requestCount).isEqualTo(1)
+      }
+    }
+
+  @Test
+  fun terminateStopsARequestInFlight() =
+    runBlocking<Unit> {
+      val server = MockWebServer()
+      // The server reads the request and never answers, so the request is in flight when the
+      // instance is terminated.
+      server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
+      server.start()
+      try {
+        val fsql = component.get(config(host = "${server.hostName}:${server.port}"))
+        val result =
+          async(Dispatchers.Default) { runCatching { fsql.from("products").select().execute() } }
+        server.takeRequestOrFail()
+
+        fsql.terminate()
+
+        assertTerminatedError(withTimeout(5_000) { result.await() }.exceptionOrNull())
+      } finally {
+        server.shutdown()
       }
     }
 
@@ -356,7 +382,7 @@ class FirebaseSqlTest {
     fsql.terminate()
     fsql.terminate()
 
-    assertThrows(IllegalStateException::class.java) { fsql.from("products") }
+    assertTerminatedError(assertThrows(FirebaseSqlException::class.java) { fsql.from("products") })
   }
 
   @Test
@@ -414,12 +440,16 @@ class FirebaseSqlTest {
     app.delete()
 
     for (instance in instances) {
-      assertThrows(IllegalStateException::class.java) { instance.from("products") }
+      assertTerminatedError(
+        assertThrows(FirebaseSqlException::class.java) { instance.from("products") }
+      )
     }
     for (query in queries) {
-      assertThrows(IllegalStateException::class.java) { runBlocking { query.execute() } }
+      assertTerminatedError(
+        assertThrows(FirebaseSqlException::class.java) { runBlocking { query.execute() } }
+      )
     }
-    // Subsequent calls fail because the component is terminated.
+    // Subsequent calls fail because the component is terminated: the app was deleted.
     assertThrows(IllegalStateException::class.java) { component.get(config()) }
     // Once the requests of the instances have ended, the shared client stops its threads.
     runBlocking { component.shutdownJob?.join() }
@@ -466,7 +496,9 @@ class FirebaseSqlTest {
 
       fsql.suspendingTerminate()
 
-      assertThrows(IllegalStateException::class.java) { fsql.from("products") }
+      assertTerminatedError(
+        assertThrows(FirebaseSqlException::class.java) { fsql.from("products") }
+      )
       assertThat(component.get(config())).isNotSameInstanceAs(fsql)
     }
 

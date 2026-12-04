@@ -54,10 +54,10 @@ import okio.BufferedSink
  * @property range The positions of the returned rows, read from the `Content-Range` header, for
  * example `0..19` for `0-19/250`. It is `null` when the header has no positions, for example `*`.
  * @property error The error to throw for a request that failed: a [FirebaseSqlException] with the
- * HTTP status for an error response or for a response that could not be read, or the error of a
- * request that got no HTTP response, as it is: the [IOException] of the network, an
- * `InterruptedIOException` for a timeout, the error of Firebase Authentication, or an
- * [IllegalStateException] for a terminated instance.
+ * HTTP status for an error response or for a response that could not be read, or with the code
+ * `TERMINATED` for a request of a terminated instance; or the error of a request that got no HTTP
+ * response, as it is: the [IOException] of the network, an `InterruptedIOException` for a timeout,
+ * or the error of Firebase Authentication.
  * @property preferenceApplied The `Preference-Applied` response header, or `null` when the server
  * did not send one.
  * @property retryAfter The `Retry-After` response header, or `null` when the server did not send

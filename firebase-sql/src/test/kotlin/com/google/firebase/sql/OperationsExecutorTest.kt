@@ -518,10 +518,10 @@ class OperationsExecutorTest {
     executor.close()
 
     val error =
-      assertThrows(IllegalStateException::class.java) {
+      assertThrows(FirebaseSqlException::class.java) {
         runBlocking { executor.execute(request("GET")) }
       }
-    assertThat(error).hasMessageThat().contains("terminated")
+    assertTerminatedError(error)
     assertThat(executor.isClosed).isTrue()
     assertThat(client.lastRequest).isNull()
   }
@@ -655,8 +655,7 @@ class OperationsExecutorTest {
     assertThat(response.status).isEqualTo(0)
     assertThat(response.statusText).isEqualTo("Closed")
     // The same error as a call on a closed instance.
-    assertThat(response.error).isInstanceOf(IllegalStateException::class.java)
-    assertThat(response.error).hasMessageThat().contains("terminated")
+    assertTerminatedError(response.error)
   }
 
   // --- 401 and token refresh ---

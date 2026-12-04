@@ -726,6 +726,9 @@ public interface TransformBuilder {
    * platform in front of it rejected the request.
    * - The SDK detects an error in a successful response: a [FirebaseSqlException] for more than one
    * row with [maybeSingle], or for a [dryRun] whose rollback the server did not confirm.
+   * - The `FirebaseSql` instance that created this builder is terminated, before the call or while
+   * the request runs: a [FirebaseSqlException] with the `category` `CLIENT` and the `code`
+   * `TERMINATED`, and no `status`.
    * - No HTTP response arrives: the `IOException` of the network, for example an
    * `UnknownHostException` when the device is offline, or an `InterruptedIOException` when an
    * attempt times out.
@@ -769,12 +772,12 @@ public interface TransformBuilder {
    * ```
    *
    * @return The response of the request.
-   * @throws FirebaseSqlException When the server rejects the request, with its HTTP `status`, or
-   * when the SDK detects an error in a successful response.
+   * @throws FirebaseSqlException When the server rejects the request, with its HTTP `status`; when
+   * the SDK detects an error in a successful response; or with the code `TERMINATED` when the
+   * `FirebaseSql` instance that created this builder was terminated before the call, or while the
+   * request runs.
    * @throws java.io.IOException When no HTTP response arrives, for example because the network is
    * unreachable; an `InterruptedIOException` when an attempt times out.
-   * @throws IllegalStateException If the `FirebaseSql` instance that created this builder was
-   * terminated before the call, or while the request runs.
    * @throws IllegalArgumentException If the request cannot be built: a query parameter name that
    * starts with `$`, such as a filter on a column whose name starts with `$`, which the server
    * would ignore, or a `ServiceConfig.schemaName` that HTTP does not allow in a header.

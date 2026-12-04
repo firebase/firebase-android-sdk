@@ -25,13 +25,13 @@ import com.google.firebase.sql.OperationResult
 import com.google.firebase.sql.Order
 import com.google.firebase.sql.RpcMethod
 import com.google.firebase.sql.TextSearchType
-import com.google.firebase.sql.core.CLOSED_MESSAGE
 import com.google.firebase.sql.core.JsonValueEncoder
 import com.google.firebase.sql.core.OperationsExecutor
 import com.google.firebase.sql.core.QueryRequest
 import com.google.firebase.sql.core.defaultJson
 import com.google.firebase.sql.core.requireNotReservedHeader
 import com.google.firebase.sql.core.requireValidHeader
+import com.google.firebase.sql.core.terminatedError
 import java.util.TreeMap
 import kotlinx.serialization.SerializationStrategy
 import kotlinx.serialization.json.Json
@@ -511,7 +511,7 @@ private constructor(private val executor: OperationsExecutor, private val state:
   }
 
   override suspend fun execute(): OperationResult {
-    check(!executor.isClosed) { CLOSED_MESSAGE }
+    if (executor.isClosed) throw terminatedError()
     val response = executor.execute(toRequest())
     val maybeSingle =
       state.responseFormat == ResponseFormat.MAYBE_SINGLE && state.explainFormat == null

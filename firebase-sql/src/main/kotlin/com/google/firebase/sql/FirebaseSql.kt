@@ -262,7 +262,8 @@ public interface FirebaseSql {
    * @param table The name of the table or view. It must not be empty, `.`, or `..`.
    * @return A [QueryBuilder] for [table].
    * @throws IllegalArgumentException If [table] is empty, `.`, or `..`.
-   * @throws IllegalStateException If this instance is terminated.
+   * @throws FirebaseSqlException With the category `CLIENT` and the code `TERMINATED` if this
+   * instance is terminated.
    */
   public fun from(table: String): QueryBuilder
 
@@ -380,7 +381,8 @@ public interface FirebaseSql {
    * @return A [FilterBuilder] for the result of the function.
    * @throws IllegalArgumentException If [functionName] is empty, `.`, or `..`, or if a value of
    * [params] cannot be encoded to JSON, for example a `Double` that is not finite.
-   * @throws IllegalStateException If this instance is terminated.
+   * @throws FirebaseSqlException With the category `CLIENT` and the code `TERMINATED` if this
+   * instance is terminated.
    */
   public fun rpc(
     functionName: String,
@@ -409,7 +411,8 @@ public interface FirebaseSql {
    * @return A [FilterBuilder] for the result of the function.
    * @throws IllegalArgumentException If [functionName] is empty, `.`, or `..`, or if [serializer]
    * does not encode [params] as a JSON object or `null`, for example for a list.
-   * @throws IllegalStateException If this instance is terminated.
+   * @throws FirebaseSqlException With the category `CLIENT` and the code `TERMINATED` if this
+   * instance is terminated.
    */
   public fun <T> rpc(
     functionName: String,
@@ -425,11 +428,12 @@ public interface FirebaseSql {
    * for them.
    *
    * After this call:
-   * - [from] and [rpc] throw an [IllegalStateException], and so does `execute()` on every builder
-   * of this instance, including the builders created earlier.
+   * - [from] and [rpc] throw a [FirebaseSqlException] with the category `CLIENT` and the code
+   * `TERMINATED`, and so does `execute()` on every builder of this instance, including the builders
+   * created earlier.
    * - A request in flight stops, whether it is getting its tokens, waiting for the server, or
-   * waiting before a retry. Its `execute()` throws an [IllegalStateException] that says that the
-   * instance is terminated.
+   * waiting before a retry. Its `execute()` throws a [FirebaseSqlException] with the code
+   * `TERMINATED` too.
    * - [setHeaders] throws a [FirebaseSqlException] with the code `ALREADY_INITIALIZED` for headers
    * that differ from the headers of this instance.
    * - [getInstance] with the same config creates another instance, which works normally.
@@ -622,7 +626,8 @@ public interface FirebaseSql {
  * @return A [FilterBuilder] for the result of the function.
  * @throws IllegalArgumentException If [functionName] is empty, `.`, or `..`, or if [params] is not
  * encoded as a JSON object or `null`, for example a list.
- * @throws IllegalStateException If the instance is terminated.
+ * @throws FirebaseSqlException With the category `CLIENT` and the code `TERMINATED` if the instance
+ * is terminated.
  */
 public inline fun <reified T> FirebaseSql.rpc(
   functionName: String,

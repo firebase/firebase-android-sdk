@@ -17,6 +17,7 @@
 package com.google.firebase.sql
 
 import com.google.android.gms.tasks.Task
+import com.google.common.truth.Truth.assertWithMessage
 import com.google.firebase.appcheck.AppCheckTokenResult
 import com.google.firebase.appcheck.interop.AppCheckTokenListener
 import com.google.firebase.appcheck.interop.InteropAppCheckTokenProvider
@@ -64,6 +65,21 @@ internal fun Map<String, String>.valuesOf(name: String): List<String> =
 /** Returns the next request that the server received, and fails if none arrives in 5 seconds. */
 internal fun MockWebServer.takeRequestOrFail(): RecordedRequest =
   checkNotNull(takeRequest(5, TimeUnit.SECONDS)) { "The server received no request." }
+
+/**
+ * Checks that [error] is the error of a call on a terminated instance: a [FirebaseSqlException]
+ * with the category `CLIENT`, the code `TERMINATED`, and no status.
+ *
+ * @param name Names the call in the failure message.
+ */
+internal fun assertTerminatedError(error: Throwable?, name: String = "error") {
+  assertWithMessage(name).that(error).isInstanceOf(FirebaseSqlException::class.java)
+  val sqlError = error as FirebaseSqlException
+  assertWithMessage(name).that(sqlError.category).isEqualTo(FirebaseSqlExceptionCategory.CLIENT)
+  assertWithMessage(name).that(sqlError.code).isEqualTo("TERMINATED")
+  assertWithMessage(name).that(sqlError.status).isNull()
+  assertWithMessage(name).that(sqlError).hasMessageThat().contains("terminated")
+}
 
 /**
  * Returns the constants of a class that keeps them in its companion object, such as [Count], by
