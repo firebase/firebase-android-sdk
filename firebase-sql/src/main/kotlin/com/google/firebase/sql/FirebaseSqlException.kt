@@ -35,9 +35,14 @@ import com.google.firebase.FirebaseException
  * or an HTTP error response did not come from PostgREST, for example the error page of a proxy. The
  * error has the HTTP [status], and its [code] is the status of the platform error, for example
  * `PERMISSION_DENIED`, or `null`.
- * - [FirebaseSqlExceptionCategory.CLIENT]: the SDK found the error itself in a successful response:
- * `dryRun()` when the server did not confirm the rollback. The error has the [status] of the
- * response, and no [code].
+ * - [FirebaseSqlExceptionCategory.CLIENT]: the SDK found the error itself. A header that the SDK
+ * reserves, in `setHeader()` or [FirebaseSql.setHeaders], gives the code `RESERVED_HEADER`; a
+ * change to the headers of an instance that is in use, in [FirebaseSql.setHeaders], gives the code
+ * `ALREADY_INITIALIZED`; and a call on a terminated instance, in [FirebaseSql.from],
+ * [FirebaseSql.rpc], or `execute()`, gives the code `TERMINATED`, and so does a request that
+ * [FirebaseSql.terminate] stops while it runs. These errors have no [status]. A response that the
+ * SDK could not read gives an error with the [status] of the response, no [code], and the error of
+ * reading it as its cause.
  *
  * Every HTTP error response gives an error with its [status]:
  * - PostgREST answers with a JSON object whose `message`, `code`, `details`, and `hint` fields give
@@ -76,11 +81,8 @@ import com.google.firebase.FirebaseException
  * throws the error of Firebase Authentication, and the request is not sent.
  * - When the data does not fit the requested type, the decode functions throw the
  * `SerializationException` of kotlinx.serialization.
- * - Programming errors, such as an invalid config or a call on a terminated instance, are thrown as
- * an [IllegalArgumentException] or an [IllegalStateException]. A header that the SDK reserves gives
- * a [ReservedHeaderException], which is an [IllegalArgumentException]. A change to the headers of
- * an instance that is in use gives a [FirebaseSqlMutationException], which is an
- * [IllegalStateException].
+ * - Programming errors, such as an invalid config, are thrown as an [IllegalArgumentException] or
+ * an [IllegalStateException].
  *
  * **Example: react to each category**
  * ```kotlin
@@ -97,8 +99,7 @@ import com.google.firebase.FirebaseException
  *       Log.e("Products", "Service error ${e.status} ${e.code}: ${e.message}", e)
  *     }
  *     FirebaseSqlExceptionCategory.CLIENT -> {
- *       // The SDK found the error in a successful response, for example a dryRun() whose
- *       // rollback the server did not confirm.
+ *       // The SDK found the error itself, for example a request of a terminated instance.
  *       Log.e("Products", "Client error: ${e.message}", e)
  *     }
  *     else -> Log.e("Products", "Error: ${e.message}", e) // A category of a later version.
@@ -145,10 +146,13 @@ import com.google.firebase.FirebaseException
  * @property category Where the error comes from. See [FirebaseSqlExceptionCategory].
  * @property code The error code, or `null` when there is none, the default: a PostgREST code such
  * as `PGRST116`, a PostgreSQL SQLSTATE such as `23505`, or the status of a platform error such as
- * `PERMISSION_DENIED`. The errors of the [FirebaseSqlExceptionCategory.CLIENT] category that the
- * SDK reports have no code.
- * @property status The HTTP status of the response, for example `400`, `404`, `406`, or `409`. The
- * errors that the SDK throws always have one; `null` is the default.
+ * `PERMISSION_DENIED`. The errors of the [FirebaseSqlExceptionCategory.CLIENT] category have the
+ * code `RESERVED_HEADER`, `ALREADY_INITIALIZED`, or `TERMINATED`, or no code for a response that
+ * the SDK could not read.
+ * @property status The HTTP status of the response, for example `400`, `404`, `406`, or `409`, or
+ * `null`, the default, for an error without a response. The errors that `execute()` throws have
+ * one, except the `TERMINATED` error of a terminated instance; the errors that `setHeader()` and
+ * [FirebaseSql.setHeaders] throw have none.
  * @property details More information about the error, or `null`, the default. For a PostgREST
  * error, its `details` field, for example `The result contains 0 rows`. For an error of the
  * platform, its `details` array as JSON text, for example

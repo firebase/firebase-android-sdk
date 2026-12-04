@@ -25,13 +25,13 @@ import com.google.firebase.sql.OperationResult
 import com.google.firebase.sql.Order
 import com.google.firebase.sql.RpcMethod
 import com.google.firebase.sql.TextSearchType
-import com.google.firebase.sql.core.CLOSED_MESSAGE
 import com.google.firebase.sql.core.JsonValueEncoder
 import com.google.firebase.sql.core.OperationsExecutor
 import com.google.firebase.sql.core.QueryRequest
 import com.google.firebase.sql.core.defaultJson
 import com.google.firebase.sql.core.requireNotReservedHeader
 import com.google.firebase.sql.core.requireValidHeader
+import com.google.firebase.sql.core.terminatedError
 import java.util.TreeMap
 import kotlinx.serialization.SerializationStrategy
 import kotlinx.serialization.json.Json
@@ -98,7 +98,6 @@ private constructor(private val executor: OperationsExecutor, private val state:
     val countMode: Count? = null,
     val missingDefault: Boolean = false,
     val resolution: String? = null,
-    val txRollback: Boolean = false,
     val maxAffected: Long? = null,
     val retryEnabled: Boolean = true,
     /** `true` for a call of a PostgreSQL function, made with `rpc()`. */
@@ -199,12 +198,10 @@ private constructor(private val executor: OperationsExecutor, private val state:
     defaultToNull: Boolean
   ): FilterBuilder {
     requireRows(body)
-    require(onConflict == null || onConflict.isNotBlank()) {
-      "onConflict must not be blank; pass null to resolve the conflicts on the primary key."
-    }
     val resolution = if (ignoreDuplicates) "ignore-duplicates" else "merge-duplicates"
     return next {
-      // Without `on_conflict`, PostgREST resolves the conflicts on the primary key.
+      // Without `on_conflict`, PostgREST resolves the conflicts on the primary key. A blank
+      // onConflict is sent as it is, and PostgREST rejects it with `PGRST100`.
       inserting(body, count, defaultToNull).copy(onConflict = onConflict, resolution = resolution)
     }
   }
@@ -446,8 +443,6 @@ private constructor(private val executor: OperationsExecutor, private val state:
     return next { copy(stripNulls = true) }
   }
 
-  override fun dryRun(): FilterBuilder = next { copy(txRollback = true) }
-
   override fun explain(
     analyze: Boolean,
     verbose: Boolean,
@@ -513,7 +508,7 @@ private constructor(private val executor: OperationsExecutor, private val state:
   }
 
   override suspend fun execute(): OperationResult {
-    check(!executor.isClosed) { CLOSED_MESSAGE }
+    if (executor.isClosed) throw terminatedError()
     val response = executor.execute(toRequest())
     val maybeSingle =
       state.responseFormat == ResponseFormat.MAYBE_SINGLE && state.explainFormat == null
@@ -525,26 +520,6 @@ private constructor(private val executor: OperationsExecutor, private val state:
         return OperationResult(data = "null", status = 200, statusText = "OK")
       }
       throw error
-    }
-
-    // With explain(), the response contains the plan instead of the rows, and PostgREST omits
-    // the Preference-Applied header.
-    if (state.txRollback && state.explainFormat == null) {
-      val applied =
-        response.preferenceApplied?.split(',')?.any {
-          it.trim().equals("tx=rollback", ignoreCase = true)
-        } == true
-      if (!applied) {
-        throw FirebaseSqlException(
-          message =
-            "The server did not apply Prefer: tx=rollback, so the changes were committed. " +
-              "To allow it, set pgrst.db_tx_end to 'commit-allow-override' in " +
-              "postgrest.pre_config() of the database.",
-          status = response.status,
-          // The response succeeded; the SDK detected the problem.
-          category = FirebaseSqlExceptionCategory.CLIENT
-        )
-      }
     }
 
     val data = response.body ?: ""
@@ -607,7 +582,6 @@ private constructor(private val executor: OperationsExecutor, private val state:
     state.countMode?.let { add("count=${it.rawValue}") }
     if (state.missingDefault) add("missing=default")
     state.resolution?.let { add("resolution=$it") }
-    if (state.txRollback) add("tx=rollback")
     state.maxAffected?.let {
       add("handling=strict")
       add("max-affected=$it")

@@ -39,6 +39,7 @@ import com.google.firebase.sql.core.NetworkResponse
 import com.google.firebase.sql.core.OperationsExecutor
 import com.google.firebase.sql.core.QueryRequest
 import com.google.firebase.sql.core.defaultRetryDelayMillis
+import com.google.firebase.sql.core.retryAfterMillis
 import java.io.IOException
 import java.io.InterruptedIOException
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -517,10 +518,10 @@ class OperationsExecutorTest {
     executor.close()
 
     val error =
-      assertThrows(IllegalStateException::class.java) {
+      assertThrows(FirebaseSqlException::class.java) {
         runBlocking { executor.execute(request("GET")) }
       }
-    assertThat(error).hasMessageThat().contains("terminated")
+    assertTerminatedError(error)
     assertThat(executor.isClosed).isTrue()
     assertThat(client.lastRequest).isNull()
   }
@@ -654,8 +655,7 @@ class OperationsExecutorTest {
     assertThat(response.status).isEqualTo(0)
     assertThat(response.statusText).isEqualTo("Closed")
     // The same error as a call on a closed instance.
-    assertThat(response.error).isInstanceOf(IllegalStateException::class.java)
-    assertThat(response.error).hasMessageThat().contains("terminated")
+    assertTerminatedError(response.error)
   }
 
   // --- 401 and token refresh ---
@@ -1144,7 +1144,7 @@ class OperationsExecutorTest {
   fun readsAreRetriedAfterTransientStatusesAndNetworkErrors() =
     runBlocking<Unit> {
       for (method in listOf("GET", "HEAD")) {
-        val client = ResponsesNetworkClient(status(503), networkError, status(502), status(200))
+        val client = ResponsesNetworkClient(status(503), networkError, status(520), status(200))
 
         val response = executor(client = client).execute(request(method))
 
@@ -1162,7 +1162,7 @@ class OperationsExecutorTest {
     runBlocking<Unit> {
       // A write that failed may still have run, so sending it twice could apply it twice.
       for (method in listOf("POST", "PUT", "PATCH", "DELETE")) {
-        for (failure in listOf(status(502), status(503), networkError)) {
+        for (failure in listOf(status(503), status(520), networkError)) {
           val client = ResponsesNetworkClient(failure)
 
           val response = executor(client = client).execute(request(method))
@@ -1177,9 +1177,8 @@ class OperationsExecutorTest {
   fun otherErrorsAreNotRetried() =
     runBlocking<Unit> {
       // 504 is a timeout, for example when no connection to the database is free, so a retry would
-      // add load. 429 is a quota, of which a retry spends more. 520 is a status of proxies such as
-      // Cloudflare, which the Firebase SQL service does not return.
-      for (code in listOf(400, 404, 406, 408, 429, 500, 504, 520)) {
+      // add load. 429 is a quota, of which a retry spends more.
+      for (code in listOf(400, 404, 406, 408, 429, 500, 502, 504)) {
         val client = ResponsesNetworkClient(status(code))
 
         val response = executor(client = client).execute(request("GET"))
@@ -1280,20 +1279,43 @@ class OperationsExecutorTest {
   }
 
   @Test
-  fun anAttemptThatTakesTooLongFailsWithAnInterruptedIOExceptionAndIsNotRetried() =
+  fun anAttemptThatTakesTooLongIsCancelledAndRetried() =
     runBlocking<Unit> {
-      val client = SlowNetworkClient(listOf(60_000L), listOf(status(200)))
+      val client = SlowNetworkClient(listOf(60_000L, 0L), listOf(status(200), status(200)))
 
       val started = System.nanoTime()
       val response = executor(client = client, timeoutMillis = 50).execute(request("GET"))
 
       assertThat((System.nanoTime() - started) / 1_000_000).isLessThan(10_000L)
+      assertThat(response.status).isEqualTo(200)
+      assertThat(client.requests).hasSize(2)
+    }
+
+  @Test
+  fun aReadWhoseAttemptsAllTakeTooLongFailsWithAnInterruptedIOException() =
+    runBlocking<Unit> {
+      val client = SlowNetworkClient(listOf(60_000L, 60_000L), listOf(status(200), status(200)))
+
+      val response =
+        executor(client = client, timeoutMillis = 50, maxRetries = 1).execute(request("GET"))
+
       assertThat(response.status).isEqualTo(0)
       assertThat(response.statusText).isEqualTo("Timeout")
-      assertThat(response.isTransportError).isFalse()
+      assertThat(response.isTransportError).isTrue()
       assertThat(response.error).isInstanceOf(InterruptedIOException::class.java)
       assertThat(response.error).hasMessageThat().contains("50 ms")
-      // A timed-out attempt is not sent again, because the server may still run it.
+      assertThat(client.requests).hasSize(2)
+    }
+
+  @Test
+  fun aWriteThatTakesTooLongIsNotRetried() =
+    runBlocking<Unit> {
+      // The server may still run it, so sending it again could apply it twice.
+      val client = SlowNetworkClient(listOf(60_000L, 0L), listOf(status(200), status(200)))
+
+      val response = executor(client = client, timeoutMillis = 50).execute(request("POST"))
+
+      assertThat(response.statusText).isEqualTo("Timeout")
       assertThat(client.requests).hasSize(1)
     }
 
@@ -1324,11 +1346,11 @@ class OperationsExecutorTest {
   fun eachWaitGetsTheNumberOfTheAttemptBeforeIt() =
     runBlocking<Unit> {
       val attempts = mutableListOf<Int>()
-      val client = ResponsesNetworkClient(status(503), status(502), status(200))
+      val client = ResponsesNetworkClient(status(503), status(520), status(200))
       val executor =
         executor(
           client = client,
-          retryDelayMillis = { attempt ->
+          retryDelayMillis = { attempt, _ ->
             attempts.add(attempt)
             0L
           }
@@ -1340,12 +1362,37 @@ class OperationsExecutorTest {
     }
 
   @Test
+  fun eachWaitGetsTheRetryAfterOfTheResponseBeforeIt() =
+    runBlocking<Unit> {
+      val retryAfters = mutableListOf<String?>()
+      val client =
+        ResponsesNetworkClient(
+          NetworkResponse(503, "", null, retryAfter = "3"),
+          networkError,
+          status(520),
+          status(200)
+        )
+      val executor =
+        executor(
+          client = client,
+          retryDelayMillis = { _, retryAfter ->
+            retryAfters.add(retryAfter)
+            0L
+          }
+        )
+
+      executor.execute(request("GET"))
+
+      assertThat(retryAfters).containsExactly("3", null, null).inOrder()
+    }
+
+  @Test
   fun theDefaultWaitBacksOffWithARandomPart() {
     // 1, 2, then 4 seconds, each up to 25% more or less, whatever the random numbers.
     val waits =
       (0 until 100).map { seed ->
         val random = Random(seed)
-        (0..2).map { attempt -> defaultRetryDelayMillis(attempt, random) }
+        (0..2).map { attempt -> defaultRetryDelayMillis(attempt, random = random) }
       }
     for ((seed, wait) in waits.withIndex()) {
       for ((attempt, millis) in wait.withIndex()) {
@@ -1358,7 +1405,36 @@ class OperationsExecutorTest {
     assertThat(waits.map { it[0] }.toSet().size).isGreaterThan(50)
     // The wait never exceeds the limit.
     for (seed in 0 until 100) {
-      assertThat(defaultRetryDelayMillis(40, Random(seed))).isAtMost(MAX_RETRY_DELAY_MILLIS)
+      assertThat(defaultRetryDelayMillis(40, random = Random(seed)))
+        .isAtMost(MAX_RETRY_DELAY_MILLIS)
+    }
+  }
+
+  @Test
+  fun theDefaultWaitFollowsTheRetryAfterOfTheResponse() {
+    assertThat(defaultRetryDelayMillis(0, retryAfter = "3")).isEqualTo(3_000L)
+    assertThat(defaultRetryDelayMillis(2, retryAfter = "0")).isEqualTo(0L)
+    // At most 30 seconds.
+    assertThat(defaultRetryDelayMillis(0, retryAfter = "120")).isEqualTo(MAX_RETRY_DELAY_MILLIS)
+    // A value that cannot be read gives the backoff.
+    for (retryAfter in listOf("soon", "-1", "")) {
+      assertWithMessage(retryAfter)
+        .that(defaultRetryDelayMillis(0, retryAfter = retryAfter))
+        .isIn(750L..1_250L)
+    }
+  }
+
+  @Test
+  fun aRetryAfterIsANumberOfSecondsOrAnHttpDate() {
+    // Fri, 15 Jan 2027 08:00:00 GMT.
+    val now = 1_800_000_000_000L
+
+    assertThat(retryAfterMillis("5", now)).isEqualTo(5_000L)
+    assertThat(retryAfterMillis(" 7 ", now)).isEqualTo(7_000L)
+    assertThat(retryAfterMillis("0", now)).isEqualTo(0L)
+    assertThat(retryAfterMillis("Fri, 15 Jan 2027 08:00:10 GMT", now)).isEqualTo(10_000L)
+    for (value in listOf("-1", "1.5", "soon", "Fri, 15 Jan 2027 07:59:50 GMT")) {
+      assertWithMessage(value).that(retryAfterMillis(value, now)).isNull()
     }
   }
 
@@ -1370,7 +1446,7 @@ class OperationsExecutorTest {
       val retrying =
         executor(
           client = client,
-          retryDelayMillis = {
+          retryDelayMillis = { _, _ ->
             waiting.complete(Unit)
             60_000L
           }
@@ -1389,7 +1465,7 @@ class OperationsExecutorTest {
   fun cancellingTheCoroutineCancelsTheWait() =
     runBlocking<Unit> {
       val client = ResponsesNetworkClient(status(503), status(200))
-      val slow = executor(client = client, retryDelayMillis = { 60_000L })
+      val slow = executor(client = client, retryDelayMillis = { _, _ -> 60_000L })
 
       val started = System.nanoTime()
       val response = withTimeoutOrNull(100) { slow.execute(request("GET")) }
@@ -1411,7 +1487,7 @@ class OperationsExecutorTest {
     timeoutMillis: Long = 30_000L,
     maxRetries: Int = MAX_RETRIES,
     // No wait between the retries, so that the tests stay fast.
-    retryDelayMillis: (Int) -> Long = { 0L }
+    retryDelayMillis: (Int, String?) -> Long = { _, _ -> 0L }
   ) =
     OperationsExecutor(
       schema,

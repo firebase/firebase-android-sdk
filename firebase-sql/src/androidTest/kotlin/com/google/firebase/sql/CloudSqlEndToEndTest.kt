@@ -1009,30 +1009,10 @@ class CloudSqlEndToEndTest {
     }
 
   /**
-   * `dryRun()` returns the inserted row without keeping it. Firebase SQL commits by default, so
-   * e2e_setup.sql sets `pgrst.db_tx_end` to `commit-allow-override` in `postgrest.pre_config()`.
-   */
-  @Test
-  fun dryRunDoesNotKeepTheInsertedRow() =
-    runBlocking<Unit> {
-      val id = generateId()
-
-      val result =
-        fsql
-          .from("products")
-          .insert(mapOf("id" to id, "name" to "Dry Run"))
-          .select()
-          .dryRun()
-          .executeOrFail()
-
-      assertThat(names(result)).containsExactly("Dry Run")
-      assertThat(readProduct(id)).isNull()
-    }
-
-  /**
    * A custom `Prefer` header is sent together with the preferences that the SDK computes, so
-   * PostgREST applies both the custom `tx=rollback` and the computed `return=representation`. Needs
-   * the same `db-tx-end` setting as [dryRunDoesNotKeepTheInsertedRow].
+   * PostgREST applies both the custom `tx=rollback` and the computed `return=representation`.
+   * Firebase SQL commits by default, so e2e_setup.sql sets `pgrst.db_tx_end` to
+   * `commit-allow-override` in `postgrest.pre_config()`.
    */
   @Test
   fun customPreferHeaderIsMergedWithTheComputedPreferences() =

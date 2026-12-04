@@ -236,7 +236,34 @@ class OkHttpNetworkClientTest {
 
         assertWithMessage(method).that(response.status).isEqualTo(503)
         assertWithMessage(method).that(server.requestCount - before).isEqualTo(1)
+        // The SDK still gets the header, to wait before its own retry.
+        assertWithMessage(method).that(response.retryAfter).isEqualTo("0")
       }
+    }
+
+  @Test
+  fun returnsTheRetryAfterHeaderOfAnErrorResponse() =
+    runBlocking<Unit> {
+      for ((status, retryAfter) in
+        listOf(503 to "4", 520 to "2", 429 to "Wed, 21 Oct 2026 07:28:00 GMT")) {
+        server.enqueue(MockResponse().setResponseCode(status).setHeader("Retry-After", retryAfter))
+
+        val response =
+          client.sendRequest(
+            server.url("/"),
+            QueryRequest("GET", listOf("products"), emptyList(), emptyMap())
+          )
+
+        assertWithMessage("$status").that(response.status).isEqualTo(status)
+        assertWithMessage("$status").that(response.retryAfter).isEqualTo(retryAfter)
+      }
+      server.enqueue(MockResponse().setResponseCode(503))
+      val withoutHeader =
+        client.sendRequest(
+          server.url("/"),
+          QueryRequest("GET", listOf("products"), emptyList(), emptyMap())
+        )
+      assertThat(withoutHeader.retryAfter).isNull()
     }
 
   @Test
@@ -346,23 +373,6 @@ class OkHttpNetworkClientTest {
     }
     val (withoutHeader, _) = send(response = MockResponse().setBody("[]"))
     assertThat(withoutHeader.range).isNull()
-  }
-
-  @Test
-  fun readsThePreferenceAppliedHeader() {
-    val (response, _) =
-      send(
-        method = "POST",
-        headers = mapOf("Prefer" to "return=representation,tx=rollback"),
-        body = """{"id":1}""",
-        response =
-          MockResponse()
-            .setStatus("HTTP/1.1 201 Created")
-            .setHeader("Preference-Applied", "return=representation, tx=rollback")
-            .setBody("""[{"id":1}]""")
-      )
-
-    assertThat(response.preferenceApplied).isEqualTo("return=representation, tx=rollback")
   }
 
   @Test
@@ -634,7 +644,7 @@ class OkHttpNetworkClientTest {
     }
 
   @Test
-  fun returnsATimeoutThatIsNotATransportErrorWhenTheReadTimesOut() =
+  fun returnsATimeoutThatIsATransportErrorWhenTheReadTimesOut() =
     runBlocking<Unit> {
       val shortReadTimeout =
         OkHttpNetworkClient(OkHttpClient.Builder().readTimeout(100, TimeUnit.MILLISECONDS).build())
@@ -658,7 +668,8 @@ class OkHttpNetworkClientTest {
         assertThat(response.statusText).isEqualTo("Timeout")
         assertThat(response.body).isNull()
         assertThat(response.error).isInstanceOf(InterruptedIOException::class.java)
-        assertThat(response.isTransportError).isFalse()
+        // So that the SDK sends a GET or HEAD request again, as after another network error.
+        assertThat(response.isTransportError).isTrue()
       }
     }
 

@@ -126,8 +126,8 @@ class MockServerEndToEndTest {
   fun aReadIsRetriedAfterA503ByTheSdkAlone() =
     runBlocking<Unit> {
       // PostgREST answers 503 with Retry-After: 0 while it loads its schema cache. OkHttp would
-      // send the request again at once by itself, without the X-Retry-Count header, but the SDK
-      // ignores the header, waits about 1 second, and sends the retry with its number.
+      // send the request again at once by itself, without the X-Retry-Count header, but only the
+      // SDK sends it again, after the wait that Retry-After asks for, with the number of the retry.
       server.enqueue(MockResponse().setResponseCode(503).setHeader("Retry-After", "0"))
       server.enqueue(MockResponse().setBody("""[{"id":1}]"""))
 
@@ -177,31 +177,6 @@ class MockServerEndToEndTest {
       assertThat(server.takeRequestOrFail().getHeader("Accept"))
         .isEqualTo("application/vnd.pgrst.object+json")
       assertThat(result.data).isEqualTo("null")
-    }
-
-  @Test
-  fun dryRunDetectsAWriteThatTheServerCommitted() =
-    runBlocking<Unit> {
-      // A server with db-tx-end = "commit" ignores tx=rollback and leaves it out of the header, so
-      // the insert was committed.
-      server.enqueue(
-        MockResponse()
-          .setStatus("HTTP/1.1 201 Created")
-          .setHeader("Preference-Applied", "return=representation")
-          .setBody("""[{"id":1}]""")
-      )
-
-      val error =
-        assertThrows(FirebaseSqlException::class.java) {
-          runBlocking {
-            sql().from("products").insert(mapOf("id" to 1)).select().dryRun().execute()
-          }
-        }
-
-      assertThat(server.takeRequestOrFail().getHeader("Prefer"))
-        .isEqualTo("return=representation,tx=rollback")
-      assertThat(error).hasMessageThat().contains("tx=rollback")
-      assertThat(error.category).isEqualTo(FirebaseSqlExceptionCategory.CLIENT)
     }
 
   @Test

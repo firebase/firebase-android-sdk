@@ -17,7 +17,8 @@
 package com.google.firebase.sql.core
 
 import androidx.annotation.GuardedBy
-import com.google.firebase.sql.FirebaseSqlMutationException
+import com.google.firebase.sql.FirebaseSqlException
+import com.google.firebase.sql.FirebaseSqlExceptionCategory
 import java.util.Locale
 import java.util.TreeMap
 
@@ -56,8 +57,9 @@ internal class InstanceSettings {
    * The copy is a case-insensitive map, like the headers of a request, so that two names that
    * differ only in case give one header, with the value of the last one.
    *
-   * @throws FirebaseSqlMutationException If the settings are frozen, and [newHeaders] are not equal
-   * to the current headers.
+   * @throws FirebaseSqlException With the category [FirebaseSqlExceptionCategory.CLIENT] and the
+   * code [ALREADY_INITIALIZED_CODE] if the settings are frozen, and [newHeaders] are not equal to
+   * the current headers.
    */
   fun setHeaders(newHeaders: Map<String, String>) {
     val copy = TreeMap<String, String>(String.CASE_INSENSITIVE_ORDER)
@@ -81,8 +83,8 @@ internal class InstanceSettings {
   /**
    * Changes a setting in one step under the lock: [apply] changes it while the settings are
    * mutable. Once they are frozen, nothing changes, and a value that is not equal to the current
-   * one, as [isEqualToCurrent] tells, throws a [FirebaseSqlMutationException] that names the
-   * [setter] and adds the [hint].
+   * one, as [isEqualToCurrent] tells, throws a [FirebaseSqlException] with the code
+   * [ALREADY_INITIALIZED_CODE] that names the [setter] and adds the [hint].
    */
   private inline fun update(
     setter: String,
@@ -94,10 +96,12 @@ internal class InstanceSettings {
       if (!frozen) {
         apply()
       } else if (!isEqualToCurrent()) {
-        throw FirebaseSqlMutationException(
+        throw FirebaseSqlException(
           "$setter can no longer change the settings of this FirebaseSql instance, because the " +
             "instance was already used by from() or rpc(), or was terminated. Call $setter " +
-            "before the first call of from() or rpc(), or set the same value again. $hint"
+            "before the first call of from() or rpc(), or set the same value again. $hint",
+          FirebaseSqlExceptionCategory.CLIENT,
+          code = ALREADY_INITIALIZED_CODE
         )
       }
     }
@@ -109,3 +113,9 @@ internal class InstanceSettings {
       headers.entries.associate { (name, value) -> name.lowercase(Locale.ROOT) to value.trim() }
   }
 }
+
+/**
+ * The code of the [FirebaseSqlException] for a setter that would change a setting of a
+ * `FirebaseSql` instance that is in use.
+ */
+internal const val ALREADY_INITIALIZED_CODE = "ALREADY_INITIALIZED"

@@ -49,18 +49,17 @@ Run these commands from the root of the repository after a change:
 ## Conventions
 
 - **Public API:** `FirebaseSql`, `ServiceConfig`, `OperationResult`, `FirebaseSqlException`,
-  `FirebaseSqlExceptionCategory`, `ReservedHeaderException`, `FirebaseSqlMutationException`,
-  `Count`, `Order`, `TextSearchType`, `RpcMethod`, `FilterOperator`, `ExplainFormat`,
-  `builders/QueryBuilder`, `builders/FilterBuilder`, and `builders/TransformBuilder`. The other
-  classes are internal.
+  `FirebaseSqlExceptionCategory`, `Count`, `Order`, `TextSearchType`, `RpcMethod`,
+  `FilterOperator`, `ExplainFormat`, `builders/QueryBuilder`, `builders/FilterBuilder`, and
+  `builders/TransformBuilder`. The other classes are internal.
 - **Instances:** `FirebaseSqlComponent` caches one instance for each app, PostgREST URL, and schema,
   so every property of `ServiceConfig` identifies the instance. The other settings are not part
   of the config: setters on `FirebaseSql`, such as `setHeaders()`, change them on the instance,
   until the first call of `from()`, `rpc()`, `terminate()`, or `suspendingTerminate()` freezes
   them. After that, a setter accepts only a value equal to the current one, and throws a
-  `FirebaseSqlMutationException` for another value. A new setting goes in `InstanceSettings`,
-  behind the same lock and frozen flag as the others, with a setter on `FirebaseSql` that follows
-  the same rules, so that it freezes with the others.
+  `FirebaseSqlException` with the code `ALREADY_INITIALIZED` for another value. A new setting goes
+  in `InstanceSettings`, behind the same lock and frozen flag as the others, with a setter on
+  `FirebaseSql` that follows the same rules, so that it freezes with the others.
 - **Kotlin only:** the API is built on coroutines and kotlinx.serialization, and is not designed to
   be called from Java. `execute()` is a suspend function.
 - **Public interfaces:** `FirebaseSql` and the three builders are marked
@@ -83,8 +82,9 @@ Run these commands from the root of the repository after a change:
 `CloudSqlEndToEndTest` runs the SDK on a device or emulator against a live Firebase SQL service
 that you use only for these tests, through `Firebase.sql()` like an app. The service must not
 enforce App Check, because the tests send no App Check token. `testMultipleSchemas` is ignored,
-because the service exposes only its own schema. The dry-run tests and `testExplain` need the
-settings that `e2e_setup.sql` puts in `postgrest.pre_config()`.
+because the service exposes only its own schema.
+`customPreferHeaderIsMergedWithTheComputedPreferences` and `testExplain` need the settings that
+`e2e_setup.sql` puts in `postgrest.pre_config()`.
 
 `e2e_setup.sql` lets requests without a token read and change the test tables, and replaces
 `postgrest.pre_config()`, so it refuses a database that is in use: one that has other tables, or

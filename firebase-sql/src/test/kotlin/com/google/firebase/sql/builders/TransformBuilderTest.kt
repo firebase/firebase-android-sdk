@@ -23,7 +23,6 @@ import com.google.firebase.sql.ExplainFormat
 import com.google.firebase.sql.FirebaseSqlException
 import com.google.firebase.sql.FirebaseSqlExceptionCategory
 import com.google.firebase.sql.Order
-import com.google.firebase.sql.ReservedHeaderException
 import com.google.firebase.sql.core.NetworkResponse
 import java.io.IOException
 import java.lang.reflect.Modifier
@@ -296,13 +295,6 @@ class TransformBuilderTest {
   // --- preferences ---
 
   @Test
-  fun dryRunRollsBackTheTransaction() {
-    val req = from().insert(mapOf("id" to 1)).select().dryRun().toRequest()
-
-    assertThat(req.headers).containsExactly("Prefer", "return=representation,tx=rollback")
-  }
-
-  @Test
   fun maxAffectedSendsStrictHandling() {
     val req = from().update(mapOf("name" to "Apple")).eq("id", 1).maxAffected(1).toRequest()
 
@@ -315,23 +307,21 @@ class TransformBuilderTest {
       from()
         .upsert(mapOf("id" to 1), onConflict = "id", count = Count.EXACT, defaultToNull = false)
         .select()
-        .dryRun()
         .toRequest()
     val update =
       from()
         .update(mapOf("name" to "Apple"), count = Count.PLANNED)
         .eq("id", 1)
         .maxAffected(2)
-        .dryRun()
         .toRequest()
 
     assertThat(upsert.headers)
       .containsExactly(
         "Prefer",
-        "return=representation,count=exact,missing=default,resolution=merge-duplicates,tx=rollback"
+        "return=representation,count=exact,missing=default,resolution=merge-duplicates"
       )
     assertThat(update.headers)
-      .containsExactly("Prefer", "count=planned,tx=rollback,handling=strict,max-affected=2")
+      .containsExactly("Prefer", "count=planned,handling=strict,max-affected=2")
   }
 
   @Test
@@ -449,10 +439,11 @@ class TransformBuilderTest {
 
     for (name in reservedHeaders) {
       val error =
-        assertThrows(name, ReservedHeaderException::class.java) {
+        assertThrows(name, FirebaseSqlException::class.java) {
           from().select().setHeader(name, "value")
         }
-      assertThat(error.headerName).isEqualTo(name)
+      assertThat(error.category).isEqualTo(FirebaseSqlExceptionCategory.CLIENT)
+      assertThat(error.code).isEqualTo("RESERVED_HEADER")
       assertThat(error).hasMessageThat().contains(name)
       assertThat(error).hasMessageThat().contains("setHeader()")
     }
@@ -480,9 +471,9 @@ class TransformBuilderTest {
 
   @Test
   fun theErrorOfAReservedHeaderNamesOnlyThatHeader() {
-    // The documentation of ReservedHeaderException lists all the reserved headers.
+    // The documentation of setHeader() lists all the reserved headers.
     val error =
-      assertThrows(ReservedHeaderException::class.java) {
+      assertThrows(FirebaseSqlException::class.java) {
         from().select().setHeader("Accept-Profile", "inventory")
       }
     assertThat(error)
@@ -765,105 +756,6 @@ class TransformBuilderTest {
       assertThat(result.data).isEqualTo(plan)
     }
 
-  // --- dryRun() ---
-
-  @Test
-  fun dryRunSucceedsWhenServerAppliesTxRollback() =
-    runBlocking<Unit> {
-      executor.response =
-        NetworkResponse(
-          status = 201,
-          statusText = "Created",
-          body = "[{\"id\":1}]",
-          preferenceApplied = "return=representation, tx=rollback"
-        )
-
-      val result = from().insert(mapOf("id" to 1)).select().dryRun().execute()
-
-      assertThat(result.status).isEqualTo(201)
-      assertThat(result.data).isEqualTo("[{\"id\":1}]")
-    }
-
-  @Test
-  fun dryRunThrowsWhenServerDoesNotApplyTxRollback() {
-    // When PostgREST has db-tx-end = "commit", it ignores tx=rollback and omits it from
-    // Preference-Applied.
-    executor.response =
-      NetworkResponse(
-        status = 201,
-        statusText = "Created",
-        body = "[{\"id\":1}]",
-        preferenceApplied = "return=representation"
-      )
-
-    val error =
-      assertThrows(FirebaseSqlException::class.java) {
-        runBlocking { from().insert(mapOf("id" to 1)).select().dryRun().execute() }
-      }
-
-    assertThat(error).hasMessageThat().contains("tx=rollback")
-    assertThat(error).hasMessageThat().contains("committed")
-    // The insert was committed with the status of a successful request.
-    assertThat(error.status).isEqualTo(201)
-    // The server answered successfully; the SDK detected that the changes were committed.
-    assertThat(error.category).isEqualTo(FirebaseSqlExceptionCategory.CLIENT)
-  }
-
-  @Test
-  fun dryRunThrowsWithoutAPreferenceAppliedHeader() {
-    // Without the header, for example when a proxy drops it, nothing confirms the rollback.
-    executor.response = NetworkResponse(201, "Created", "[{\"id\":1}]")
-
-    val error =
-      assertThrows(FirebaseSqlException::class.java) {
-        runBlocking { from().insert(mapOf("id" to 1)).select().dryRun().execute() }
-      }
-
-    assertThat(error.status).isEqualTo(201)
-    assertThat(error).hasMessageThat().contains("tx=rollback")
-  }
-
-  @Test
-  fun dryRunIsNotCheckedWithExplain() =
-    runBlocking<Unit> {
-      // PostgREST sends no Preference-Applied header with a plan, so there is nothing to check.
-      val plan = "[{\"Plan\":{\"Node Type\":\"ModifyTable\"}}]"
-      executor.response = NetworkResponse(200, "OK", plan)
-
-      val result =
-        from()
-          .insert(mapOf("id" to 1))
-          .dryRun()
-          .explain(analyze = true, format = ExplainFormat.JSON)
-          .execute()
-
-      assertThat(result.data).isEqualTo(plan)
-    }
-
-  @Test
-  fun dryRunWithMaybeSingleTurnsTheNoRowsErrorOfAMutationIntoNull() =
-    runBlocking<Unit> {
-      // A mutation without rows changes nothing, so there is nothing to roll back.
-      executor.response =
-        NetworkResponse(
-          406,
-          "Not Acceptable",
-          null,
-          error = notSingular("The result contains 0 rows")
-        )
-
-      val result =
-        from()
-          .update(mapOf("name" to "Apple"))
-          .eq("id", 1)
-          .select()
-          .maybeSingle()
-          .dryRun()
-          .execute()
-
-      assertThat(result.data).isEqualTo("null")
-    }
-
   // --- filters after modifiers ---
 
   @Test
@@ -920,7 +812,6 @@ class TransformBuilderTest {
         "stripNulls" to read.stripNulls(),
         "noRetry" to read.noRetry(),
         "setHeader" to read.setHeader("X-Source", "search"),
-        "dryRun" to update.dryRun(),
         "maxAffected" to update.maxAffected(1)
       )
 

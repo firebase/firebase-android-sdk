@@ -100,7 +100,7 @@ import kotlinx.serialization.serializer
  *
  * Set the headers where the app creates the instance, before it shares the instance: once the
  * instance is in use, [setHeaders] accepts only the headers that it already has, and throws a
- * [FirebaseSqlMutationException] for other headers.
+ * [FirebaseSqlException] with the code `ALREADY_INITIALIZED` for other headers.
  */
 @SubclassOptInRequired(InternalForInheritanceFirebaseApi::class)
 public interface FirebaseSql {
@@ -149,9 +149,9 @@ public interface FirebaseSql {
    * so code that runs again, such as `onCreate()` after a rotation, can set the same headers
    * safely. Headers are equal when they have the same names, ignoring case, and the same values,
    * ignoring the whitespace at their start and end. A call with other headers throws a
-   * [FirebaseSqlMutationException]. To send other headers, set a header for one request with
-   * `setHeader()`, or terminate this instance and set the headers on the new instance that
-   * [getInstance] returns.
+   * [FirebaseSqlException] with the category `CLIENT` and the code `ALREADY_INITIALIZED`. To send
+   * other headers, set a header for one request with `setHeader()`, or terminate this instance and
+   * set the headers on the new instance that [getInstance] returns.
    *
    * It can be called from any thread. It checks whether the settings are frozen and changes the
    * headers in one step, so when another thread calls [from] or [rpc] at the same time, the headers
@@ -159,7 +159,7 @@ public interface FirebaseSql {
    * other headers. The headers never change once the instance is in use. There is no separate
    * check, because a check before the call could be out of date by the time of the call: when
    * another part of the app can already use this instance with other headers, catch the
-   * [FirebaseSqlMutationException].
+   * [FirebaseSqlException] with the code `ALREADY_INITIALIZED`.
    *
    * **Example: send a custom header with every request**
    * ```kotlin
@@ -174,7 +174,8 @@ public interface FirebaseSql {
    * ```kotlin
    * try {
    *   sql.setHeaders(mapOf("X-Request-Source" to "sync"))
-   * } catch (e: FirebaseSqlMutationException) {
+   * } catch (e: FirebaseSqlException) {
+   *   if (e.code != "ALREADY_INITIALIZED") throw e
    *   Log.w("Products", "The instance is already in use with other headers", e)
    * }
    * ```
@@ -186,15 +187,15 @@ public interface FirebaseSql {
    * `x-firebase-gmpid`), `X-Retry-Count`, the routing headers (`x-firebase-sqlconnect-affinity` and
    * `x-goog-request-params`), and the heartbeat headers (`x-firebase-client` and
    * `x-firebase-client-log-type`). Choose the schema with [ServiceConfig.schemaName].
-   * @throws ReservedHeaderException If [headers] has a header that the SDK reserves, whether or not
-   * the settings are frozen. It is an `IllegalArgumentException`.
+   * @throws FirebaseSqlException With the category `CLIENT` and the code `RESERVED_HEADER` if
+   * [headers] has a header that the SDK reserves, whether or not the settings are frozen; or with
+   * the code `ALREADY_INITIALIZED` if the settings are frozen, after the first call of [from],
+   * [rpc], [terminate], or [suspendingTerminate], and [headers] are not equal to the current
+   * headers.
    * @throws IllegalArgumentException If [headers] has a name or a value that HTTP does not allow,
    * whether or not the settings are frozen: an empty name, a name with a space or a character
    * outside visible ASCII, or a value with a line break or a character outside ASCII, such as an
    * accented letter.
-   * @throws FirebaseSqlMutationException If the settings are frozen, after the first call of [from]
-   * , [rpc], [terminate], or [suspendingTerminate], and [headers] are not equal to the current
-   * headers. It is an `IllegalStateException`.
    */
   public fun setHeaders(headers: Map<String, String>)
 
@@ -261,7 +262,8 @@ public interface FirebaseSql {
    * @param table The name of the table or view. It must not be empty, `.`, or `..`.
    * @return A [QueryBuilder] for [table].
    * @throws IllegalArgumentException If [table] is empty, `.`, or `..`.
-   * @throws IllegalStateException If this instance is terminated.
+   * @throws FirebaseSqlException With the category `CLIENT` and the code `TERMINATED` if this
+   * instance is terminated.
    */
   public fun from(table: String): QueryBuilder
 
@@ -379,7 +381,8 @@ public interface FirebaseSql {
    * @return A [FilterBuilder] for the result of the function.
    * @throws IllegalArgumentException If [functionName] is empty, `.`, or `..`, or if a value of
    * [params] cannot be encoded to JSON, for example a `Double` that is not finite.
-   * @throws IllegalStateException If this instance is terminated.
+   * @throws FirebaseSqlException With the category `CLIENT` and the code `TERMINATED` if this
+   * instance is terminated.
    */
   public fun rpc(
     functionName: String,
@@ -408,7 +411,8 @@ public interface FirebaseSql {
    * @return A [FilterBuilder] for the result of the function.
    * @throws IllegalArgumentException If [functionName] is empty, `.`, or `..`, or if [serializer]
    * does not encode [params] as a JSON object or `null`, for example for a list.
-   * @throws IllegalStateException If this instance is terminated.
+   * @throws FirebaseSqlException With the category `CLIENT` and the code `TERMINATED` if this
+   * instance is terminated.
    */
   public fun <T> rpc(
     functionName: String,
@@ -424,13 +428,14 @@ public interface FirebaseSql {
    * for them.
    *
    * After this call:
-   * - [from] and [rpc] throw an [IllegalStateException], and so does `execute()` on every builder
-   * of this instance, including the builders created earlier.
+   * - [from] and [rpc] throw a [FirebaseSqlException] with the category `CLIENT` and the code
+   * `TERMINATED`, and so does `execute()` on every builder of this instance, including the builders
+   * created earlier.
    * - A request in flight stops, whether it is getting its tokens, waiting for the server, or
-   * waiting before a retry. Its `execute()` throws an [IllegalStateException] that says that the
-   * instance is terminated.
-   * - [setHeaders] throws a [FirebaseSqlMutationException] for headers that differ from the headers
-   * of this instance.
+   * waiting before a retry. Its `execute()` throws a [FirebaseSqlException] with the code
+   * `TERMINATED` too.
+   * - [setHeaders] throws a [FirebaseSqlException] with the code `ALREADY_INITIALIZED` for headers
+   * that differ from the headers of this instance.
    * - [getInstance] with the same config creates another instance, which works normally.
    *
    * Calling [terminate] again has no effect. Terminating an instance does not terminate the other
@@ -621,7 +626,8 @@ public interface FirebaseSql {
  * @return A [FilterBuilder] for the result of the function.
  * @throws IllegalArgumentException If [functionName] is empty, `.`, or `..`, or if [params] is not
  * encoded as a JSON object or `null`, for example a list.
- * @throws IllegalStateException If the instance is terminated.
+ * @throws FirebaseSqlException With the category `CLIENT` and the code `TERMINATED` if the instance
+ * is terminated.
  */
 public inline fun <reified T> FirebaseSql.rpc(
   functionName: String,
