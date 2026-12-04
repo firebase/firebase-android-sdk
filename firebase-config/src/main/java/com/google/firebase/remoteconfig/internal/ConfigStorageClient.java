@@ -18,6 +18,7 @@ import android.content.Context;
 import androidx.annotation.AnyThread;
 import androidx.annotation.GuardedBy;
 import androidx.annotation.VisibleForTesting;
+import java.io.ByteArrayOutputStream;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
@@ -97,9 +98,13 @@ public class ConfigStorageClient {
     FileInputStream fileInputStream = null;
     try {
       fileInputStream = context.openFileInput(fileName);
-      byte[] bytes = new byte[fileInputStream.available()];
-      fileInputStream.read(bytes, 0, bytes.length);
-      String containerJsonString = new String(bytes, JSON_STRING_ENCODING);
+      ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+      byte[] buffer = new byte[4096];
+      int bytesRead;
+      while ((bytesRead = fileInputStream.read(buffer, 0, buffer.length)) != -1) {
+        outputStream.write(buffer, 0, bytesRead);
+      }
+      String containerJsonString = outputStream.toString(JSON_STRING_ENCODING);
 
       JSONObject containerJson = new JSONObject(containerJsonString);
       return ConfigContainer.copyOf(containerJson);
