@@ -1,6 +1,54 @@
 # Unreleased
 
-- [fixed] Fixed the cross-database document reference warning log naming the referenced document rather than the document containing the reference.
+- [fixed] Fixed the cross-database document reference warning log naming the
+  referenced document rather than the document containing the reference.
+- [fixed] Fixed a crash in snapshot listeners when the backend sends a listen
+  response that this SDK version does not recognize, for example one with a
+  new response type or target change type. Such responses are now ignored and
+  a warning is logged. (#8760)
+- [changed] Window functions in Pipelines are now generally available.
+- [fixed] Fixed a crash when the server closed a listen or write stream with
+  an `OK` status while it was still needed. Firestore now reconnects with
+  backoff. (#8778)
+
+# 27.2.0
+
+- [feature] Added support for window functions in Pipelines. Window functions are in preview
+  until the backend launch is announced in the
+  [Firestore release notes](https://docs.cloud.google.com/firestore/docs/release-notes).
+  ([#8639](https://github.com/firebase/firebase-android-sdk/pull/8639))
+- [fixed] Removed the unnecessary transitive runtime dependency on
+  `error_prone_annotations` from the `io.grpc` dependencies. (#8772)
+- [feature] Graduate Pipeline Search from Public Preview to GA.
+  ([#8751](https://github.com/firebase/firebase-android-sdk/pull/8751))
+
+# 27.1.0
+
+- [feature] Added pipeline DML stages (`delete()`, `update()`, `insert()`, `upsert()`), the
+  `PipelineSource.literals()` source, atomic execution via `Pipeline.ExecuteOptions.withAtomic()`,
+  and support for removing reserved fields such as `__name__` with `removeFields()`.
+  ([#8524](https://github.com/firebase/firebase-android-sdk/pull/8524))
+
+# 27.0.1
+
+- [fixed] Fixed an issue where test-only dependencies (`truth`, `junit`, `mockito-core`, and
+  `jackson-databind`) were inadvertently included as runtime dependencies in the published Maven POM
+  (#8696).
+
+# 27.0.0
+
+- [changed] **Breaking Change**: Updated minSdkVersion to API level 24 or higher. (#8638)
+- [changed] **Breaking change:** Updated gRPC dependency to `1.84.0` and
+  Protocol Buffers to `4.36.1`.
+  ([#8580](https://github.com/firebase/firebase-android-sdk/pull/8580))
+- [feature] Added support for the following new types: `MinKey`, `MaxKey`,
+  `RegexValue`, `Int32Value`, `BsonObjectId`, `BsonTimestamp`, and subtype for
+  `Blob`. ([#8147](https://github.com/firebase/firebase-android-sdk/pull/8147))
+
+# 26.6.0
+
+- [feature] Implemented support for retrieving documents up to 16MB over gRPC (#8363)
+- [feature] Increases the gRPC max inbound message size to 17MB, to support 16MB documents. (#8363)
 
 # 26.5.0
 

@@ -22,12 +22,12 @@ import com.google.firebase.ai.type.Candidate
 import com.google.firebase.ai.type.CountTokensResponse
 import com.google.firebase.ai.type.GenerateContentResponse
 import com.google.firebase.ai.type.GoogleSearch
-import com.google.firebase.ai.type.GroundingAttribution
 import com.google.firebase.ai.type.GroundingChunk
 import com.google.firebase.ai.type.GroundingMetadata
 import com.google.firebase.ai.type.GroundingSupport
 import com.google.firebase.ai.type.ImageConfig
 import com.google.firebase.ai.type.LiveServerGoAway
+import com.google.firebase.ai.type.LiveServerVoiceActivity
 import com.google.firebase.ai.type.ModalityTokenCount
 import com.google.firebase.ai.type.PublicPreviewAPI
 import com.google.firebase.ai.type.Schema
@@ -52,9 +52,6 @@ internal class SerializationTests {
         "type": "object",
         "properties": {
           "totalTokens": {
-            "type": "integer"
-          },
-          "totalBillableCharacters": {
             "type": "integer"
           },
           "promptTokensDetails": {
@@ -228,7 +225,6 @@ internal class SerializationTests {
         "webSearchQueries": { "type": "array", "items": { "type": "string" } },
         "searchEntryPoint": { "${'$'}ref": "SearchEntryPoint" },
         "retrievalQueries": { "type": "array", "items": { "type": "string" } },
-        "groundingAttribution": { "type": "array", "items": { "${'$'}ref": "GroundingAttribution" } },
         "groundingChunks": { "type": "array", "items": { "${'$'}ref": "GroundingChunk" } },
         "groundingSupports": { "type": "array", "items": { "${'$'}ref": "GroundingSupport" } }
       }
@@ -382,28 +378,6 @@ internal class SerializationTests {
       """
         .trimIndent()
     val actualJson = descriptorToJson(UrlMetadata.Internal.serializer().descriptor)
-    expectedJsonAsString shouldEqualJson actualJson.toString()
-  }
-
-  @Test
-  fun `test GroundingAttribution serialization as Json`() {
-    val expectedJsonAsString =
-      """
-      {
-        "id": "GroundingAttribution",
-        "type": "object",
-        "properties": {
-          "segment": {
-            "${'$'}ref": "Segment"
-          },
-          "confidenceScore": {
-            "type": "number"
-          }
-        }
-      }
-      """
-        .trimIndent()
-    val actualJson = descriptorToJson(GroundingAttribution.Internal.serializer().descriptor)
     expectedJsonAsString shouldEqualJson actualJson.toString()
   }
 
@@ -602,6 +576,28 @@ internal class SerializationTests {
       """
         .trimIndent()
     val actualJson = descriptorToJson(LiveServerGoAway.Internal.serializer().descriptor)
+    expectedJsonAsString shouldEqualJson actualJson.toString()
+  }
+
+  @Test
+  fun `test LiveServerVoiceActivity serialization as Json`() {
+    val expectedJsonAsString =
+      """
+      {
+        "id": "LiveServerVoiceActivity",
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "audioOffset": {
+            "type": "string"
+          }
+        }
+      }
+      """
+        .trimIndent()
+    val actualJson = descriptorToJson(LiveServerVoiceActivity.Internal.serializer().descriptor)
     expectedJsonAsString shouldEqualJson actualJson.toString()
   }
 

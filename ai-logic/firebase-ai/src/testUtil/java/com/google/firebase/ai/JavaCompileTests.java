@@ -62,7 +62,7 @@ import com.google.firebase.ai.type.LiveServerMessage;
 import com.google.firebase.ai.type.LiveServerSetupComplete;
 import com.google.firebase.ai.type.LiveServerToolCall;
 import com.google.firebase.ai.type.LiveServerToolCallCancellation;
-import com.google.firebase.ai.type.MediaData;
+import com.google.firebase.ai.type.LiveServerVoiceActivity;
 import com.google.firebase.ai.type.ModalityTokenCount;
 import com.google.firebase.ai.type.MultiSpeakerVoiceConfig;
 import com.google.firebase.ai.type.Part;
@@ -76,9 +76,12 @@ import com.google.firebase.ai.type.Schema;
 import com.google.firebase.ai.type.SpeakerVoiceConfig;
 import com.google.firebase.ai.type.SpeechConfig;
 import com.google.firebase.ai.type.TextPart;
+import com.google.firebase.ai.type.ThinkingConfig;
+import com.google.firebase.ai.type.ThinkingLevel;
 import com.google.firebase.ai.type.ToolConfig;
 import com.google.firebase.ai.type.UsageMetadata;
 import com.google.firebase.ai.type.Voice;
+import com.google.firebase.ai.type.VoiceActivityType;
 import com.google.firebase.concurrent.FirebaseExecutors;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -187,6 +190,11 @@ public class JavaCompileTests {
         .setPresencePenalty(2.0F)
         .setResponseModality(ResponseModality.AUDIO)
         .setSpeechConfig(new SpeechConfig(new Voice("AOEDE")))
+        .setThinkingConfig(
+            new ThinkingConfig.Builder()
+                .setThinkingLevel(ThinkingLevel.MEDIUM)
+                .setIncludeThoughts(true)
+                .build())
         .setRealtimeInputConfig(
             new RealtimeInputConfig.Builder()
                 .setActivityHandling(RealtimeInputConfig.ActivityHandling.NO_INTERRUPT)
@@ -314,10 +322,8 @@ public class JavaCompileTests {
 
   public void validateCountTokensResponse(CountTokensResponse response) {
     int tokens = response.getTotalTokens();
-    Integer billable = response.getTotalBillableCharacters();
     Assert.assertEquals(tokens, response.component1());
-    Assert.assertEquals(billable, response.component2());
-    Assert.assertEquals(response.getPromptTokensDetails(), response.component3());
+    Assert.assertEquals(response.getPromptTokensDetails(), response.component2());
     for (ModalityTokenCount count : response.getPromptTokensDetails()) {
       ContentModality modality = count.getModality();
       int tokenCount = count.getTokenCount();
@@ -461,7 +467,6 @@ public class JavaCompileTests {
     session.send(new Content.Builder().addText("Fake message").build());
 
     byte[] bytes = new byte[] {(byte) 0xCA, (byte) 0xFE, (byte) 0xBA, (byte) 0xBE};
-    session.sendMediaStream(List.of(new MediaData(bytes, "image/jxl")));
     session.sendAudioRealtime(new InlineData(bytes, "audio/jxl", null));
     session.sendVideoRealtime(new InlineData(bytes, "image/jxl", null));
     session.sendTextRealtime("text");
@@ -495,6 +500,15 @@ public class JavaCompileTests {
     } else if (message instanceof LiveServerToolCallCancellation) {
       LiveServerToolCallCancellation cancel = (LiveServerToolCallCancellation) message;
       List<String> functions = cancel.getFunctionIds();
+    } else if (message instanceof LiveServerVoiceActivity) {
+      LiveServerVoiceActivity activity = (LiveServerVoiceActivity) message;
+      VoiceActivityType type = activity.getType();
+      kotlin.time.Duration audioOffset = activity.getAudioOffset();
+      if (type.equals(VoiceActivityType.ACTIVITY_START)
+          || type.equals(VoiceActivityType.ACTIVITY_END)
+          || type.equals(VoiceActivityType.UNKNOWN)) {
+        Assert.assertNotNull(type.toString());
+      }
     }
   }
 }

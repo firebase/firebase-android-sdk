@@ -28,6 +28,7 @@ import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
 import com.google.firebase.installations.FirebaseInstallationsApi;
 import com.google.firebase.installations.InstallationTokenResult;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -99,7 +100,32 @@ public class TopicSubscriptionClientRoboTest {
 
     runOnBackground(() -> client.subscribe(TEST_TOPIC));
 
-    // Verify no exception is thrown
+    verify(client)
+        .createConnection(
+            new URL(
+                "https://fcmregistrations.googleapis.com/v1/projects/"
+                    + TEST_PROJECT_ID
+                    + "/registrations/"
+                    + TEST_FID
+                    + "/topicSubscriptions/"
+                    + TEST_TOPIC
+                    + ":subscribe"));
+  }
+
+  @Test
+  public void testSubscribe_topicWithPercentSign_urlEncodesTopic() throws Exception {
+    when(mockConnection.getResponseCode()).thenReturn(200);
+
+    runOnBackground(() -> client.subscribe("test-topic_1.0~alpha%22%2F%25%"));
+
+    verify(client)
+        .createConnection(
+            new URL(
+                "https://fcmregistrations.googleapis.com/v1/projects/"
+                    + TEST_PROJECT_ID
+                    + "/registrations/"
+                    + TEST_FID
+                    + "/topicSubscriptions/test-topic_1.0~alpha%2522%252F%2525%25:subscribe"));
   }
 
   @Test
@@ -122,6 +148,15 @@ public class TopicSubscriptionClientRoboTest {
   }
 
   @Test
+  public void testSubscribe_failure429_throwsTooManyRequests() throws Exception {
+    when(mockConnection.getResponseCode()).thenReturn(429);
+
+    IOException exception =
+        assertThrows(IOException.class, () -> runOnBackground(() -> client.subscribe(TEST_TOPIC)));
+    assertThat(exception.getMessage()).isEqualTo(TopicSubscriptionClient.ERROR_TOO_MANY_REQUESTS);
+  }
+
+  @Test
   public void testSubscribe_failure500_throwsInternalServerError() throws Exception {
     when(mockConnection.getResponseCode()).thenReturn(500);
 
@@ -136,6 +171,33 @@ public class TopicSubscriptionClientRoboTest {
     when(mockConnection.getResponseCode()).thenReturn(200);
 
     runOnBackground(() -> client.unsubscribe(TEST_TOPIC));
+
+    verify(client)
+        .createConnection(
+            new URL(
+                "https://fcmregistrations.googleapis.com/v1/projects/"
+                    + TEST_PROJECT_ID
+                    + "/registrations/"
+                    + TEST_FID
+                    + "/topicSubscriptions/"
+                    + TEST_TOPIC
+                    + ":unsubscribe"));
+  }
+
+  @Test
+  public void testUnsubscribe_topicWithPercentSign_urlEncodesTopic() throws Exception {
+    when(mockConnection.getResponseCode()).thenReturn(200);
+
+    runOnBackground(() -> client.unsubscribe("test-topic_1.0~alpha%22%2F%25%"));
+
+    verify(client)
+        .createConnection(
+            new URL(
+                "https://fcmregistrations.googleapis.com/v1/projects/"
+                    + TEST_PROJECT_ID
+                    + "/registrations/"
+                    + TEST_FID
+                    + "/topicSubscriptions/test-topic_1.0~alpha%2522%252F%2525%25:unsubscribe"));
   }
 
   @Test
@@ -150,6 +212,16 @@ public class TopicSubscriptionClientRoboTest {
   }
 
   @Test
+  public void testUnsubscribe_failure429_throwsTooManyRequests() throws Exception {
+    when(mockConnection.getResponseCode()).thenReturn(429);
+
+    IOException exception =
+        assertThrows(
+            IOException.class, () -> runOnBackground(() -> client.unsubscribe(TEST_TOPIC)));
+    assertThat(exception.getMessage()).isEqualTo(TopicSubscriptionClient.ERROR_TOO_MANY_REQUESTS);
+  }
+
+  @Test
   public void testUnsubscribe_failure503_throwsUnknownStatus() throws Exception {
     when(mockConnection.getResponseCode()).thenReturn(503);
 
@@ -158,6 +230,50 @@ public class TopicSubscriptionClientRoboTest {
             IOException.class, () -> runOnBackground(() -> client.unsubscribe(TEST_TOPIC)));
     assertThat(exception.getMessage())
         .isEqualTo(TopicSubscriptionClient.ERROR_INTERNAL_SERVER_ERROR);
+  }
+
+  @Test
+  public void testSubscribe_success_closesInputStreamAndDisconnects() throws Exception {
+    CloseTrackingInputStream inputStream = new CloseTrackingInputStream();
+    when(mockConnection.getResponseCode()).thenReturn(200);
+    when(mockConnection.getInputStream()).thenReturn(inputStream);
+
+    runOnBackground(() -> client.subscribe(TEST_TOPIC));
+
+    assertThat(inputStream.isClosed()).isTrue();
+    verify(mockConnection).disconnect();
+  }
+
+  @Test
+  public void testSubscribe_failure404_closesErrorStreamAndDisconnects() throws Exception {
+    CloseTrackingInputStream errorStream = new CloseTrackingInputStream();
+    when(mockConnection.getResponseCode()).thenReturn(404);
+    when(mockConnection.getResponseMessage()).thenReturn("Not Found");
+    when(mockConnection.getInputStream()).thenThrow(new IOException("Error"));
+    when(mockConnection.getErrorStream()).thenReturn(errorStream);
+
+    assertThrows(IOException.class, () -> runOnBackground(() -> client.subscribe(TEST_TOPIC)));
+
+    assertThat(errorStream.isClosed()).isTrue();
+    verify(mockConnection).disconnect();
+  }
+
+  private static class CloseTrackingInputStream extends ByteArrayInputStream {
+    private boolean isClosed = false;
+
+    CloseTrackingInputStream() {
+      super(new byte[0]);
+    }
+
+    @Override
+    public void close() throws IOException {
+      isClosed = true;
+      super.close();
+    }
+
+    boolean isClosed() {
+      return isClosed;
+    }
   }
 
   private void runOnBackground(ThrowingRunnable runnable) throws Exception {

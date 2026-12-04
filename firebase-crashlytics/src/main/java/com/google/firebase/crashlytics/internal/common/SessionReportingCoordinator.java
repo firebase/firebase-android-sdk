@@ -14,12 +14,13 @@
 
 package com.google.firebase.crashlytics.internal.common;
 
+import android.annotation.SuppressLint;
 import android.app.ApplicationExitInfo;
 import android.content.Context;
 import android.os.Build;
 import android.os.Build.VERSION_CODES;
+import android.os.Build.VERSION_CODES_FULL;
 import android.os.ProfilingTrigger;
-import android.system.OsConstants;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
@@ -37,6 +38,7 @@ import com.google.firebase.crashlytics.internal.model.CrashlyticsReport.FilesPay
 import com.google.firebase.crashlytics.internal.model.CrashlyticsReport.ProfilingManagerInfo;
 import com.google.firebase.crashlytics.internal.persistence.CrashlyticsReportPersistence;
 import com.google.firebase.crashlytics.internal.persistence.FileStore;
+import com.google.firebase.crashlytics.internal.persistence.ResumableUploadMetadataStore;
 import com.google.firebase.crashlytics.internal.send.DataTransportCrashlyticsReportSender;
 import com.google.firebase.crashlytics.internal.settings.SettingsProvider;
 import com.google.firebase.crashlytics.internal.stacktrace.StackTraceTrimmingStrategy;
@@ -46,7 +48,9 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -78,7 +82,8 @@ public class SessionReportingCoordinator {
       SettingsProvider settingsProvider,
       OnDemandCounter onDemandCounter,
       CrashlyticsAppQualitySessionsSubscriber sessionsSubscriber,
-      CrashlyticsWorkers crashlyticsWorkers) {
+      CrashlyticsWorkers crashlyticsWorkers,
+      ResumableUploadMetadataStore resumableUploadMetadataStore) {
     final CrashlyticsReportDataCapture dataCapture =
         new CrashlyticsReportDataCapture(
             context, idManager, appData, stackTraceTrimmingStrategy, settingsProvider);
@@ -93,7 +98,8 @@ public class SessionReportingCoordinator {
         logFileManager,
         userMetadata,
         idManager,
-        crashlyticsWorkers);
+        crashlyticsWorkers,
+        resumableUploadMetadataStore);
   }
 
   private final CrashlyticsReportDataCapture dataCapture;
@@ -105,6 +111,8 @@ public class SessionReportingCoordinator {
 
   private final CrashlyticsWorkers crashlyticsWorkers;
 
+  private final ResumableUploadMetadataStore resumableUploadMetadataStore;
+
   SessionReportingCoordinator(
       CrashlyticsReportDataCapture dataCapture,
       CrashlyticsReportPersistence reportPersistence,
@@ -112,7 +120,8 @@ public class SessionReportingCoordinator {
       LogFileManager logFileManager,
       UserMetadata reportMetadata,
       IdManager idManager,
-      CrashlyticsWorkers crashlyticsWorkers) {
+      CrashlyticsWorkers crashlyticsWorkers,
+      ResumableUploadMetadataStore resumableUploadMetadataStore) {
     this.dataCapture = dataCapture;
     this.reportPersistence = reportPersistence;
     this.reportsSender = reportsSender;
@@ -120,6 +129,7 @@ public class SessionReportingCoordinator {
     this.reportMetadata = reportMetadata;
     this.idManager = idManager;
     this.crashlyticsWorkers = crashlyticsWorkers;
+    this.resumableUploadMetadataStore = resumableUploadMetadataStore;
   }
 
   public void onBeginSession(@NonNull String sessionId, long timestampSeconds) {
@@ -140,6 +150,12 @@ public class SessionReportingCoordinator {
       @NonNull Throwable event, @NonNull Thread thread, @NonNull EventMetadata eventMetadata) {
     Logger.getLogger().v("Persisting non-fatal event for session " + eventMetadata.getSessionId());
     persistEvent(event, thread, EVENT_TYPE_LOGGED, eventMetadata, false);
+  }
+
+  /** Marks the session as having ended with an OutOfMemoryError, checked on the next launch. */
+  public void persistOomMarker(@NonNull String sessionId) {
+    Logger.getLogger().v("Persisting OOM marker for session " + sessionId);
+    reportPersistence.persistOomMarker(sessionId);
   }
 
   @RequiresApi(api = Build.VERSION_CODES.R)
@@ -163,39 +179,73 @@ public class SessionReportingCoordinator {
       return;
     }
 
-    final CrashlyticsReport.Session.Event capturedEvent =
+    CrashlyticsReport.Session.Event event =
         dataCapture.captureAnrEventData(convertApplicationExitInfo(relevantApplicationExitInfo));
 
     Logger.getLogger().d("Persisting anr for session " + sessionId);
-
-    CrashlyticsReport.Session.Event eventWithLogsAndCustomKeys =
-        addLogsAndCustomKeysToEvent(
-            capturedEvent, logFileManagerForSession, userMetadataForSession);
-    CrashlyticsReport.Session.Event eventWithRolloutsState =
-        addRolloutsStateToEvent(eventWithLogsAndCustomKeys, userMetadataForSession);
-    reportPersistence.persistEvent(eventWithRolloutsState, sessionId, true);
+    decorateAndPersistEvent(sessionId, event, logFileManagerForSession, userMetadataForSession);
   }
 
+  @SuppressLint("DefaultLocale")
   @RequiresApi(api = VERSION_CODES.CINNAMON_BUN)
   public void persistProfilingManagerInfo(
-      String sessionId, List<Integer> triggers, List<ApplicationExitInfo> applicationExitInfoList) {
-    Optional<Integer> trigger =
-        triggers.stream()
-            .findFirst()
-            .or(
-                () ->
-                    isOom(sessionId, applicationExitInfoList)
-                        ? Optional.of(ProfilingTrigger.TRIGGER_TYPE_OOM)
-                        : Optional.empty());
+      File filesDir,
+      String sessionId,
+      LogFileManager logFileManagerForSession,
+      UserMetadata userMetadataForSession,
+      List<ApplicationExitInfo> applicationExitInfoList,
+      boolean isHeapDumpCollectionEnabled) {
+    TriggerReasonPair triggerReason = getTriggerAndReason(sessionId, applicationExitInfoList);
 
-    trigger.ifPresent(
-        t ->
-            reportPersistence.persistProfilingManagerInfo(
-                ProfilingManagerInfo.builder()
-                    .setProfilingTrigger(
-                        ProfilingManagerInfo.ProfilingTrigger.builder().setTrigger(t).build())
-                    .build(),
-                sessionId));
+    if (triggerReason.trigger == ProfilingTrigger.TRIGGER_TYPE_NONE) {
+      Logger.getLogger().d(String.format("No trigger present for session: %s", sessionId));
+      return;
+    }
+
+    Optional<File> heapDump =
+        heapDumpForSessionTime(
+            filesDir, Instant.ofEpochMilli(reportPersistence.getStartTimestampMillis(sessionId)));
+
+    if (isHeapDumpCollectionEnabled) {
+      heapDump
+          .map(File::getName)
+          .ifPresent(
+              filename -> {
+                Logger.getLogger()
+                    .i(
+                        String.format(
+                            "Queueing %s for upload for session: %s", filename, sessionId));
+                resumableUploadMetadataStore.addInProgressUpload(
+                    sessionId, triggerReason.trigger, filename);
+              });
+    }
+
+    Logger.getLogger()
+        .d(
+            String.format(
+                "Trigger present; %d, heap dump collection enabled? %s, heap dump generated? %s",
+                triggerReason.trigger,
+                (isHeapDumpCollectionEnabled ? "yes" : "no"),
+                (heapDump.isPresent() ? "yes" : "no")));
+
+    if (triggerReason.trigger == ProfilingTrigger.TRIGGER_TYPE_ANOMALY
+        && triggerReason.applicationExitInfo != null) {
+      CrashlyticsReport.Session.Event event =
+          dataCapture.captureTriggerEventData(
+              convertApplicationExitInfo(triggerReason.applicationExitInfo));
+      decorateAndPersistEvent(sessionId, event, logFileManagerForSession, userMetadataForSession);
+    }
+
+    reportPersistence.persistProfilingManagerInfo(
+        ProfilingManagerInfo.builder()
+            .setProfilingTrigger(
+                ProfilingManagerInfo.ProfilingTrigger.builder()
+                    .setTrigger(triggerReason.trigger)
+                    .setIsHeapDumpCollectionEnabled(isHeapDumpCollectionEnabled)
+                    .setWasHeapDumpGenerated(heapDump.isPresent())
+                    .build())
+            .build(),
+        sessionId);
   }
 
   public void finalizeSessionWithNativeEvent(
@@ -242,8 +292,8 @@ public class SessionReportingCoordinator {
   /**
    * Send all finalized reports.
    *
-   * @param reportSendCompleteExecutor executor on which to run report cleanup after each report is
-   *     sent.
+   * @param reportSendCompleteExecutor executor on which to run report cleanup after each report
+   *     is sent.
    */
   public Task<Void> sendReports(@NonNull Executor reportSendCompleteExecutor) {
     return sendReports(reportSendCompleteExecutor, /* sessionId= */ null);
@@ -393,6 +443,20 @@ public class SessionReportingCoordinator {
     reportPersistence.persistEvent(finallizedEvent, eventMetadata.getSessionId(), isHighPriority);
   }
 
+  private void decorateAndPersistEvent(
+      String sessionId,
+      CrashlyticsReport.Session.Event event,
+      LogFileManager logFileManagerForSession,
+      UserMetadata userMetadataForSession) {
+    CrashlyticsReport.Session.Event eventWithLogsAndCustomKeys =
+        addLogsAndCustomKeysToEvent(event, logFileManagerForSession, userMetadataForSession);
+
+    CrashlyticsReport.Session.Event eventWithRolloutsState =
+        addRolloutsStateToEvent(eventWithLogsAndCustomKeys, userMetadataForSession);
+
+    reportPersistence.persistEvent(eventWithRolloutsState, sessionId, true);
+  }
+
   private boolean onReportSendComplete(@NonNull Task<CrashlyticsReportWithSessionId> task) {
     if (task.isSuccessful()) {
       CrashlyticsReportWithSessionId report = task.getResult();
@@ -472,7 +536,9 @@ public class SessionReportingCoordinator {
     }
   }
 
-  /** Finds the first ANR ApplicationExitInfo within the session. */
+  /**
+   * Finds the first ANR ApplicationExitInfo within the session.
+   */
   @RequiresApi(api = Build.VERSION_CODES.R)
   private @Nullable ApplicationExitInfo findRelevantApplicationExitInfo(
       String sessionId,
@@ -494,27 +560,113 @@ public class SessionReportingCoordinator {
   }
 
   @RequiresApi(api = VERSION_CODES.CINNAMON_BUN)
+  TriggerReasonPair getTriggerAndReason(
+      String sessionId, List<ApplicationExitInfo> applicationExitInfoList) {
+    if (isOom(sessionId)) {
+      return new TriggerReasonPair(ProfilingTrigger.TRIGGER_TYPE_OOM, null);
+    }
+
+    ApplicationExitInfo applicationExitInfo;
+    if ((applicationExitInfo = isMemoryLimiterKill(sessionId, applicationExitInfoList)) != null) {
+      return new TriggerReasonPair(ProfilingTrigger.TRIGGER_TYPE_ANOMALY, applicationExitInfo);
+    }
+
+    return new TriggerReasonPair(ProfilingTrigger.TRIGGER_TYPE_NONE, null);
+  }
+
+  @RequiresApi(api = VERSION_CODES.CINNAMON_BUN)
   @VisibleForTesting
-  boolean isOom(String sessionId, List<ApplicationExitInfo> applicationExitInfoList) {
-    ApplicationExitInfo relevant =
-        findRelevantApplicationExitInfo(
-            sessionId,
-            applicationExitInfoList,
-            aei -> {
-              // Most devices should support REASON_LOW_MEMORY
-              boolean viaLowMemory =
-                  aei.getReason() == ApplicationExitInfo.REASON_LOW_MEMORY
-                      && aei.getDescription() != null
-                      && aei.getDescription().contains("OOM");
-              // In cases where the above isn't supported, fall back to a more primitive check
-              boolean viaSignaled =
-                  aei.getReason() == ApplicationExitInfo.REASON_SIGNALED
-                      && aei.getStatus() == OsConstants.SIGKILL;
+  boolean isOom(String sessionId) {
+    return reportPersistence.hasOomMarker(sessionId);
+  }
 
-              // Get the first instance that is an OOM
-              return viaLowMemory || viaSignaled;
-            });
+  @RequiresApi(api = VERSION_CODES.CINNAMON_BUN)
+  ApplicationExitInfo isMemoryLimiterKill(
+      String sessionId, List<ApplicationExitInfo> applicationExitInfoList) {
+    return findRelevantApplicationExitInfo(
+        sessionId,
+        applicationExitInfoList,
+        aei -> {
+          @SuppressLint("WrongConstant")
+          boolean viaMemoryLimiter =
+              Build.VERSION.SDK_INT_FULL >= VERSION_CODES_FULL.CINNAMON_BUN_2
+                  && aei.getReason() == ApplicationExitInfo.REASON_MEMORY_LIMITER;
 
-    return relevant != null;
+          boolean viaOther =
+              aei.getReason() == ApplicationExitInfo.REASON_OTHER
+                  && aei.getDescription() != null
+                  && aei.getDescription().contains("MemoryLimiter:AnonSwap");
+
+          return viaOther || viaMemoryLimiter;
+        });
+  }
+
+  @RequiresApi(api = VERSION_CODES.CINNAMON_BUN)
+  @VisibleForTesting
+  static boolean wasHeapDumpGeneratedViaFile(File filesDir, Instant sessionStartTime) {
+    return heapDumpForSessionTime(filesDir, sessionStartTime).isPresent();
+  }
+
+  @RequiresApi(api = VERSION_CODES.CINNAMON_BUN)
+  static Optional<File> heapDumpForSessionTime(File filesDir, Instant sessionStartTime) {
+    File heapDumpRoot = new File(filesDir, "profiling");
+    if (!heapDumpRoot.exists() || !heapDumpRoot.isDirectory()) {
+      Logger.getLogger().d("Directory profiling/ doesn't exit");
+      return Optional.empty();
+    }
+
+    File[] heapDumps = heapDumpRoot.listFiles((dir, name) -> isProfilingTriggerHeapdump(name));
+
+    if (heapDumps == null || heapDumps.length == 0) {
+      Logger.getLogger().d("No heap dumps present");
+      return Optional.empty();
+    }
+
+    return Arrays.stream(heapDumps)
+        // There is no way to filter dumps per process (this is relevant only to multi process
+        // Android apps)
+        .filter(
+            heapDump -> {
+              Instant lastModifiedTime = Instant.ofEpochMilli(heapDump.lastModified());
+
+              Logger.getLogger()
+                  .d(
+                      "Perfetto file [lmt="
+                          + lastModifiedTime
+                          + ", sst="
+                          + sessionStartTime
+                          + "] "
+                          + heapDump.getName());
+
+              return !lastModifiedTime.isBefore(sessionStartTime);
+            })
+        .findFirst();
+  }
+
+  @RequiresApi(api = VERSION_CODES.CINNAMON_BUN)
+  @VisibleForTesting
+  static boolean isProfilingTriggerHeapdump(String filename) {
+    boolean isHeapdump =
+        filename.toLowerCase().endsWith(".hprof")
+            || filename.toLowerCase().contains(".perfetto-java-heap-dump");
+
+    // On API 37.2, the filename will contain the trigger - this is used to differentiate OOM and
+    // memory limiter heap dumps from ones that were requested manually. On API 37, this
+    // differentiation  is not possible.
+    if (android.os.Build.VERSION.SDK_INT_FULL >= VERSION_CODES_FULL.CINNAMON_BUN_2) {
+      return isHeapdump && filename.contains("profile_trigger-");
+    }
+
+    return isHeapdump;
+  }
+
+  private static class TriggerReasonPair {
+    public final int trigger;
+    @Nullable public final ApplicationExitInfo applicationExitInfo;
+
+    public TriggerReasonPair(int trigger, @Nullable ApplicationExitInfo applicationExitInfo) {
+      this.trigger = trigger;
+      this.applicationExitInfo = applicationExitInfo;
+    }
   }
 }

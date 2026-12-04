@@ -1,6 +1,35 @@
 # Unreleased
 
+- [changed] Added support for setting notification ID from the notification payload. (#8737)
+- [fixed] Fixed a crash when a notification message contained an empty light
+  settings color. The invalid light settings are now ignored. (#8756)
+- [fixed] Fixed a `NoClassDefFoundError` crash for `AnalyticsConnector` when
+  receiving or opening a notification in apps that exclude
+  `firebase-measurement-connector`. (#8281)
+
+# 26.0.2
+
+- [fixed] Retry topic subscription operations on HTTP 429 (`TOO_MANY_REQUESTS`).
+- [fixed] Restored token request deduplication with FirebaseInstanceId during
+  auto-init and token fetches. (#8732)
+
+# 26.0.1
+
+- [fixed] Fixed topic subscription and unsubscription for topic names containing `%`. (#8620)
+- [fixed] Fixed topic operation queue stalling on non-retryable errors. (#8620)
+
+# 26.0.0
+
+- [changed] **Breaking Change**: Updated minSdkVersion to API level 24 or higher. (#8638)
+
+# 25.1.3
+
+- [changed] Internal improvements for legacy infrastructure (#8551)
+
+# 25.1.2
+
 - [fixed] FCM registration error due to FID_ALREADY_USED (#8507)
+- [fixed] StrictMode LeakedClosableViolation in TopicSubscriptionClient (#8534)
 
 # 25.1.1
 

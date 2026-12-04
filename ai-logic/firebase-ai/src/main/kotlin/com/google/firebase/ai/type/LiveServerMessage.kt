@@ -37,6 +37,7 @@ import kotlinx.serialization.json.jsonObject
  * @see LiveServerSetupComplete
  * @see LiveServerGoAway
  * @see LiveSessionResumptionUpdate
+ * @see LiveServerVoiceActivity
  */
 @PublicPreviewAPI public interface LiveServerMessage
 
@@ -48,8 +49,7 @@ import kotlinx.serialization.json.jsonObject
  */
 @PublicPreviewAPI
 public class LiveServerContent
-@Deprecated("This class should not be constructed, only received from the Server")
-public constructor(
+internal constructor(
   /**
    * The content that the model has generated as part of the current conversation with the user.
    *
@@ -131,10 +131,10 @@ public constructor(
 
 /** The model is ready to receive client messages. */
 @PublicPreviewAPI
-public class LiveServerSetupComplete : LiveServerMessage {
+public object LiveServerSetupComplete : LiveServerMessage {
   @Serializable
   internal data class Internal(val setupComplete: JsonObject) : InternalLiveServerMessage {
-    override fun toPublic() = LiveServerSetupComplete()
+    override fun toPublic() = LiveServerSetupComplete
   }
 }
 
@@ -156,8 +156,8 @@ public class LiveServerUnknownMessage private constructor() : LiveServerMessage 
  * @property functionCalls A list of [FunctionCallPart] to run and return responses for.
  */
 @PublicPreviewAPI
-public class LiveServerToolCall(public val functionCalls: List<FunctionCallPart>) :
-  LiveServerMessage {
+public class LiveServerToolCall
+internal constructor(public val functionCalls: List<FunctionCallPart>) : LiveServerMessage {
   @Serializable
   internal data class Internal(
     val functionCalls: List<FunctionCallPart.Internal.FunctionCall> = emptyList()
@@ -186,8 +186,8 @@ public class LiveServerToolCall(public val functionCalls: List<FunctionCallPart>
  * [LiveServerToolCall], where only the provided `id`s should be cancelled.
  */
 @PublicPreviewAPI
-public class LiveServerToolCallCancellation(public val functionIds: List<String>) :
-  LiveServerMessage {
+public class LiveServerToolCallCancellation
+internal constructor(public val functionIds: List<String>) : LiveServerMessage {
   @Serializable internal data class Internal(val functionIds: List<String> = emptyList())
   @Serializable
   internal data class InternalWrapper(val toolCallCancellation: Internal) :
@@ -208,17 +208,14 @@ public class LiveServerToolCallCancellation(public val functionIds: List<String>
  * @property timeLeft The time remaining before the connection terminates.
  */
 @PublicPreviewAPI
-public class LiveServerGoAway(public val timeLeft: Duration?) : LiveServerMessage {
+public class LiveServerGoAway internal constructor(public val timeLeft: Duration?) :
+  LiveServerMessage {
   @Serializable internal data class Internal(val timeLeft: String? = null)
 
   @Serializable
   internal data class InternalWrapper(val goAway: Internal) : InternalLiveServerMessage {
     override fun toPublic(): LiveServerGoAway {
-      val timeLeftTrimmed = goAway.timeLeft?.trim()
-      // Protobuf Duration format: always ends with 's' (seconds)
-      val parsedDuration =
-        timeLeftTrimmed?.takeIf { it.endsWith("s") }?.dropLast(1)?.toDoubleOrNull()?.seconds
-      return LiveServerGoAway(parsedDuration)
+      return LiveServerGoAway(parseProtoDuration(goAway.timeLeft))
     }
   }
 }
@@ -235,7 +232,8 @@ public class LiveServerGoAway(public val timeLeft: Duration?) : LiveServerMessag
  * the state represented by this update.
  */
 @PublicPreviewAPI
-public class LiveSessionResumptionUpdate(
+public class LiveSessionResumptionUpdate
+internal constructor(
   public val newHandle: String? = null,
   public val resumable: Boolean? = null,
   public val lastConsumedClientMessageIndex: Int? = null
@@ -260,6 +258,44 @@ public class LiveSessionResumptionUpdate(
   }
 }
 
+/**
+ * Server notification indicating voice activity was detected in the input audio stream.
+ *
+ * @property type Whether speech started or ended. This is [VoiceActivityType.UNKNOWN] if the server
+ * sends a value that this version of the SDK does not recognize.
+ * @property audioOffset The time voice activity was detected relative to the start of the audio
+ * stream, or `null` if the server did not provide it.
+ */
+@PublicPreviewAPI
+public class LiveServerVoiceActivity
+internal constructor(
+  public val type: VoiceActivityType,
+  @get:JvmName("getAudioOffset") public val audioOffset: Duration?,
+) : LiveServerMessage {
+  @Serializable
+  internal data class Internal(val type: String? = null, val audioOffset: String? = null)
+
+  @Serializable
+  internal data class InternalWrapper(val voiceActivity: Internal) : InternalLiveServerMessage {
+    override fun toPublic(): LiveServerVoiceActivity {
+      return LiveServerVoiceActivity(
+        type = VoiceActivityType.fromValue(voiceActivity.type),
+        audioOffset = parseProtoDuration(voiceActivity.audioOffset)
+      )
+    }
+  }
+}
+
+// Protobuf Duration format: always ends with 's' (seconds), for example "2.520s".
+private fun parseProtoDuration(duration: String?): Duration? =
+  duration
+    ?.trim()
+    ?.takeIf { it.endsWith("s") }
+    ?.dropLast(1)
+    ?.toDoubleOrNull()
+    ?.takeIf { it.isFinite() }
+    ?.seconds
+
 @PublicPreviewAPI
 @Serializable(LiveServerMessageSerializer::class)
 internal sealed interface InternalLiveServerMessage {
@@ -283,6 +319,7 @@ internal object LiveServerMessageSerializer :
       "goAway" in jsonObject -> LiveServerGoAway.InternalWrapper.serializer()
       "sessionResumptionUpdate" in jsonObject ->
         LiveSessionResumptionUpdate.InternalWrapper.serializer()
+      "voiceActivity" in jsonObject -> LiveServerVoiceActivity.InternalWrapper.serializer()
       else -> {
         Log.w(
           "LiveServerMsgSerializer",

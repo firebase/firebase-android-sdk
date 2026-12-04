@@ -1,5 +1,5 @@
 {
-  "defaultVersion": "3.4.17",
+  "defaultVersion": "3.4.29",
   "versions": [
     {
       "version": "1.3.4",
@@ -2368,6 +2368,342 @@
       "arch": "amd64",
       "size": 32121016,
       "sha512DigestHex": "d7e15d27b047a2b12ed75bf018d26015fdfc449f00d0fc4e3569557843009c9c57512654e034e0017ab2f0b0017120ef10242a6b0d00df36d733ee1f490e8041"
+    },
+    {
+      "version": "3.4.18",
+      "os": "windows",
+      "arch": "amd64",
+      "size": 33414144,
+      "sha512DigestHex": "fedc35364b55568d48a9fea0e39880e28ba88b6b8cd8fede8028a85b711653bbe8baab24e921445a4482656737b09306cb0a5ffb864c91e17ea2fe024bdfe274"
+    },
+    {
+      "version": "3.4.18",
+      "os": "macos",
+      "arch": "amd64",
+      "size": 33375408,
+      "sha512DigestHex": "26780f074d7d54fe174b02f04caae1676e75e1de2efb7d6f81c7a967a0c20cc82cfc388aa451b4987af4ba9c6a65abf72194b84d70e288d274df1749f9cd506d"
+    },
+    {
+      "version": "3.4.18",
+      "os": "macos",
+      "arch": "arm64",
+      "size": 31505922,
+      "sha512DigestHex": "8ec05bff755ffd57b1e57999e1fede8676a1f427d164c42d871ac27cf7dab869c941c4d0bd7d6f83299607ed0a6232f2b73efc2040c25d15da2efaaaa29e7e35"
+    },
+    {
+      "version": "3.4.18",
+      "os": "linux",
+      "arch": "amd64",
+      "size": 32510136,
+      "sha512DigestHex": "56a3550747cfaa20ff99bc06085d50edb8b56b34fec6f74a6a35d3a03124610b16a2ae5d79a6d49c121573001b2d751c79ede809d85c8b09da1aea8047af5263"
+    },
+    {
+      "version": "3.4.19",
+      "os": "windows",
+      "arch": "amd64",
+      "size": 33444864,
+      "sha512DigestHex": "938396627468679f81c7f9de429e6bd51cbf6094e30ebfa18e04ac7a07b2280bc75b6817c7ed45aecd4f790d81186b27569f76a457746993b42933dfc911500a"
+    },
+    {
+      "version": "3.4.19",
+      "os": "macos",
+      "arch": "amd64",
+      "size": 33412928,
+      "sha512DigestHex": "4838ea6f5bd6b0c5474332af72bb977c44fe05f0be274654dbcb4bb1b764eb284243110747050e251b819e9baf310077a842a76f5d91b5f044dc0535855ebffa"
+    },
+    {
+      "version": "3.4.19",
+      "os": "macos",
+      "arch": "arm64",
+      "size": 31539602,
+      "sha512DigestHex": "d6c00f9c1e752d80615254b7c6689fe5040451def165f5ad7e70de6ca1e2492cdd4aaf8bf45d01bf329a1c7c523becb770e58eae4b3e8e37506a990821a4defd"
+    },
+    {
+      "version": "3.4.19",
+      "os": "linux",
+      "arch": "amd64",
+      "size": 32542904,
+      "sha512DigestHex": "21e9c4e4f330b69f87c2c45a857e9343960d565e35646878c8962f5857e1ed686ef39a3375a8d6250b3c148b302303854c674e37e6cb3b7ce2cfb56f2ef7dc3d"
+    },
+    {
+      "version": "3.4.20",
+      "os": "windows",
+      "arch": "amd64",
+      "size": 33819136,
+      "sha512DigestHex": "0687d69e460ac855b1394ee6f500a21fbd4dc89fa7b80a70585699a4db75842d97e12e7192c8ae38775fc61faf1f434422ce6ff328d6d9efcaea20b7d6d16b5f"
+    },
+    {
+      "version": "3.4.20",
+      "os": "macos",
+      "arch": "amd64",
+      "size": 33787120,
+      "sha512DigestHex": "782e3bf8bf5ea3a5e1a9f3ccf1391773a563b4d28a488a3cc01447a71b9d4071eb5c9fe8d4eb22def0b867e868a956b63d698b8c7f8fde11a33bbd2155cfad99"
+    },
+    {
+      "version": "3.4.20",
+      "os": "macos",
+      "arch": "arm64",
+      "size": 31883698,
+      "sha512DigestHex": "632c9594e3a89b3f36dcecc89988a9648078dee736c1bc19c9157509dfaf4d2009ec5b2f74be07350e835318132ed238b15f7878202340391013ec02969daaed"
+    },
+    {
+      "version": "3.4.20",
+      "os": "linux",
+      "arch": "amd64",
+      "size": 32911544,
+      "sha512DigestHex": "5daa8fb20697dd594309734e04cba809ea89693666217816a544fb842f66f9e9aa13feff680ebd1bb9127fb5c080687cd3e5b5a9202adeb45a81f54688931d7d"
+    },
+    {
+      "version": "3.4.21",
+      "os": "windows",
+      "arch": "amd64",
+      "size": 33837056,
+      "sha512DigestHex": "84ccf82cebf97a6721d07503c7732b43e0a5d0ec70bc1afe7041cd1e39d2d4162bdbae51f466eedc5802e9e8815800127aab47453f2ceee32ca1a3c81ab49449"
+    },
+    {
+      "version": "3.4.21",
+      "os": "macos",
+      "arch": "amd64",
+      "size": 33807728,
+      "sha512DigestHex": "5052e8672fb5b48fe4d065315168befdf09f9bab4b146e02c6c6c96a3ea84808930f4fc2e77d17e822da86cc925baeee8d62a7354f466b6c3ebe9c709082cd22"
+    },
+    {
+      "version": "3.4.21",
+      "os": "macos",
+      "arch": "arm64",
+      "size": 31900354,
+      "sha512DigestHex": "beca68a428abf02e93789cca93dfefedc880a8b5bce1fbe266d8a2db03921bcde48d4b6064a58ac6114db6433350cbcb52b36cfafe56ec1d9b9cb4de80b74d0e"
+    },
+    {
+      "version": "3.4.21",
+      "os": "linux",
+      "arch": "amd64",
+      "size": 32927928,
+      "sha512DigestHex": "fb3c4908ecfb47fe948ba3301e0dd813f55ddeaa7b863773e3fafefe0baf5fb02ce03d8bcf921c9e2c6ff6523f1b63ae95eaedd62d9797898d2a2f70329cd4d6"
+    },
+    {
+      "version": "3.4.22",
+      "os": "windows",
+      "arch": "amd64",
+      "size": 33855488,
+      "sha512DigestHex": "7e07d23f7cab3ab2f561b65c59ae784d159023baad3629a6c7c7679c85c0dd4ce6c96145ef76348cb11b899417536d2d792032ee2ffcecef8f9e7b8ab4c20245"
+    },
+    {
+      "version": "3.4.22",
+      "os": "macos",
+      "arch": "amd64",
+      "size": 33825952,
+      "sha512DigestHex": "ae920c5719b4c1ef925e66f76d011d6f53cf2942a39f8561eb5fadfeb32d1ebfbe2f12821fbaf5278cf021c098cf2aaf80fd36d650ce85d1c3f787068609d383"
+    },
+    {
+      "version": "3.4.22",
+      "os": "macos",
+      "arch": "arm64",
+      "size": 31935234,
+      "sha512DigestHex": "f568d9dddb730a9f6708d9ee8cf6547da80ae2e2dd8c1a9fecd4f69b7e2b362323d84228d21f6f11485a1a850fc3834c4717ebd4f487603082bcc8c728cb4c98"
+    },
+    {
+      "version": "3.4.22",
+      "os": "linux",
+      "arch": "amd64",
+      "size": 32948408,
+      "sha512DigestHex": "4452f4c7ea65480120b16ff9630b9dee5764a8b0de6c1c17a6589107bb954a6b64d8bbff1a7ccda51ed35b3c9abc23c0545e608bfd95747ae48cdbe846e2dbff"
+    },
+    {
+      "version": "3.4.23",
+      "os": "windows",
+      "arch": "amd64",
+      "size": 33988608,
+      "sha512DigestHex": "4bb702f2f30369a52d4d1646a8f3ccccce7190e773a94d28b613f11a409dddcf14cccf01bf85c43d53a788427fcb96c4c78adc8f7a1bbc2efa336581233419b1"
+    },
+    {
+      "version": "3.4.23",
+      "os": "macos",
+      "arch": "amd64",
+      "size": 33978064,
+      "sha512DigestHex": "5f72181b894b3d9992938ed1fd1504435395b71ae25702f2fd0f4ef62ed8a9f92f15d4bc08ee3ab75c9a2daf230a30d38e02fda40072ce323b989049e84b902b"
+    },
+    {
+      "version": "3.4.23",
+      "os": "macos",
+      "arch": "arm64",
+      "size": 31927234,
+      "sha512DigestHex": "d50049f30396c80499e961368512b0f7f09e0ae87a1ebf9656bbc88f069764ff32922b3dd9f34305411b1dd339f46e78d0dfa6df9b311cca6d53a6e4771134bb"
+    },
+    {
+      "version": "3.4.23",
+      "os": "linux",
+      "arch": "amd64",
+      "size": 33058978,
+      "sha512DigestHex": "75223751dcb3392bcf250959530bfccee1de2e15b4624b71a3430e706ad644200fa1bbad3f4830a03ff7d6ca8a9e6ce8c00c1af1844d89503ed46404479de5ae"
+    },
+    {
+      "version": "3.4.24",
+      "os": "windows",
+      "arch": "amd64",
+      "size": 35738112,
+      "sha512DigestHex": "db05750cdb45a225a3732849edd1e147e1338e06535754e2d6c4530768b0d6ffca9c4365dc00c45ff6aefcc928b652ec9a577d295a6758894164c312c21aa7ea"
+    },
+    {
+      "version": "3.4.24",
+      "os": "macos",
+      "arch": "amd64",
+      "size": 35755952,
+      "sha512DigestHex": "9e4a8616ae2abf60632b3ed96ab29d7878ddc558bddaf2a5cd14d0d27e3efb4a1545bab31c444ec992c14c9508aa024c97909e48822cd86140ed2f17315111ac"
+    },
+    {
+      "version": "3.4.24",
+      "os": "macos",
+      "arch": "arm64",
+      "size": 33727618,
+      "sha512DigestHex": "6454b7f060dcd6e6d75d6ea90080a30c862189846de7c440a4948aef62b6b65685d1dc6e8041e9dd81df91434a4926448ad10e2cd60628b476b592f23d65e40f"
+    },
+    {
+      "version": "3.4.24",
+      "os": "linux",
+      "arch": "amd64",
+      "size": 34762914,
+      "sha512DigestHex": "7b7cdff3c4f0bcce075accfb18ea150e6b2fd8c399af2d3fd31076d1f9db72b14e08073e6d2ca5a27740ad6ec9595507ba5ecc98f7683fac339b5a46c8892378"
+    },
+    {
+      "version": "3.4.25",
+      "os": "windows",
+      "arch": "amd64",
+      "size": 35740672,
+      "sha512DigestHex": "0cc336206671143a577bc8d4d08c4e193eca670fa285a68e07a97a9198af32061c55e2fb123c9870e8614cbbd3b59cddb44131f836326e0554a699f1202b45ae"
+    },
+    {
+      "version": "3.4.25",
+      "os": "macos",
+      "arch": "amd64",
+      "size": 35760048,
+      "sha512DigestHex": "4416aa7a7f28ed76427082026bcbd4d4e7cf513033b2be228c31a4432b6a4b49d045bce3c1db024827fff8090246fa08e94411724b866ef3d9938bf3b6bb7ff9"
+    },
+    {
+      "version": "3.4.25",
+      "os": "macos",
+      "arch": "arm64",
+      "size": 33727618,
+      "sha512DigestHex": "9fc7588dcbb25dddb1de704a9817fd4859e2a0823b663cdc2d1514fd122955ca2a50324a2b72e7482269f637c48b4d5e940f6e348c041b84a6e8b6c6e92d14f2"
+    },
+    {
+      "version": "3.4.25",
+      "os": "linux",
+      "arch": "amd64",
+      "size": 34762914,
+      "sha512DigestHex": "98876f153a45f9469544dfdab841751a3a7fe8b100c08036913ef898a298d2575f6687774ff635e79694e7fab45cc0392233e8cb6ec2d6b359936ee51da8e55b"
+    },
+    {
+      "version": "3.4.26",
+      "os": "windows",
+      "arch": "amd64",
+      "size": 35780608,
+      "sha512DigestHex": "008d152e1e65c275a15f756418084f629f4c65527522d3755990082a3df0d51722ebfdb508400449a7630ce3525b4280f70cc11f0be297ffbc4cc29db52fe7fa"
+    },
+    {
+      "version": "3.4.26",
+      "os": "macos",
+      "arch": "amd64",
+      "size": 35802400,
+      "sha512DigestHex": "c774ced7445d74a0298e77a49e622bb66ec1037ad0a38d272ab801b86619b8762a4d5dc28bc4162a5b81a597f8bafe0ffa1239cb034bebef7a9b60a175a3d4f1"
+    },
+    {
+      "version": "3.4.26",
+      "os": "macos",
+      "arch": "arm64",
+      "size": 33762002,
+      "sha512DigestHex": "d900f4c98b20197dbfc5a02aec2c2b35e6bea56a5e1779b61e17945e3d46a511273b08b5663fc49eeaac9fb2e8a255f3a70137a388953f614300e9c817d71a82"
+    },
+    {
+      "version": "3.4.26",
+      "os": "linux",
+      "arch": "amd64",
+      "size": 34803874,
+      "sha512DigestHex": "441e80fa44ae0b023b7f494a65ab8de14bc5c2a3b6387cbbf59892135c1232f7341ef5c6a0c9c80b82ee88553c4b12b710c5db6cc875f9f218ca280b83df70d7"
+    },
+    {
+      "version": "3.4.27",
+      "os": "windows",
+      "arch": "amd64",
+      "size": 36278272,
+      "sha512DigestHex": "e3314e4c2f2be974e7ba2f881addb1332957caea75e67332cad2343e1c9ff4f67846168715f7621cc23010a4e64597a463e00908049cc20af82ab24a095e95bd"
+    },
+    {
+      "version": "3.4.27",
+      "os": "macos",
+      "arch": "amd64",
+      "size": 36296192,
+      "sha512DigestHex": "3d4c9923db9dc3a42ee5460450e25506b2ae501746c7edcee6fd778c0caf7cd9243299ae34c209cb5d238ff4bdcb226e53492fe103c5d7ca8a0b68310e2245ee"
+    },
+    {
+      "version": "3.4.27",
+      "os": "macos",
+      "arch": "arm64",
+      "size": 34214258,
+      "sha512DigestHex": "853e85cb51b281f0ce3b961a2ef8b13015e4a9be5d7d33d867e331a08c72501ce49ceaf8c93cefe634e4d96aa11e0b5bb20a2c928060f9d6e33c33d8189d0aae"
+    },
+    {
+      "version": "3.4.27",
+      "os": "linux",
+      "arch": "amd64",
+      "size": 35295394,
+      "sha512DigestHex": "90d17ebbf1523eb218af9c4d26851b99e972bc50f940376308d314800b065dd49c2c0698b0d62428c6be335880238bffe610630336f7495f4517fcc8e0db0581"
+    },
+    {
+      "version": "3.4.28",
+      "os": "windows",
+      "arch": "amd64",
+      "size": 36275200,
+      "sha512DigestHex": "fc217ade018817f259c196c916b4b8f84112fe65097663477534dc27239531272a8399770a43d5c2bf75ef28975e83e621f69c5a138ea3d5bab68a5b2dfc6e54"
+    },
+    {
+      "version": "3.4.28",
+      "os": "macos",
+      "arch": "amd64",
+      "size": 36296112,
+      "sha512DigestHex": "7d22cff714373072fcb8482dd44abf9438d53390d5d2cf85be9bb0f3632bbdbadbdfc0cbb5492fe76d83ddfd156523ac178890640f63f169e2b7739e1c8185ff"
+    },
+    {
+      "version": "3.4.28",
+      "os": "macos",
+      "arch": "arm64",
+      "size": 34214194,
+      "sha512DigestHex": "1aa995ff57b51fc83af6a99a3b957089d14ff8a3453d65cef682ba5362c0d065de87b20f5eb1e2597265b2029cdef25ebeeec13c268ace742642f3bd37be75a3"
+    },
+    {
+      "version": "3.4.28",
+      "os": "linux",
+      "arch": "amd64",
+      "size": 35291298,
+      "sha512DigestHex": "a0484cfd31575144cb8c7c612b23d880be78a90960c9b87d98cedfba9dd1ff4cb4c3d9174b54be97651e3812f577fdbd0510f74dace0c8784c245cdf208d3a19"
+    },
+    {
+      "version": "3.4.29",
+      "os": "windows",
+      "arch": "amd64",
+      "size": 38045696,
+      "sha512DigestHex": "67bdc4cd411b3a6950f3112c8d7e7057a8b9cc04ccdaf13ce3863cc7341839bd03c7f3bc4ead74576769462e96d348a3b4d191991fc74a7c1deeeb49972ffa09"
+    },
+    {
+      "version": "3.4.29",
+      "os": "macos",
+      "arch": "amd64",
+      "size": 38102624,
+      "sha512DigestHex": "72fe21ec073d9f4942c8229acbad3b2c2fce03cae2a7305528c803dbd55578969894f6f4972d82d5c751816f4b085aaa1a992f9bd5821b6e68dae06f609f2be8"
+    },
+    {
+      "version": "3.4.29",
+      "os": "macos",
+      "arch": "arm64",
+      "size": 35919234,
+      "sha512DigestHex": "a8353aa33f3f4e3922f3b044237b27ebf9c5feb1738be6b24fda1f032a80fa3e551b37733ac6e6992b68e19b2ad1b6b6ce14b42c0d43d674c4096e75627dbeb8"
+    },
+    {
+      "version": "3.4.29",
+      "os": "linux",
+      "arch": "amd64",
+      "size": 37007522,
+      "sha512DigestHex": "344be39d3847d95d81731586baf6031f8af7c7df29f7dcba3193ebf0684a2cc96c0f48da83e8ad05294fb658b7dc7f77874f877b71893ec7b40c789b9bd044e1"
     }
   ]
 }

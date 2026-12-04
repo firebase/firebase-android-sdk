@@ -32,7 +32,7 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.ai.common.JSON
 import com.google.firebase.ai.common.util.CancelledCoroutineScope
 import com.google.firebase.ai.common.util.accumulateUntil
-import com.google.firebase.ai.common.util.childJob
+import com.google.firebase.ai.common.util.childSupervisorJob
 import com.google.firebase.annotations.concurrent.Blocking
 import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
 import io.ktor.websocket.Frame
@@ -44,6 +44,7 @@ import java.util.concurrent.ThreadFactory
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -71,7 +72,7 @@ public class LiveSession
 internal constructor(
   @kotlin.jvm.Volatile private var session: DefaultClientWebSocketSession,
   @Blocking private val blockingDispatcher: CoroutineContext,
-  private var audioHelper: AudioHelper? = null,
+  @kotlin.jvm.Volatile private var audioHelper: AudioHelper? = null,
   private val firebaseApp: FirebaseApp,
   private val connectionFactory:
     (suspend (SessionResumptionConfig?) -> DefaultClientWebSocketSession)? =
@@ -95,6 +96,19 @@ internal constructor(
    * Makes it easy to stop all the work with [stopAudioConversation] by just cancelling the scope.
    */
   private var audioScope = CancelledCoroutineScope
+
+  /**
+   * Handles an exception thrown by a coroutine in [networkScope] or [audioScope], for example
+   * because the server sent a message that couldn't be processed.
+   *
+   * Both scopes use a [kotlinx.coroutines.SupervisorJob], so the exception doesn't fail the
+   * coroutine that called [startAudioConversation], which would crash the app if that coroutine has
+   * no exception handler. Instead, the exception is logged and the conversation is stopped.
+   */
+  private val audioConversationExceptionHandler = CoroutineExceptionHandler { _, throwable ->
+    Log.e(TAG, "Stopping the audio conversation because of an unexpected error.", throwable)
+    stopAudioConversation()
+  }
 
   /**
    * Playback audio data sent from the model.
@@ -259,8 +273,19 @@ internal constructor(
         return@catchAsync
       }
       networkScope =
-        CoroutineScope(blockingDispatcher + childJob() + CoroutineName("LiveSession Network"))
-      audioScope = CoroutineScope(audioDispatcher + childJob() + CoroutineName("LiveSession Audio"))
+        CoroutineScope(
+          blockingDispatcher +
+            childSupervisorJob() +
+            audioConversationExceptionHandler +
+            CoroutineName("LiveSession Network")
+        )
+      audioScope =
+        CoroutineScope(
+          audioDispatcher +
+            childSupervisorJob() +
+            audioConversationExceptionHandler +
+            CoroutineName("LiveSession Audio")
+        )
       audioHelper = AudioHelper.build(liveAudioConversationConfig.initializationHandler)
 
       recordUserAudio()
@@ -332,6 +357,12 @@ internal constructor(
                 continue
               }
             }
+            if (response.isFailure) {
+              // No frame is buffered yet. delay(0) returns immediately without suspending, so wait
+              // before polling again instead of spinning a thread at 100% CPU.
+              delay(IDLE_POLL_INTERVAL_MS)
+              continue
+            }
             response
               .getOrNull()
               ?.let {
@@ -389,8 +420,7 @@ internal constructor(
    */
   public suspend fun sendFunctionResponse(functionList: List<FunctionResponsePart>) {
     sendFrame(
-      BidiGenerateContentToolResponseSetup(functionList.map { it.toInternalFunctionResponse() })
-        .toInternal()
+      LiveClientToolResponse(functionList.map { it.toInternalFunctionResponse() }).toInternal()
     )
   }
 
@@ -405,7 +435,7 @@ internal constructor(
    * results, send 16-bit PCM audio at 24kHz.
    */
   public suspend fun sendAudioRealtime(audio: InlineData) {
-    sendFrame(BidiGenerateContentRealtimeInputSetup(audio = audio).toInternal())
+    sendFrame(LiveRealtimeInput(audio = audio).toInternal())
   }
 
   /**
@@ -420,10 +450,10 @@ internal constructor(
    *
    * @param video Encoded image data extracted from a frame of the video, used to update the model
    * on the client's conversation, with the corresponding IANA standard MIME type of the video frame
-   * data (for example, `image/png`, `image/jpeg`, etc.).
+   * data (for example, `image/png`, `image/jpeg`, and so on).
    */
   public suspend fun sendVideoRealtime(video: InlineData) {
-    sendFrame(BidiGenerateContentRealtimeInputSetup(video = video).toInternal())
+    sendFrame(LiveRealtimeInput(video = video).toInternal())
   }
 
   /**
@@ -432,7 +462,7 @@ internal constructor(
    * @param text Text content to append to the current client's conversation.
    */
   public suspend fun sendTextRealtime(text: String) {
-    sendFrame(BidiGenerateContentRealtimeInputSetup(text = text).toInternal())
+    sendFrame(LiveRealtimeInput(text = text).toInternal())
   }
 
   /**
@@ -448,7 +478,7 @@ internal constructor(
    * Only required when automatic activity detection is disabled via [RealtimeInputConfig].
    */
   public suspend fun sendStartActivityRealtime() {
-    sendFrame(BidiGenerateContentRealtimeInputSetup(activityStart = true).toInternal())
+    sendFrame(LiveRealtimeInput(activityStart = true).toInternal())
   }
 
   /**
@@ -462,24 +492,7 @@ internal constructor(
    * Only required when automatic activity detection is disabled via [RealtimeInputConfig].
    */
   public suspend fun sendStopActivityRealtime() {
-    sendFrame(BidiGenerateContentRealtimeInputSetup(activityEnd = true).toInternal())
-  }
-
-  /**
-   * Streams client data to the model.
-   *
-   * Calling this after [startAudioConversation] will play the response audio immediately.
-   *
-   * @param mediaChunks The list of [MediaData] instances representing the media data to be sent.
-   */
-  @Deprecated("Use sendAudioRealtime, sendVideoRealtime, or sendTextRealtime instead")
-  public suspend fun sendMediaStream(
-    mediaChunks: List<MediaData>,
-  ) {
-    sendFrame(
-      BidiGenerateContentRealtimeInputSetup(mediaChunks.map { InlineData(it.data, it.mimeType) })
-        .toInternal()
-    )
+    sendFrame(LiveRealtimeInput(activityEnd = true).toInternal())
   }
 
   /**
@@ -492,9 +505,7 @@ internal constructor(
    */
   @JvmOverloads
   public suspend fun send(content: Content, turnComplete: Boolean = true) {
-    sendFrame(
-      BidiGenerateContentClientContentSetup(listOf(content.toInternal()), turnComplete).toInternal()
-    )
+    sendFrame(LiveClientContent(listOf(content.toInternal()), turnComplete).toInternal())
   }
 
   /**
@@ -663,6 +674,8 @@ internal constructor(
             // Notify the application
             goAwayHandler?.invoke(it)
           }
+          // TODO: Surface voice activity through a handler in LiveAudioConversationConfig.
+          is LiveServerVoiceActivity -> {}
           is LiveServerUnknownMessage -> {} // Ignore. Logging happens at de-serialization time
         }
       }
@@ -687,8 +700,9 @@ internal constructor(
             audioHelper?.resumeRecording()
           }
           // delay uses a different scheduler in the backend, so it's "stickier" in its enforcement
-          // when compared to yield.
-          delay(0)
+          // when compared to yield. delay(0) returns immediately without suspending, so wait
+          // before polling again instead of spinning a thread at 100% CPU.
+          delay(IDLE_POLL_INTERVAL_MS)
         } else {
           /**
            * We pause the recording while the model is speaking to avoid interrupting it because of
@@ -709,44 +723,40 @@ internal constructor(
    *
    * Effectively, a message from the client to the model.
    */
-  internal class BidiGenerateContentClientContentSetup(
-    val turns: List<Content.Internal>,
-    val turnComplete: Boolean
-  ) {
+  internal class LiveClientContent(val turns: List<Content.Internal>, val turnComplete: Boolean) {
     @Serializable
-    internal class Internal(val clientContent: BidiGenerateContentClientContent) {
+    internal class Internal(val clientContent: LiveClientContentData) {
       @Serializable
-      internal data class BidiGenerateContentClientContent(
+      internal data class LiveClientContentData(
         val turns: List<Content.Internal>,
         val turnComplete: Boolean
       )
     }
 
-    fun toInternal() = Internal(Internal.BidiGenerateContentClientContent(turns, turnComplete))
+    fun toInternal() = Internal(Internal.LiveClientContentData(turns, turnComplete))
   }
 
   /** Client generated responses to a [LiveServerToolCall]. */
-  internal class BidiGenerateContentToolResponseSetup(
+  internal class LiveClientToolResponse(
     val functionResponses: List<FunctionResponsePart.Internal.FunctionResponse>
   ) {
     @Serializable
-    internal data class Internal(val toolResponse: BidiGenerateContentToolResponse) {
+    internal data class Internal(val toolResponse: LiveClientToolResponseData) {
       @Serializable
-      internal data class BidiGenerateContentToolResponse(
+      internal data class LiveClientToolResponseData(
         val functionResponses: List<FunctionResponsePart.Internal.FunctionResponse>
       )
     }
 
-    fun toInternal() = Internal(Internal.BidiGenerateContentToolResponse(functionResponses))
+    fun toInternal() = Internal(Internal.LiveClientToolResponseData(functionResponses))
   }
 
   /**
    * User input that is sent to the model in real time.
    *
-   * End of turn is derived from user activity (eg; end of speech).
+   * End of turn is derived from user activity (for example, end of speech).
    */
-  internal class BidiGenerateContentRealtimeInputSetup(
-    val mediaChunks: List<InlineData>? = null,
+  internal class LiveRealtimeInput(
     val audio: InlineData? = null,
     val video: InlineData? = null,
     val text: String? = null,
@@ -757,21 +767,19 @@ internal constructor(
     @Serializable internal class ActivityEnd
 
     @Serializable
-    internal class Internal(val realtimeInput: BidiGenerateContentRealtimeInput) {
+    internal class Internal(val realtimeInput: LiveRealtimeInputData) {
       @Serializable
-      internal data class BidiGenerateContentRealtimeInput(
-        val mediaChunks: List<InlineData.Internal>?,
-        val audio: InlineData.Internal?,
-        val video: InlineData.Internal?,
-        val text: String?,
+      internal data class LiveRealtimeInputData(
+        val audio: InlineData.Internal? = null,
+        val video: InlineData.Internal? = null,
+        val text: String? = null,
         val activityStart: ActivityStart? = null,
         val activityEnd: ActivityEnd? = null
       )
     }
     fun toInternal() =
       Internal(
-        Internal.BidiGenerateContentRealtimeInput(
-          mediaChunks?.map { it.toInternal() },
+        Internal.LiveRealtimeInputData(
           audio?.toInternal(),
           video?.toInternal(),
           text,
@@ -792,6 +800,14 @@ internal constructor(
     @SuppressLint("ThreadPoolCreation")
     val audioDispatcher =
       Executors.newCachedThreadPool(AudioThreadFactory()).asCoroutineDispatcher()
+
+    /**
+     * How long to wait before polling again when there is nothing to process.
+     *
+     * This must be positive: `delay(0)` returns immediately without suspending, so a polling loop
+     * that uses it never yields its thread and can't be cancelled while it's idle.
+     */
+    private const val IDLE_POLL_INTERVAL_MS = 10L
   }
 }
 

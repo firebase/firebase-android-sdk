@@ -41,10 +41,8 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
-import org.robolectric.annotation.LooperMode;
 import org.robolectric.shadows.ShadowPendingIntent;
 
-@LooperMode(LooperMode.Mode.LEGACY)
 @RunWith(RobolectricTestRunner.class)
 public class CommonNotificationBuilderRoboTest {
   public static final String FCM_FALLBACK_NOTIFICATION_CHANNEL =
@@ -212,6 +210,22 @@ public class CommonNotificationBuilderRoboTest {
     // verify. The followings check is a check on NotificationCompat#setLights is not called without
     // injecting NotificationCompat.Builder into the
     // CommonNotificationBuilder#createNotificationInfo method
+    android.app.Notification notification = notificationInfo.notificationBuilder.getNotification();
+    assertThat(notification.ledARGB).isEqualTo(0);
+    assertThat(notification.ledOnMS).isEqualTo(0);
+    assertThat(notification.ledOffMS).isEqualTo(0);
+  }
+
+  @Test
+  public void createNotificationInfo_withInvalidLightSettings_ColorEmpty() {
+    // An empty color must not crash the app. The notification is built without custom lights.
+    String lightSettingsInput = "[\"\",\"1000\",\"1000\"]";
+
+    Bundle data = Bundles.of(KEY_LIGHT_SETTINGS, lightSettingsInput);
+
+    DisplayNotificationInfo notificationInfo =
+        CommonNotificationBuilder.createNotificationInfo(appContext, new NotificationParams(data));
+
     android.app.Notification notification = notificationInfo.notificationBuilder.getNotification();
     assertThat(notification.ledARGB).isEqualTo(0);
     assertThat(notification.ledOnMS).isEqualTo(0);
@@ -475,6 +489,8 @@ public class CommonNotificationBuilderRoboTest {
             Bundle.EMPTY);
 
     assertThat(notificationInfo.notificationBuilder.build().getChannelId()).isEqualTo("channelId");
+    assertThat(notificationInfo.id).isEqualTo(0);
+    assertThat(notificationInfo.tag).startsWith("FCM-Notification:");
   }
 
   @Test
@@ -804,5 +820,43 @@ public class CommonNotificationBuilderRoboTest {
     Intent dismissIntent = deleteIntent.getParcelableExtra(IntentKeys.WRAPPED_INTENT);
     assertThat(dismissIntent).isNotNull();
     assertThat(dismissIntent.getAction()).isEqualTo(IntentActionKeys.NOTIFICATION_DISMISS);
+  }
+
+  @Test
+  public void createNotificationInfo_withNotificationId_setsIdAndNullTag() {
+    Bundle data = Bundles.of(MessageNotificationKeys.NOTIFICATION_ID, "12345");
+
+    DisplayNotificationInfo notificationInfo =
+        CommonNotificationBuilder.createNotificationInfo(appContext, new NotificationParams(data));
+
+    assertThat(notificationInfo.id).isEqualTo(12345);
+    assertThat(notificationInfo.tag).isNull();
+  }
+
+  @Test
+  public void createNotificationInfo_withNotificationIdAndTag_setsIdAndTag() {
+    Bundle data =
+        Bundles.of(
+            MessageNotificationKeys.NOTIFICATION_ID,
+            "12345",
+            MessageNotificationKeys.TAG,
+            "custom_tag");
+
+    DisplayNotificationInfo notificationInfo =
+        CommonNotificationBuilder.createNotificationInfo(appContext, new NotificationParams(data));
+
+    assertThat(notificationInfo.id).isEqualTo(12345);
+    assertThat(notificationInfo.tag).isEqualTo("custom_tag");
+  }
+
+  @Test
+  public void createNotificationInfo_withInvalidNotificationId_defaultsIdToZeroAndGeneratesTag() {
+    Bundle data = Bundles.of(MessageNotificationKeys.NOTIFICATION_ID, "not_an_int");
+
+    DisplayNotificationInfo notificationInfo =
+        CommonNotificationBuilder.createNotificationInfo(appContext, new NotificationParams(data));
+
+    assertThat(notificationInfo.id).isEqualTo(0);
+    assertThat(notificationInfo.tag).startsWith("FCM-Notification:");
   }
 }

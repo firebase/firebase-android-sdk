@@ -22,12 +22,15 @@ import static com.google.firebase.inappmessaging.testutil.TestData.CAMPAIGN_NAME
 import static io.reactivex.BackpressureStrategy.BUFFER;
 import static io.reactivex.schedulers.Schedulers.trampoline;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import android.app.Application;
+import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.test.core.app.ApplicationProvider;
@@ -45,6 +48,7 @@ import com.google.firebase.inappmessaging.internal.DeveloperListenerManager;
 import com.google.firebase.inappmessaging.internal.DisplayCallbacksFactory;
 import com.google.firebase.inappmessaging.internal.InAppMessageStreamManager;
 import com.google.firebase.inappmessaging.internal.InstallationIdResult;
+import com.google.firebase.inappmessaging.internal.Logging;
 import com.google.firebase.inappmessaging.internal.ProgramaticContextualTriggers;
 import com.google.firebase.inappmessaging.internal.RateLimiterClient;
 import com.google.firebase.inappmessaging.internal.Schedulers;
@@ -57,6 +61,9 @@ import com.google.internal.firebase.inappmessaging.v1.sdkserving.FetchEligibleCa
 import io.reactivex.Flowable;
 import io.reactivex.FlowableEmitter;
 import io.reactivex.Maybe;
+import io.reactivex.plugins.RxJavaPlugins;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import org.junit.Before;
 import org.junit.Test;
@@ -66,6 +73,7 @@ import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowLog;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(manifest = Config.NONE)
@@ -248,6 +256,26 @@ public class FirebaseInAppMessagingTest {
   }
 
   @Test
+  public void streamError_isLoggedInsteadOfCrashing() {
+    String errorMessage = "Banner model must have a background color";
+    List<Throwable> unhandledErrors = new ArrayList<>();
+    // Without an error consumer, RxJava reports OnErrorNotImplementedException here, which crashes
+    // the app.
+    RxJavaPlugins.setErrorHandler(unhandledErrors::add);
+    try {
+      emitter.onError(new IllegalArgumentException(errorMessage));
+    } finally {
+      RxJavaPlugins.reset();
+    }
+
+    assertThat(unhandledErrors).isEmpty();
+    assertThat(
+            ShadowLog.getLogsForTag(Logging.TAG).stream()
+                .anyMatch(log -> log.type == Log.ERROR && log.msg.contains(errorMessage)))
+        .isTrue();
+  }
+
+  @Test
   public void automaticDataCollectionEnabling_enablesInDataCollectionHelper() {
     firebaseInAppMessaging.setAutomaticDataCollectionEnabled(Boolean.TRUE);
     verify(dataCollectionHelper).setAutomaticDataCollectionEnabled(Boolean.TRUE);
@@ -265,6 +293,37 @@ public class FirebaseInAppMessagingTest {
   public void automaticDataCollectionDisabling_clearsInDataCollectionHelper() {
     firebaseInAppMessaging.setAutomaticDataCollectionEnabled(null);
     verify(dataCollectionHelper).setAutomaticDataCollectionEnabled(null);
+  }
+
+  @Test
+  public void constructor_whenDataCollectionEnabled_logsInstallationId() {
+    clearInvocations(firebaseInstallations);
+
+    FirebaseInAppMessaging unused = createFirebaseInAppMessagingWithDirectExecutor();
+
+    verify(firebaseInstallations).getId();
+    assertThat(
+            ShadowLog.getLogsForTag(Logging.TAG).stream()
+                .anyMatch(
+                    log ->
+                        log.msg.equals(
+                            "Starting InAppMessaging runtime with Installation ID "
+                                + INSTALLATION_ID)))
+        .isTrue();
+  }
+
+  @Test
+  public void constructor_whenDataCollectionDisabled_doesNotRequestInstallationId() {
+    when(dataCollectionHelper.isAutomaticDataCollectionEnabled()).thenReturn(false);
+    clearInvocations(firebaseInstallations);
+
+    FirebaseInAppMessaging unused = createFirebaseInAppMessagingWithDirectExecutor();
+
+    verifyNoInteractions(firebaseInstallations);
+    assertThat(
+            ShadowLog.getLogsForTag(Logging.TAG).stream()
+                .anyMatch(log -> log.msg.contains("automatic data collection disabled")))
+        .isTrue();
   }
 
   @Test
@@ -378,5 +437,20 @@ public class FirebaseInAppMessagingTest {
     }
 
     assertThat(listeners.keySet().size()).isEqualTo(listenersCount);
+  }
+
+  /**
+   * Creates an instance that runs its listeners on the calling thread, so tests can check what the
+   * constructor logs.
+   */
+  private FirebaseInAppMessaging createFirebaseInAppMessagingWithDirectExecutor() {
+    return new FirebaseInAppMessaging(
+        inAppMessageStreamManager,
+        programaticContextualTriggers,
+        dataCollectionHelper,
+        firebaseInstallations,
+        displayCallbacksFactory,
+        developerListenerManager,
+        Runnable::run);
   }
 }
