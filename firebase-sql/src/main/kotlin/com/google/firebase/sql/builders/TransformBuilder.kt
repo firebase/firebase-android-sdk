@@ -21,7 +21,6 @@ import com.google.firebase.sql.ExplainFormat
 import com.google.firebase.sql.FirebaseSqlException
 import com.google.firebase.sql.OperationResult
 import com.google.firebase.sql.Order
-import com.google.firebase.sql.ReservedHeaderException
 
 /**
  * The modifiers of a request, and [execute], which sends it.
@@ -572,15 +571,15 @@ public interface TransformBuilder {
    * Turns off the automatic retries of this request.
    *
    * By default, the SDK retries a GET or HEAD request, that is a read or a function call with `get`
-   * or `head`, when it fails with a network error, or when the server answers `502` or `503`, which
-   * are usually transient: for example, the server answers `503` while it loads its schema cache.
-   * It retries up to 3 times within the same call to [execute], whose result is the result of the
-   * last attempt. Before each retry, it waits about 1, 2, then 4 seconds, up to 25% more or less at
-   * random, so that the apps that failed at the same time do not all retry at the same time. The
-   * first attempt has no `X-Retry-Count` header; each retry sends its number in it, from 1. Only
-   * GET and HEAD requests are retried; other requests can change data, so they are not retried. An
-   * attempt that times out is not retried either, and neither are the other errors, such as `429`
-   * or `504`.
+   * or `head`, when it fails with a network error or a timeout, or when the server answers `503` or
+   * `520`, which are usually transient: for example, the server answers `503` while it loads its
+   * schema cache. It retries up to 3 times within the same call to [execute], whose result is the
+   * result of the last attempt. Before each retry, it waits for the time that the `Retry-After`
+   * header of the response asks for, up to 30 seconds, or else about 1, 2, then 4 seconds, up to
+   * 25% more or less at random, so that the apps that failed at the same time do not all retry at
+   * the same time. The first attempt has no `X-Retry-Count` header; each retry sends its number in
+   * it, from 1. Only GET and HEAD requests are retried; other requests can change data, so they are
+   * not retried. The other errors, such as `429` or `504`, are not retried either.
    *
    * With [noRetry], the result of the first attempt is the result of [execute].
    *
@@ -696,13 +695,14 @@ public interface TransformBuilder {
    * see below.
    * @param value The value of the header.
    * @return A new builder with the header set.
-   * @throws ReservedHeaderException If [name] is, in any case, `Authorization`, a header that the
-   * SDK sets itself, or a header that Firebase reserves: the tokens (`x-firebase-auth-token` and
-   * `X-Firebase-AppCheck`), the schema (`Accept-Profile` and `Content-Profile`), the versions and
-   * the app ID (`x-goog-api-client`, `x-client-version`, and `x-firebase-gmpid`), `X-Retry-Count`,
-   * the routing headers (`x-firebase-sqlconnect-affinity` and `x-goog-request-params`), and the
-   * heartbeat headers (`x-firebase-client` and `x-firebase-client-log-type`). To choose the schema,
-   * use `ServiceConfig.schemaName`. It is an `IllegalArgumentException`.
+   * @throws FirebaseSqlException With the category `CLIENT` and the code `RESERVED_HEADER` if
+   * [name] is, in any case, `Authorization`, a header that the SDK sets itself, or a header that
+   * Firebase reserves: the tokens (`x-firebase-auth-token` and `X-Firebase-AppCheck`), the schema
+   * (`Accept-Profile` and `Content-Profile`), the versions and the app ID (`x-goog-api-client`,
+   * `x-client-version`, and `x-firebase-gmpid`), `X-Retry-Count`, the routing headers
+   * (`x-firebase-sqlconnect-affinity` and `x-goog-request-params`), and the heartbeat headers
+   * (`x-firebase-client` and `x-firebase-client-log-type`). To choose the schema, use
+   * `ServiceConfig.schemaName`.
    * @throws IllegalArgumentException If HTTP does not allow [name] or [value]: an empty name, a
    * name with a space or a character outside visible ASCII, or a value with a line break or a
    * character outside ASCII, such as an accented letter.
@@ -734,9 +734,9 @@ public interface TransformBuilder {
    *
    * **Timeouts and retries.** Each attempt of the request can take at most 100 seconds, longer than
    * the 90 seconds after which the server cancels a request. An attempt that takes longer is
-   * cancelled and is not retried, and [execute] throws an `InterruptedIOException`. A GET or HEAD
-   * request that fails because of the network, or because of a transient server error, is retried
-   * within the same call; see [noRetry].
+   * cancelled. A GET or HEAD request that fails because of the network, a timeout, or a transient
+   * server error is retried within the same call, and [execute] throws an `InterruptedIOException`
+   * when its last attempt times out; see [noRetry].
    *
    * **Cancellation.** Cancelling the coroutine that calls [execute] cancels the HTTP call and any
    * wait between attempts, and [execute] throws a `CancellationException`. To give up sooner, wrap

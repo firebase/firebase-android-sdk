@@ -667,10 +667,10 @@ class FirebaseSqlTest {
 
     for (name in reservedHeaders) {
       val error =
-        assertThrows(name, ReservedHeaderException::class.java) {
+        assertThrows(name, FirebaseSqlException::class.java) {
           fsql.setHeaders(mapOf("X-Custom" to "1", name to "value"))
         }
-      assertWithMessage(name).that(error.headerName).isEqualTo(name)
+      assertWithMessage(name).that(error.code).isEqualTo("RESERVED_HEADER")
       assertWithMessage(name).that(error).hasMessageThat().contains(name)
       assertWithMessage(name).that(error).hasMessageThat().contains("setHeaders()")
     }
@@ -679,14 +679,17 @@ class FirebaseSqlTest {
   }
 
   @Test
-  fun aReservedHeaderIsAnIllegalArgument() {
-    // Code that catches IllegalArgumentException, the usual error of an invalid argument, still
-    // catches it.
+  fun aReservedHeaderIsAClientErrorWithItsCode() {
     val fsql = component.get(config())
 
-    assertThrows(IllegalArgumentException::class.java) {
-      fsql.setHeaders(mapOf("Authorization" to "Bearer token"))
-    }
+    val error =
+      assertThrows(FirebaseSqlException::class.java) {
+        fsql.setHeaders(mapOf("Authorization" to "Bearer token"))
+      }
+
+    assertThat(error.category).isEqualTo(FirebaseSqlExceptionCategory.CLIENT)
+    assertThat(error.code).isEqualTo("RESERVED_HEADER")
+    assertThat(error.status).isNull()
   }
 
   @Test
@@ -696,7 +699,7 @@ class FirebaseSqlTest {
         val fsql = component.get(config(host = host))
         fsql.setHeaders(mapOf("X-Custom" to "1"))
 
-        assertThrows(ReservedHeaderException::class.java) {
+        assertThrows(FirebaseSqlException::class.java) {
           fsql.setHeaders(mapOf("X-Custom" to "2", "Authorization" to "Bearer token"))
         }
         fsql.from("products").select().execute()
@@ -729,7 +732,7 @@ class FirebaseSqlTest {
     val fsql = component.get(config())
     fsql.terminate()
 
-    // Not a FirebaseSqlMutationException: the header is invalid whether or not the settings can
+    // Not the ALREADY_INITIALIZED error: the header is invalid whether or not the settings can
     // change.
     assertThrows(IllegalArgumentException::class.java) {
       fsql.setHeaders(mapOf("X Custom" to "value"))
@@ -753,7 +756,7 @@ class FirebaseSqlTest {
 
     fsql.from("products")
 
-    assertThrows(FirebaseSqlMutationException::class.java) { fsql.setHeaders(CUSTOM) }
+    assertThrows(FirebaseSqlException::class.java) { fsql.setHeaders(CUSTOM) }
   }
 
   @Test
@@ -765,8 +768,8 @@ class FirebaseSqlTest {
     withMap.rpc("my_function")
     withObject.rpc("products_under", PriceLimit(maxPrice = 10.0))
 
-    assertThrows(FirebaseSqlMutationException::class.java) { withMap.setHeaders(CUSTOM) }
-    assertThrows(FirebaseSqlMutationException::class.java) { withObject.setHeaders(CUSTOM) }
+    assertThrows(FirebaseSqlException::class.java) { withMap.setHeaders(CUSTOM) }
+    assertThrows(FirebaseSqlException::class.java) { withObject.setHeaders(CUSTOM) }
   }
 
   @Test
@@ -787,10 +790,8 @@ class FirebaseSqlTest {
       terminated.terminate()
       suspendingTerminated.suspendingTerminate()
 
-      assertThrows(FirebaseSqlMutationException::class.java) { terminated.setHeaders(CUSTOM) }
-      assertThrows(FirebaseSqlMutationException::class.java) {
-        suspendingTerminated.setHeaders(CUSTOM)
-      }
+      assertThrows(FirebaseSqlException::class.java) { terminated.setHeaders(CUSTOM) }
+      assertThrows(FirebaseSqlException::class.java) { suspendingTerminated.setHeaders(CUSTOM) }
     }
 
   @Test
@@ -821,9 +822,8 @@ class FirebaseSqlTest {
           )
         for (other in others) {
           val error =
-            assertThrows("$other", FirebaseSqlMutationException::class.java) {
-              fsql.setHeaders(other)
-            }
+            assertThrows("$other", FirebaseSqlException::class.java) { fsql.setHeaders(other) }
+          assertWithMessage("$other").that(error.code).isEqualTo("ALREADY_INITIALIZED")
           assertWithMessage("$other").that(error).hasMessageThat().contains("setHeaders()")
         }
 
@@ -834,13 +834,15 @@ class FirebaseSqlTest {
     }
 
   @Test
-  fun aFirebaseSqlMutationExceptionIsAnIllegalState() {
-    // Code that catches IllegalStateException, the usual error of a call that the state does not
-    // allow, still catches it.
+  fun aChangeOfTheHeadersOfAnInstanceInUseIsAClientErrorWithItsCode() {
     val fsql = component.get(config())
     fsql.from("products")
 
-    assertThrows(IllegalStateException::class.java) { fsql.setHeaders(CUSTOM) }
+    val error = assertThrows(FirebaseSqlException::class.java) { fsql.setHeaders(CUSTOM) }
+
+    assertThat(error.category).isEqualTo(FirebaseSqlExceptionCategory.CLIENT)
+    assertThat(error.code).isEqualTo("ALREADY_INITIALIZED")
+    assertThat(error.status).isNull()
   }
 
   @Test
@@ -877,9 +879,7 @@ class FirebaseSqlTest {
         fsql.from("products").select().execute()
 
         fsql.setHeaders(mapOf("X-Custom" to "2"))
-        assertThrows(FirebaseSqlMutationException::class.java) {
-          fsql.setHeaders(mapOf("X-Custom" to "1"))
-        }
+        assertThrows(FirebaseSqlException::class.java) { fsql.setHeaders(mapOf("X-Custom" to "1")) }
         assertThat(server.takeRequestOrFail().headers.values("X-Custom")).containsExactly("2")
       }
     }
@@ -892,11 +892,12 @@ class FirebaseSqlTest {
     fsql.from("products")
 
     val error =
-      assertThrows(ReservedHeaderException::class.java) {
+      assertThrows(FirebaseSqlException::class.java) {
         fsql.setHeaders(CUSTOM + ("Authorization" to "Bearer token"))
       }
 
-    assertThat(error.headerName).isEqualTo("Authorization")
+    assertThat(error.code).isEqualTo("RESERVED_HEADER")
+    assertThat(error).hasMessageThat().contains("Authorization")
   }
 
   @Test

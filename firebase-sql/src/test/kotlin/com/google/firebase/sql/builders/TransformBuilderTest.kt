@@ -23,7 +23,6 @@ import com.google.firebase.sql.ExplainFormat
 import com.google.firebase.sql.FirebaseSqlException
 import com.google.firebase.sql.FirebaseSqlExceptionCategory
 import com.google.firebase.sql.Order
-import com.google.firebase.sql.ReservedHeaderException
 import com.google.firebase.sql.core.NetworkResponse
 import java.io.IOException
 import java.lang.reflect.Modifier
@@ -449,10 +448,11 @@ class TransformBuilderTest {
 
     for (name in reservedHeaders) {
       val error =
-        assertThrows(name, ReservedHeaderException::class.java) {
+        assertThrows(name, FirebaseSqlException::class.java) {
           from().select().setHeader(name, "value")
         }
-      assertThat(error.headerName).isEqualTo(name)
+      assertThat(error.category).isEqualTo(FirebaseSqlExceptionCategory.CLIENT)
+      assertThat(error.code).isEqualTo("RESERVED_HEADER")
       assertThat(error).hasMessageThat().contains(name)
       assertThat(error).hasMessageThat().contains("setHeader()")
     }
@@ -480,9 +480,9 @@ class TransformBuilderTest {
 
   @Test
   fun theErrorOfAReservedHeaderNamesOnlyThatHeader() {
-    // The documentation of ReservedHeaderException lists all the reserved headers.
+    // The documentation of setHeader() lists all the reserved headers.
     val error =
-      assertThrows(ReservedHeaderException::class.java) {
+      assertThrows(FirebaseSqlException::class.java) {
         from().select().setHeader("Accept-Profile", "inventory")
       }
     assertThat(error)

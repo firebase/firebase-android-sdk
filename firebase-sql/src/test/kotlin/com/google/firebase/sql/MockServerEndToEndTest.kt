@@ -126,8 +126,8 @@ class MockServerEndToEndTest {
   fun aReadIsRetriedAfterA503ByTheSdkAlone() =
     runBlocking<Unit> {
       // PostgREST answers 503 with Retry-After: 0 while it loads its schema cache. OkHttp would
-      // send the request again at once by itself, without the X-Retry-Count header, but the SDK
-      // ignores the header, waits about 1 second, and sends the retry with its number.
+      // send the request again at once by itself, without the X-Retry-Count header, but only the
+      // SDK sends it again, after the wait that Retry-After asks for, with the number of the retry.
       server.enqueue(MockResponse().setResponseCode(503).setHeader("Retry-After", "0"))
       server.enqueue(MockResponse().setBody("""[{"id":1}]"""))
 

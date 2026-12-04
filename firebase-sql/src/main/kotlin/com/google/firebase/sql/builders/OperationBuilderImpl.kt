@@ -199,12 +199,10 @@ private constructor(private val executor: OperationsExecutor, private val state:
     defaultToNull: Boolean
   ): FilterBuilder {
     requireRows(body)
-    require(onConflict == null || onConflict.isNotBlank()) {
-      "onConflict must not be blank; pass null to resolve the conflicts on the primary key."
-    }
     val resolution = if (ignoreDuplicates) "ignore-duplicates" else "merge-duplicates"
     return next {
-      // Without `on_conflict`, PostgREST resolves the conflicts on the primary key.
+      // Without `on_conflict`, PostgREST resolves the conflicts on the primary key. A blank
+      // onConflict is sent as it is, and PostgREST rejects it with `PGRST100`.
       inserting(body, count, defaultToNull).copy(onConflict = onConflict, resolution = resolution)
     }
   }

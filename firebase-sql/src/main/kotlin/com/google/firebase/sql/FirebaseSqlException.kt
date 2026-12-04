@@ -35,9 +35,12 @@ import com.google.firebase.FirebaseException
  * or an HTTP error response did not come from PostgREST, for example the error page of a proxy. The
  * error has the HTTP [status], and its [code] is the status of the platform error, for example
  * `PERMISSION_DENIED`, or `null`.
- * - [FirebaseSqlExceptionCategory.CLIENT]: the SDK found the error itself in a successful response:
- * `dryRun()` when the server did not confirm the rollback. The error has the [status] of the
- * response, and no [code].
+ * - [FirebaseSqlExceptionCategory.CLIENT]: the SDK found the error itself. A header that the SDK
+ * reserves, in `setHeader()` or [FirebaseSql.setHeaders], gives the code `RESERVED_HEADER`, and a
+ * change to the headers of an instance that is in use, in [FirebaseSql.setHeaders], gives the code
+ * `ALREADY_INITIALIZED`: both are thrown right away, and have no [status]. A successful response to
+ * `dryRun()` that does not confirm the rollback gives an error with the [status] of the response,
+ * and no [code].
  *
  * Every HTTP error response gives an error with its [status]:
  * - PostgREST answers with a JSON object whose `message`, `code`, `details`, and `hint` fields give
@@ -77,10 +80,7 @@ import com.google.firebase.FirebaseException
  * - When the data does not fit the requested type, the decode functions throw the
  * `SerializationException` of kotlinx.serialization.
  * - Programming errors, such as an invalid config or a call on a terminated instance, are thrown as
- * an [IllegalArgumentException] or an [IllegalStateException]. A header that the SDK reserves gives
- * a [ReservedHeaderException], which is an [IllegalArgumentException]. A change to the headers of
- * an instance that is in use gives a [FirebaseSqlMutationException], which is an
- * [IllegalStateException].
+ * an [IllegalArgumentException] or an [IllegalStateException].
  *
  * **Example: react to each category**
  * ```kotlin
@@ -145,10 +145,12 @@ import com.google.firebase.FirebaseException
  * @property category Where the error comes from. See [FirebaseSqlExceptionCategory].
  * @property code The error code, or `null` when there is none, the default: a PostgREST code such
  * as `PGRST116`, a PostgreSQL SQLSTATE such as `23505`, or the status of a platform error such as
- * `PERMISSION_DENIED`. The errors of the [FirebaseSqlExceptionCategory.CLIENT] category that the
- * SDK reports have no code.
+ * `PERMISSION_DENIED`. The errors of the [FirebaseSqlExceptionCategory.CLIENT] category have the
+ * code `RESERVED_HEADER` or `ALREADY_INITIALIZED`, or no code for a `dryRun()` whose rollback the
+ * server did not confirm.
  * @property status The HTTP status of the response, for example `400`, `404`, `406`, or `409`. The
- * errors that the SDK throws always have one; `null` is the default.
+ * errors that `execute()` throws always have one, and the errors that `setHeader()` and
+ * [FirebaseSql.setHeaders] throw have none; `null` is the default.
  * @property details More information about the error, or `null`, the default. For a PostgREST
  * error, its `details` field, for example `The result contains 0 rows`. For an error of the
  * platform, its `details` array as JSON text, for example

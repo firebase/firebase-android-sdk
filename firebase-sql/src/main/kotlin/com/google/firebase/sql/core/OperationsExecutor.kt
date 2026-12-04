@@ -23,9 +23,11 @@ import com.google.firebase.inject.Deferred
 import com.google.firebase.sql.BuildConfig
 import com.google.firebase.sql.FirebaseSqlException
 import com.google.firebase.sql.FirebaseSqlExceptionCategory
-import com.google.firebase.sql.ReservedHeaderException
 import java.io.InterruptedIOException
+import java.text.ParseException
+import java.text.SimpleDateFormat
 import java.util.Locale
+import java.util.TimeZone
 import java.util.TreeMap
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.random.Random
@@ -76,16 +78,17 @@ import okhttp3.HttpUrl
  * server rejected with the same token cause one refresh.
  *
  * A GET or HEAD request is sent again, up to [maxRetries] times, when it fails with a network error
- * or the server answers 502 or 503, which are transient: for example, PostgREST answers 503 while
- * it loads its schema cache. Before each retry, the SDK waits for [retryDelayMillis], by default
- * about 1, 2, 4 seconds, and so on, with a random part (see [defaultRetryDelayMillis]), and sends
- * the number of the retry in the `X-Retry-Count` header. It ignores the `Retry-After` header, which
- * PostgREST sets to 0 on every 503. The SDK does not retry the other requests after these failures,
- * because a request that changes data may have run even though it failed.
- * [QueryRequest.retryEnabled] turns the retries off for one request. Cancelling the coroutine also
- * cancels the wait.
+ * or a timeout, or the server answers 503 or 520, which are transient: for example, PostgREST
+ * answers 503 while it loads its schema cache. Before each retry, the SDK waits for
+ * [retryDelayMillis]: by default, the time that the `Retry-After` header of the response asks for,
+ * up to 30 seconds, or else about 1, 2, 4 seconds, and so on, with a random part (see
+ * [defaultRetryDelayMillis]). It sends the number of the retry in the `X-Retry-Count` header. The
+ * SDK does not retry the other requests after these failures, because a request that changes data
+ * may have run even though it failed. [QueryRequest.retryEnabled] turns the retries off for one
+ * request. Cancelling the coroutine also cancels the wait.
  *
- * Each attempt that takes longer than [timeoutMillis] is cancelled, and is not sent again.
+ * Each attempt that takes longer than [timeoutMillis] is cancelled. A GET or HEAD request is then
+ * sent again, as after a network error.
  *
  * [close] stops the requests in flight at once, whether they are getting their tokens, waiting for
  * the server, or waiting before a retry: their [execute] returns a response with a status of 0 and
@@ -114,7 +117,8 @@ import okhttp3.HttpUrl
  * @param maxRetries How many times a GET or HEAD request is sent again after a transient failure:
  * [MAX_RETRIES], which tests change.
  * @param retryDelayMillis Returns how long to wait before the retry after the attempt number
- * `attempt`, from 0: [defaultRetryDelayMillis], which tests replace.
+ * `attempt`, from 0, given the `Retry-After` header of its response, or `null` when it has none:
+ * [defaultRetryDelayMillis], which tests replace.
  * @param blockingDispatcher Looks up the token providers, which can read the disk: the blocking
  * executor of Firebase in the app.
  * @param nonBlockingDispatcher Runs the requests and their token requests: the lightweight executor
@@ -130,7 +134,8 @@ internal open class OperationsExecutor(
   private val appId: String? = null,
   private val timeoutMillis: Long = ATTEMPT_TIMEOUT_MILLIS,
   private val maxRetries: Int = MAX_RETRIES,
-  private val retryDelayMillis: (attempt: Int) -> Long = ::defaultRetryDelayMillis,
+  private val retryDelayMillis: (attempt: Int, retryAfter: String?) -> Long =
+    ::defaultRetryDelayMillis,
   blockingDispatcher: CoroutineDispatcher = Dispatchers.IO,
   nonBlockingDispatcher: CoroutineDispatcher = Dispatchers.Default
 ) {
@@ -224,7 +229,7 @@ internal open class OperationsExecutor(
         else request.copy(headers = request.headers + (RETRY_COUNT_HEADER to attempt.toString()))
       val response = executeOnce(attemptRequest)
       if (!shouldRetry(request, response, attempt)) return response
-      delay(retryDelayMillis(attempt))
+      delay(retryDelayMillis(attempt, response.retryAfter))
       attempt++
     }
   }
@@ -343,15 +348,16 @@ internal open class OperationsExecutor(
   }
 
   /**
-   * The response of an attempt that did not complete within [timeoutMillis]. It is not a transport
-   * error, so it is not sent again.
+   * The response of an attempt that did not complete within [timeoutMillis]. It is a transport
+   * error, so a GET or HEAD request is sent again.
    */
   private fun timedOut() =
     NetworkResponse(
       status = 0,
       statusText = "Timeout",
       body = null,
-      error = InterruptedIOException("The request did not complete within $timeoutMillis ms.")
+      error = InterruptedIOException("The request did not complete within $timeoutMillis ms."),
+      isTransportError = true
     )
 
   /** The response of a request that [close] stopped. */
@@ -388,17 +394,16 @@ internal open class OperationsExecutor(
 
     /**
      * The transient statuses, after which a read is worth a retry:
-     * - 502, which the Google API layer in front of PostgREST answers when it gets no valid
-     * response from PostgREST, for example while a server restarts during a rollout.
      * - 503, which PostgREST answers when it cannot reach the database or while it loads its schema
      * cache, and which the service answers when a backend that it needs is unavailable.
+     * - 520, which proxies such as Cloudflare answer for an unknown error of the server behind
+     * them.
      *
-     * Not the other errors. 504 is a timeout, for example when no connection to the database is
-     * free (`PGRST003`), so a retry would add load where there is too much already. 429 is a quota,
-     * of which a retry spends more. 520 is a status of proxies such as Cloudflare, which the
-     * Firebase SQL service does not return.
+     * Not the other errors. For example, 504 is a timeout, such as when no connection to the
+     * database is free (`PGRST003`), so a retry would add load where there is too much already, and
+     * 429 is a quota, of which a retry spends more.
      */
-    val RETRYABLE_STATUSES = setOf(502, 503)
+    val RETRYABLE_STATUSES = setOf(503, 520)
 
     /** The status of a request whose token the server rejects. */
     const val HTTP_UNAUTHORIZED = 401
@@ -432,7 +437,8 @@ internal open class OperationsExecutor(
 
 /**
  * How many times a GET or HEAD request is sent again after a transient failure, after waits of
- * about 1, 2, and 4 seconds by default. `noRetry()` turns the retries off for one request.
+ * about 1, 2, and 4 seconds by default, or of the time that the `Retry-After` header of the
+ * response asks for. `noRetry()` turns the retries off for one request.
  */
 internal const val MAX_RETRIES = 3
 
@@ -454,17 +460,54 @@ internal const val ATTEMPT_TIMEOUT_MILLIS = 100_000L
 internal const val RETRY_COUNT_HEADER = "X-Retry-Count"
 
 /**
- * Returns the wait before the retry after the attempt number [attempt], from 0: `2^attempt` seconds
- * (1, 2, 4, and so on), up to 25% more or less at random, and at most [MAX_RETRY_DELAY_MILLIS]. The
- * random part spreads out the retries of the clients that failed at the same time, for example
- * while PostgREST loads its schema cache, so that they do not all come back at once.
+ * Returns the wait before the retry after the attempt number [attempt], from 0: the time that
+ * [retryAfter], the `Retry-After` header of the response, asks for, when it can be read, up to
+ * [MAX_RETRY_DELAY_MILLIS]; or else `2^attempt` seconds (1, 2, 4, and so on), up to 25% more or
+ * less at random, and at most [MAX_RETRY_DELAY_MILLIS]. The random part spreads out the retries of
+ * the clients that failed at the same time, for example while PostgREST loads its schema cache, so
+ * that they do not all come back at once.
  *
  * @param random The source of the random part, which tests replace.
+ * @param nowMillis The current time, to which a date in [retryAfter] is compared, which tests
+ * replace.
  */
-internal fun defaultRetryDelayMillis(attempt: Int, random: Random = Random.Default): Long {
+internal fun defaultRetryDelayMillis(
+  attempt: Int,
+  retryAfter: String? = null,
+  random: Random = Random.Default,
+  nowMillis: Long = System.currentTimeMillis()
+): Long {
+  retryAfter
+    ?.let { retryAfterMillis(it, nowMillis) }
+    ?.let {
+      return it.coerceAtMost(MAX_RETRY_DELAY_MILLIS)
+    }
   val backoff = (1000L shl attempt.coerceAtMost(5)).coerceAtMost(MAX_RETRY_DELAY_MILLIS)
   val jitter = random.nextDouble(1 - RETRY_JITTER, 1 + RETRY_JITTER)
   return (backoff * jitter).toLong().coerceAtMost(MAX_RETRY_DELAY_MILLIS)
+}
+
+/**
+ * Returns the wait in milliseconds that the [value] of a `Retry-After` header asks for: a number of
+ * seconds that is not negative, or an HTTP date after [nowMillis]. Returns `null` for any other
+ * value, such as a date that has passed.
+ */
+internal fun retryAfterMillis(value: String, nowMillis: Long): Long? {
+  val text = value.trim()
+  text.toLongOrNull()?.let { seconds ->
+    return if (seconds < 0) null else seconds.coerceAtMost(Long.MAX_VALUE / 1000) * 1000
+  }
+  val format = SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss zzz", Locale.US)
+  format.timeZone = TimeZone.getTimeZone("GMT")
+  format.isLenient = false
+  val date =
+    try {
+      format.parse(text)
+    } catch (e: ParseException) {
+      null
+    } ?: return null
+  val wait = date.time - nowMillis
+  return if (wait > 0) wait else null
 }
 
 /** The message of the error for a call on a terminated `FirebaseSql` instance. */
@@ -505,16 +548,21 @@ internal val RESERVED_HEADERS: Set<String> =
  * Checks that [name] is not one of the [RESERVED_HEADERS], ignoring case.
  *
  * @param source Where the header comes from, for the error message, for example `setHeader()`.
- * @throws ReservedHeaderException If the header is reserved.
+ * @throws FirebaseSqlException With the category [FirebaseSqlExceptionCategory.CLIENT] and the code
+ * [RESERVED_HEADER_CODE] if the header is reserved.
  */
 internal fun requireNotReservedHeader(name: String, source: String) {
   if (name.lowercase(Locale.ROOT) in RESERVED_HEADERS) {
-    throw ReservedHeaderException(
-      name,
-      "The header '$name' is reserved by the SDK and cannot be set with $source."
+    throw FirebaseSqlException(
+      "The header '$name' is reserved by the SDK and cannot be set with $source.",
+      FirebaseSqlExceptionCategory.CLIENT,
+      code = RESERVED_HEADER_CODE
     )
   }
 }
+
+/** The code of the [FirebaseSqlException] for a header that the SDK reserves. */
+internal const val RESERVED_HEADER_CODE = "RESERVED_HEADER"
 
 /**
  * Checks that HTTP allows a header with this [name] and [value], with the check that OkHttp makes
