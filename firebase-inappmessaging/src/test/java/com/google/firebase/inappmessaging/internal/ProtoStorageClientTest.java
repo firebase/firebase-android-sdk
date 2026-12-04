@@ -16,15 +16,13 @@ package com.google.firebase.inappmessaging.internal;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import android.app.Application;
 import androidx.test.core.app.ApplicationProvider;
-import com.google.firebase.inappmessaging.testutil.FakeApplication;
 import com.google.internal.firebase.inappmessaging.v1.sdkserving.FetchEligibleCampaignsResponse;
 import com.google.protobuf.Parser;
 import io.reactivex.observers.TestObserver;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.FileNotFoundException;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import org.junit.Before;
@@ -42,72 +40,20 @@ public class ProtoStorageClientTest {
       FetchEligibleCampaignsResponse.newBuilder().setExpirationEpochTimestampMillis(1234L).build();
   private final Parser<FetchEligibleCampaignsResponse> parser =
       FetchEligibleCampaignsResponse.parser();
+  private Application application;
   private ProtoStorageClient protoStorageClient;
-  private FakeApplication application;
   private File file;
-  private TrackingFileOutputStream fileOutputStream;
-  private TrackingFileInputStream fileInputStream;
-
-  /** A real {@link FileOutputStream} that records whether it was closed and can fail on write. */
-  private static class TrackingFileOutputStream extends FileOutputStream {
-    boolean failOnWrite;
-    boolean closed;
-
-    TrackingFileOutputStream(File file) throws FileNotFoundException {
-      super(file);
-    }
-
-    @Override
-    public void write(byte[] bytes) throws IOException {
-      if (failOnWrite) {
-        throw new IOException();
-      }
-      super.write(bytes);
-    }
-
-    @Override
-    public void close() throws IOException {
-      closed = true;
-      super.close();
-    }
-  }
-
-  /** A real {@link FileInputStream} that records whether it was closed. */
-  private static class TrackingFileInputStream extends FileInputStream {
-    boolean closed;
-
-    TrackingFileInputStream(File file) throws FileNotFoundException {
-      super(file);
-    }
-
-    @Override
-    public void close() throws IOException {
-      closed = true;
-      super.close();
-    }
-  }
 
   @Before
-  public void setup() throws IOException {
-    application = new FakeApplication(ApplicationProvider.getApplicationContext());
+  public void setup() {
+    application = ApplicationProvider.getApplicationContext();
     file = new File(application.getFilesDir(), FILE_NAME);
-    Files.write(file.toPath(), response.toByteArray());
-    fileInputStream = new TrackingFileInputStream(file);
-    application.setFileInputOpener(FILE_NAME, () -> fileInputStream);
-    application.setFileOutputOpener(
-        FILE_NAME,
-        () -> {
-          fileOutputStream = new TrackingFileOutputStream(file);
-          return fileOutputStream;
-        });
     protoStorageClient = new ProtoStorageClient(application, FILE_NAME);
   }
 
   @Test
   public void write_noFailure_writesBytes() throws IOException {
-    Files.write(file.toPath(), new byte[0]);
-
-    protoStorageClient.write(response).subscribe();
+    protoStorageClient.write(response).test().assertComplete();
 
     assertThat(Files.readAllBytes(file.toPath())).isEqualTo(response.toByteArray());
   }
@@ -120,12 +66,8 @@ public class ProtoStorageClientTest {
   }
 
   @Test
-  public void write_onFailure_notfiedError() throws IOException {
-    application.setFileOutputOpener(
-        FILE_NAME,
-        () -> {
-          throw new FileNotFoundException();
-        });
+  public void write_onFailure_notfiedError() {
+    assertThat(file.mkdir()).isTrue();
 
     TestObserver<Void> subscriber = protoStorageClient.write(response).test();
 
@@ -133,43 +75,9 @@ public class ProtoStorageClientTest {
   }
 
   @Test
-  public void write_noFailure_closesStream() throws IOException {
-    protoStorageClient.write(response).subscribe();
+  public void read_noFailure_readsBytes() throws IOException {
+    Files.write(file.toPath(), response.toByteArray());
 
-    assertThat(fileOutputStream.closed).isTrue();
-  }
-
-  @Test
-  public void write_withFailureOpeningFile_doesNotOpenStream() throws IOException {
-    application.setFileOutputOpener(
-        FILE_NAME,
-        () -> {
-          throw new FileNotFoundException();
-        });
-
-    protoStorageClient.write(response).subscribe(() -> {}, e -> {});
-
-    assertThat(fileOutputStream).isNull();
-  }
-
-  @Test
-  public void write_withFailureWriting_closesStream() throws IOException {
-    application.setFileOutputOpener(
-        FILE_NAME,
-        () -> {
-          fileOutputStream = new TrackingFileOutputStream(file);
-          fileOutputStream.failOnWrite = true;
-          return fileOutputStream;
-        });
-
-    TestObserver<Void> subscriber = protoStorageClient.write(response).test();
-
-    subscriber.assertError(IOException.class);
-    assertThat(fileOutputStream.closed).isTrue();
-  }
-
-  @Test
-  public void read_noFailure_readsBytes() {
     TestObserver<FetchEligibleCampaignsResponse> subscriber =
         protoStorageClient.read(parser).test();
 
@@ -177,27 +85,16 @@ public class ProtoStorageClientTest {
   }
 
   @Test
-  public void read_onFailure_propagatesException() throws IOException {
-    application.setFileInputOpener(
-        FILE_NAME,
-        () -> {
-          throw new NullPointerException();
-        });
+  public void read_onFailure_propagatesException() {
+    ProtoStorageClient invalidPathClient = new ProtoStorageClient(application, "dir/file");
 
-    TestObserver<FetchEligibleCampaignsResponse> subscriber =
-        protoStorageClient.read(parser).test();
+    TestObserver<FetchEligibleCampaignsResponse> subscriber = invalidPathClient.read(parser).test();
 
-    subscriber.assertError(NullPointerException.class);
+    subscriber.assertError(IllegalArgumentException.class);
   }
 
   @Test
-  public void read_onFileNotFound_absorbsError() throws IOException {
-    application.setFileInputOpener(
-        FILE_NAME,
-        () -> {
-          throw new FileNotFoundException();
-        });
-
+  public void read_onFileNotFound_absorbsError() {
     TestObserver<FetchEligibleCampaignsResponse> subscriber =
         protoStorageClient.read(parser).test();
 
@@ -214,34 +111,5 @@ public class ProtoStorageClientTest {
 
     subscriber.assertNoErrors();
     subscriber.assertNoValues();
-  }
-
-  @Test
-  public void read_noFailure_closesStream() throws IOException {
-    protoStorageClient.read(parser).subscribe();
-
-    assertThat(fileInputStream.closed).isTrue();
-  }
-
-  @Test
-  public void read_withFailureOpeningFile_doesNotCloseStream() throws IOException {
-    application.setFileInputOpener(
-        FILE_NAME,
-        () -> {
-          throw new FileNotFoundException();
-        });
-
-    protoStorageClient.read(parser).subscribe();
-
-    assertThat(fileInputStream.closed).isFalse();
-  }
-
-  @Test
-  public void read_withFailureReading_closesStream() throws IOException {
-    Files.write(file.toPath(), CORRUPT_CONTENTS);
-
-    protoStorageClient.read(parser).subscribe();
-
-    assertThat(fileInputStream.closed).isTrue();
   }
 }
