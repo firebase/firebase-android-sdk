@@ -45,17 +45,19 @@ final class FaultInjectingProtoStorageClient extends ProtoStorageClient {
 
   @Override
   public Completable write(AbstractMessageLite messageLite) {
-    return Completable.defer(() -> {
-      Callable<? extends Throwable> fault = writeFault;
-      return fault != null ? Completable.error(fault) : super.write(messageLite);
-    });
+    return Completable.defer(
+        () -> {
+          Callable<? extends Throwable> fault = writeFault;
+          return fault != null ? Completable.error(fault) : super.write(messageLite);
+        });
   }
 
   @Override
   public <T extends AbstractMessageLite> Maybe<T> read(Parser<T> parser) {
-    return Maybe.defer(() -> {
-      Callable<? extends Throwable> fault = readFault;
-      return fault != null ? Maybe.error(fault) : super.read(parser);
-    });
+    return Maybe.defer(
+        () -> {
+          Callable<? extends Throwable> fault = readFault;
+          return fault != null ? Maybe.error(fault) : super.read(parser);
+        });
   }
 }

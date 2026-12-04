@@ -457,10 +457,11 @@ public class FirebaseInAppMessagingFlowableTest {
   @Test
   public void onCacheDiskReadFailure_notifiesValueFromService() throws InterruptedException {
     CountDownLatch readExceptionLatch = new CountDownLatch(1);
-    campaignCacheStorage.setReadFault(() -> {
-      readExceptionLatch.countDown();
-      return new NullPointerException();
-    });
+    campaignCacheStorage.setReadFault(
+        () -> {
+          readExceptionLatch.countDown();
+          return new NullPointerException();
+        });
     subscriber = listenerToFlowable(instance);
 
     analyticsConnector.invokeListenerOnEvent(ANALYTICS_EVENT_NAME);
@@ -475,10 +476,11 @@ public class FirebaseInAppMessagingFlowableTest {
     FaultyService faultyService = new FaultyService();
     grpcServerRule.getServiceRegistry().addService(faultyService);
     CountDownLatch readExceptionLatch = new CountDownLatch(1);
-    campaignCacheStorage.setReadFault(() -> {
-      readExceptionLatch.countDown();
-      return new NullPointerException();
-    });
+    campaignCacheStorage.setReadFault(
+        () -> {
+          readExceptionLatch.countDown();
+          return new NullPointerException();
+        });
     subscriber = listenerToFlowable(instance);
 
     analyticsConnector.invokeListenerOnEvent(ANALYTICS_EVENT_NAME);
@@ -491,10 +493,11 @@ public class FirebaseInAppMessagingFlowableTest {
   @Test
   public void onCacheWriteFailure_notifiesValueFetchedFromService() throws InterruptedException {
     CountDownLatch writeExceptionLatch = new CountDownLatch(1);
-    campaignCacheStorage.setWriteFault(() -> {
-      writeExceptionLatch.countDown();
-      return new NullPointerException();
-    });
+    campaignCacheStorage.setWriteFault(
+        () -> {
+          writeExceptionLatch.countDown();
+          return new NullPointerException();
+        });
     subscriber = listenerToFlowable(instance);
 
     analyticsConnector.invokeListenerOnEvent(ANALYTICS_EVENT_NAME);
