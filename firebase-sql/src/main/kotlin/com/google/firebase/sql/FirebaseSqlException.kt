@@ -40,9 +40,9 @@ import com.google.firebase.FirebaseException
  * change to the headers of an instance that is in use, in [FirebaseSql.setHeaders], gives the code
  * `ALREADY_INITIALIZED`; and a call on a terminated instance, in [FirebaseSql.from],
  * [FirebaseSql.rpc], or `execute()`, gives the code `TERMINATED`, and so does a request that
- * [FirebaseSql.terminate] stops while it runs. These errors have no [status]. A successful response
- * to `dryRun()` that does not confirm the rollback gives an error with the [status] of the
- * response, and no [code].
+ * [FirebaseSql.terminate] stops while it runs. These errors have no [status]. A response that the
+ * SDK could not read gives an error with the [status] of the response, no [code], and the error of
+ * reading it as its cause.
  *
  * Every HTTP error response gives an error with its [status]:
  * - PostgREST answers with a JSON object whose `message`, `code`, `details`, and `hint` fields give
@@ -99,8 +99,7 @@ import com.google.firebase.FirebaseException
  *       Log.e("Products", "Service error ${e.status} ${e.code}: ${e.message}", e)
  *     }
  *     FirebaseSqlExceptionCategory.CLIENT -> {
- *       // The SDK found the error itself, for example a request of a terminated instance, or a
- *       // dryRun() whose rollback the server did not confirm.
+ *       // The SDK found the error itself, for example a request of a terminated instance.
  *       Log.e("Products", "Client error: ${e.message}", e)
  *     }
  *     else -> Log.e("Products", "Error: ${e.message}", e) // A category of a later version.
@@ -148,8 +147,8 @@ import com.google.firebase.FirebaseException
  * @property code The error code, or `null` when there is none, the default: a PostgREST code such
  * as `PGRST116`, a PostgreSQL SQLSTATE such as `23505`, or the status of a platform error such as
  * `PERMISSION_DENIED`. The errors of the [FirebaseSqlExceptionCategory.CLIENT] category have the
- * code `RESERVED_HEADER`, `ALREADY_INITIALIZED`, or `TERMINATED`, or no code for a `dryRun()` whose
- * rollback the server did not confirm.
+ * code `RESERVED_HEADER`, `ALREADY_INITIALIZED`, or `TERMINATED`, or no code for a response that
+ * the SDK could not read.
  * @property status The HTTP status of the response, for example `400`, `404`, `406`, or `409`, or
  * `null`, the default, for an error without a response. The errors that `execute()` throws have
  * one, except the `TERMINATED` error of a terminated instance; the errors that `setHeader()` and

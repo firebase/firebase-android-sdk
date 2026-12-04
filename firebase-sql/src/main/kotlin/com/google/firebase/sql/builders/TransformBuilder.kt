@@ -44,7 +44,7 @@ import com.google.firebase.sql.Order
  * - The columns of the rows, and their `null` values: [select] and [stripNulls].
  * - The type of the response, instead of a JSON array of rows: one object with [single] and
  * [maybeSingle], CSV with [csv], GeoJSON with [geojson], or the plan of the query with [explain].
- * - How a mutation runs: [dryRun] and [maxAffected].
+ * - How a mutation runs: [maxAffected].
  * - How the request is sent: [setHeader] and [noRetry].
  *
  * **Filters after modifiers:** On a [FilterBuilder], every modifier returns a [FilterBuilder], so
@@ -480,54 +480,19 @@ public interface TransformBuilder {
   public fun geojson(): TransformBuilder
 
   /**
-   * Runs the request, then rolls back its transaction, so that the database keeps no change.
-   *
-   * Use it to test an insert, an upsert, an update, or a delete: the response is the same as for a
-   * real request, for example the rows that [select] returns, but nothing is saved. Sequences that
-   * the request advances, for example to generate IDs, are not rolled back.
-   *
-   * The server rolls back only when its `db-tx-end` setting allows it, and then confirms the
-   * rollback in the `Preference-Applied` header of its response. Firebase SQL commits by default:
-   * to allow the rollback, set `pgrst.db_tx_end` to `commit-allow-override` in the
-   * `postgrest.pre_config()` function of the database, as
-   * [In-database configuration](https://docs.postgrest.org/en/v12/references/configuration.html#in-database-configuration)
-   * describes. Without the confirmation, the changes were committed: [execute] then throws a
-   * [FirebaseSqlException] of the `CLIENT` category that says so, with the HTTP status of the
-   * response. The SDK skips this check with [explain], because PostgREST sends no
-   * `Preference-Applied` header with a plan.
-   *
-   * PostgREST: `Prefer: tx=rollback`
-   *
-   * **Example: preview an update**
-   * ```kotlin
-   * val preview =
-   *   sql
-   *     .from("products")
-   *     .update(mapOf("price" to 0.5))
-   *     .eq("category_id", 1)
-   *     .select("id, name, price")
-   *     .dryRun()
-   *     .execute()
-   *     .decodeList<Product>()
-   * // The rows as they would be after the update. The database is unchanged.
-   * ```
-   *
-   * @return A new builder that rolls back its transaction.
-   */
-  public fun dryRun(): TransformBuilder
-
-  /**
    * Returns the PostgreSQL execution plan of the request instead of its result.
    *
    * PostgREST returns plans only when its `db-plan-enabled` setting is `true`; otherwise it answers
    * with a `406` error with the code `PGRST107`. Firebase SQL turns it off by default: to turn it
    * on, set `pgrst.db_plan_enabled` to `true` in the `postgrest.pre_config()` function of the
-   * database, like `pgrst.db_tx_end` for [dryRun]. Plans show details of the database, so PostgREST
-   * recommends them only for test environments.
+   * database, as
+   * [In-database configuration](https://docs.postgrest.org/en/v12/references/configuration.html#in-database-configuration)
+   * describes. Plans show details of the database, so PostgREST recommends them only for test
+   * environments.
    *
    * The plan describes the query that serves the response format chosen by the other modifiers, for
    * example [single] or [csv]. With [explain], the SDK returns the plan as it is: it does not
-   * reduce it for [maybeSingle], and does not check the rollback of [dryRun].
+   * reduce it for [maybeSingle].
    *
    * PostgREST: `Accept: application/vnd.pgrst.plan+<format>; for="<media type>";
    * options=<options>`, with the options joined by `|`, for example `options=analyze|verbose`.
@@ -545,8 +510,7 @@ public interface TransformBuilder {
    * ```
    *
    * @param analyze Whether to run the query, and show its real run times and row counts. The query
-   * really runs, so an insert, an upsert, an update, or a delete is committed, unless [dryRun] is
-   * used too and the server applies it, which the SDK cannot check with a plan.
+   * really runs, so an insert, an upsert, an update, or a delete is committed.
    * @param verbose Whether to show more details, such as the output columns of each step.
    * @param settings Whether to show the configuration parameters that affect the plan and differ
    * from their defaults.
@@ -725,7 +689,7 @@ public interface TransformBuilder {
    * `23505` for a duplicate key. Its `category` tells whether PostgREST or the Firebase SQL
    * platform in front of it rejected the request.
    * - The SDK detects an error in a successful response: a [FirebaseSqlException] for more than one
-   * row with [maybeSingle], or for a [dryRun] whose rollback the server did not confirm.
+   * row with [maybeSingle].
    * - The `FirebaseSql` instance that created this builder is terminated, before the call or while
    * the request runs: a [FirebaseSqlException] with the `category` `CLIENT` and the `code`
    * `TERMINATED`, and no `status`.

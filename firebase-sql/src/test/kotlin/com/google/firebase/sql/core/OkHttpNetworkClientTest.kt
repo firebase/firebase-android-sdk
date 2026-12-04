@@ -376,23 +376,6 @@ class OkHttpNetworkClientTest {
   }
 
   @Test
-  fun readsThePreferenceAppliedHeader() {
-    val (response, _) =
-      send(
-        method = "POST",
-        headers = mapOf("Prefer" to "return=representation,tx=rollback"),
-        body = """{"id":1}""",
-        response =
-          MockResponse()
-            .setStatus("HTTP/1.1 201 Created")
-            .setHeader("Preference-Applied", "return=representation, tx=rollback")
-            .setBody("""[{"id":1}]""")
-      )
-
-    assertThat(response.preferenceApplied).isEqualTo("return=representation, tx=rollback")
-  }
-
-  @Test
   fun readsAPostgrestErrorBody() {
     val (response, _) =
       send(

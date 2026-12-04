@@ -71,8 +71,8 @@ END
 $guard$;
 \endif
 \ir e2e_schema.sql
--- dryRunDoesNotKeepTheInsertedRow and customPreferHeaderIsMergedWithTheComputedPreferences need
--- PostgREST to apply `Prefer: tx=rollback`. Firebase SQL commits by default (db-tx-end = commit,
+-- customPreferHeaderIsMergedWithTheComputedPreferences needs PostgREST to apply
+-- `Prefer: tx=rollback`. Firebase SQL commits by default (db-tx-end = commit,
 -- the upstream default) and reads in-database settings from postgrest.pre_config(), which its SQL
 -- setup creates as a no-op that belongs to the owner role. testExplain needs execution plans, which
 -- are off by default (db-plan-enabled = false). Plans show details of the database, so only test
@@ -89,7 +89,7 @@ EXCEPTION
   -- A database that Firebase SQL set up before it gave postgrest.pre_config() to the owner role.
   WHEN insufficient_privilege OR invalid_schema_name THEN
     RAISE WARNING 'Could not change postgrest.pre_config(): %', SQLERRM
-      USING HINT = 'The dry-run and explain tests will fail. postgrest.pre_config() must '
+      USING HINT = 'The tx=rollback and explain tests will fail. postgrest.pre_config() must '
         || 'belong to ' || current_user || '; ask the Firebase SQL team to change its owner.';
 END
 $do$;

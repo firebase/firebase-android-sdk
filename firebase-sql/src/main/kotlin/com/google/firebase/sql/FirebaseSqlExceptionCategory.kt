@@ -47,10 +47,9 @@ public class FirebaseSqlExceptionCategory private constructor(internal val rawVa
      * The SDK found the error itself. A header that the SDK reserves gives the
      * [FirebaseSqlException.code] `RESERVED_HEADER`, a change to the headers of an instance that is
      * in use gives the code `ALREADY_INITIALIZED`, and a call on a terminated instance gives the
-     * code `TERMINATED`; these errors have no [FirebaseSqlException.status]. In a successful
-     * response, for example a `dryRun()` whose rollback the server did not confirm, the error has
-     * the HTTP [FirebaseSqlException.status] of the response, and so does the error of a response
-     * that the SDK could not read, whose cause is the error of reading it.
+     * code `TERMINATED`; these errors have no [FirebaseSqlException.status]. The error of a
+     * response that the SDK could not read has the HTTP [FirebaseSqlException.status] of the
+     * response, and its cause is the error of reading it.
      */
     public val CLIENT: FirebaseSqlExceptionCategory = FirebaseSqlExceptionCategory("sql-client")
   }

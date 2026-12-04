@@ -58,8 +58,6 @@ import okio.BufferedSink
  * `TERMINATED` for a request of a terminated instance; or the error of a request that got no HTTP
  * response, as it is: the [IOException] of the network, an `InterruptedIOException` for a timeout,
  * or the error of Firebase Authentication.
- * @property preferenceApplied The `Preference-Applied` response header, or `null` when the server
- * did not send one.
  * @property retryAfter The `Retry-After` response header, or `null` when the server did not send
  * one. [OperationsExecutor] waits for the time that it asks for before a retry.
  * @property isTransportError `true` when the request got no HTTP response because of a network
@@ -73,7 +71,6 @@ internal data class NetworkResponse(
   val count: Long? = null,
   val range: LongRange? = null,
   val error: Exception? = null,
-  val preferenceApplied: String? = null,
   val retryAfter: String? = null,
   val isTransportError: Boolean = false
 )
@@ -268,17 +265,14 @@ internal class OkHttpNetworkClient(private val okHttpClient: OkHttpClient) : Net
           statusText = response.message,
           body = body,
           count = response.header("Content-Range")?.substringAfterLast('/', "")?.toLongOrNull(),
-          range = rangeOf(response.header("Content-Range")),
-          preferenceApplied = response.header("Preference-Applied")
+          range = rangeOf(response.header("Content-Range"))
         )
       } else {
         NetworkResponse(
           status = response.code,
           statusText = response.message,
           body = null,
-          error =
-            parseError(response.code, body, response.header("Proxy-Status"), response.message),
-          preferenceApplied = response.header("Preference-Applied")
+          error = parseError(response.code, body, response.header("Proxy-Status"), response.message)
         )
       }
     }

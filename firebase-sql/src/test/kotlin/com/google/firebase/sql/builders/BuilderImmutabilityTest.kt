@@ -60,7 +60,6 @@ class BuilderImmutabilityTest {
 
     val single = base.single().setHeader("X-Custom", "1")
     base.stripNulls()
-    base.dryRun()
     base.explain(analyze = true)
     base.noRetry()
     base.csv()
