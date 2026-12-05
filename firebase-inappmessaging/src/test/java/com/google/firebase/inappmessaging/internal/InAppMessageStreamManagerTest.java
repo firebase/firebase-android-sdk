@@ -33,7 +33,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import android.app.Application;
 import android.util.Log;
 import androidx.annotation.NonNull;
 import com.google.android.gms.tasks.Tasks;
@@ -187,7 +186,6 @@ public class InAppMessageStreamManagerTest {
       InstallationIdResult.create(INSTALLATION_ID, INSTALLATION_TOKEN_RESULT);
 
   @Mock private ApiClient mockApiClient;
-  @Mock private Application application;
   @Mock private CampaignCacheClient campaignCacheClient;
   @Mock private ImpressionStorageClient impressionStorageClient;
   @Mock private TestDeviceHelper testDeviceHelper;
@@ -262,7 +260,6 @@ public class InAppMessageStreamManagerTest {
             abtIntegrationHelper,
             TestOnlyExecutors.blocking());
     subscriber = streamManager.createFirebaseInAppMessageStream().test();
-    when(application.getApplicationContext()).thenReturn(application);
     when(dataCollectionHelper.isAutomaticDataCollectionEnabled()).thenReturn(true);
     when(impressionStorageClient.clearImpressions(any(FetchEligibleCampaignsResponse.class)))
         .thenReturn(Completable.complete());
