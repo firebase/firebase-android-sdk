@@ -151,14 +151,12 @@ public class RandomAccessFileInputStream extends SeekableInputStream {
 
     long pos = getCurrentOffset();
     long fileLen = _file.length();
-    long newPos = pos + n;
-
-    if (newPos > fileLen) {
-      newPos = fileLen;
+    if (pos >= fileLen) {
+      return 0;
     }
-
-    seek(newPos);
-    return newPos - pos;
+    long bytesToSkip = Math.min(n, fileLen - pos);
+    seek(pos + bytesToSkip);
+    return bytesToSkip;
   }
 
   @Override
