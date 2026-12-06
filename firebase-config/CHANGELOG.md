@@ -1,5 +1,7 @@
 # Unreleased
 
+- [fixed] Fixed cached config reads when file reads return partial data. (#8877)
+
 - [fixed] Fixed an issue where the real-time listener stopped receiving
   updates if the stream connection was started during an active backoff
   period. (#8827)
