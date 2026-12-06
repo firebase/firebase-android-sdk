@@ -1,5 +1,7 @@
 # Unreleased
 
+- [fixed] Fixed the cross-database document reference warning log naming the
+  referenced document rather than the document containing the reference.
 - [fixed] Fixed a crash in snapshot listeners when the backend sends a listen
   response that this SDK version does not recognize, for example one with a
   new response type or target change type. Such responses are now ignored and
