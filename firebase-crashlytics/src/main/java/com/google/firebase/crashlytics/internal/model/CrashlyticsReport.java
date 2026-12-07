@@ -172,6 +172,22 @@ public abstract class CrashlyticsReport {
   }
 
   /**
+   * Replace the user identifier of the session of an existing {@link CrashlyticsReport}.
+   *
+   * @return a new {@link CrashlyticsReport} with the session's user identifier set to the given
+   *     value, or this report if it has no session.
+   */
+  @NonNull
+  public CrashlyticsReport withSessionUserId(@NonNull String userId) {
+    final Session session = getSession();
+    if (session == null) {
+      return this;
+    }
+    final Session.User user = Session.User.builder().setIdentifier(userId).build();
+    return toBuilder().setSession(session.toBuilder().setUser(user).build()).build();
+  }
+
+  /**
    * Augment an existing {@link CrashlyticsReport} with fields set at session end.
    *
    * @param endedAt Session end time, by device clock, in posix seconds since epoch, UTC

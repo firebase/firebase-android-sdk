@@ -24,6 +24,7 @@ import com.google.firebase.crashlytics.internal.common.CrashlyticsAppQualitySess
 import com.google.firebase.crashlytics.internal.common.CrashlyticsReportWithSessionId;
 import com.google.firebase.crashlytics.internal.metadata.UserMetadata;
 import com.google.firebase.crashlytics.internal.model.CrashlyticsReport;
+import com.google.firebase.crashlytics.internal.model.CrashlyticsReport.CustomAttribute;
 import com.google.firebase.crashlytics.internal.model.CrashlyticsReport.ProfilingManagerInfo;
 import com.google.firebase.crashlytics.internal.model.CrashlyticsReport.Session;
 import com.google.firebase.crashlytics.internal.model.CrashlyticsReport.Session.Event;
@@ -41,8 +42,10 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.SortedSet;
 import java.util.TreeSet;
@@ -263,6 +266,137 @@ public class CrashlyticsReportPersistence {
       }
     }
     return allReports;
+  }
+
+  /**
+   * @return the most recent finalized report that has a session, or null if there is none. Native
+   *     reports are not considered, because their keys and user ID are stored as file payloads
+   *     rather than in the report itself.
+   */
+  @Nullable
+  public CrashlyticsReportWithSessionId loadNewestFinalizedSessionReport() {
+    final List<File> reportFiles = new ArrayList<>();
+    reportFiles.addAll(fileStore.getPriorityReports());
+    reportFiles.addAll(fileStore.getReports());
+    Collections.sort(reportFiles, LATEST_SESSION_ID_FIRST_COMPARATOR);
+    for (File reportFile : reportFiles) {
+      try {
+        CrashlyticsReport report = TRANSFORM.reportFromJson(readTextFile(reportFile));
+        if (report.getSession() != null) {
+          return CrashlyticsReportWithSessionId.create(report, reportFile.getName(), reportFile);
+        }
+      } catch (IOException e) {
+        Logger.getLogger().w("Could not load report file " + reportFile, e);
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Updates the finalized report of the given session in place.
+   *
+   * <p>The custom keys are merged into the custom keys of every event of the session, subject to
+   * the same limits as keys set while the app is running. The user ID, if not null, replaces the
+   * user ID of the session.
+   *
+   * @return whether a finalized report for the session was found and rewritten.
+   */
+  public boolean updateFinalizedReport(
+      @NonNull String sessionId, @NonNull Map<String, String> customKeys, @Nullable String userId) {
+    File reportFile = fileStore.getPriorityReport(sessionId);
+    if (!reportFile.exists()) {
+      reportFile = fileStore.getReport(sessionId);
+    }
+    if (!reportFile.exists()) {
+      Logger.getLogger().d("No finalized report to update for session " + sessionId);
+      return false;
+    }
+
+    try {
+      CrashlyticsReport report = TRANSFORM.reportFromJson(readTextFile(reportFile));
+      final Session session = report.getSession();
+      if (session == null) {
+        return false;
+      }
+
+      final List<Event> events = session.getEvents();
+      if (!customKeys.isEmpty() && events != null) {
+        final List<Event> updatedEvents = new ArrayList<>();
+        for (Event event : events) {
+          updatedEvents.add(withMergedCustomKeys(event, customKeys));
+        }
+        report = report.withEvents(updatedEvents);
+      }
+
+      if (userId != null) {
+        report = report.withSessionUserId(sanitizeAttribute(userId));
+      }
+
+      writeTextFile(reportFile, TRANSFORM.reportToJson(report));
+      return true;
+    } catch (IOException e) {
+      Logger.getLogger().w("Could not update report file " + reportFile, e);
+      return false;
+    }
+  }
+
+  private static Event withMergedCustomKeys(Event event, Map<String, String> customKeys) {
+    final Map<String, String> mergedKeys = new HashMap<>();
+    final List<CustomAttribute> existingAttributes = event.getApp().getCustomAttributes();
+    if (existingAttributes != null) {
+      for (CustomAttribute attribute : existingAttributes) {
+        mergedKeys.put(attribute.getKey(), attribute.getValue());
+      }
+    }
+
+    // Apply the same limits as UserMetadata does for keys set while the app is running.
+    int ignoredCount = 0;
+    for (Map.Entry<String, String> entry : customKeys.entrySet()) {
+      final String key = sanitizeAttribute(entry.getKey());
+      if (key == null) {
+        continue;
+      }
+      if (mergedKeys.size() < UserMetadata.MAX_ATTRIBUTES || mergedKeys.containsKey(key)) {
+        final String value = sanitizeAttribute(entry.getValue());
+        mergedKeys.put(key, value == null ? "" : value);
+      } else {
+        ++ignoredCount;
+      }
+    }
+    if (ignoredCount > 0) {
+      Logger.getLogger()
+          .w(
+              "Ignored "
+                  + ignoredCount
+                  + " entries when adding custom keys to an unsent report. Maximum allowable: "
+                  + UserMetadata.MAX_ATTRIBUTES);
+    }
+
+    final List<CustomAttribute> mergedAttributes = new ArrayList<>();
+    for (Map.Entry<String, String> entry : mergedKeys.entrySet()) {
+      mergedAttributes.add(
+          CustomAttribute.builder().setKey(entry.getKey()).setValue(entry.getValue()).build());
+    }
+    Collections.sort(mergedAttributes, (a1, a2) -> a1.getKey().compareTo(a2.getKey()));
+
+    return event.toBuilder()
+        .setApp(
+            event.getApp().toBuilder()
+                .setCustomAttributes(Collections.unmodifiableList(mergedAttributes))
+                .build())
+        .build();
+  }
+
+  /** Trims the string and truncates it to the maximum attribute size. */
+  @Nullable
+  private static String sanitizeAttribute(@Nullable String input) {
+    if (input == null) {
+      return null;
+    }
+    final String trimmed = input.trim();
+    return trimmed.length() > UserMetadata.MAX_ATTRIBUTE_SIZE
+        ? trimmed.substring(0, UserMetadata.MAX_ATTRIBUTE_SIZE)
+        : trimmed;
   }
 
   private SortedSet<String> capAndGetOpenSessions(@Nullable String currentSessionId) {

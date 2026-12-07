@@ -130,6 +130,12 @@ class CrashlyticsController {
   // A token to make sure that checkForUnsentReports only gets called once.
   final AtomicBoolean checkForUnsentReportsCalled = new AtomicBoolean(false);
 
+  // Guards the updates made to unsent reports through checkAndUpdateUnsentReports, so that none is
+  // accepted once the reports are being sent or deleted.
+  private final Object unsentReportUpdateLock = new Object();
+  private boolean unsentReportUpdatesClosed = false;
+  private Task<Void> pendingUnsentReportUpdates = Tasks.forResult(null);
+
   // Metadata management for in progress heap dump uploads.
   final ResumableUploadMetadataStore resumableUploadMetadataStore;
 
@@ -385,12 +391,80 @@ class CrashlyticsController {
     return unsentReportsAvailable.getTask();
   }
 
+  /**
+   * Like {@link #checkForUnsentReports()}, but resolves with a handle on the most recent unsent
+   * report so that it can be updated before send/deleteUnsentReports is called, or with null if
+   * there is no such report. Shares the once-per-execution token with checkForUnsentReports.
+   */
+  @NonNull
+  Task<UnsentReportEditor> checkAndUpdateUnsentReports() {
+    if (!checkForUnsentReportsCalled.compareAndSet(false, true)) {
+      Logger.getLogger()
+          .w(
+              "Only one of checkForUnsentReports and checkAndUpdateUnsentReports should be called,"
+                  + " once per execution.");
+      return Tasks.forResult(null);
+    }
+    return unsentReportsAvailable
+        .getTask()
+        .onSuccessTask(
+            crashlyticsWorkers.common,
+            available -> {
+              if (!Boolean.TRUE.equals(available)) {
+                return Tasks.forResult(null);
+              }
+              final CrashlyticsReportWithSessionId newestReport =
+                  reportingCoordinator.getNewestUnsentReport();
+              if (newestReport == null) {
+                return Tasks.forResult(null);
+              }
+              final CrashlyticsReport.Session session = newestReport.getReport().getSession();
+              return Tasks.forResult(
+                  new UnsentReportEditor(
+                      newestReport.getSessionId(),
+                      session.getStartedAt(),
+                      session.isCrashed(),
+                      this::updateUnsentReport));
+            });
+  }
+
+  private Task<Void> updateUnsentReport(
+      String sessionId, Map<String, String> customKeys, @Nullable String userId) {
+    synchronized (unsentReportUpdateLock) {
+      if (unsentReportUpdatesClosed) {
+        Logger.getLogger()
+            .w("Ignoring update to an unsent report after it was queued to send or delete.");
+        return Tasks.forResult(null);
+      }
+      pendingUnsentReportUpdates =
+          crashlyticsWorkers.common.submit(
+              () -> {
+                reportingCoordinator.updateUnsentReport(sessionId, customKeys, userId);
+              });
+      return pendingUnsentReportUpdates;
+    }
+  }
+
+  /**
+   * Stops accepting updates to unsent reports.
+   *
+   * @return a task that completes when the updates accepted so far have been written.
+   */
+  private Task<Void> closeUnsentReportUpdates() {
+    synchronized (unsentReportUpdateLock) {
+      unsentReportUpdatesClosed = true;
+      return pendingUnsentReportUpdates;
+    }
+  }
+
   Task<Void> sendUnsentReports() {
+    closeUnsentReportUpdates();
     reportActionProvided.trySetResult(true);
     return unsentReportsHandled.getTask();
   }
 
   Task<Void> deleteUnsentReports() {
+    closeUnsentReportUpdates();
     reportActionProvided.trySetResult(false);
     return unsentReportsHandled.getTask();
   }
@@ -405,6 +479,14 @@ class CrashlyticsController {
     Logger.getLogger().v("Crash reports are available to be sent.");
 
     waitForReportAction()
+        // Stop accepting updates to the unsent reports, and let the accepted ones be written
+        // before the reports are sent or deleted. The worker is only the executor of these
+        // continuations, it does not order them after work that was submitted to it.
+        .onSuccessTask(
+            crashlyticsWorkers.common,
+            send ->
+                closeUnsentReportUpdates()
+                    .continueWithTask(crashlyticsWorkers.common, unused -> Tasks.forResult(send)))
         .onSuccessTask(
             crashlyticsWorkers.common,
             new SuccessContinuation<Boolean, Void>() {

@@ -285,6 +285,26 @@ public class SessionReportingCoordinator {
     return reportPersistence.hasFinalizedReports();
   }
 
+  /**
+   * @return the most recent finalized report that can be updated before it is sent, or null if
+   *     there is none.
+   */
+  @Nullable
+  public CrashlyticsReportWithSessionId getNewestUnsentReport() {
+    return reportPersistence.loadNewestFinalizedSessionReport();
+  }
+
+  /**
+   * Merges the given custom keys into, and sets the given user ID on, the finalized report of the
+   * given session.
+   *
+   * @return whether the report was found and updated.
+   */
+  public boolean updateUnsentReport(
+      @NonNull String sessionId, @NonNull Map<String, String> customKeys, @Nullable String userId) {
+    return reportPersistence.updateFinalizedReport(sessionId, customKeys, userId);
+  }
+
   public void removeAllReports() {
     reportPersistence.deleteAllReports();
   }
