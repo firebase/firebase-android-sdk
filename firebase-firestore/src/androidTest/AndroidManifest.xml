@@ -7,6 +7,13 @@
     <uses-library android:name="android.test.runner" />
     <activity android:name="com.google.firebase.firestore.ListenerRegistrationTest$TestActivity"/>
     <activity android:name="com.google.firebase.firestore.ListenerRegistrationTest$TestFragmentActivity"/>
+    <service
+      android:name="com.google.firebase.components.ComponentDiscoveryService"
+      android:exported="false">
+      <meta-data
+        android:name="com.google.firebase.components:com.google.firebase.firestore.testutil.TestAuthRegistrar"
+        android:value="com.google.firebase.components.ComponentRegistrar" />
+    </service>
   </application>
 
   <instrumentation
