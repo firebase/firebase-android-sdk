@@ -263,6 +263,10 @@ public class IntegrationTestHelpers {
     config.setLogLevel(Logger.Level.DEBUG);
     config.setEventTarget(new TestEventTarget());
     config.setRunLoop(runLoop);
+    if (FirebaseApp.getApps(InstrumentationRegistry.getInstrumentation().getTargetContext())
+        .isEmpty()) {
+      appForDatabaseUrl("https://anything.firebaseio.com", FirebaseApp.DEFAULT_APP_NAME);
+    }
     config.setFirebaseApp(FirebaseApp.getInstance());
     config.setAuthTokenProvider(
         new AndroidAuthTokenProvider(
