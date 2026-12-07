@@ -83,7 +83,7 @@ class ApiInformationTest(unittest.TestCase):
         with self.assertRaises(ValueError):
           api_information._post_pr_comment('test-token', repo_name, 123, 'body')
 
-    for issue_number in (0, -1, True):
+    for issue_number in (0, -1, True, 1.5):
       with self.subTest(issue_number=issue_number):
         with self.assertRaises(ValueError):
           api_information._post_pr_comment(

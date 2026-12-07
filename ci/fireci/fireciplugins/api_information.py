@@ -36,7 +36,7 @@ def _post_pr_comment(auth_token: str, repo_name: str, issue_number: int,
   owner, repo = repo_name.split('/', 1)
   if owner in ('.', '..') or repo in ('.', '..'):
     raise ValueError(f'Invalid GitHub repository name: {repo_name!r}')
-  if isinstance(issue_number, bool) or issue_number <= 0:
+  if type(issue_number) is not int or issue_number <= 0:
     raise ValueError(f'Invalid issue number: {issue_number}')
 
   url = f'{_GITHUB_API_URL}/repos/{repo_name}/issues/{issue_number}/comments'
