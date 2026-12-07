@@ -196,7 +196,11 @@ class SyncTask implements Runnable {
       }
       task.firebaseMessaging.enqueueTaskWithDelaySeconds(task, 0);
       if (receiverContext != null) {
-        receiverContext.unregisterReceiver(this);
+        try {
+          receiverContext.unregisterReceiver(this);
+        } catch (IllegalArgumentException e) {
+          Log.w(TAG, "Failed to unregister connectivity change receiver", e);
+        }
       }
       task = null;
     }
