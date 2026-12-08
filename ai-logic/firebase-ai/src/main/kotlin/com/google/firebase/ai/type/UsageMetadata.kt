@@ -51,10 +51,12 @@ internal constructor(
   internal data class Internal(
     val promptTokenCount: Int? = null,
     val candidatesTokenCount: Int? = null,
+    val responseTokenCount: Int? = null,
     val totalTokenCount: Int? = null,
     val cachedContentTokenCount: Int? = null,
     val promptTokensDetails: List<ModalityTokenCount.Internal>? = null,
     val candidatesTokensDetails: List<ModalityTokenCount.Internal>? = null,
+    val responseTokensDetails: List<ModalityTokenCount.Internal>? = null,
     val cacheTokensDetails: List<ModalityTokenCount.Internal>? = null,
     val thoughtsTokenCount: Int? = null,
     val toolUsePromptTokenCount: Int? = null,
@@ -64,11 +66,12 @@ internal constructor(
     internal fun toPublic(): UsageMetadata =
       UsageMetadata(
         promptTokenCount ?: 0,
-        candidatesTokenCount ?: 0,
+        candidatesTokenCount ?: responseTokenCount ?: 0,
         totalTokenCount ?: 0,
         cachedContentTokenCount ?: 0,
         promptTokensDetails = promptTokensDetails?.map { it.toPublic() } ?: emptyList(),
-        candidatesTokensDetails = candidatesTokensDetails?.map { it.toPublic() } ?: emptyList(),
+        candidatesTokensDetails =
+          (candidatesTokensDetails ?: responseTokensDetails)?.map { it.toPublic() } ?: emptyList(),
         cacheTokensDetails = cacheTokensDetails?.map { it.toPublic() } ?: emptyList(),
         thoughtsTokenCount ?: 0,
         toolUsePromptTokenCount ?: 0,
