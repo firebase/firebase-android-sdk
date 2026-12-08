@@ -18,7 +18,10 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -90,5 +93,65 @@ public class FiamImageLoaderTest {
     FiamImageLoader.FiamImageRequestCreator fiamImageRequestCreator = imageLoader.load(IMAGE_URL);
     fiamImageRequestCreator.into(imageView, callback);
     verify(requestBuilder).into(callback);
+  }
+
+  @Test
+  public void cancelTag_clearsAndReleasesAllTargets() {
+    FiamImageLoader.Callback first = loadTaggedCallback(String.class);
+    FiamImageLoader.Callback second = loadTaggedCallback(String.class);
+
+    imageLoader.cancelTag(String.class);
+
+    verify(glideRequestManager).clear(first);
+    verify(glideRequestManager).clear(second);
+    assertFalse(imageLoader.containsTag(String.class.getSimpleName()));
+  }
+
+  @Test
+  public void cancelTag_isIdempotentAndPreservesOtherTags() {
+    FiamImageLoader.Callback cancelled = loadTaggedCallback(String.class);
+    FiamImageLoader.Callback other = loadTaggedCallback(Integer.class);
+
+    imageLoader.cancelTag(String.class);
+    imageLoader.cancelTag(String.class);
+
+    verify(glideRequestManager, times(1)).clear(cancelled);
+    verify(glideRequestManager, never()).clear(other);
+    assertFalse(imageLoader.containsTag(String.class.getSimpleName()));
+    assertTrue(imageLoader.containsTag(Integer.class.getSimpleName()));
+  }
+
+  @Test
+  public void cancelTag_preservesTargetsRegisteredWhileClearing() {
+    FiamImageLoader.Callback cancelled = loadTaggedCallback(String.class);
+    FiamImageLoader.Callback replacement = mock(FiamImageLoader.Callback.class);
+    doAnswer(
+            invocation -> {
+              assertFalse(imageLoader.containsTag(String.class.getSimpleName()));
+              imageLoader
+                  .load(IMAGE_URL)
+                  .tag(String.class)
+                  .into(mock(ImageView.class), replacement);
+              return null;
+            })
+        .when(glideRequestManager)
+        .clear(cancelled);
+
+    imageLoader.cancelTag(String.class);
+
+    verify(glideRequestManager).clear(cancelled);
+    verify(glideRequestManager, never()).clear(replacement);
+    assertTrue(imageLoader.containsTag(String.class.getSimpleName()));
+
+    imageLoader.cancelTag(String.class);
+
+    verify(glideRequestManager).clear(replacement);
+    assertFalse(imageLoader.containsTag(String.class.getSimpleName()));
+  }
+
+  private FiamImageLoader.Callback loadTaggedCallback(Class<?> tag) {
+    FiamImageLoader.Callback callback = mock(FiamImageLoader.Callback.class);
+    imageLoader.load(IMAGE_URL).tag(tag).into(mock(ImageView.class), callback);
+    return callback;
   }
 }
