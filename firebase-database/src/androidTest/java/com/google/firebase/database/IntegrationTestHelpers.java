@@ -499,16 +499,51 @@ public class IntegrationTestHelpers {
   }
 
   public static void assertLocalTimestampDriftWithinTolerance(long actualTimestamp) {
-    long drift = System.currentTimeMillis() - actualTimestamp;
-    assertThat(Math.abs(drift), lessThan(SERVER_TIMESTAMP_DRIFT_TOLERANCE_MS));
+    long expectedLocalNow = System.currentTimeMillis();
+    long drift = expectedLocalNow - actualTimestamp;
+    assertThat(
+        String.format(
+            "Local timestamp drift exceeded %dms (actual=%d, expectedLocalNow=%d)",
+            SERVER_TIMESTAMP_DRIFT_TOLERANCE_MS, actualTimestamp, expectedLocalNow),
+        Math.abs(drift),
+        lessThan(SERVER_TIMESTAMP_DRIFT_TOLERANCE_MS));
   }
 
   public static void assertServerTimestampDriftWithinTolerance(
       DatabaseReference ref, long actualTimestamp)
       throws TestFailure, TimeoutException, InterruptedException {
-    long expectedServerNow = System.currentTimeMillis() + getServerTimeOffset(ref);
+    long offset = getServerTimeOffset(ref);
+    long expectedServerNow = System.currentTimeMillis() + offset;
     long drift = expectedServerNow - actualTimestamp;
-    assertThat(Math.abs(drift), lessThan(SERVER_TIMESTAMP_DRIFT_TOLERANCE_MS));
+    assertThat(
+        String.format(
+            "Server timestamp drift exceeded %dms (actual=%d, expectedServerNow=%d, offset=%d)",
+            SERVER_TIMESTAMP_DRIFT_TOLERANCE_MS, actualTimestamp, expectedServerNow, offset),
+        Math.abs(drift),
+        lessThan(SERVER_TIMESTAMP_DRIFT_TOLERANCE_MS));
+  }
+
+  public static void assertLocalOrServerTimestampDriftWithinTolerance(
+      DatabaseReference ref, long actualTimestamp)
+      throws TestFailure, TimeoutException, InterruptedException {
+    long offset = getServerTimeOffset(ref);
+    long expectedLocalNow = System.currentTimeMillis();
+    long expectedServerNow = expectedLocalNow + offset;
+    long minDrift =
+        Math.min(
+            Math.abs(expectedLocalNow - actualTimestamp),
+            Math.abs(expectedServerNow - actualTimestamp));
+    assertThat(
+        String.format(
+            "Timestamp drift exceeded %dms against both local and server clocks "
+                + "(actual=%d, expectedLocalNow=%d, expectedServerNow=%d, offset=%d)",
+            SERVER_TIMESTAMP_DRIFT_TOLERANCE_MS,
+            actualTimestamp,
+            expectedLocalNow,
+            expectedServerNow,
+            offset),
+        minDrift,
+        lessThan(SERVER_TIMESTAMP_DRIFT_TOLERANCE_MS));
   }
 
   public static void assertContains(String str, String substr) {
