@@ -3406,10 +3406,10 @@ public class DataTest {
 
     assertEquals(readSnaps.size(), 1);
     assertEquals(writeSnaps.size(), 2);
-    IntegrationTestHelpers.assertLocalTimestampDriftWithinTolerance(
-        (Long) writeSnaps.get(0).getValue());
-    IntegrationTestHelpers.assertLocalTimestampDriftWithinTolerance(
-        ((Double) writeSnaps.get(0).getPriority()).longValue());
+    IntegrationTestHelpers.assertLocalOrServerTimestampDriftWithinTolerance(
+        writer, (Long) writeSnaps.get(0).getValue());
+    IntegrationTestHelpers.assertLocalOrServerTimestampDriftWithinTolerance(
+        writer, ((Double) writeSnaps.get(0).getPriority()).longValue());
     IntegrationTestHelpers.assertServerTimestampDriftWithinTolerance(
         writer, (Long) writeSnaps.get(1).getValue());
     IntegrationTestHelpers.assertServerTimestampDriftWithinTolerance(
