@@ -446,9 +446,7 @@ public class DeepEquals {
             fields.add(field);
           }
         }
-      } catch (ThreadDeath t) {
-        throw t;
-      } catch (Throwable ignored) { //
+      } catch (Exception ignored) {
       }
 
       curr = curr.getSuperclass();
