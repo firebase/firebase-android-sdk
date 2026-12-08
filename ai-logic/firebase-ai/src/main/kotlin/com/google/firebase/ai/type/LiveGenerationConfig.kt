@@ -59,6 +59,8 @@ import kotlinx.serialization.Serializable
  *
  * @property realtimeInputConfig Configures realtime input for the session.
  *
+ * @property thinkingConfig Configuration for controlling the model's thinking behavior.
+ *
  * Refer to the
  * [Control generated output](https://cloud.google.com/vertex-ai/generative-ai/docs/multimodal/control-generated-output)
  * guide for more details.
@@ -78,6 +80,7 @@ private constructor(
   internal val outputAudioTranscription: AudioTranscriptionConfig?,
   internal val contextWindowCompression: ContextWindowCompressionConfig?,
   internal val realtimeInputConfig: RealtimeInputConfig?,
+  internal val thinkingConfig: ThinkingConfig?,
 ) {
 
   /**
@@ -109,6 +112,8 @@ private constructor(
    * @property contextWindowCompression see [LiveGenerationConfig.contextWindowCompression]
    *
    * @property realtimeInputConfig see [LiveGenerationConfig.realtimeInputConfig]
+   *
+   * @property thinkingConfig see [LiveGenerationConfig.thinkingConfig]
    */
   public class Builder {
     @JvmField public var temperature: Float? = null
@@ -123,6 +128,7 @@ private constructor(
     @JvmField public var outputAudioTranscription: AudioTranscriptionConfig? = null
     @JvmField public var contextWindowCompression: ContextWindowCompressionConfig? = null
     @JvmField public var realtimeInputConfig: RealtimeInputConfig? = null
+    @JvmField public var thinkingConfig: ThinkingConfig? = null
 
     public fun setTemperature(temperature: Float?): Builder = apply {
       this.temperature = temperature
@@ -162,6 +168,10 @@ private constructor(
       this.realtimeInputConfig = config
     }
 
+    public fun setThinkingConfig(thinkingConfig: ThinkingConfig?): Builder = apply {
+      this.thinkingConfig = thinkingConfig
+    }
+
     /** Create a new [LiveGenerationConfig] with the attached arguments. */
     public fun build(): LiveGenerationConfig =
       LiveGenerationConfig(
@@ -177,6 +187,7 @@ private constructor(
         outputAudioTranscription = outputAudioTranscription,
         contextWindowCompression = contextWindowCompression,
         realtimeInputConfig = realtimeInputConfig,
+        thinkingConfig = thinkingConfig,
       )
   }
 
@@ -190,7 +201,8 @@ private constructor(
       presencePenalty = presencePenalty,
       speechConfig = speechConfig?.toInternal(),
       responseModalities =
-        if (responseModality != null) listOf(responseModality.toInternal()) else null
+        if (responseModality != null) listOf(responseModality.toInternal()) else null,
+      thinkingConfig = thinkingConfig?.toInternal(),
     )
   }
 
@@ -203,7 +215,8 @@ private constructor(
     val presencePenalty: Float? = null,
     val frequencyPenalty: Float? = null,
     val speechConfig: SpeechConfig.Internal? = null,
-    val responseModalities: List<String>? = null
+    val responseModalities: List<String>? = null,
+    val thinkingConfig: ThinkingConfig.Internal? = null,
   )
 
   public companion object {

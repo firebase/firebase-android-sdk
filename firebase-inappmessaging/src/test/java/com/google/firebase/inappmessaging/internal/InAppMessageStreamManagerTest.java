@@ -30,6 +30,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import android.app.Application;
@@ -301,6 +302,81 @@ public class InAppMessageStreamManagerTest {
     subscriber.assertNoValues();
     verify(mockApiClient, times(0)).getFiams(any(), any());
     verify(campaignCacheClient, times(1)).put(InAppMessageStreamManager.cacheExpiringResponse());
+    verifyNoInteractions(firebaseInstallations);
+  }
+
+  @Test
+  public void stream_dataCollectionDisabled_doesNotRequestInstallationId()
+      throws InterruptedException {
+    when(dataCollectionHelper.isAutomaticDataCollectionEnabled()).thenReturn(false);
+
+    appForegroundEmitter.onNext(ON_FOREGROUND_EVENT_NAME);
+    analyticsEmitter.onNext(ANALYTICS_EVENT_NAME);
+    programmaticTriggerEmitter.onNext(ANALYTICS_EVENT_NAME);
+    waitForBlockingExecutor();
+
+    verifyNoInteractions(firebaseInstallations);
+    verify(mockApiClient, never()).getFiams(any(), any());
+  }
+
+  @Test
+  public void stream_whenAppInstallIsFresh_dataCollectionDisabled_doesNotRequestInstallationId()
+      throws InterruptedException {
+    when(dataCollectionHelper.isAutomaticDataCollectionEnabled()).thenReturn(false);
+    when(testDeviceHelper.isAppInstallFresh()).thenReturn(true);
+
+    appForegroundEmitter.onNext(ON_FOREGROUND_EVENT_NAME);
+    waitForBlockingExecutor();
+
+    verifyNoInteractions(firebaseInstallations);
+    verify(mockApiClient, never()).getFiams(any(), any());
+  }
+
+  @Test
+  public void stream_whenDeviceIsInTestMode_dataCollectionDisabled_doesNotRequestInstallationId()
+      throws InterruptedException {
+    when(dataCollectionHelper.isAutomaticDataCollectionEnabled()).thenReturn(false);
+    when(testDeviceHelper.isDeviceInTestMode()).thenReturn(true);
+
+    analyticsEmitter.onNext(ANALYTICS_EVENT_NAME);
+    waitForBlockingExecutor();
+
+    verifyNoInteractions(firebaseInstallations);
+    verify(mockApiClient, never()).getFiams(any(), any());
+  }
+
+  @Test
+  public void stream_onCacheHit_doesNotRequestInstallationId() throws InterruptedException {
+    when(campaignCacheClient.get()).thenReturn(Maybe.just(campaignsResponse));
+
+    appForegroundEmitter.onNext(ON_FOREGROUND_EVENT_NAME);
+    analyticsEmitter.onNext(ANALYTICS_EVENT_NAME);
+    waitForBlockingExecutor();
+
+    verifyNoInteractions(firebaseInstallations);
+    verify(mockApiClient, never()).getFiams(any(), any());
+  }
+
+  @Test
+  public void stream_whenDataCollectionEnabledLater_requestsInstallationIdOnNextFetch()
+      throws InterruptedException {
+    when(dataCollectionHelper.isAutomaticDataCollectionEnabled()).thenReturn(false);
+    appForegroundEmitter.onNext(ON_FOREGROUND_EVENT_NAME);
+    waitForBlockingExecutor();
+    verifyNoInteractions(firebaseInstallations);
+
+    when(dataCollectionHelper.isAutomaticDataCollectionEnabled()).thenReturn(true);
+    when(mockApiClient.getFiams(
+            installationIdResultArgumentCaptor.capture(),
+            campaignImpressionListArgumentCaptor.capture()))
+        .thenReturn(campaignsResponse);
+    appForegroundEmitter.onNext(ON_FOREGROUND_EVENT_NAME);
+    waitForBlockingExecutor();
+
+    verify(firebaseInstallations).getId();
+    verify(firebaseInstallations).getToken(false);
+    assertExpectedGetFiamsCall();
+    assertExpectedMessageTriggered(subscriber, onForegroundTriggered);
   }
 
   @Test
