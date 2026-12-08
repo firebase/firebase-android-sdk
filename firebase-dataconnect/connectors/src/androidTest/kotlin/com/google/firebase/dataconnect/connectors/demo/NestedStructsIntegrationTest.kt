@@ -132,7 +132,7 @@ class NestedStructsIntegrationTest : DemoConnectorIntegrationTestBase() {
 
   private suspend fun createNested2s(
     count: Int,
-    nested3s: Iterator<Nested3Key>
+    nested3s: Iterator<Nested3Key>,
   ): List<Nested2Info> {
     val valueArb = Arb.dataConnect.string()
     return List(count) {
@@ -153,7 +153,7 @@ class NestedStructsIntegrationTest : DemoConnectorIntegrationTestBase() {
 
   private suspend fun createNested1(
     nested1: Nested1Key?,
-    nested2s: Iterator<Nested2Key>
+    nested2s: Iterator<Nested2Key>,
   ): Nested1Info {
     val value = "nested1_" + Arb.dataConnect.string().next(rs)
     val key =

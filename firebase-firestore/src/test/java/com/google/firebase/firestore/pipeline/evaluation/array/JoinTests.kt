@@ -38,9 +38,9 @@ class JoinTests {
         array(
           constant(ByteString.copyFromUtf8("a").toByteArray()),
           constant(ByteString.copyFromUtf8("b").toByteArray()),
-          constant(ByteString.copyFromUtf8("c").toByteArray())
+          constant(ByteString.copyFromUtf8("c").toByteArray()),
         ),
-        constant(ByteString.copyFromUtf8(",").toByteArray())
+        constant(ByteString.copyFromUtf8(",").toByteArray()),
       )
     assertEvaluatesTo(evaluate(expr), encodeValue("a,b,c".toByteArray()), "join_bytes")
   }
@@ -58,9 +58,9 @@ class JoinTests {
         array(
           constant(ByteString.copyFromUtf8("a").toByteArray()),
           nullValue(),
-          constant(ByteString.copyFromUtf8("c").toByteArray())
+          constant(ByteString.copyFromUtf8("c").toByteArray()),
         ),
-        constant(ByteString.copyFromUtf8(",").toByteArray())
+        constant(ByteString.copyFromUtf8(",").toByteArray()),
       )
     assertEvaluatesTo(evaluate(expr), encodeValue("a,c".toByteArray()), "joinWithNulls_bytes")
   }
@@ -96,9 +96,9 @@ class JoinTests {
         array(
           nullValue(),
           constant(ByteString.copyFromUtf8("a").toByteArray()),
-          constant(ByteString.copyFromUtf8("c").toByteArray())
+          constant(ByteString.copyFromUtf8("c").toByteArray()),
         ),
-        constant(ByteString.copyFromUtf8(",").toByteArray())
+        constant(ByteString.copyFromUtf8(",").toByteArray()),
       )
     assertEvaluatesTo(evaluate(expr), encodeValue("a,c".toByteArray()), "joinWithLeadingNull_bytes")
   }
@@ -114,7 +114,7 @@ class JoinTests {
     val expr =
       join(
         array(constant(ByteString.copyFromUtf8("a").toByteArray())),
-        constant(ByteString.copyFromUtf8(",").toByteArray())
+        constant(ByteString.copyFromUtf8(",").toByteArray()),
       )
     assertEvaluatesTo(evaluate(expr), encodeValue("a".toByteArray()), "joinSingleElement_bytes")
   }
@@ -132,14 +132,14 @@ class JoinTests {
         array(
           constant(ByteString.copyFromUtf8("a").toByteArray()),
           constant(ByteString.copyFromUtf8("b").toByteArray()),
-          constant(ByteString.copyFromUtf8("c").toByteArray())
+          constant(ByteString.copyFromUtf8("c").toByteArray()),
         ),
-        constant(ByteString.EMPTY.toByteArray())
+        constant(ByteString.EMPTY.toByteArray()),
       )
     assertEvaluatesTo(
       evaluate(expr),
       encodeValue("abc".toByteArray()),
-      "joinWithEmptyDelimiter_bytes"
+      "joinWithEmptyDelimiter_bytes",
     )
   }
 
@@ -179,7 +179,7 @@ class JoinTests {
     val expr =
       join(
         array(constant(1L), constant(ByteString.copyFromUtf8("b").toByteArray())),
-        constant(ByteString.copyFromUtf8(",").toByteArray())
+        constant(ByteString.copyFromUtf8(",").toByteArray()),
       )
     assertEvaluatesToError(evaluate(expr), "Cannot join non-string types")
   }
@@ -196,9 +196,9 @@ class JoinTests {
       join(
         array(
           constant(ByteString.copyFromUtf8("a").toByteArray()),
-          constant(ByteString.copyFromUtf8("b").toByteArray())
+          constant(ByteString.copyFromUtf8("b").toByteArray()),
         ),
-        constant(",")
+        constant(","),
       )
     assertEvaluatesToError(evaluate(expr), "Cannot join non-string types")
   }
@@ -208,7 +208,7 @@ class JoinTests {
     val expr = join(array("a", "b"), constant(1L))
     assertEvaluatesToError(
       evaluate(expr),
-      "The function join(...) requires `String` but got `LONG`"
+      "The function join(...) requires `String` but got `LONG`",
     )
   }
 
@@ -236,9 +236,9 @@ class JoinTests {
       join(
         array(
           constant(ByteString.copyFromUtf8("a").toByteArray()),
-          constant(ByteString.copyFromUtf8("b").toByteArray())
+          constant(ByteString.copyFromUtf8("b").toByteArray()),
         ),
-        constant(",")
+        constant(","),
       )
     assertEvaluatesToError(evaluate(expr), "Cannot join non-string types")
   }
@@ -260,7 +260,7 @@ class JoinTests {
     val expr = join(nullValue(), constant(1L))
     assertEvaluatesToError(
       evaluate(expr),
-      "The function join(...) requires `String` but got `LONG`"
+      "The function join(...) requires `String` but got `LONG`",
     )
   }
 

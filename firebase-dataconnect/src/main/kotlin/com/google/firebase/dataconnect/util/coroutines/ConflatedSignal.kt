@@ -37,16 +37,16 @@ import kotlinx.coroutines.flow.flow
  * ### Key Behavioral Characteristics
  *
  * * **Single Signal Delivery / Competing Consumers:** If multiple coroutines are waiting for a
- * signal, whether they are suspended in [await] or collecting from the [signals] flow, then exactly
- * _one_ of them will be resumed with the value upon [signal] being called, chosen indeterminately.
- * This is *not* a broadcast event or a `signalAll` style primitive. Waiters and flow collectors
- * **compete** for signals and their associated values.
+ *   signal, whether they are suspended in [await] or collecting from the [signals] flow, then
+ *   exactly _one_ of them will be resumed with the value upon [signal] being called, chosen
+ *   indeterminately. This is *not* a broadcast event or a `signalAll` style primitive. Waiters and
+ *   flow collectors **compete** for signals and their associated values.
  * * **Signal Conflation:** The signal value is conflated and persistent until consumed. If [signal]
- * is called multiple times before any coroutine awaits, only the **most recent** signal value is
- * retained, and all previous values are overwritten and lost. The first subsequent waiter (either
- * via [await] or [signals] collection) will consume this latest value and resume immediately, while
- * any further waiters will suspend. The pending signal value can also be discarded without being
- * consumed by calling [clear].
+ *   is called multiple times before any coroutine awaits, only the **most recent** signal value is
+ *   retained, and all previous values are overwritten and lost. The first subsequent waiter (either
+ *   via [await] or [signals] collection) will consume this latest value and resume immediately,
+ *   while any further waiters will suspend. The pending signal value can also be discarded without
+ *   being consumed by calling [clear].
  *
  * ### Prompt cancellation guarantee
  *

@@ -54,10 +54,10 @@ constructor(config: VariantExtensionConfig<*>) : VariantExtension, Serializable 
         ) {
           logger.warn(
             """
-                  The unstrippedNativeLibsDir is manually overridden.
-                  This is unnecessary, it is safe to remove from the unstrippedNativeLibsDir 
-                  override in the CrashlyticsExtension configuration block.
-              """
+            The unstrippedNativeLibsDir is manually overridden.
+            This is unnecessary, it is safe to remove from the unstrippedNativeLibsDir 
+            override in the CrashlyticsExtension configuration block.
+            """
               .trimIndent()
           )
         }

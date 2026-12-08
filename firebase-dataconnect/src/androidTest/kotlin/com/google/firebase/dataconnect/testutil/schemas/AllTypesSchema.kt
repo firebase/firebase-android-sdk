@@ -63,6 +63,7 @@ class AllTypesSchema(val dataConnect: FirebaseDataConnect) {
 
   object GetPrimitiveQuery {
     @Serializable data class Data(val primitive: PrimitiveData?)
+
     @Serializable data class Variables(val id: String)
   }
 
@@ -107,6 +108,7 @@ class AllTypesSchema(val dataConnect: FirebaseDataConnect) {
 
   object GetPrimitiveListQuery {
     @Serializable data class Data(val primitiveList: PrimitiveListData?)
+
     @Serializable data class Variables(val id: String)
   }
 
@@ -130,7 +132,7 @@ class AllTypesSchema(val dataConnect: FirebaseDataConnect) {
         operationName = "getAllPrimitiveLists",
         variables = Unit,
         dataDeserializer = serializer<GetAllPrimitiveListsQuery.Data>(),
-        variablesSerializer = serializer<Unit>()
+        variablesSerializer = serializer<Unit>(),
       )
 
   object CreateFarmerMutation {
@@ -170,7 +172,7 @@ class AllTypesSchema(val dataConnect: FirebaseDataConnect) {
       val farmId: String,
       val name: String,
       val species: String,
-      val age: Int?
+      val age: Int?,
     )
   }
 
@@ -189,7 +191,7 @@ class AllTypesSchema(val dataConnect: FirebaseDataConnect) {
         farmId = farmId,
         name = name,
         species = species,
-        age = age
+        age = age,
       )
     )
 
@@ -201,7 +203,7 @@ class AllTypesSchema(val dataConnect: FirebaseDataConnect) {
       val id: String,
       val name: String,
       val farmer: Farmer,
-      val animals: List<Animal>
+      val animals: List<Animal>,
     )
 
     @Serializable data class Farmer(val id: String, val name: String, val parent: Parent?)

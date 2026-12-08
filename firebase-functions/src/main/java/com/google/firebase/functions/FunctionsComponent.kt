@@ -52,6 +52,7 @@ internal interface FunctionsComponent {
     @BindsInstance fun setIid(iid: Provider<FirebaseInstanceIdInternal>): Builder
 
     @BindsInstance fun setAppCheck(appCheck: Deferred<InteropAppCheckTokenProvider>): Builder
+
     fun build(): FunctionsComponent
   }
 

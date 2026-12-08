@@ -23,5 +23,5 @@ data class Release(
   @SerializedName("buildVersion") val buildVersion: String,
   @SerializedName("firebaseConsoleUri") val firebaseConsoleUri: String,
   @SerializedName("testingUri") val testingUri: String,
-  @SerializedName("binaryDownloadUri") val binaryDownloadUri: String
+  @SerializedName("binaryDownloadUri") val binaryDownloadUri: String,
 )

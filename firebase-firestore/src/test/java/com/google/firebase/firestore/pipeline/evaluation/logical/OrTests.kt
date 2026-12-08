@@ -264,7 +264,7 @@ class OrTests {
       or(
         errorExpr as BooleanExpression,
         errorExpr as BooleanExpression,
-        errorExpr as BooleanExpression
+        errorExpr as BooleanExpression,
       )
     assertEvaluatesToError(evaluate(expr, errorDoc), "OR(E,E,E)")
   }

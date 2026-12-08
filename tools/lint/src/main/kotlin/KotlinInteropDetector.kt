@@ -81,7 +81,7 @@ class KotlinInteropDetector : Detector(), SourceCodeScanner {
         category = Category.INTEROPERABILITY_KOTLIN,
         priority = 1,
         severity = Severity.ERROR,
-        implementation = IMPLEMENTATION
+        implementation = IMPLEMENTATION,
       )
 
     @JvmField
@@ -97,7 +97,7 @@ class KotlinInteropDetector : Detector(), SourceCodeScanner {
         category = Category.INTEROPERABILITY_KOTLIN,
         priority = 1,
         severity = Severity.ERROR,
-        implementation = IMPLEMENTATION
+        implementation = IMPLEMENTATION,
       )
 
     @JvmField
@@ -113,7 +113,7 @@ class KotlinInteropDetector : Detector(), SourceCodeScanner {
         category = Category.INTEROPERABILITY_KOTLIN,
         priority = 1,
         severity = Severity.ERROR,
-        implementation = IMPLEMENTATION
+        implementation = IMPLEMENTATION,
       )
 
     @JvmField
@@ -130,7 +130,7 @@ class KotlinInteropDetector : Detector(), SourceCodeScanner {
         category = Category.INTEROPERABILITY_KOTLIN,
         priority = 1,
         severity = Severity.ERROR,
-        implementation = IMPLEMENTATION
+        implementation = IMPLEMENTATION,
       )
 
     private fun isKotlinHardKeyword(keyword: String): Boolean {
@@ -374,7 +374,7 @@ class KotlinInteropDetector : Detector(), SourceCodeScanner {
             KOTLIN_PROPERTY,
             location.source as? PsiElement ?: setter,
             location,
-            message
+            message,
           )
           return
         }
@@ -393,7 +393,7 @@ class KotlinInteropDetector : Detector(), SourceCodeScanner {
             KOTLIN_PROPERTY,
             location.source as? PsiElement ?: setter,
             location,
-            message
+            message,
           )
           return
         }
@@ -417,7 +417,7 @@ class KotlinInteropDetector : Detector(), SourceCodeScanner {
                 KOTLIN_PROPERTY,
                 location.source as? PsiElement ?: setter,
                 location,
-                message
+                message,
               )
               return
             }
@@ -499,7 +499,7 @@ class KotlinInteropDetector : Detector(), SourceCodeScanner {
         .getNameLocation(primary)
         .withSecondary(
           context.getNameLocation(secondary),
-          "${if (secondary.name.startsWith("set")) "Setter" else "Getter"} here"
+          "${if (secondary.name.startsWith("set")) "Setter" else "Getter"} here",
         )
     }
 
@@ -613,7 +613,7 @@ class KotlinInteropDetector : Detector(), SourceCodeScanner {
               .shortenNames()
               .reformat(true)
               .with("$nullableAnnotation ")
-              .build()
+              .build(),
           )
       context.report(PLATFORM_NULLNESS, node as UElement, location, message, fix)
     }
@@ -671,7 +671,7 @@ class KotlinInteropDetector : Detector(), SourceCodeScanner {
           NO_HARD_KOTLIN_KEYWORDS,
           node as UElement,
           context.getNameLocation(node as UElement),
-          message
+          message,
         )
       }
     }
@@ -694,7 +694,7 @@ class KotlinInteropDetector : Detector(), SourceCodeScanner {
                 LAMBDA_LAST,
                 method,
                 context.getLocation(parameters[lastIndex] as UElement),
-                message
+                message,
               )
               break
             }

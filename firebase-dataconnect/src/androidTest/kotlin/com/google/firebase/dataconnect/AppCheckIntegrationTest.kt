@@ -53,7 +53,7 @@ class AppCheckIntegrationTest : DataConnectIntegrationTestBase() {
     val backend = DataConnectBackend.fromInstrumentationArguments()
     assumeTrue(
       "This test cannot be run against the Data Connect emulator (backend=$backend)",
-      backend !is DataConnectBackend.Emulator
+      backend !is DataConnectBackend.Emulator,
     )
   }
 
@@ -63,7 +63,7 @@ class AppCheckIntegrationTest : DataConnectIntegrationTestBase() {
       "This test must be run against a production project with App Check" +
         " enabled and in enforcing mode. This requires setting up the project as documented" +
         " in DataConnectTestAppCheckProvider",
-      isAppCheckInEnforcingMode()
+      isAppCheckInEnforcingMode(),
     )
   }
 
@@ -188,7 +188,7 @@ class AppCheckIntegrationTest : DataConnectIntegrationTestBase() {
         " $APP_CHECK_EXPIRED_TOKEN_INSTRUMENTATION_ARG instrumentation argument to the token" +
         " printed when \"collect\" was specified, which should now be expired" +
         " (error code frsdh5dpxp)",
-      expiredToken
+      expiredToken,
     )
 
     val dataConnect = dataConnectFactory.newInstance(RealtimeConnector.config)
@@ -247,7 +247,7 @@ class AppCheckIntegrationTest : DataConnectIntegrationTestBase() {
           throw InvalidInstrumentationArgumentException(
             APP_CHECK_ENFORCING_INSTRUMENTATION_ARG,
             value,
-            "must be either \"0\" or \"1\""
+            "must be either \"0\" or \"1\"",
           )
       }
     }

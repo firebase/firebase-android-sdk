@@ -30,8 +30,7 @@ internal class LocalOverrideSettings @Inject constructor(appContext: Context) : 
   private val metadata =
     appContext.packageManager
       .getApplicationInfo(appContext.packageName, PackageManager.GET_META_DATA)
-      .metaData
-      ?: Bundle.EMPTY // Default to an empty bundle
+      .metaData ?: Bundle.EMPTY // Default to an empty bundle
 
   override val sessionEnabled: Boolean?
     get() =

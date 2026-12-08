@@ -104,7 +104,7 @@ internal fun JsonObjectBuilder.addObjectProperties(descriptor: SerialDescriptor)
             putJsonObject("additionalProperties") {
               put(
                 "\$ref",
-                simpleNameFromSerialName(elementDescriptor.getElementDescriptor(1).serialName)
+                simpleNameFromSerialName(elementDescriptor.getElementDescriptor(1).serialName),
               )
             }
           }

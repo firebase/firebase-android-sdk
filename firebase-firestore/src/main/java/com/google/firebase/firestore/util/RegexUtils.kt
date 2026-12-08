@@ -26,7 +26,7 @@ internal class RegexUtils {
      * Behavior depends on the presence of capturing groups in the pattern:
      * - **0 Capturing Groups:** Returns the entire matched substring.
      * - **1 Capturing Group:** Returns the substring captured by the group. If the group exists but
-     * captured nothing (null), returns [Values.NULL_VALUE].
+     *   captured nothing (null), returns [Values.NULL_VALUE].
      *
      * @param matcher The RE2J matcher, which must be currently positioned at a valid match.
      * @return A string [Value] containing the match or captured group, or a null [Value].

@@ -33,7 +33,7 @@ class AppDistributionExceptionTest {
     val exception =
       AppDistributionException.fromHttpResponseException(
         AppDistributionException.Reason.STARTING_TEST_FAILED,
-        httpResponseException
+        httpResponseException,
       )
 
     assertEquals(AppDistributionException.Reason.STARTING_TEST_FAILED, exception.reason)
@@ -50,7 +50,7 @@ class AppDistributionExceptionTest {
     val exception =
       AppDistributionException.fromHttpResponseException(
         AppDistributionException.Reason.STARTING_TEST_FAILED,
-        httpResponseException
+        httpResponseException,
       )
 
     assertEquals(AppDistributionException.Reason.STARTING_TEST_FAILED, exception.reason)
@@ -64,7 +64,7 @@ class AppDistributionExceptionTest {
     val exception =
       AppDistributionException.fromHttpResponseException(
         AppDistributionException.Reason.STARTING_TEST_FAILED,
-        httpResponseException
+        httpResponseException,
       )
 
     assertEquals(AppDistributionException.Reason.STARTING_TEST_FAILED, exception.reason)

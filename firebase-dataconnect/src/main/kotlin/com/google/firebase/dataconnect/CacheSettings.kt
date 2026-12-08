@@ -23,8 +23,7 @@ import kotlin.time.Duration
  *
  * @param storage The value to set for the [CacheSettings.storage] property.
  * @param maxAge The maximum age of cached query results to use before considering them to be
- * "stale".
- *
+ *   "stale".
  * @property storage The type of storage to use to store the cache data.
  */
 public class CacheSettings(
@@ -62,8 +61,8 @@ public class CacheSettings(
    *
    * @param other The object to compare to this for equality.
    * @return true if, and only if, the other object is an instance of [CacheSettings] whose public
-   * properties compare equal using the `==` operator to the corresponding properties of this
-   * object.
+   *   properties compare equal using the `==` operator to the corresponding properties of this
+   *   object.
    */
   override fun equals(other: Any?): Boolean =
     other is CacheSettings && other.storage == storage && other.maxAge == maxAge
@@ -74,7 +73,7 @@ public class CacheSettings(
    * The hash code is _not_ guaranteed to be stable across application restarts.
    *
    * @return the hash code for this object, that incorporates the values of this object's public
-   * properties.
+   *   properties.
    */
   override fun hashCode(): Int = Objects.hash(CacheSettings::class, storage, maxAge)
 
@@ -88,7 +87,7 @@ public class CacheSettings(
    * changes.
    *
    * @return a string representation of this object, which includes the class name and the values of
-   * all public properties.
+   *   all public properties.
    */
   override fun toString(): String {
     return "CacheSettings(storage=$storage, maxAge=$maxAge)"

@@ -105,14 +105,15 @@ class DateScalarIntegrationTest : DemoConnectorIntegrationTestBase() {
   private fun dateNonNullable_QueryVariable(
     executeQuery:
       suspend (tag: String, date: DateTestData) -> QueryResult<
-          DateNonNullableGetAllByTagAndValueQuery.Data, *
+          DateNonNullableGetAllByTagAndValueQuery.Data,
+          *,
         >
   ) =
     runTest(timeout = 1.minutes) {
       checkAll(
         propTestConfig,
         Arb.dataConnect.tag(),
-        Arb.dataConnect.threeNonNullDatesTestData()
+        Arb.dataConnect.threeNonNullDatesTestData(),
       ) { tag, testDatas ->
         val insertResult = connector.dateNonNullableInsert3.execute(tag, testDatas)
         val queryResult = executeQuery(tag, testDatas.selected!!)
@@ -155,7 +156,7 @@ class DateScalarIntegrationTest : DemoConnectorIntegrationTestBase() {
       .shouldContainExactlyInAnyOrder(
         insertResult.data.key1.id,
         insertResult.data.key2.id,
-        insertResult.data.key3.id
+        insertResult.data.key3.id,
       )
   }
 
@@ -216,7 +217,7 @@ class DateScalarIntegrationTest : DemoConnectorIntegrationTestBase() {
         propTestConfig,
         Arb.dataConnect.tag(),
         Arb.dataConnect.threeNonNullDatesTestData(),
-        Arb.dataConnect.localDate()
+        Arb.dataConnect.localDate(),
       ) { tag, testDatas, date2 ->
         val insertResult = connector.dateNonNullableInsert3.execute(tag, testDatas)
         val selectedDate = testDatas.selected!!
@@ -243,7 +244,7 @@ class DateScalarIntegrationTest : DemoConnectorIntegrationTestBase() {
         propTestConfig,
         Arb.dataConnect.tag(),
         Arb.dataConnect.threeNonNullDatesTestData(),
-        Arb.dataConnect.localDate()
+        Arb.dataConnect.localDate(),
       ) { tag, testDatas, date2 ->
         val insertResult = connector.dateNonNullableInsert3.execute(tag, testDatas)
         val updateResult =
@@ -285,7 +286,7 @@ class DateScalarIntegrationTest : DemoConnectorIntegrationTestBase() {
         propTestConfig,
         Arb.dataConnect.tag(),
         Arb.dataConnect.threeNonNullDatesTestData(),
-        Arb.dataConnect.localDate()
+        Arb.dataConnect.localDate(),
       ) { tag, testDatas, date2 ->
         val insertResult = connector.dateNonNullableInsert3.execute(tag, testDatas)
         val updateResult =
@@ -308,7 +309,7 @@ class DateScalarIntegrationTest : DemoConnectorIntegrationTestBase() {
       checkAll(
         propTestConfig,
         Arb.dataConnect.tag(),
-        Arb.dataConnect.threeNonNullDatesTestData()
+        Arb.dataConnect.threeNonNullDatesTestData(),
       ) { tag, testDatas ->
         val insertResult = connector.dateNonNullableInsert3.execute(tag, testDatas)
         val selectedDate = testDatas.selected!!.date
@@ -329,7 +330,7 @@ class DateScalarIntegrationTest : DemoConnectorIntegrationTestBase() {
       checkAll(
         propTestConfig,
         Arb.dataConnect.tag(),
-        Arb.dataConnect.threeNonNullDatesTestData()
+        Arb.dataConnect.threeNonNullDatesTestData(),
       ) { tag, testDatas ->
         val insertResult = connector.dateNonNullableInsert3.execute(tag, testDatas)
         val selectedDate = testDatas.selected!!.date
@@ -352,7 +353,7 @@ class DateScalarIntegrationTest : DemoConnectorIntegrationTestBase() {
       checkAll(
         propTestConfig,
         Arb.dataConnect.tag(),
-        Arb.dataConnect.threeNonNullDatesTestData()
+        Arb.dataConnect.threeNonNullDatesTestData(),
       ) { tag, testDatas ->
         val insertResult = connector.dateNonNullableInsert3.execute(tag, testDatas)
         val deleteResult =
@@ -426,14 +427,15 @@ class DateScalarIntegrationTest : DemoConnectorIntegrationTestBase() {
   private fun dateNullable_QueryVariable(
     executeQuery:
       suspend (tag: String, date: DateTestData?) -> QueryResult<
-          DateNullableGetAllByTagAndValueQuery.Data, *
+          DateNullableGetAllByTagAndValueQuery.Data,
+          *,
         >
   ) =
     runTest(timeout = 1.minutes) {
       checkAll(
         propTestConfig,
         Arb.dataConnect.tag(),
-        Arb.dataConnect.threePossiblyNullDatesTestData()
+        Arb.dataConnect.threePossiblyNullDatesTestData(),
       ) { tag, testDatas ->
         val insertResult = connector.dateNullableInsert3.execute(tag, testDatas)
         val queryResult = executeQuery(tag, testDatas.selected)
@@ -448,7 +450,7 @@ class DateScalarIntegrationTest : DemoConnectorIntegrationTestBase() {
       checkAll(
         propTestConfig,
         Arb.dataConnect.tag(),
-        Arb.dataConnect.threePossiblyNullDatesTestData()
+        Arb.dataConnect.threePossiblyNullDatesTestData(),
       ) { tag, testDatas ->
         val insertResult = connector.dateNullableInsert3.execute(tag, testDatas)
         val queryResult = connector.dateNullableGetAllByTagAndValue.execute(tag) {}
@@ -457,7 +459,7 @@ class DateScalarIntegrationTest : DemoConnectorIntegrationTestBase() {
           .shouldContainExactlyInAnyOrder(
             insertResult.data.key1.id,
             insertResult.data.key2.id,
-            insertResult.data.key3.id
+            insertResult.data.key3.id,
           )
       }
     }
@@ -499,7 +501,7 @@ class DateScalarIntegrationTest : DemoConnectorIntegrationTestBase() {
         propTestConfig,
         Arb.dataConnect.tag(),
         Arb.dataConnect.threePossiblyNullDatesTestData(),
-        localDates
+        localDates,
       ) { tag, testDatas, date2 ->
         val insertResult = connector.dateNullableInsert3.execute(tag, testDatas)
         val selectedDate = testDatas.selected?.date
@@ -528,7 +530,7 @@ class DateScalarIntegrationTest : DemoConnectorIntegrationTestBase() {
         propTestConfig,
         Arb.dataConnect.tag(),
         Arb.dataConnect.threePossiblyNullDatesTestData(),
-        localDates
+        localDates,
       ) { tag, testDatas, date2 ->
         val insertResult = connector.dateNullableInsert3.execute(tag, testDatas)
         val updateResult =
@@ -552,7 +554,7 @@ class DateScalarIntegrationTest : DemoConnectorIntegrationTestBase() {
       checkAll(
         propTestConfig,
         Arb.dataConnect.tag(),
-        Arb.dataConnect.threePossiblyNullDatesTestData()
+        Arb.dataConnect.threePossiblyNullDatesTestData(),
       ) { tag, testDatas ->
         val insertResult = connector.dateNullableInsert3.execute(tag, testDatas)
         val selectedDate = testDatas.selected?.date
@@ -647,7 +649,7 @@ class DateScalarIntegrationTest : DemoConnectorIntegrationTestBase() {
       checkAll(
         propTestConfig,
         Arb.dataConnect.threeNonNullDatesTestData(localDateArb),
-        Arb.dataConnect.tag()
+        Arb.dataConnect.tag(),
       ) { testDatas, tag ->
         val insertResult = connector.dateNonNullableInsert3.execute(tag, testDatas)
         val queryResult = connector.dateNonNullableGetAllByTagAndDefaultValue.execute(tag) {}
@@ -702,7 +704,7 @@ class DateScalarIntegrationTest : DemoConnectorIntegrationTestBase() {
       checkAll(
         propTestConfig,
         Arb.dataConnect.threePossiblyNullDatesTestData(dateTestDataArb),
-        Arb.dataConnect.tag()
+        Arb.dataConnect.tag(),
       ) { testDatas, tag ->
         val insertResult = connector.dateNullableInsert3.execute(tag, testDatas)
         val queryResult = connector.dateNullableGetAllByTagAndDefaultValue.execute(tag) {}
@@ -737,13 +739,13 @@ class DateScalarIntegrationTest : DemoConnectorIntegrationTestBase() {
       checkAll(
         propTestConfig.copy(iterations = 500),
         Arb.dataConnect.tag(),
-        Arb.dataConnect.invalidDateScalarString()
+        Arb.dataConnect.invalidDateScalarString(),
       ) { tag, testData ->
         val exception =
           shouldThrow<DataConnectException> {
             connector.dateNonNullableGetAllByTagAndValue.execute(
               tag = tag,
-              value = testData.toDateScalarString()
+              value = testData.toDateScalarString(),
             )
           }
         assertSoftly {
@@ -775,13 +777,13 @@ class DateScalarIntegrationTest : DemoConnectorIntegrationTestBase() {
       checkAll(
         propTestConfig.copy(iterations = 500),
         Arb.dataConnect.tag(),
-        Arb.dataConnect.invalidDateScalarString()
+        Arb.dataConnect.invalidDateScalarString(),
       ) { tag, testData ->
         val exception =
           shouldThrow<DataConnectException> {
             connector.dateNullableGetAllByTagAndValue.execute(
               tag = tag,
-              value = testData.toDateScalarString()
+              value = testData.toDateScalarString(),
             )
           }
         assertSoftly {
@@ -836,7 +838,8 @@ class DateScalarIntegrationTest : DemoConnectorIntegrationTestBase() {
       tag: String,
       testDatas: ThreeDateTestDatas,
     ): MutationResult<
-      DateNonNullableInsert3Mutation.Data, DateNonNullableInsert3Mutation.Variables
+      DateNonNullableInsert3Mutation.Data,
+      DateNonNullableInsert3Mutation.Variables,
     > =
       execute(
         tag = tag,

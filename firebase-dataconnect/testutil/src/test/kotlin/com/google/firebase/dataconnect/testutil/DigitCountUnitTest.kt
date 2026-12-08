@@ -114,14 +114,14 @@ private val propTestConfig =
   PropTestConfig(
     iterations = 1000,
     edgeConfig = EdgeConfig(edgecasesGenerationProbability = 0.2),
-    shrinkingMode = ShrinkingMode.Off
+    shrinkingMode = ShrinkingMode.Off,
   )
 
 private data class NumberWithDigitCount<T : Number>(val value: T, val digitCount: Int)
 
 private fun <T : Number> numberWithDigitCountArb(
   digitCountRange: IntRange,
-  toNumber: String.() -> T
+  toNumber: String.() -> T,
 ): Arb<NumberWithDigitCount<T>> {
   val firstDigitArb = Arb.int(1..9)
   val subsequentDigitCountRange = digitCountRange.first until digitCountRange.last

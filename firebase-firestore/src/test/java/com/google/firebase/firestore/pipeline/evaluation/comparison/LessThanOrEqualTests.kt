@@ -48,7 +48,7 @@ internal class LessThanOrEqualTests {
         true,
         "lte(%s, %s)",
         lesser,
-        greater
+        greater,
       )
     }
   }
@@ -61,7 +61,7 @@ internal class LessThanOrEqualTests {
         false,
         "lte(%s, %s)",
         greater,
-        lesser
+        lesser,
       )
     }
   }
@@ -74,7 +74,7 @@ internal class LessThanOrEqualTests {
         false,
         "lte(%s, %s)",
         greater,
-        lesser
+        lesser,
       )
     }
   }
@@ -87,7 +87,7 @@ internal class LessThanOrEqualTests {
         false,
         "lte(%s, %s)",
         lesser,
-        greater
+        greater,
       )
     }
   }
@@ -99,7 +99,7 @@ internal class LessThanOrEqualTests {
       evaluate(lessThanOrEqual(errorExpr, nullValue())),
       "lte(%s, %s)",
       errorExpr,
-      nullValue()
+      nullValue(),
     )
   }
 
@@ -110,7 +110,7 @@ internal class LessThanOrEqualTests {
       evaluate(lessThanOrEqual(nullValue(), errorExpr)),
       "lte(%s, %s)",
       nullValue(),
-      errorExpr
+      errorExpr,
     )
   }
 }

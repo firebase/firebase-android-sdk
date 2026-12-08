@@ -173,8 +173,8 @@ class InProcessDataConnectGrpcStreamingServer : AutoCloseable {
    * started and returns the instance.
    *
    * @param port The TCP port to which to bind; a value of 0 (the default) picks a random available
-   * port, whose value can be retrieved from the [port] property of this object after this method
-   * returns, or the [Server.getPort] method of the returned server.
+   *   port, whose value can be retrieved from the [port] property of this object after this method
+   *   returns, or the [Server.getPort] method of the returned server.
    * @return The started gRPC [Server] instance.
    * @throws IllegalStateException if [close] has been called.
    */
@@ -266,15 +266,19 @@ class InProcessDataConnectGrpcStreamingServer : AutoCloseable {
     object Unopened : State {
       override fun toString() = "Unopened"
     }
+
     class Opening(val server: Server, val started: CompletableFuture<Unit>) : State {
       override fun toString() = "Opening"
     }
+
     class Opened(val server: Server) : State {
       override fun toString() = "Opened(${server.port})"
     }
+
     class Closing(val server: Server) : State {
       override fun toString() = "Closing"
     }
+
     data object Closed : State {
       override fun toString() = "Closed"
     }
@@ -285,7 +289,7 @@ class InProcessDataConnectGrpcStreamingServer : AutoCloseable {
     override fun <ReqT, RespT> interceptCall(
       call: ServerCall<ReqT, RespT>,
       headers: Metadata,
-      next: ServerCallHandler<ReqT, RespT>
+      next: ServerCallHandler<ReqT, RespT>,
     ): ServerCall.Listener<ReqT> {
       eventHandler.handleEvent(Event.Call(call, headers))
       return next.startCall(call, headers)
@@ -324,7 +328,8 @@ suspend fun ReceiveTurbine<InProcessDataConnectGrpcStreamingServer.Event>
   InProcessDataConnectGrpcStreamingServer.Event.StreamRequestReceived =
   withClue("awaiting 'init' StreamRequest message") {
     awaitUntilItemIsInstance<
-        _, InProcessDataConnectGrpcStreamingServer.Event.StreamRequestReceived
+        _,
+        InProcessDataConnectGrpcStreamingServer.Event.StreamRequestReceived,
       >()
       .also { event ->
         val streamRequest = event.streamRequest
@@ -341,11 +346,11 @@ suspend inline fun ReceiveTurbine<InProcessDataConnectGrpcStreamingServer.Event>
   .awaitUntilStreamRequest(
   description: String? = null,
   onIgnoredItem: (InProcessDataConnectGrpcStreamingServer.Event) -> Unit = {},
-  predicate: (StreamRequest) -> Boolean = { true }
+  predicate: (StreamRequest) -> Boolean = { true },
 ): InProcessDataConnectGrpcStreamingServer.Event.StreamRequestReceived =
   awaitUntilItem(
     "event is StreamRequest (description=$description)",
-    onIgnoredItem = onIgnoredItem
+    onIgnoredItem = onIgnoredItem,
   ) {
     if (
       it is InProcessDataConnectGrpcStreamingServer.Event.StreamRequestReceived &&

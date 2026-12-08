@@ -54,7 +54,7 @@ fun customSignals(builder: CustomSignals.Builder.() -> Unit) =
  *
  * - When the returned flow starts being collected, an [ConfigUpdateListener] will be attached.
  * - When the flow completes, the listener will be removed. If there are no attached listeners, the
- * connection to the Remote Config backend will be closed.
+ *   connection to the Remote Config backend will be closed.
  */
 val FirebaseRemoteConfig.configUpdates
   get() = callbackFlow {

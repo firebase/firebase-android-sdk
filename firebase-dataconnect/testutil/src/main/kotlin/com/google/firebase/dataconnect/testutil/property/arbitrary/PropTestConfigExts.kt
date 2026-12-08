@@ -21,11 +21,13 @@ import io.kotest.property.EdgeConfig
 import io.kotest.property.PropTestConfig
 
 fun PropTestConfig.withIterations(iterations: Int): PropTestConfig {
-  @OptIn(ExperimentalKotest::class) return copy(iterations = iterations)
+  @OptIn(ExperimentalKotest::class)
+  return copy(iterations = iterations)
 }
 
 fun PropTestConfig.withEdgeConfig(edgeConfig: EdgeConfig): PropTestConfig {
-  @OptIn(ExperimentalKotest::class) return copy(edgeConfig = edgeConfig)
+  @OptIn(ExperimentalKotest::class)
+  return copy(edgeConfig = edgeConfig)
 }
 
 fun PropTestConfig.withEdgeConfigEdgeCasesOnly(): PropTestConfig =

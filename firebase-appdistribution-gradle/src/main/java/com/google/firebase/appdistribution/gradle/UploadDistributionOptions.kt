@@ -79,7 +79,7 @@ internal constructor(
       passwordValue = testPassword,
       passwordPath = testPasswordPath,
       usernameResource = testUsernameResource,
-      passwordResource = testPasswordResource
+      passwordResource = testPasswordResource,
     )
   val binaryType: BinaryType = BinaryType.fromPath(binary.name)
 
@@ -121,7 +121,7 @@ internal constructor(
     passwordValue: String?,
     passwordPath: String?,
     usernameResource: String?,
-    passwordResource: String?
+    passwordResource: String?,
   ): LoginCredential? {
     val password = extractPassword(passwordValue, passwordPath)
     if (
@@ -148,7 +148,7 @@ internal constructor(
       fieldHints =
         LoginCredentialFieldHints(
           usernameResourceName = usernameResource,
-          passwordResourceName = passwordResource
+          passwordResourceName = passwordResource,
         )
     }
 
@@ -177,7 +177,7 @@ internal constructor(
         model = attributes["model"],
         version = attributes["version"],
         orientation = attributes["orientation"],
-        locale = attributes["locale"]
+        locale = attributes["locale"],
       )
     }
   }

@@ -65,7 +65,7 @@ fun containWithNonAbuttingText(s: String, ignoreCase: Boolean = false): Matcher<
       },
       {
         "${value.print().value} should not contain the substring ${s.print().value} with non-abutting text"
-      }
+      },
     )
   }
 
@@ -129,7 +129,7 @@ fun containLoneSurrogate(): Matcher<String?> = neverNullMatcher { value ->
         loneSurrogateIndices.joinToString { index ->
           "0x${value[index].code.toString(16)} at index $index"
         }
-    }
+    },
   )
 }
 
@@ -179,7 +179,7 @@ class DelayUntilTimeoutException(message: String) : Exception(message)
  */
 @Deprecated(
   "Use io.kotest.assertions.fail instead",
-  replaceWith = ReplaceWith("fail(message)", "io.kotest.assertions.fail")
+  replaceWith = ReplaceWith("fail(message)", "io.kotest.assertions.fail"),
 )
 fun fail(message: String): Nothing {
   Assert.fail(message)
@@ -195,35 +195,39 @@ const val MAX_SAFE_INTEGER = 9007199254740991.0
 
 /**
  * Generates and returns a random, valid string suitable to be the "name" of a [FirebaseApp].
+ *
  * @param key A hardcoded random string that will be incorporated into the returned string; useful
- * for correlating the application ID with its call site (for example, "fmfbm74g32").
+ *   for correlating the application ID with its call site (for example, "fmfbm74g32").
  */
 fun randomAppName(key: String) = "appName-$key-${Random.nextAlphanumericString(length = 8)}"
 
 /**
  * Generates and returns a random, valid string suitable to be the "applicationId" of a
  * [FirebaseApp].
+ *
  * @param key A hardcoded random string that will be incorporated into the returned string; useful
- * for correlating the application ID with its call site (for example, "axqm2rajxv").
+ *   for correlating the application ID with its call site (for example, "axqm2rajxv").
  */
 fun randomApplicationId(key: String) = "appId-$key-${Random.nextAlphanumericString(length = 8)}"
 
 /**
  * Generates and returns a random, valid string suitable to be the "projectId" of a [FirebaseApp].
+ *
  * @param key A hardcoded random string that will be incorporated into the returned string; useful
- * for correlating the application ID with its call site (for example, "ncdd6n863r").
+ *   for correlating the application ID with its call site (for example, "ncdd6n863r").
  */
 @Deprecated(
   "use Arb.projectId() from Arbs.kt instead",
   replaceWith =
-    ReplaceWith("Arb.projectId(key).next()", "com.google.firebase.dataconnect.testutil.projectId")
+    ReplaceWith("Arb.projectId(key).next()", "com.google.firebase.dataconnect.testutil.projectId"),
 )
 fun randomProjectId(key: String) = "projId-$key-${Random.nextAlphanumericString(length = 8)}"
 
 /**
  * Generates and returns a random, valid string suitable to be a host name in [DataConnectSettings].
+ *
  * @param key A hardcoded random string that will be incorporated into the returned string; useful
- * for correlating the application ID with its call site (for example, "cxncg4zbvb").
+ *   for correlating the application ID with its call site (for example, "cxncg4zbvb").
  */
 fun randomHost(key: String) = "host.$key.${Random.nextAlphanumericString(length = 8)}"
 
@@ -232,6 +236,7 @@ fun randomSslEnabled() = Random.nextBoolean()
 
 /**
  * Generates and returns a new [DataConnectSettings] object with random values.
+ *
  * @param hostKey A value to specify to [randomHost] (for example, "wqxhf5apez").
  */
 fun randomDataConnectSettings(hostKey: String) =
@@ -239,28 +244,30 @@ fun randomDataConnectSettings(hostKey: String) =
 
 /**
  * Generates and returns a random, valid string suitable for a "request ID".
+ *
  * @param key A hardcoded random string that will be incorporated into the returned string; useful
- * for correlating the application ID with its call site (for example, "9p6dyyr2zp").
+ *   for correlating the application ID with its call site (for example, "9p6dyyr2zp").
  */
 @Deprecated(
   "use Arb.requestId() from Arbs.kt instead",
   replaceWith =
-    ReplaceWith("Arb.requestId(key).next()", "com.google.firebase.dataconnect.testutil.requestId")
+    ReplaceWith("Arb.requestId(key).next()", "com.google.firebase.dataconnect.testutil.requestId"),
 )
 fun randomRequestId(key: String) = "requestId_${key}_${Random.nextAlphanumericString(length = 8)}"
 
 /**
  * Generates and returns a random, valid string suitable for [OperationRef.operationName].
+ *
  * @param key A hardcoded random string that will be incorporated into the returned string; useful
- * for correlating the application ID with its call site (for example, "sc4kc7mqba").
+ *   for correlating the application ID with its call site (for example, "sc4kc7mqba").
  */
 @Deprecated(
   "use Arb.requestId() from Arbs.kt instead",
   replaceWith =
     ReplaceWith(
       "Arb.operationName(key).next()",
-      "com.google.firebase.dataconnect.testutil.requestId"
-    )
+      "com.google.firebase.dataconnect.testutil.requestId",
+    ),
 )
 fun randomOperationName(key: String) =
   "operation_${key}_${Random.nextAlphanumericString(length = 8)}"

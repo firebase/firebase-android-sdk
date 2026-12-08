@@ -51,7 +51,7 @@ class UnknownKeysIntegrationTest : DataConnectIntegrationTestBase() {
           booleanField = true,
           booleanFieldNullable = false,
           stringField = "TestString",
-          stringFieldNullable = "TestNullableString"
+          stringFieldNullable = "TestNullableString",
         )
       )
       .execute()
@@ -81,7 +81,7 @@ class UnknownKeysIntegrationTest : DataConnectIntegrationTestBase() {
         booleanField = true,
         booleanFieldNullable = false,
         stringField = "TestString",
-        stringFieldNullable = "TestNullableString"
+        stringFieldNullable = "TestNullableString",
       )
   }
 

@@ -73,7 +73,7 @@ public class AIModels {
     public fun getGenerativeModel(
       backend: GenerativeBackend,
       modelName: String = "gemini-3.5-flash",
-      config: GenerationConfig? = null
+      config: GenerationConfig? = null,
     ): GenerativeModel {
       return FirebaseAI.getInstance(app(), backend)
         .generativeModel(modelName = modelName, generationConfig = config)
@@ -81,7 +81,7 @@ public class AIModels {
 
     public fun getGenerativeModels(
       modelName: String = "gemini-3.5-flash",
-      config: GenerationConfig? = null
+      config: GenerationConfig? = null,
     ): List<GenerativeModel> {
       return listOf(
         getGenerativeModel(GenerativeBackend.agentPlatform("global"), modelName, config),
@@ -113,20 +113,20 @@ public class AIModels {
       modelName: String? = null,
       config: LiveGenerationConfig? = null,
       systemInstruction: Content? = null,
-      tools: List<Tool>? = null
+      tools: List<Tool>? = null,
     ): LiveGenerativeModel {
       return FirebaseAI.getInstance(app(), GenerativeBackend.googleAI())
         .liveModel(
           modelName = modelName ?: "gemini-3.1-flash-live-preview",
           generationConfig = config,
           systemInstruction = systemInstruction,
-          tools = tools
+          tools = tools,
         )
     }
 
     public fun getVertexLiveModel(
       modelName: String? = null,
-      config: LiveGenerationConfig? = null
+      config: LiveGenerationConfig? = null,
     ): LiveGenerativeModel {
       return FirebaseAI.getInstance(app(), GenerativeBackend.agentPlatform("us-central1"))
         .liveModel(
@@ -137,7 +137,7 @@ public class AIModels {
 
     public fun getAllLiveModels(
       modelName: String? = null,
-      config: LiveGenerationConfig? = null
+      config: LiveGenerationConfig? = null,
     ): List<LiveGenerativeModel> {
       return listOf(getGoogleLiveModel(modelName, config), getVertexLiveModel(modelName, config))
     }
@@ -147,5 +147,5 @@ public class AIModels {
 @OptIn(PublicPreviewAPI::class)
 public data class TemplateModel(
   public val backend: String,
-  public val model: TemplateGenerativeModel
+  public val model: TemplateGenerativeModel,
 )

@@ -61,7 +61,7 @@ class LiveSessionTest {
       LiveSession(
         session = mockSession,
         blockingDispatcher = Dispatchers.Unconfined,
-        firebaseApp = mockFirebaseApp
+        firebaseApp = mockFirebaseApp,
       )
 
     liveSession.isClosed() shouldBe false
@@ -105,7 +105,7 @@ class LiveSessionTest {
         LiveSession(
           session = mockSession,
           blockingDispatcher = Dispatchers.Unconfined,
-          firebaseApp = mockFirebaseApp
+          firebaseApp = mockFirebaseApp,
         )
 
       liveSession.close()
@@ -132,7 +132,7 @@ class LiveSessionTest {
         LiveSession(
           session = mockSession,
           blockingDispatcher = Dispatchers.Unconfined,
-          firebaseApp = mockFirebaseApp
+          firebaseApp = mockFirebaseApp,
         )
 
       // Add some unconsumed frames to incoming channel
@@ -199,9 +199,10 @@ class LiveSessionTest {
     return LiveSession(
       session = mockSession,
       blockingDispatcher = Dispatchers.Unconfined,
-      firebaseApp = mockk<FirebaseApp>()
+      firebaseApp = mockk<FirebaseApp>(),
     )
   }
+
   fun testReceive_voiceActivityMessages() {
     runBlocking {
       val mockSession = mockk<DefaultClientWebSocketSession>()
@@ -218,7 +219,7 @@ class LiveSessionTest {
         LiveSession(
           session = mockSession,
           blockingDispatcher = Dispatchers.Unconfined,
-          firebaseApp = mockFirebaseApp
+          firebaseApp = mockFirebaseApp,
         )
 
       incomingChannel.send(

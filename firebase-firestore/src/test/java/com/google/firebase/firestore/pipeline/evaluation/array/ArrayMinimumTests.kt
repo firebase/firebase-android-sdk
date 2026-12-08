@@ -36,7 +36,7 @@ class ArrayMinimumTests {
   private data class TestCase(
     val array: Expression,
     val expected: EvaluateResult,
-    val description: String
+    val description: String,
   )
 
   @Test
@@ -50,7 +50,7 @@ class ArrayMinimumTests {
         TestCase(array(1, null), EvaluateResultValue(encodeValue(1)), "null vs number"),
         TestCase(array("b", "a"), EvaluateResultValue(encodeValue("a")), "strings"),
         TestCase(nullValue(), EvaluateResultValue(NULL_VALUE), "null input (Unset)"),
-        TestCase(field("nonexistent"), EvaluateResultValue(NULL_VALUE), "unset input")
+        TestCase(field("nonexistent"), EvaluateResultValue(NULL_VALUE), "unset input"),
       )
 
     for (testCase in testCases) {
@@ -67,7 +67,7 @@ class ArrayMinimumTests {
     val testCases =
       listOf(
         TestCase(constant(123), EvaluateResultError, "number input (not array)"),
-        TestCase(constant("string"), EvaluateResultError, "string input")
+        TestCase(constant("string"), EvaluateResultError, "string input"),
       )
 
     for (testCase in testCases) {

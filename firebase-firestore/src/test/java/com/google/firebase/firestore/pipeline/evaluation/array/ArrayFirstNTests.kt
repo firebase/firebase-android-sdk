@@ -37,7 +37,7 @@ class ArrayFirstNTests {
     val array: Expression,
     val n: Expression,
     val expected: EvaluateResult,
-    val description: String
+    val description: String,
   )
 
   @Test
@@ -48,33 +48,33 @@ class ArrayFirstNTests {
           array(1, 2, 3),
           constant(2),
           EvaluateResult.list(listOf(encodeValue(1), encodeValue(2))),
-          "basic first 2"
+          "basic first 2",
         ),
         ArrayFirstNTestCase(
           array(1, 2, 3),
           constant(0),
           EvaluateResult.list(emptyList()),
-          "first 0"
+          "first 0",
         ),
         ArrayFirstNTestCase(
           array(1, 2, 3),
           constant(5),
           EvaluateResult.list(listOf(encodeValue(1), encodeValue(2), encodeValue(3))),
-          "first 5 (overflow)"
+          "first 5 (overflow)",
         ),
         ArrayFirstNTestCase(array(), constant(1), EvaluateResult.list(emptyList()), "empty array"),
         ArrayFirstNTestCase(
           nullValue(),
           constant(1),
           EvaluateResultValue(NULL_VALUE),
-          "null input"
+          "null input",
         ),
         ArrayFirstNTestCase(
           field("nonexistent"),
           constant(1),
           EvaluateResultValue(NULL_VALUE),
-          "non-existent input"
-        )
+          "non-existent input",
+        ),
       )
 
     for (testCase in testCases) {
@@ -96,15 +96,15 @@ class ArrayFirstNTests {
           constant("not array"),
           constant(1),
           EvaluateResultError,
-          "invalid array type"
+          "invalid array type",
         ),
         ArrayFirstNTestCase(
           array(1),
           constant("not number"),
           EvaluateResultError,
-          "invalid n type"
+          "invalid n type",
         ),
-        ArrayFirstNTestCase(array(1), constant(1.5), EvaluateResultError, "float n type")
+        ArrayFirstNTestCase(array(1), constant(1.5), EvaluateResultError, "float n type"),
       )
 
     for (testCase in testCases) {

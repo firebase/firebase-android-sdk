@@ -47,7 +47,7 @@ internal object SQLiteDatabaseExts {
   fun SQLiteDatabase.execSQL(
     logger: Logger,
     @Language("RoomSql") sql: String,
-    bindArgs: Array<Any?>
+    bindArgs: Array<Any?>,
   ) {
     logger.debugSql(sql, bindArgs)
     execSQL(sql, bindArgs)
@@ -58,7 +58,7 @@ internal object SQLiteDatabaseExts {
     @Language("RoomSql") sql: String,
     bindArgs: Array<Any?>? = null,
     cancellationSignal: CancellationSignal? = null,
-    block: (Cursor) -> T
+    block: (Cursor) -> T,
   ): T {
     logger.debugSql(sql, bindArgs)
 
@@ -76,7 +76,7 @@ internal object SQLiteDatabaseExts {
           sql,
           null,
           null,
-          cancellationSignal
+          cancellationSignal,
         )
       }
 
@@ -146,23 +146,23 @@ internal object SQLiteDatabaseExts {
       else -> this.toString()
     }
 
-  private fun Array<Any?>.bindTo(query: SQLiteQuery) =
-    query.run { forEachIndexed { index, value -> value.bindTo(query, index + 1) } }
+  private fun Array<Any?>.bindTo(query: SQLiteQuery) = query.run {
+    forEachIndexed { index, value -> value.bindTo(query, index + 1) }
+  }
 
-  private fun Any?.bindTo(query: SQLiteQuery, index: Int) =
-    query.run {
-      when (val value = this@bindTo) {
-        null -> bindNull(index)
-        is CharSequence -> bindString(index, value.toString())
-        is ByteArray -> bindBlob(index, value)
-        is Int -> bindLong(index, value.toLong())
-        is Long -> bindLong(index, value)
-        is Float -> bindDouble(index, value.toDouble())
-        is Double -> bindDouble(index, value)
-        else ->
-          throw IllegalArgumentException(
-            "unsupported sqlite binding type ${value::class.qualifiedName} [e873hhvxm2]"
-          )
-      }
+  private fun Any?.bindTo(query: SQLiteQuery, index: Int) = query.run {
+    when (val value = this@bindTo) {
+      null -> bindNull(index)
+      is CharSequence -> bindString(index, value.toString())
+      is ByteArray -> bindBlob(index, value)
+      is Int -> bindLong(index, value.toLong())
+      is Long -> bindLong(index, value)
+      is Float -> bindDouble(index, value.toDouble())
+      is Double -> bindDouble(index, value)
+      else ->
+        throw IllegalArgumentException(
+          "unsupported sqlite binding type ${value::class.qualifiedName} [e873hhvxm2]"
+        )
     }
+  }
 }

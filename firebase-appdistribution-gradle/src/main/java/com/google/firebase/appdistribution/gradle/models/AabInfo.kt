@@ -19,5 +19,5 @@ import com.google.gson.annotations.SerializedName
 
 data class AabInfo(
   @SerializedName("integrationState") val aabState: AabState? = null,
-  @SerializedName("testCertificate") val aabCertificate: AabCertificate? = null
+  @SerializedName("testCertificate") val aabCertificate: AabCertificate? = null,
 )

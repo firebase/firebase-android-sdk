@@ -32,7 +32,7 @@ fun withApp(name: String, block: FirebaseApp.() -> Unit) {
     Firebase.initialize(
       ApplicationProvider.getApplicationContext(),
       FirebaseOptions.Builder().setApplicationId("appId").build(),
-      name
+      name,
     )
   try {
     block(app)

@@ -97,7 +97,7 @@ class FirebaseContextProviderTests {
         providerOf<InternalAuthProvider>(null),
         instanceId,
         Deferred<InteropAppCheckTokenProvider> {},
-        DIRECT_EXECUTOR
+        DIRECT_EXECUTOR,
       )
     val task: Task<HttpsCallableContext?> = contextProvider.getContext(false)!!
     assertThat(task.isComplete).isTrue()

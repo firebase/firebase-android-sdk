@@ -40,7 +40,7 @@ internal data class GuideValues(
 
 internal fun getGuideValuesFromAnnotation(
   guideAnnotation: KSAnnotation?,
-  description: String?
+  description: String?,
 ): GuideValues =
   GuideValues(
     minimum = getDoubleFromAnnotation(guideAnnotation, "minimum"),

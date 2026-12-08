@@ -125,6 +125,7 @@ abstract class DataConnectDslExtension @Inject constructor(objectFactory: Object
         _file = null
         _regularFile = null
       }
+
     private var _file: File? = null
     override var file: File?
       get() = _file
@@ -133,6 +134,7 @@ abstract class DataConnectDslExtension @Inject constructor(objectFactory: Object
         _file = value
         _regularFile = null
       }
+
     private var _regularFile: RegularFile? = null
     override var regularFile: RegularFile?
       get() = _regularFile
@@ -175,28 +177,28 @@ abstract class DataConnectDslExtension @Inject constructor(objectFactory: Object
           "vhtb9jjz87",
           "All of 'version', 'file', and 'regularFile' are set," +
             " but at most *one* of them may be set" +
-            " (version=$version, file=$file, regularFile=$regularFile)"
+            " (version=$version, file=$file, regularFile=$regularFile)",
         )
       } else if (version !== null && file !== null) {
         throw DataConnectGradleException(
           "fj95rq5t8k",
           "Both 'version' and 'file' are set," +
             " but at most *one* of 'version', 'file', and 'regularFile' may be set" +
-            " (version=$version, file=$file, regularFile=$regularFile)"
+            " (version=$version, file=$file, regularFile=$regularFile)",
         )
       } else if (version !== null && regularFile !== null) {
         throw DataConnectGradleException(
           "ye6abzj5jz",
           "Both 'version' and 'regularFile' are set," +
             " but at most *one* of 'version', 'file', and 'regularFile' may be set" +
-            " (version=$version, file=$file, regularFile=$regularFile)"
+            " (version=$version, file=$file, regularFile=$regularFile)",
         )
       } else if (file !== null && regularFile !== null) {
         throw DataConnectGradleException(
           "nw79x53zdq",
           "Both 'file' and 'regularFile' are set," +
             " but at most *one* of 'version', 'file', and 'regularFile' may be set" +
-            " (version=$version, file=$file, regularFile=$regularFile)"
+            " (version=$version, file=$file, regularFile=$regularFile)",
         )
       }
 
@@ -209,7 +211,7 @@ abstract class DataConnectDslExtension @Inject constructor(objectFactory: Object
       } else {
         throw DataConnectGradleException(
           "yg49q5nzxt",
-          "INTERNAL ERROR: version===null && file===null && regularFile===null"
+          "INTERNAL ERROR: version===null && file===null && regularFile===null",
         )
       }
     }

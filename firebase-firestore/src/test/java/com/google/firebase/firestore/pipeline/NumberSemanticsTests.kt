@@ -553,7 +553,7 @@ internal class NumberSemanticsTests {
         listOf(doc1, doc2, doc3, doc4, doc6, doc7, doc5, doc8),
         listOf(doc2, doc1, doc3, doc4, doc6, doc7, doc5, doc8),
         listOf(doc2, doc1, doc3, doc4, doc7, doc6, doc5, doc8),
-        listOf(doc1, doc2, doc3, doc4, doc7, doc6, doc5, doc8)
+        listOf(doc1, doc2, doc3, doc4, doc7, doc6, doc5, doc8),
       )
   }
 

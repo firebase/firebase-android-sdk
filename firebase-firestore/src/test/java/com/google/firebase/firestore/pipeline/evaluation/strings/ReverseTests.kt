@@ -93,7 +93,7 @@ internal class ReverseTests {
     assertEvaluatesTo(
       evaluate(expr),
       encodeValue("ra🌎b🖖oof🦆é"),
-      "reverse on string with ascii and non-ascii"
+      "reverse on string with ascii and non-ascii",
     )
   }
 
@@ -113,7 +113,7 @@ internal class ReverseTests {
     assertEvaluatesTo(
       evaluate(expr),
       encodeValue(expected),
-      "reverse on bytes with non-ascii and ascii"
+      "reverse on bytes with non-ascii and ascii",
     )
   }
 
@@ -136,7 +136,7 @@ internal class ReverseTests {
     val expr = reverse(constant(1L))
     assertEvaluatesToError(
       evaluate(expr),
-      "The function string_reverse(...) requires `String | Bytes` but got `LONG`"
+      "The function string_reverse(...) requires `String | Bytes` but got `LONG`",
     )
   }
 
@@ -145,7 +145,7 @@ internal class ReverseTests {
     val expr = reverse(constant(true))
     assertEvaluatesToError(
       evaluate(expr),
-      "The function string_reverse(...) requires `String | Bytes` but got `BOOLEAN`"
+      "The function string_reverse(...) requires `String | Bytes` but got `BOOLEAN`",
     )
   }
 
@@ -154,7 +154,7 @@ internal class ReverseTests {
     val expr = reverse(constant(1.0))
     assertEvaluatesToError(
       evaluate(expr),
-      "The function string_reverse(...) requires `String | Bytes` but got `DOUBLE`"
+      "The function string_reverse(...) requires `String | Bytes` but got `DOUBLE`",
     )
   }
 
@@ -163,7 +163,7 @@ internal class ReverseTests {
     val expr = reverse(Expression.map(mapOf()))
     assertEvaluatesToError(
       evaluate(expr),
-      "The function string_reverse(...) requires `String | Bytes` but got `MAP`"
+      "The function string_reverse(...) requires `String | Bytes` but got `MAP`",
     )
   }
 }

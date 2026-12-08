@@ -182,7 +182,7 @@ interface AppDistributionExtension {
           this.testNonBlocking,
           this.testCases,
           this.testCasesFile,
-          this.resultsBucket
+          this.resultsBucket,
         )
         .all { it == null }
     }

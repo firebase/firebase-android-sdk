@@ -58,7 +58,7 @@ internal constructor(
   private val templateUri: String,
   private val controller: APIController,
   private val tools: List<TemplateTool>? = null,
-  private val toolConfig: TemplateToolConfig? = null
+  private val toolConfig: TemplateToolConfig? = null,
 ) {
 
   internal constructor(
@@ -70,27 +70,28 @@ internal constructor(
     tools: List<TemplateTool>? = null,
     toolConfig: TemplateToolConfig? = null,
     appCheckTokenProvider: InteropAppCheckTokenProvider? = null,
-    internalAuthProvider: InternalAuthProvider? = null
+    internalAuthProvider: InternalAuthProvider? = null,
   ) : this(
     templateUri,
     APIController(
       apiKey,
       "",
       requestOptions,
-      "gl-kotlin/${KotlinVersion.CURRENT}-ai fire/${BuildConfig.VERSION_NAME}".let { base ->
-        if (requestOptions.customApiClientHeader.isNullOrEmpty()) base
-        else "$base ${requestOptions.customApiClientHeader}"
-      },
+      "gl-kotlin/${KotlinVersion.CURRENT}-ai fire/${BuildConfig.VERSION_NAME}"
+        .let { base ->
+          if (requestOptions.customApiClientHeader.isNullOrEmpty()) base
+          else "$base ${requestOptions.customApiClientHeader}"
+        },
       firebaseApp,
       AppCheckHeaderProvider(
         TAG,
         useLimitedUseAppCheckTokens,
         appCheckTokenProvider,
-        internalAuthProvider
+        internalAuthProvider,
       ),
     ),
     tools,
-    toolConfig
+    toolConfig,
   )
 
   /**
@@ -104,7 +105,7 @@ internal constructor(
    */
   public suspend fun generateContent(
     templateId: String,
-    inputs: Map<String, Any>
+    inputs: Map<String, Any>,
   ): GenerateContentResponse = generateContentWithHistory(templateId, inputs, null)
 
   /**
@@ -121,7 +122,7 @@ internal constructor(
   internal suspend fun generateContentWithHistory(
     templateId: String,
     inputs: Map<String, Any>,
-    history: List<Content>?
+    history: List<Content>?,
   ): GenerateContentResponse =
     try {
       controller
@@ -143,7 +144,7 @@ internal constructor(
    */
   public fun generateContentStream(
     templateId: String,
-    inputs: Map<String, Any>
+    inputs: Map<String, Any>,
   ): Flow<GenerateContentResponse> = generateContentWithHistoryStream(templateId, inputs, null)
 
   /**
@@ -160,7 +161,7 @@ internal constructor(
   internal fun generateContentWithHistoryStream(
     templateId: String,
     inputs: Map<String, Any>,
-    history: List<Content>?
+    history: List<Content>?,
   ): Flow<GenerateContentResponse> =
     controller
       .templateGenerateContentStream("$templateUri$templateId", constructRequest(inputs, history))
@@ -179,7 +180,7 @@ internal constructor(
   public fun startChat(
     templateId: String,
     inputs: Map<String, Any>,
-    history: List<Content> = emptyList()
+    history: List<Content> = emptyList(),
   ): TemplateChat = TemplateChat(this, templateId, inputs, history.toMutableList())
 
   internal fun hasFunction(call: FunctionCallPart): Boolean {
@@ -199,14 +200,14 @@ internal constructor(
     return executeFunction<Any, Any>(
       call,
       declaration as TemplateAutoFunctionDeclaration<Any, Any>,
-      JsonObject(call.args).toString()
+      JsonObject(call.args).toString(),
     )
   }
 
   internal suspend fun <I : Any, O : Any> executeFunction(
     functionCall: FunctionCallPart,
     functionDeclaration: TemplateAutoFunctionDeclaration<I, O>,
-    parameter: String
+    parameter: String,
   ): FunctionResponsePart {
     val inputDeserializer = functionDeclaration.inputSchema.getSerializer()
     val input = JSON.decodeFromString(inputDeserializer, parameter)
@@ -231,13 +232,13 @@ internal constructor(
 
   internal fun constructRequest(
     inputs: Map<String, Any>,
-    history: List<Content>? = null
+    history: List<Content>? = null,
   ): TemplateGenerateContentRequest {
     return TemplateGenerateContentRequest(
       Json.parseToJsonElement(JSONObject(inputs).toString()).jsonObject,
       history?.let { it.map { it.toTemplateInternal() } },
       tools?.map { it.toInternal() },
-      toolConfig?.toInternal()
+      toolConfig?.toInternal(),
     )
   }
 

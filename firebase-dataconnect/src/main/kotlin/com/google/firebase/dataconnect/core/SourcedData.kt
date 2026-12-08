@@ -31,6 +31,5 @@ internal fun <T, U> SourcedData<T>.copy(
   data: U,
 ): SourcedData<U> = SourcedData(source, sqliteSequenceNumber, data)
 
-internal inline fun <T, U> SourcedData<T>.map(
-  block: (T) -> U,
-): SourcedData<U> = copy(data = block(data))
+internal inline fun <T, U> SourcedData<T>.map(block: (T) -> U): SourcedData<U> =
+  copy(data = block(data))

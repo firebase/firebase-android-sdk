@@ -95,13 +95,12 @@ abstract class GenerateBomTask : DefaultTask() {
     val versionOverrides = versionOverrides.getOrElse(emptyMap())
 
     val validatedArtifactsToPublish = validateArtifacts()
-    val artifactsToPublish =
-      validatedArtifactsToPublish.map {
-        val version = versionOverrides[it.fullArtifactName] ?: it.version
-        logger.debug("Using ${it.fullArtifactName} with version $version")
+    val artifactsToPublish = validatedArtifactsToPublish.map {
+      val version = versionOverrides[it.fullArtifactName] ?: it.version
+      logger.debug("Using ${it.fullArtifactName} with version $version")
 
-        it.copy(version = version)
-      }
+      it.copy(version = version)
+    }
 
     val newVersion = determineNewBomVersion(artifactsToPublish)
 
@@ -146,20 +145,19 @@ abstract class GenerateBomTask : DefaultTask() {
     val oldBomDependencies = oldBom.dependencyManagement?.dependencies.orEmpty()
     val changedDependencies = oldBomDependencies.pairBy(releasingDependencies) { it.artifactId }
 
-    val versionBumps =
-      changedDependencies.mapNotNull { (old, new) ->
-        if (old == null) {
-          logger.warn("Dependency was added: ${new?.fullArtifactName}")
+    val versionBumps = changedDependencies.mapNotNull { (old, new) ->
+      if (old == null) {
+        logger.warn("Dependency was added: ${new?.fullArtifactName}")
 
-          VersionType.MINOR
-        } else if (new === null) {
-          logger.warn("Dependency was removed: ${old.fullArtifactName}")
+        VersionType.MINOR
+      } else if (new === null) {
+        logger.warn("Dependency was removed: ${old.fullArtifactName}")
 
-          VersionType.MAJOR
-        } else {
-          old.moduleVersion.bumpFrom(new.moduleVersion)
-        }
+        VersionType.MAJOR
+      } else {
+        old.moduleVersion.bumpFrom(new.moduleVersion)
       }
+    }
 
     val finalBump = versionBumps.minOrNull()
     return oldBomVersion.bump(finalBump)

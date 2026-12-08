@@ -38,7 +38,7 @@ class ThreadPoolDetector : Detector(), SourceCodeScanner {
       "newSingleThreadExecutor",
       "newSingleThreadScheduledExecutor",
       "newWorkStealingPool",
-      "factory"
+      "factory",
     )
 
   override fun getApplicableConstructorTypes(): List<String> =
@@ -47,7 +47,7 @@ class ThreadPoolDetector : Detector(), SourceCodeScanner {
       "java.util.concurrent.ForkJoinPool",
       "java.util.concurrent.ThreadPoolExecutor",
       "java.util.concurrent.ScheduledThreadPoolExecutor",
-      "android.os.Handler"
+      "android.os.Handler",
     )
 
   override fun visitMethodCall(context: JavaContext, node: UCallExpression, method: PsiMethod) {
@@ -58,14 +58,14 @@ class ThreadPoolDetector : Detector(), SourceCodeScanner {
     context.report(
       THREAD_POOL_CREATION,
       context.getCallLocation(node, includeReceiver = false, includeArguments = true),
-      "Creating thread pools is not allowed"
+      "Creating thread pools is not allowed",
     )
   }
 
   override fun visitConstructor(
     context: JavaContext,
     node: UCallExpression,
-    constructor: PsiMethod
+    constructor: PsiMethod,
   ) {
     val cls = (constructor.parent as? PsiClass) ?: return
     if (cls.qualifiedName == "android.os.Handler") {
@@ -74,14 +74,14 @@ class ThreadPoolDetector : Detector(), SourceCodeScanner {
         context.report(
           THREAD_POOL_CREATION,
           context.getCallLocation(node, includeReceiver = false, includeArguments = true),
-          "Creating Ui thread loopers is not allowed, use a `@UiThread Executor` instead"
+          "Creating Ui thread loopers is not allowed, use a `@UiThread Executor` instead",
         )
       }
     } else {
       context.report(
         THREAD_POOL_CREATION,
         context.getCallLocation(node, includeReceiver = false, includeArguments = true),
-        "Creating threads or thread pools is not allowed"
+        "Creating threads or thread pools is not allowed",
       )
     }
   }
@@ -120,7 +120,7 @@ class ThreadPoolDetector : Detector(), SourceCodeScanner {
         category = Category.CORRECTNESS,
         priority = 6,
         severity = Severity.ERROR,
-        implementation = IMPLEMENTATION
+        implementation = IMPLEMENTATION,
       )
   }
 }

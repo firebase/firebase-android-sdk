@@ -70,7 +70,7 @@ internal class GenerativeModelImpl(
 
   override suspend fun <T : Any> generateObject(
     request: GenerateContentRequest,
-    schemaClass: kotlin.reflect.KClass<T>
+    schemaClass: kotlin.reflect.KClass<T>,
   ): com.google.firebase.ai.ondevice.interop.GenerateObjectResponse<T> =
     try {
       val companionClassName = "${schemaClass.java.name}_MlKitCompanion"
@@ -83,7 +83,7 @@ internal class GenerativeModelImpl(
           } else {
             throw IllegalArgumentException(
               "Shadow class $companionClassName not found for structured output. Ensure KSP processor is running and generated the MlKit companion class.",
-              e
+              e,
             )
           }
         }
@@ -93,7 +93,7 @@ internal class GenerativeModelImpl(
         com.google.mlkit.genai.prompt.generateTypedContentRequest(
           generateContentRequest = request.toMlKit(),
           outputClass = targetClass as kotlin.reflect.KClass<Any>,
-          includeSchemaInPrompt = true
+          includeSchemaInPrompt = true,
         )
       val typedResponse = mlkitModel.generateContent(mlkitRequest)
       val mlkitInstances = typedResponse.candidates.mapNotNull { it.response }
@@ -102,15 +102,14 @@ internal class GenerativeModelImpl(
       }
 
       @Suppress("UNCHECKED_CAST")
-      val sdkInstances =
-        mlkitInstances.map { mlkitInstance ->
-          if (mlkitInstance.javaClass.name.endsWith("_MlKitCompanion")) {
-            val toSdkMethod = mlkitInstance.javaClass.getMethod("toSdk")
-            toSdkMethod.invoke(mlkitInstance) as T
-          } else {
-            mlkitInstance as T
-          }
+      val sdkInstances = mlkitInstances.map { mlkitInstance ->
+        if (mlkitInstance.javaClass.name.endsWith("_MlKitCompanion")) {
+          val toSdkMethod = mlkitInstance.javaClass.getMethod("toSdk")
+          toSdkMethod.invoke(mlkitInstance) as T
+        } else {
+          mlkitInstance as T
         }
+      }
 
       com.google.firebase.ai.ondevice.interop.GenerateObjectResponse(sdkInstances)
     } catch (e: GenAiException) {
@@ -180,7 +179,7 @@ internal class GenerativeModelImpl(
       else ->
         FirebaseAIOnDeviceUnknownException(
           e.message ?: "An exception with unknown code was thrown",
-          e
+          e,
         )
     }
   }

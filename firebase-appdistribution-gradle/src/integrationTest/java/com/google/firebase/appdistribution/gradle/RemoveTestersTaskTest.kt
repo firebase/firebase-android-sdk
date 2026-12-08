@@ -40,7 +40,7 @@ class RemoveTestersTaskTest {
   fun setup() {
     System.setProperty(
       "FIREBASE_APP_DISTRIBUTION_API_URL",
-      "http://localhost:${ApiStubs.WIRE_MOCK_PORT}"
+      "http://localhost:${ApiStubs.WIRE_MOCK_PORT}",
     )
   }
 
@@ -58,7 +58,7 @@ class RemoveTestersTaskTest {
         "a@e.mail,b@e.mail,c@e.mail",
         "--serviceCredentialsFile",
         testGradleProject.serviceCredentialsFile.absolutePath,
-        "--info"
+        "--info",
       )
     assertEquals(TaskOutcome.SUCCESS, result.task(":app:appDistributionRemoveTesters")!!.outcome)
     assertThat(result.output, containsString("Removing 3 testers from project 123..."))
@@ -81,7 +81,7 @@ class RemoveTestersTaskTest {
         "a@e.mail,b@e.mail,c@e.mail",
         "--serviceCredentialsFile",
         testGradleProject.serviceCredentialsFile.absolutePath,
-        "--debug"
+        "--debug",
       )
     assertEquals(TaskOutcome.SUCCESS, result.task(":app:appDistributionRemoveTesters")!!.outcome)
     assertThat(result.output, containsString("Removing 3 testers from project 123..."))
@@ -103,7 +103,7 @@ class RemoveTestersTaskTest {
         "a@e.mail,b@e.mail,c@e.mail",
         "--serviceCredentialsFile",
         testGradleProject.serviceCredentialsFile.absolutePath,
-        "--debug"
+        "--debug",
       )
     assertEquals(TaskOutcome.SUCCESS, result.task(":app:appDistributionRemoveTesters")!!.outcome)
     assertThat(result.output, containsString("Removing 3 testers from project 123..."))
@@ -130,12 +130,12 @@ class RemoveTestersTaskTest {
           "--file",
           tooManyEmailsFile.absolutePath,
           "--serviceCredentialsFile",
-          testGradleProject.serviceCredentialsFile.absolutePath
+          testGradleProject.serviceCredentialsFile.absolutePath,
         )
       }
     assertThat(
       e.buildResult.output,
-      containsString("Cannot remove 1001 testers, 1000 is the maximum allowed")
+      containsString("Cannot remove 1001 testers, 1000 is the maximum allowed"),
     )
   }
 
@@ -153,12 +153,12 @@ class RemoveTestersTaskTest {
           "--emails",
           "a@e.mail,b@e.mail,c@e.mail",
           "--serviceCredentialsFile",
-          testGradleProject.serviceCredentialsFile.absolutePath
+          testGradleProject.serviceCredentialsFile.absolutePath,
         )
       }
     assertThat(
       e.buildResult.output,
-      containsString("App Distribution failed to remove testers: [429]")
+      containsString("App Distribution failed to remove testers: [429]"),
     )
   }
 
@@ -173,12 +173,12 @@ class RemoveTestersTaskTest {
           "--emails",
           "a@e.mail,b@e.mail,c@e.mail",
           "--serviceCredentialsFile",
-          testGradleProject.serviceCredentialsFile.absolutePath
+          testGradleProject.serviceCredentialsFile.absolutePath,
         )
       }
     assertThat(
       e.buildResult.output,
-      containsString("property 'projectNumber' doesn't have a configured value")
+      containsString("property 'projectNumber' doesn't have a configured value"),
     )
   }
 
@@ -193,7 +193,7 @@ class RemoveTestersTaskTest {
           "--projectNumber",
           "123",
           "--serviceCredentialsFile",
-          testGradleProject.serviceCredentialsFile.absolutePath
+          testGradleProject.serviceCredentialsFile.absolutePath,
         )
       }
     assertThat(e.buildResult.output, containsString("Could not find tester emails"))
@@ -212,12 +212,12 @@ class RemoveTestersTaskTest {
           "--file",
           "/path/does/not/exist.txt",
           "--serviceCredentialsFile",
-          testGradleProject.serviceCredentialsFile.absolutePath
+          testGradleProject.serviceCredentialsFile.absolutePath,
         )
       }
     assertThat(
       e.buildResult.output,
-      containsString("Failed to read file \"/path/does/not/exist.txt\"")
+      containsString("Failed to read file \"/path/does/not/exist.txt\""),
     )
   }
 
@@ -233,7 +233,7 @@ class RemoveTestersTaskTest {
           "--emails",
           "a@e.mail,b@e.mail,c@e.mail",
           "--serviceCredentialsFile",
-          "/invalid/path"
+          "/invalid/path",
         )
       }
     assertThat(e.buildResult.output, containsString("Service credentials file does not exist"))

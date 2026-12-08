@@ -37,7 +37,7 @@ import io.kotest.property.asSample
  *
  * @param sum The target sum that all generated summands must add up to. Must be non-negative.
  * @param summandCount The number of elements in the generated list of summands. Must be
- * non-negative. If [summandCount] is `0`, then [sum] must also be `0`.
+ *   non-negative. If [summandCount] is `0`, then [sum] must also be `0`.
  */
 class SumPartitionArb(private val sum: Int, private val summandCount: Int) :
   Arb<SumPartitionArb.Sample>() {
@@ -105,19 +105,18 @@ class SumPartitionArb(private val sum: Int, private val summandCount: Int) :
     val cuts: List<Int> =
       if (count - 1 < sum) {
         buildSet {
-            while (size < count - 1) {
-              add(rs.random.nextInt(maxPosition))
-            }
+          while (size < count - 1) {
+            add(rs.random.nextInt(maxPosition))
           }
+        }
           .sorted()
       } else {
-        val nonCuts =
-          buildSet {
-              while (size < sum) {
-                add(rs.random.nextInt(maxPosition))
-              }
-            }
-            .sorted()
+        val nonCuts = buildSet {
+          while (size < sum) {
+            add(rs.random.nextInt(maxPosition))
+          }
+        }
+          .sorted()
         buildList(count - 1) {
           var prev = -1
           for (nonCut in nonCuts) {

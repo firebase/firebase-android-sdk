@@ -181,13 +181,12 @@ class StringUtilUnitTest {
 
       private inline fun arb(
         maxLength: Arb<Int>,
-        crossinline toRange: (maxLength: Int) -> IntRange
-      ): Arb<EllipsizeMiddleTestCase> =
-        maxLength.flatMap { maxLength ->
-          Arb.charArray(Arb.int(toRange(maxLength)), Arb.char()).map {
-            EllipsizeMiddleTestCase(it.concatToString(), maxLength)
-          }
+        crossinline toRange: (maxLength: Int) -> IntRange,
+      ): Arb<EllipsizeMiddleTestCase> = maxLength.flatMap { maxLength ->
+        Arb.charArray(Arb.int(toRange(maxLength)), Arb.char()).map {
+          EllipsizeMiddleTestCase(it.concatToString(), maxLength)
         }
+      }
     }
   }
 
@@ -251,7 +250,7 @@ class StringUtilUnitTest {
     val propTestConfig =
       PropTestConfig(
         iterations = 1000,
-        edgeConfig = EdgeConfig(edgecasesGenerationProbability = 0.2)
+        edgeConfig = EdgeConfig(edgecasesGenerationProbability = 0.2),
       )
 
     fun ByteArray.toExpectedHexString(): String = buildString {

@@ -52,7 +52,7 @@ internal class FirebaseAIRegistrar : ComponentRegistrar {
             container.get(blockingDispatcher),
             container.getProvider(appCheckInterop),
             container.getProvider(internalAuthProvider),
-            container.getProvider(ondeviceInterop)
+            container.getProvider(ondeviceInterop),
           )
         }
         .build(),

@@ -55,6 +55,7 @@ public class ContentModality private constructor(public val ordinal: Int) {
       DOCUMENT -> "DOCUMENT"
       else -> "UNSPECIFIED"
     }
+
   public companion object {
     /** Unspecified modality. */
     @JvmField public val UNSPECIFIED: ContentModality = ContentModality(0)

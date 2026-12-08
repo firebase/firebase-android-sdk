@@ -33,6 +33,7 @@ import com.google.firebase.firestore.util.Assert.hardAssert
 /** A class that wraps either a Query or a RealtimePipeline. */
 sealed class QueryOrPipeline {
   internal data class QueryWrapper(internal val query: Query) : QueryOrPipeline()
+
   internal data class PipelineWrapper(internal val pipeline: RealtimePipeline) : QueryOrPipeline()
 
   val isQuery: Boolean
@@ -102,6 +103,7 @@ sealed class QueryOrPipeline {
 /** A class that wraps either a Target or a RealtimePipeline. */
 sealed class TargetOrPipeline {
   data class TargetWrapper(val target: Target) : TargetOrPipeline()
+
   internal data class PipelineWrapper(val pipeline: RealtimePipeline) : TargetOrPipeline()
 
   val isTarget: Boolean

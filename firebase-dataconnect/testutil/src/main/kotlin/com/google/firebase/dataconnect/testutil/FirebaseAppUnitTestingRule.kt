@@ -39,6 +39,7 @@ import com.google.firebase.initialize
  * ```
  * No instrumentation registered! Must run under a registering instrumentation.
  * ```
+ *
  * then make sure that the class is annotated with `@RunWith(AndroidJUnit4::class)`.
  *
  * Example:

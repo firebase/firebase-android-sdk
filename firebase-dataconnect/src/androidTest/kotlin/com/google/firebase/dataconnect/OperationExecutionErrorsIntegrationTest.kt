@@ -287,7 +287,9 @@ class OperationExecutionErrorsIntegrationTest : DataConnectIntegrationTestBase()
   @Serializable private data class IncompatibleData(val btzjhbfz7h: String)
 
   private fun Arb.Companion.incompatibleVariables(string: Arb<String> = Arb.alphanumericString()) =
-    string.map { IncompatibleVariables(it) }
+    string.map {
+      IncompatibleVariables(it)
+    }
 
   @Serializable private data class GetPersonWithPartialFailureVariables(val id: String)
 

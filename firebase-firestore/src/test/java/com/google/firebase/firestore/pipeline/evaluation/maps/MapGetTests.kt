@@ -46,7 +46,7 @@ class MapGetTests {
     assertEvaluatesTo(
       evaluate(expr),
       encodeValue(mapOf("b" to encodeValue(1L))),
-      "mapGet with nested map should return map"
+      "mapGet with nested map should return map",
     )
   }
 
@@ -83,13 +83,13 @@ class MapGetTests {
         array(mapOf("foo" to 1L)),
         constant(15),
         constant(2L),
-        constant(2.0)
+        constant(2.0),
       )
     for (mapExpr in invalidMaps) {
       val expr = mapGet(mapExpr, "d")
       assertEvaluatesToUnset(
         evaluate(expr),
-        "mapGet with wrong map type should return unset for $mapExpr"
+        "mapGet with wrong map type should return unset for $mapExpr",
       )
     }
   }

@@ -422,11 +422,10 @@ open class TestReportGenerator(private val apiToken: String) {
       )
     private val CLIENT: HttpClient =
       HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build()
-    private val DATE_FORMAT =
-      LocalDate.Format {
-        monthName(MonthNames.ENGLISH_ABBREVIATED)
-        char(' ')
-        dayOfMonth()
-      }
+    private val DATE_FORMAT = LocalDate.Format {
+      monthName(MonthNames.ENGLISH_ABBREVIATED)
+      char(' ')
+      dayOfMonth()
+    }
   }
 }

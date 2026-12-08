@@ -17,6 +17,4 @@ package com.google.firebase.appdistribution.gradle.models
 
 import com.google.gson.annotations.SerializedName
 
-data class WrappedErrorResponse(
-  @SerializedName("error") val error: ErrorPayload? = null,
-)
+data class WrappedErrorResponse(@SerializedName("error") val error: ErrorPayload? = null)

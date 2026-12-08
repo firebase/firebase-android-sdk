@@ -102,26 +102,25 @@ internal class DataConnectCacheDatabase(
 
       val coroutineScope = createSupervisorCoroutineScope(coroutineDispatcher, logger)
 
-      val initializeJob =
-        coroutineScope.async {
-          val sqliteDatabase = DataConnectSQLiteDatabaseOpener.open(dbFile, logger)
+      val initializeJob = coroutineScope.async {
+        val sqliteDatabase = DataConnectSQLiteDatabaseOpener.open(dbFile, logger)
 
-          var migrateSucceeded = false
-          try {
-            DataConnectCacheDatabaseMigrator.migrate(sqliteDatabase, logger)
-            migrateSucceeded = true
-          } finally {
-            if (!migrateSucceeded) {
-              sqliteDatabase
-                .runCatching { close() }
-                .onFailure { closeException ->
-                  logger.warn(closeException) { "SQLiteDatabase.close() failed" }
-                }
-            }
+        var migrateSucceeded = false
+        try {
+          DataConnectCacheDatabaseMigrator.migrate(sqliteDatabase, logger)
+          migrateSucceeded = true
+        } finally {
+          if (!migrateSucceeded) {
+            sqliteDatabase
+              .runCatching { close() }
+              .onFailure { closeException ->
+                logger.warn(closeException) { "SQLiteDatabase.close() failed" }
+              }
           }
-
-          sqliteDatabase
         }
+
+        sqliteDatabase
+      }
 
       val sqliteDatabase =
         initializeJob
@@ -132,17 +131,16 @@ internal class DataConnectCacheDatabase(
               coroutineScope.cancel()
               state = State.InitializeCalled.InitializeFailed(initializeException)
               throw initializeException
-            }
+            },
           )
 
       val transactionQueue = Channel<Job>(Int.MAX_VALUE)
 
-      val transactionsJob =
-        coroutineScope.launch {
-          for (transaction in transactionQueue) {
-            transaction.join()
-          }
+      val transactionsJob = coroutineScope.launch {
+        for (transaction in transactionQueue) {
+          transaction.join()
         }
+      }
 
       state =
         State.InitializeCalled.Initialized(
@@ -150,7 +148,7 @@ internal class DataConnectCacheDatabase(
           coroutineScope,
           coroutineDispatcher,
           transactionsJob,
-          transactionQueue
+          transactionQueue,
         )
     }
   }
@@ -165,22 +163,21 @@ internal class DataConnectCacheDatabase(
    * suspend, like the original invocation, until the "close" operation has completed.
    */
   suspend fun close() {
-    val initializedState: State.InitializeCalled.Initialized =
-      stateMutex.withLock {
-        when (val currentState = state) {
-          State.New,
-          is State.InitializeCalled.InitializeFailed -> {
-            state = State.CloseCalled.Closed
-            return
-          }
-          is State.InitializeCalled.Initialized -> {
-            state = State.CloseCalled.Closing(currentState)
-            currentState
-          }
-          is State.CloseCalled.Closing -> currentState.initialized
-          State.CloseCalled.Closed -> return
+    val initializedState: State.InitializeCalled.Initialized = stateMutex.withLock {
+      when (val currentState = state) {
+        State.New,
+        is State.InitializeCalled.InitializeFailed -> {
+          state = State.CloseCalled.Closed
+          return
         }
+        is State.InitializeCalled.Initialized -> {
+          state = State.CloseCalled.Closing(currentState)
+          currentState
+        }
+        is State.CloseCalled.Closing -> currentState.initialized
+        State.CloseCalled.Closed -> return
       }
+    }
 
     initializedState.run {
       transactionQueue.close() // Stop accepting new transactions.
@@ -319,7 +316,7 @@ internal class DataConnectCacheDatabase(
         queryResultProtoBytes.peek(),
         expiryProtoBytes.peek(),
         lastUpdateSequenceNumber.sequenceNumber,
-      )
+      ),
     )
     val rowId = getLastInsertRowId(logger)
     return SqliteQueryId(rowId)
@@ -385,7 +382,7 @@ internal class DataConnectCacheDatabase(
         entityId,
         entityStructBytes,
         lastUpdateSequenceNumber.sequenceNumber,
-      )
+      ),
     )
 
     val rowId = getLastInsertRowId(logger)
@@ -403,7 +400,7 @@ internal class DataConnectCacheDatabase(
         (query_id, entity_id)
         VALUES (?, ?)
       """,
-      arrayOf(query.sqliteRowId, entity.sqliteRowId)
+      arrayOf(query.sqliteRowId, entity.sqliteRowId),
     )
   }
 
@@ -502,8 +499,8 @@ internal class DataConnectCacheDatabase(
 
     /**
      * @property maxLastUpdateSequenceNumber The largest sequence number of the query or any of its
-     * constituent entities; null indicates that the sequence number is not known because the
-     * database was populated by an older version that was not sequence number aware.
+     *   constituent entities; null indicates that the sequence number is not known because the
+     *   database was populated by an older version that was not sequence number aware.
      */
     data class Found(
       val struct: Struct,
@@ -651,7 +648,7 @@ internal class DataConnectCacheDatabase(
         sqliteDatabase.updateEntities(
           user = user,
           entityStructById = entityStructById,
-          lastUpdateSequenceNumber = sequenceNumber
+          lastUpdateSequenceNumber = sequenceNumber,
         )
 
       sqliteDatabase.deleteEntityIdMappingsForQuery(query)
@@ -671,21 +668,20 @@ internal class DataConnectCacheDatabase(
   private suspend inline fun <T> runReadWriteTransaction(
     crossinline block: suspend (SQLiteDatabase) -> T
   ): T {
-    val initializedState: State.InitializeCalled.Initialized =
-      stateMutex.withLock {
-        when (val currentState = state) {
-          State.New ->
-            throw IllegalStateException(
-              "initialize() must be called before running a database transaction"
-            )
-          is State.InitializeCalled.InitializeFailed -> throw currentState.exception
-          is State.InitializeCalled.Initialized -> currentState
-          is State.CloseCalled ->
-            throw IllegalStateException(
-              "a database transaction cannot be started after calling close()"
-            )
-        }
+    val initializedState: State.InitializeCalled.Initialized = stateMutex.withLock {
+      when (val currentState = state) {
+        State.New ->
+          throw IllegalStateException(
+            "initialize() must be called before running a database transaction"
+          )
+        is State.InitializeCalled.InitializeFailed -> throw currentState.exception
+        is State.InitializeCalled.Initialized -> currentState
+        is State.CloseCalled ->
+          throw IllegalStateException(
+            "a database transaction cannot be started after calling close()"
+          )
       }
+    }
 
     return initializedState.run {
       coroutineScope {
@@ -726,6 +722,7 @@ internal class DataConnectCacheDatabase(
 
     sealed interface CloseCalled : State {
       class Closing(val initialized: InitializeCalled.Initialized) : CloseCalled
+
       object Closed : CloseCalled
     }
   }
@@ -758,8 +755,11 @@ private fun nanosFromMillis(millis: Long): BigInteger =
 
 private sealed interface Staleness {
   data object Unspecified : Staleness
+
   data object Invalid : Staleness
+
   data class Fresh(val freshnessRemaining: Duration) : Staleness
+
   data class Stale(val staleness: Duration) : Staleness
 }
 

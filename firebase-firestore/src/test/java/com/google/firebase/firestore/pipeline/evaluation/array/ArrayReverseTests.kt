@@ -97,7 +97,7 @@ class ArrayReverseTests {
     assertEvaluatesToError(evaluate(arrayReverse(constant(true))), "arrayReverse boolean")
     assertEvaluatesToError(
       evaluate(arrayReverse(map(mapOf("a" to 1)))),
-      "The function array_reverse(...) requires `Array` but got `MAP`."
+      "The function array_reverse(...) requires `Array` but got `MAP`.",
     )
   }
 }

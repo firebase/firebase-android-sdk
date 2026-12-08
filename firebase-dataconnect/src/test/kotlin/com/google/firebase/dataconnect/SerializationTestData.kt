@@ -52,7 +52,7 @@ object SerializationTestData {
 
   fun Arb.Companion.serializationTestData1(
     s: Arb<String> = Arb.string(),
-    i: Arb<Int> = Arb.int()
+    i: Arb<Int> = Arb.int(),
   ): Arb<TestData1> = arbitrary { TestData1(s.bind(), i.bind()) }
 
   @Serializable data class TestData2(val td: TestData1, val ntd: TestData1?)

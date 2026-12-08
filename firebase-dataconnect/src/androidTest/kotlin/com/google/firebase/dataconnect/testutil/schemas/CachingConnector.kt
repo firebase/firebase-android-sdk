@@ -43,7 +43,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
         "CachingString_Insert",
         variables,
         serializer<Data.Insert>(),
-        serializer()
+        serializer(),
       )
 
     val result = mutationRef.execute()
@@ -99,7 +99,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
         "CachingNullableString_Insert",
         variables,
         serializer<Data.Insert>(),
-        serializer()
+        serializer(),
       )
 
     val result = mutationRef.execute()
@@ -114,7 +114,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
         "CachingNullableString_Update",
         variables,
         serializer<Unit>(),
-        serializer()
+        serializer(),
       )
     mutationRef.execute()
   }
@@ -136,7 +136,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
         operationName,
         variables,
         serializer<Data.NullableStringGet>(),
-        serializer()
+        serializer(),
       )
     return queryRef.executeWithFetchPolicyIfNotNull(fetchPolicy)
   }
@@ -158,7 +158,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
         operationName,
         variables,
         serializer<Data.NullableStringGetMany>(),
-        serializer()
+        serializer(),
       )
     return queryRef.executeWithFetchPolicyIfNotNull(fetchPolicy)
   }
@@ -170,7 +170,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
         "CachingStringList_Insert",
         variables,
         serializer<Data.Insert>(),
-        serializer()
+        serializer(),
       )
 
     val result = mutationRef.execute()
@@ -219,7 +219,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
         operationName,
         variables,
         serializer<Data.StringListGetMany>(),
-        serializer()
+        serializer(),
       )
     return queryRef.executeWithFetchPolicyIfNotNull(fetchPolicy)
   }
@@ -231,7 +231,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
         "CachingNullableStringList_Insert",
         variables,
         serializer<Data.Insert>(),
-        serializer()
+        serializer(),
       )
 
     val result = mutationRef.execute()
@@ -246,7 +246,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
         "CachingNullableStringList_Update",
         variables,
         serializer<Unit>(),
-        serializer()
+        serializer(),
       )
     mutationRef.execute()
   }
@@ -268,7 +268,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
         operationName,
         variables,
         serializer<Data.NullableStringListGet>(),
-        serializer()
+        serializer(),
       )
     return queryRef.executeWithFetchPolicyIfNotNull(fetchPolicy)
   }
@@ -290,7 +290,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
         operationName,
         variables,
         serializer<Data.NullableStringListGetMany>(),
-        serializer()
+        serializer(),
       )
     return queryRef.executeWithFetchPolicyIfNotNull(fetchPolicy)
   }
@@ -302,7 +302,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
         "CachingStringNullableList_Insert",
         variables,
         serializer<Data.Insert>(),
-        serializer()
+        serializer(),
       )
 
     val result = mutationRef.execute()
@@ -317,7 +317,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
         "CachingStringNullableList_Update",
         variables,
         serializer<Unit>(),
-        serializer()
+        serializer(),
       )
     mutationRef.execute()
   }
@@ -339,7 +339,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
         operationName,
         variables,
         serializer<Data.StringNullableListGet>(),
-        serializer()
+        serializer(),
       )
     return queryRef.executeWithFetchPolicyIfNotNull(fetchPolicy)
   }
@@ -361,7 +361,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
         operationName,
         variables,
         serializer<Data.StringNullableListGetMany>(),
-        serializer()
+        serializer(),
       )
     return queryRef.executeWithFetchPolicyIfNotNull(fetchPolicy)
   }
@@ -373,7 +373,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
         "CachingNullableStringNullableList_Insert",
         variables,
         serializer<Data.Insert>(),
-        serializer()
+        serializer(),
       )
 
     val result = mutationRef.execute()
@@ -388,7 +388,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
         "CachingNullableStringNullableList_Update",
         variables,
         serializer<Unit>(),
-        serializer()
+        serializer(),
       )
     mutationRef.execute()
   }
@@ -410,7 +410,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
         operationName,
         variables,
         serializer<Data.NullableStringNullableListGet>(),
-        serializer()
+        serializer(),
       )
     return queryRef.executeWithFetchPolicyIfNotNull(fetchPolicy)
   }
@@ -419,14 +419,14 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
     getNullableStringNullableListsByTag(
       "CachingNullableStringNullableList_GetByTag",
       tag,
-      fetchPolicy
+      fetchPolicy,
     )
 
   suspend fun getNullableStringNullableListsByTag2(tag: String, fetchPolicy: FetchPolicy?) =
     getNullableStringNullableListsByTag(
       "CachingNullableStringNullableList_GetByTag2",
       tag,
-      fetchPolicy
+      fetchPolicy,
     )
 
   private suspend fun getNullableStringNullableListsByTag(
@@ -440,7 +440,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
         operationName,
         variables,
         serializer<Data.NullableStringNullableListGetMany>(),
-        serializer()
+        serializer(),
       )
     return queryRef.executeWithFetchPolicyIfNotNull(fetchPolicy)
   }
@@ -452,7 +452,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
         "CachingFloat_Insert",
         variables,
         serializer<Data.Insert>(),
-        serializer()
+        serializer(),
       )
 
     val result = mutationRef.execute()
@@ -508,7 +508,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
         "CachingNullableFloat_Insert",
         variables,
         serializer<Data.Insert>(),
-        serializer()
+        serializer(),
       )
 
     val result = mutationRef.execute()
@@ -523,7 +523,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
         "CachingNullableFloat_Update",
         variables,
         serializer<Unit>(),
-        serializer()
+        serializer(),
       )
     mutationRef.execute()
   }
@@ -562,7 +562,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
         operationName,
         variables,
         serializer<Data.NullableFloatGetMany>(),
-        serializer()
+        serializer(),
       )
     return queryRef.executeWithFetchPolicyIfNotNull(fetchPolicy)
   }
@@ -574,7 +574,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
         "CachingBoolean_Insert",
         variables,
         serializer<Data.Insert>(),
-        serializer()
+        serializer(),
       )
 
     val result = mutationRef.execute()
@@ -630,7 +630,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
         "CachingNullableBoolean_Insert",
         variables,
         serializer<Data.Insert>(),
-        serializer()
+        serializer(),
       )
 
     val result = mutationRef.execute()
@@ -645,7 +645,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
         "CachingNullableBoolean_Update",
         variables,
         serializer<Unit>(),
-        serializer()
+        serializer(),
       )
     mutationRef.execute()
   }
@@ -667,7 +667,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
         operationName,
         variables,
         serializer<Data.NullableBooleanGet>(),
-        serializer()
+        serializer(),
       )
     return queryRef.executeWithFetchPolicyIfNotNull(fetchPolicy)
   }
@@ -689,7 +689,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
         operationName,
         variables,
         serializer<Data.NullableBooleanGetMany>(),
-        serializer()
+        serializer(),
       )
     return queryRef.executeWithFetchPolicyIfNotNull(fetchPolicy)
   }
@@ -752,7 +752,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
         "CachingNullableAny_Insert",
         variables,
         serializer<Data.Insert>(),
-        serializer()
+        serializer(),
       )
 
     val result = mutationRef.execute()
@@ -784,7 +784,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
         operationName,
         variables,
         serializer<Data.NullableAnyValueGet>(),
-        serializer()
+        serializer(),
       )
     return queryRef.executeWithFetchPolicyIfNotNull(fetchPolicy)
   }
@@ -806,7 +806,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
         operationName,
         variables,
         serializer<Data.NullableAnyValueGetMany>(),
-        serializer()
+        serializer(),
       )
     return queryRef.executeWithFetchPolicyIfNotNull(fetchPolicy)
   }
@@ -817,7 +817,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
         "CachingMixed_Insert",
         variables,
         serializer<Data.Insert>(),
-        serializer()
+        serializer(),
       )
 
     val result = mutationRef.execute()
@@ -878,7 +878,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
     data class StringInsert(val string: String, val tag: OptionalVariable<String?>) {
       constructor(
         string: String,
-        tag: String?
+        tag: String?,
       ) : this(
         string = string,
         tag = if (tag === null) Undefined else Value(tag),
@@ -891,7 +891,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
     data class NullableStringInsert(val string: String?, val tag: OptionalVariable<String?>) {
       constructor(
         string: String?,
-        tag: String?
+        tag: String?,
       ) : this(
         string = string,
         tag = if (tag === null) Undefined else Value(tag),
@@ -904,7 +904,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
     data class StringListInsert(val strings: List<String>, val tag: OptionalVariable<String?>) {
       constructor(
         strings: List<String>,
-        tag: String?
+        tag: String?,
       ) : this(
         strings = strings,
         tag = if (tag === null) Undefined else Value(tag),
@@ -916,11 +916,11 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
     @Serializable
     data class NullableStringListInsert(
       val strings: List<String?>,
-      val tag: OptionalVariable<String?>
+      val tag: OptionalVariable<String?>,
     ) {
       constructor(
         strings: List<String?>,
-        tag: String?
+        tag: String?,
       ) : this(
         strings = strings,
         tag = if (tag === null) Undefined else Value(tag),
@@ -932,11 +932,11 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
     @Serializable
     data class StringNullableListInsert(
       val strings: List<String>?,
-      val tag: OptionalVariable<String?>
+      val tag: OptionalVariable<String?>,
     ) {
       constructor(
         strings: List<String>?,
-        tag: String?
+        tag: String?,
       ) : this(
         strings = strings,
         tag = if (tag === null) Undefined else Value(tag),
@@ -949,11 +949,11 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
     @Serializable
     data class NullableStringNullableListInsert(
       val strings: List<String?>?,
-      val tag: OptionalVariable<String?>
+      val tag: OptionalVariable<String?>,
     ) {
       constructor(
         strings: List<String?>?,
-        tag: String?
+        tag: String?,
       ) : this(
         strings = strings,
         tag = if (tag === null) Undefined else Value(tag),
@@ -966,7 +966,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
     data class FloatInsert(val float: Double, val tag: OptionalVariable<String?>) {
       constructor(
         float: Double,
-        tag: String?
+        tag: String?,
       ) : this(
         float = float,
         tag = if (tag === null) Undefined else Value(tag),
@@ -979,7 +979,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
     data class NullableFloatInsert(val float: Double?, val tag: OptionalVariable<String?>) {
       constructor(
         float: Double?,
-        tag: String?
+        tag: String?,
       ) : this(
         float = float,
         tag = if (tag === null) Undefined else Value(tag),
@@ -992,7 +992,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
     data class BooleanInsert(val boolean: Boolean, val tag: OptionalVariable<String?>) {
       constructor(
         boolean: Boolean,
-        tag: String?
+        tag: String?,
       ) : this(
         boolean = boolean,
         tag = if (tag === null) Undefined else Value(tag),
@@ -1005,7 +1005,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
     data class NullableBooleanInsert(val boolean: Boolean?, val tag: OptionalVariable<String?>) {
       constructor(
         boolean: Boolean?,
-        tag: String?
+        tag: String?,
       ) : this(
         boolean = boolean,
         tag = if (tag === null) Undefined else Value(tag),
@@ -1018,7 +1018,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
     data class AnyValueInsert(val any: AnyValue, val tag: OptionalVariable<String?>) {
       constructor(
         any: AnyValue,
-        tag: String?
+        tag: String?,
       ) : this(
         any = any,
         tag = if (tag === null) Undefined else Value(tag),
@@ -1031,7 +1031,7 @@ class CachingConnector(val dataConnect: FirebaseDataConnect) {
     data class NullableAnyValueInsert(val any: AnyValue?, val tag: OptionalVariable<String?>) {
       constructor(
         any: AnyValue?,
-        tag: String?
+        tag: String?,
       ) : this(
         any = any,
         tag = if (tag === null) Undefined else Value(tag),
@@ -1433,7 +1433,7 @@ private suspend fun <Data, Variables> QueryRef<Data, Variables>.executeWithFetch
 @JvmName("QueryResult_StringGet_shouldBe")
 fun QueryResult<CachingConnector.Data.StringGet, *>.shouldBe(
   string: String,
-  dataSource: DataSource
+  dataSource: DataSource,
 ) {
   assertSoftly {
     this.data.item.shouldNotBeNull().string shouldBe string
@@ -1444,7 +1444,7 @@ fun QueryResult<CachingConnector.Data.StringGet, *>.shouldBe(
 @JvmName("QueryResult_StringGetMany_shouldBe")
 fun QueryResult<CachingConnector.Data.StringGetMany, *>.shouldBe(
   strings: Collection<String>,
-  dataSource: DataSource
+  dataSource: DataSource,
 ) {
   assertSoftly {
     this.data.items.map { it.string } shouldContainExactlyInAnyOrder strings
@@ -1455,7 +1455,7 @@ fun QueryResult<CachingConnector.Data.StringGetMany, *>.shouldBe(
 @JvmName("QueryResult_NullableStringGet_shouldBe")
 fun QueryResult<CachingConnector.Data.NullableStringGet, *>.shouldBe(
   string: String?,
-  dataSource: DataSource
+  dataSource: DataSource,
 ) {
   assertSoftly {
     this.data.item.shouldNotBeNull().string shouldBe string
@@ -1466,7 +1466,7 @@ fun QueryResult<CachingConnector.Data.NullableStringGet, *>.shouldBe(
 @JvmName("QueryResult_NullableStringGetMany_shouldBe")
 fun QueryResult<CachingConnector.Data.NullableStringGetMany, *>.shouldBe(
   strings: Collection<String?>,
-  dataSource: DataSource
+  dataSource: DataSource,
 ) {
   assertSoftly {
     this.data.items.map { it.string } shouldContainExactlyInAnyOrder strings
@@ -1477,7 +1477,7 @@ fun QueryResult<CachingConnector.Data.NullableStringGetMany, *>.shouldBe(
 @JvmName("QueryResult_StringListGet_shouldBe")
 fun QueryResult<CachingConnector.Data.StringListGet, *>.shouldBe(
   strings: List<String>,
-  dataSource: DataSource
+  dataSource: DataSource,
 ) {
   assertSoftly {
     this.data.item.shouldNotBeNull().strings shouldBe strings
@@ -1488,7 +1488,7 @@ fun QueryResult<CachingConnector.Data.StringListGet, *>.shouldBe(
 @JvmName("QueryResult_StringListGetMany_shouldBe")
 fun QueryResult<CachingConnector.Data.StringListGetMany, *>.shouldBe(
   stringLists: Collection<List<String>>,
-  dataSource: DataSource
+  dataSource: DataSource,
 ) {
   assertSoftly {
     this.data.items.map { it.strings } shouldContainExactlyInAnyOrder stringLists
@@ -1499,7 +1499,7 @@ fun QueryResult<CachingConnector.Data.StringListGetMany, *>.shouldBe(
 @JvmName("QueryResult_NullableStringListGet_shouldBe")
 fun QueryResult<CachingConnector.Data.NullableStringListGet, *>.shouldBe(
   strings: List<String?>,
-  dataSource: DataSource
+  dataSource: DataSource,
 ) {
   assertSoftly {
     this.data.item.shouldNotBeNull().strings shouldBe strings
@@ -1510,7 +1510,7 @@ fun QueryResult<CachingConnector.Data.NullableStringListGet, *>.shouldBe(
 @JvmName("QueryResult_NullableStringListGetMany_shouldBe")
 fun QueryResult<CachingConnector.Data.NullableStringListGetMany, *>.shouldBe(
   stringLists: Collection<List<String?>>,
-  dataSource: DataSource
+  dataSource: DataSource,
 ) {
   assertSoftly {
     this.data.items.map { it.strings } shouldContainExactlyInAnyOrder stringLists
@@ -1521,7 +1521,7 @@ fun QueryResult<CachingConnector.Data.NullableStringListGetMany, *>.shouldBe(
 @JvmName("QueryResult_StringNullableListGet_shouldBe")
 fun QueryResult<CachingConnector.Data.StringNullableListGet, *>.shouldBe(
   strings: List<String>?,
-  dataSource: DataSource
+  dataSource: DataSource,
 ) {
   assertSoftly {
     this.data.item.shouldNotBeNull().strings shouldBe strings
@@ -1532,7 +1532,7 @@ fun QueryResult<CachingConnector.Data.StringNullableListGet, *>.shouldBe(
 @JvmName("QueryResult_StringNullableListGetMany_shouldBe")
 fun QueryResult<CachingConnector.Data.StringNullableListGetMany, *>.shouldBe(
   stringLists: Collection<List<String>?>,
-  dataSource: DataSource
+  dataSource: DataSource,
 ) {
   assertSoftly {
     this.data.items.map { it.strings } shouldContainExactlyInAnyOrder stringLists
@@ -1543,7 +1543,7 @@ fun QueryResult<CachingConnector.Data.StringNullableListGetMany, *>.shouldBe(
 @JvmName("QueryResult_NullableStringNullableListGet_shouldBe")
 fun QueryResult<CachingConnector.Data.NullableStringNullableListGet, *>.shouldBe(
   strings: List<String?>?,
-  dataSource: DataSource
+  dataSource: DataSource,
 ) {
   assertSoftly {
     this.data.item.shouldNotBeNull().strings shouldBe strings
@@ -1554,7 +1554,7 @@ fun QueryResult<CachingConnector.Data.NullableStringNullableListGet, *>.shouldBe
 @JvmName("QueryResult_NullableStringNullableListGetMany_shouldBe")
 fun QueryResult<CachingConnector.Data.NullableStringNullableListGetMany, *>.shouldBe(
   stringLists: Collection<List<String?>?>,
-  dataSource: DataSource
+  dataSource: DataSource,
 ) {
   assertSoftly {
     this.data.items.map { it.strings } shouldContainExactlyInAnyOrder stringLists
@@ -1573,7 +1573,7 @@ fun QueryResult<CachingConnector.Data.FloatGet, *>.shouldBe(float: Double, dataS
 @JvmName("QueryResult_FloatGetMany_shouldBe")
 fun QueryResult<CachingConnector.Data.FloatGetMany, *>.shouldBe(
   floats: Collection<Double>,
-  dataSource: DataSource
+  dataSource: DataSource,
 ) {
   assertSoftly {
     this.data.items.map { it.float } shouldContainExactlyInAnyOrder floats
@@ -1584,7 +1584,7 @@ fun QueryResult<CachingConnector.Data.FloatGetMany, *>.shouldBe(
 @JvmName("QueryResult_NullableFloatGet_shouldBe")
 fun QueryResult<CachingConnector.Data.NullableFloatGet, *>.shouldBe(
   float: Double?,
-  dataSource: DataSource
+  dataSource: DataSource,
 ) {
   assertSoftly {
     this.data.item.shouldNotBeNull().float shouldBe float
@@ -1595,7 +1595,7 @@ fun QueryResult<CachingConnector.Data.NullableFloatGet, *>.shouldBe(
 @JvmName("QueryResult_NullableFloatGetMany_shouldBe")
 fun QueryResult<CachingConnector.Data.NullableFloatGetMany, *>.shouldBe(
   floats: Collection<Double?>,
-  dataSource: DataSource
+  dataSource: DataSource,
 ) {
   assertSoftly {
     this.data.items.map { it.float } shouldContainExactlyInAnyOrder floats
@@ -1606,7 +1606,7 @@ fun QueryResult<CachingConnector.Data.NullableFloatGetMany, *>.shouldBe(
 @JvmName("QueryResult_BooleanGet_shouldBe")
 fun QueryResult<CachingConnector.Data.BooleanGet, *>.shouldBe(
   boolean: Boolean,
-  dataSource: DataSource
+  dataSource: DataSource,
 ) {
   assertSoftly {
     this.data.item.shouldNotBeNull().boolean shouldBe boolean
@@ -1617,7 +1617,7 @@ fun QueryResult<CachingConnector.Data.BooleanGet, *>.shouldBe(
 @JvmName("QueryResult_BooleanGetMany_shouldBe")
 fun QueryResult<CachingConnector.Data.BooleanGetMany, *>.shouldBe(
   booleans: Collection<Boolean>,
-  dataSource: DataSource
+  dataSource: DataSource,
 ) {
   assertSoftly {
     this.data.items.map { it.boolean } shouldContainExactlyInAnyOrder booleans
@@ -1628,7 +1628,7 @@ fun QueryResult<CachingConnector.Data.BooleanGetMany, *>.shouldBe(
 @JvmName("QueryResult_NullableBooleanGet_shouldBe")
 fun QueryResult<CachingConnector.Data.NullableBooleanGet, *>.shouldBe(
   boolean: Boolean?,
-  dataSource: DataSource
+  dataSource: DataSource,
 ) {
   assertSoftly {
     this.data.item.shouldNotBeNull().boolean shouldBe boolean
@@ -1639,7 +1639,7 @@ fun QueryResult<CachingConnector.Data.NullableBooleanGet, *>.shouldBe(
 @JvmName("QueryResult_NullableBooleanGetMany_shouldBe")
 fun QueryResult<CachingConnector.Data.NullableBooleanGetMany, *>.shouldBe(
   booleans: Collection<Boolean?>,
-  dataSource: DataSource
+  dataSource: DataSource,
 ) {
   assertSoftly {
     this.data.items.map { it.boolean } shouldContainExactlyInAnyOrder booleans
@@ -1650,7 +1650,7 @@ fun QueryResult<CachingConnector.Data.NullableBooleanGetMany, *>.shouldBe(
 @JvmName("QueryResult_AnyValueGet_shouldBe")
 fun QueryResult<CachingConnector.Data.AnyValueGet, *>.shouldBe(
   any: AnyValue,
-  dataSource: DataSource
+  dataSource: DataSource,
 ) {
   assertSoftly {
     this.data.item.shouldNotBeNull().any shouldBe any
@@ -1661,7 +1661,7 @@ fun QueryResult<CachingConnector.Data.AnyValueGet, *>.shouldBe(
 @JvmName("QueryResult_AnyValueGetMany_shouldBe")
 fun QueryResult<CachingConnector.Data.AnyValueGetMany, *>.shouldBe(
   anys: Collection<AnyValue>,
-  dataSource: DataSource
+  dataSource: DataSource,
 ) {
   assertSoftly {
     this.data.items.map { it.any } shouldContainExactlyInAnyOrder anys
@@ -1672,7 +1672,7 @@ fun QueryResult<CachingConnector.Data.AnyValueGetMany, *>.shouldBe(
 @JvmName("QueryResult_NullableAnyValueGet_shouldBe")
 fun QueryResult<CachingConnector.Data.NullableAnyValueGet, *>.shouldBe(
   any: AnyValue?,
-  dataSource: DataSource
+  dataSource: DataSource,
 ) {
   assertSoftly {
     this.data.item.shouldNotBeNull().any shouldBe any
@@ -1683,7 +1683,7 @@ fun QueryResult<CachingConnector.Data.NullableAnyValueGet, *>.shouldBe(
 @JvmName("QueryResult_NullableAnyValueGetMany_shouldBe")
 fun QueryResult<CachingConnector.Data.NullableAnyValueGetMany, *>.shouldBe(
   anys: Collection<AnyValue?>,
-  dataSource: DataSource
+  dataSource: DataSource,
 ) {
   assertSoftly {
     this.data.items.map { it.any } shouldContainExactlyInAnyOrder anys
@@ -1694,7 +1694,7 @@ fun QueryResult<CachingConnector.Data.NullableAnyValueGetMany, *>.shouldBe(
 @JvmName("QueryResult_MixedGet_shouldBe")
 fun QueryResult<CachingConnector.Data.MixedGet, *>.shouldBe(
   item: CachingConnector.Data.MixedGet.Item,
-  dataSource: DataSource
+  dataSource: DataSource,
 ) {
   assertSoftly {
     this.data.item.shouldNotBeNull() shouldBe item
@@ -1705,7 +1705,7 @@ fun QueryResult<CachingConnector.Data.MixedGet, *>.shouldBe(
 @JvmName("QueryResult_MixedGetMany_shouldBe")
 fun QueryResult<CachingConnector.Data.MixedGetMany, *>.shouldBe(
   items: Collection<CachingConnector.Data.MixedGet.Item>,
-  dataSource: DataSource
+  dataSource: DataSource,
 ) {
   assertSoftly {
     this.data.items.map { it.toMixedGetItem() } shouldContainExactlyInAnyOrder items

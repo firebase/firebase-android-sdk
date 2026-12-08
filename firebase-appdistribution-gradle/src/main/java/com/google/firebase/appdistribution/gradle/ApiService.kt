@@ -65,14 +65,14 @@ class ApiService(private val httpClient: AuthenticatedHttpClient) {
       createReleaseNotesResponse.isSuccessStatusCode,
       successMessage = "Added release notes successfully ${createReleaseNotesResponse.statusCode}",
       failureMessage =
-        "Unable to add release notes. Response code: ${createReleaseNotesResponse.statusCode}"
+        "Unable to add release notes. Response code: ${createReleaseNotesResponse.statusCode}",
     )
   }
 
   fun distributeRelease(
     releaseName: String,
     emails: List<String>,
-    groupIds: List<String>
+    groupIds: List<String>,
   ): Boolean {
     val jsonBody = buildDistributeReleaseJson(releaseName, emails, groupIds)
 
@@ -80,7 +80,7 @@ class ApiService(private val httpClient: AuthenticatedHttpClient) {
       httpClient
         .newPostRequest(
           ApiEndpoints.getDistributeReleaseEndpoint(releaseName),
-          buildHttpContent(jsonBody)
+          buildHttpContent(jsonBody),
         )
         .execute()
 
@@ -88,7 +88,7 @@ class ApiService(private val httpClient: AuthenticatedHttpClient) {
       distributeReleaseResponse.isSuccessStatusCode,
       successMessage = "Added testers/groups successfully ${distributeReleaseResponse.statusCode}",
       failureMessage =
-        "Unable to add testers/groups. Response code: ${distributeReleaseResponse.statusCode}"
+        "Unable to add testers/groups. Response code: ${distributeReleaseResponse.statusCode}",
     )
   }
 
@@ -104,13 +104,13 @@ class ApiService(private val httpClient: AuthenticatedHttpClient) {
         loginCredential = testLoginCredential,
         deviceExecutions = testDevices.map { DeviceExecution(device = it) },
         testCase = testCaseName,
-        resultsBucket = resultsBucketName
+        resultsBucket = resultsBucketName,
       )
     val response =
       httpClient
         .newPostRequest(
           ApiEndpoints.getCreateReleaseTestEndpoint(releaseName),
-          buildHttpContent(Gson().toJsonTree(releaseTest))
+          buildHttpContent(Gson().toJsonTree(releaseTest)),
         )
         .execute()
 
@@ -121,7 +121,7 @@ class ApiService(private val httpClient: AuthenticatedHttpClient) {
       logger.lifecycle(
         "{} successfully [{}]. Note: This feature is in beta.",
         prefix,
-        response.statusCode
+        response.statusCode,
       )
       Gson().fromJson(response.parseAsString(), ReleaseTest::class.java)
     } else {
@@ -170,7 +170,7 @@ class ApiService(private val httpClient: AuthenticatedHttpClient) {
     return logAndReturnSuccess(
       response.isSuccessStatusCode,
       successMessage = "Testers added successfully [${response.statusCode}]",
-      failureMessage = "Unable to add testers. Response code: ${response.statusCode}"
+      failureMessage = "Unable to add testers. Response code: ${response.statusCode}",
     )
   }
 
@@ -215,7 +215,7 @@ class ApiService(private val httpClient: AuthenticatedHttpClient) {
   fun buildDistributeReleaseJson(
     releaseName: String,
     emails: List<String>,
-    groupIds: List<String>
+    groupIds: List<String>,
   ): JsonObject {
     val jsonBody = JsonObject()
     jsonBody.add("name", JsonPrimitive(releaseName))
@@ -234,7 +234,7 @@ class ApiService(private val httpClient: AuthenticatedHttpClient) {
   private fun logAndReturnSuccess(
     success: Boolean,
     successMessage: String,
-    failureMessage: String
+    failureMessage: String,
   ): Boolean {
     return if (success) {
       logger.info(successMessage)

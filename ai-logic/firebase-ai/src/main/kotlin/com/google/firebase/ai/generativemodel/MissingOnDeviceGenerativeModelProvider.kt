@@ -47,7 +47,7 @@ internal class MissingOnDeviceGenerativeModelProvider : GenerativeModelProvider 
 
   override suspend fun <T : Any> generateObject(
     jsonSchema: JsonSchema<T>,
-    prompt: List<Content>
+    prompt: List<Content>,
   ): GenerateObjectResponse<T> {
     throw FirebaseAIException.from(
       FirebaseAIOnDeviceNotAvailableException("On-device model is not available")

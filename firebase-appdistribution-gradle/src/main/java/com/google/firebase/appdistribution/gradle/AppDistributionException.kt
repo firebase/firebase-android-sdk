@@ -116,7 +116,7 @@ constructor(
 
   private constructor(
     reason: Reason,
-    subReason: Reason
+    subReason: Reason,
   ) : this(reason, extraInformation = subReason.message)
 
   companion object {
@@ -154,7 +154,7 @@ constructor(
       AppDistributionException(
         reason,
         cause,
-        "[${cause.statusCode}] ${getParsedMessageOrStatusMessage(cause)}"
+        "[${cause.statusCode}] ${getParsedMessageOrStatusMessage(cause)}",
       )
 
     fun forAabState(state: AabState?): AppDistributionException {

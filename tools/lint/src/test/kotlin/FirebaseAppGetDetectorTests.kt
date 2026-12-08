@@ -22,18 +22,18 @@ import com.android.tools.lint.detector.api.Issue
 
 private val FIREBASE_APP =
   """
-    package com.google.firebase;
-    
-    public class FirebaseApp {
-      public <T> T get(Class<T> t) {
-        return null;
-      }
-      
-      public static FirebaseApp getInstance() {
-        return null;
-      }
+  package com.google.firebase;
+
+  public class FirebaseApp {
+    public <T> T get(Class<T> t) {
+      return null;
     }
-"""
+    
+    public static FirebaseApp getInstance() {
+      return null;
+    }
+  }
+  """
     .trimIndent()
 
 class FirebaseAppGetDetectorTests : LintDetectorTest() {
@@ -47,16 +47,16 @@ class FirebaseAppGetDetectorTests : LintDetectorTest() {
         java(FIREBASE_APP),
         java(
           """
-            import com.google.firebase.FirebaseApp;
-            
-            public class Foo {
-              public static Foo getInstance(FirebaseApp app) {
-                return app.get(Foo.class);
-              } 
-            }
-        """
+          import com.google.firebase.FirebaseApp;
+
+          public class Foo {
+            public static Foo getInstance(FirebaseApp app) {
+              return app.get(Foo.class);
+            } 
+          }
+          """
             .trimIndent()
-        )
+        ),
       )
       .run()
       .expectClean()
@@ -68,17 +68,17 @@ class FirebaseAppGetDetectorTests : LintDetectorTest() {
         java(FIREBASE_APP),
         java(
           """
-            import com.google.firebase.FirebaseApp;
-            
-            public class Foo {
-              public static FooImpl getInstance(FirebaseApp app) {
-                return app.get(FooImpl.class);
-              } 
-            }
-            class FooImpl extends Foo {}
-        """
+          import com.google.firebase.FirebaseApp;
+
+          public class Foo {
+            public static FooImpl getInstance(FirebaseApp app) {
+              return app.get(FooImpl.class);
+            } 
+          }
+          class FooImpl extends Foo {}
+          """
             .trimIndent()
-        )
+        ),
       )
       .run()
       .expectClean()
@@ -90,17 +90,17 @@ class FirebaseAppGetDetectorTests : LintDetectorTest() {
         java(FIREBASE_APP),
         java(
           """
-            import com.google.firebase.FirebaseApp;
-            
-            public class Foo {
-              public static String getInstance(FirebaseApp app) {
-                app.get(Foo.class);
-                return "";
-              } 
-            }
-        """
+          import com.google.firebase.FirebaseApp;
+
+          public class Foo {
+            public static String getInstance(FirebaseApp app) {
+              app.get(Foo.class);
+              return "";
+            } 
+          }
+          """
             .trimIndent()
-        )
+        ),
       )
       .run()
       .checkContains("Use of FirebaseApp#get(Class) is discouraged")
@@ -112,20 +112,20 @@ class FirebaseAppGetDetectorTests : LintDetectorTest() {
         java(FIREBASE_APP),
         kotlin(
           """
-            import com.google.firebase.FirebaseApp
-            
-            class Foo {
-              companion object {
-                @JvmStatic
-                val instance = FirebaseApp.getInstance().get(Foo::class.java)
+          import com.google.firebase.FirebaseApp
 
-                @JvmStatic
-                fun getInstance(app: FirebaseApp): Foo = app.get(Foo::class.java)
-              }
+          class Foo {
+            companion object {
+              @JvmStatic
+              val instance = FirebaseApp.getInstance().get(Foo::class.java)
+
+              @JvmStatic
+              fun getInstance(app: FirebaseApp): Foo = app.get(Foo::class.java)
             }
-        """
+          }
+          """
             .trimIndent()
-        )
+        ),
       )
       .run()
       .expectClean()
@@ -137,21 +137,21 @@ class FirebaseAppGetDetectorTests : LintDetectorTest() {
         java(FIREBASE_APP),
         kotlin(
           """
-            import com.google.firebase.FirebaseApp
-            
-            class Foo {
-              companion object {
-                @JvmStatic
-                val instance = FirebaseApp.getInstance().get(FooImpl::class.java)
+          import com.google.firebase.FirebaseApp
 
-                @JvmStatic
-                fun getInstance(app: FirebaseApp): Foo = app.get(FooImpl::class.java)
-              }
+          class Foo {
+            companion object {
+              @JvmStatic
+              val instance = FirebaseApp.getInstance().get(FooImpl::class.java)
+
+              @JvmStatic
+              fun getInstance(app: FirebaseApp): Foo = app.get(FooImpl::class.java)
             }
-            class FooImpl : Foo()
-        """
+          }
+          class FooImpl : Foo()
+          """
             .trimIndent()
-        )
+        ),
       )
       .run()
       .expectClean()
@@ -163,18 +163,18 @@ class FirebaseAppGetDetectorTests : LintDetectorTest() {
         java(FIREBASE_APP),
         kotlin(
           """
-            import com.google.firebase.FirebaseApp;
-            
-            class Foo {
-              companion object {
+          import com.google.firebase.FirebaseApp;
 
-                @JvmStatic
-                fun getInstance(app: FirebaseApp) = "".also { app.get(Foo::class.java) }
-              }
+          class Foo {
+            companion object {
+
+              @JvmStatic
+              fun getInstance(app: FirebaseApp) = "".also { app.get(Foo::class.java) }
             }
-        """
+          }
+          """
             .trimIndent()
-        )
+        ),
       )
       .run()
       .checkContains("Use of FirebaseApp#get(Class) is discouraged")

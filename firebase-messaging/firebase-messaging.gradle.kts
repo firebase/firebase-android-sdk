@@ -87,7 +87,7 @@ kotlin { compilerOptions { jvmTarget = JvmTarget.JVM_1_8 } }
 tasks.withType<Test>().configureEach {
   jvmArgs(
     "--add-opens=java.base/java.lang.reflect=ALL-UNNAMED",
-    "--add-opens=java.base/java.lang=ALL-UNNAMED"
+    "--add-opens=java.base/java.lang=ALL-UNNAMED",
   )
 }
 

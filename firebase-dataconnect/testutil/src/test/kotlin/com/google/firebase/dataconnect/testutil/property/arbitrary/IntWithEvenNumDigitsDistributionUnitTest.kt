@@ -29,9 +29,13 @@ class IntWithEvenNumDigitsDistributionUnitTest :
   AbstractWithEvenNumDigitsDistributionUnitTest<Int, IntRange>(maxDigitCount = 10, zero = 0) {
 
   override fun getSign(value: Int) = value.sign
+
   override fun countBase10Digits(value: Int) = value.countBase10Digits()
+
   override fun arbDistribution() = Arb.intWithEvenNumDigitsDistribution()
+
   override fun arbDistribution(range: IntRange) = Arb.intWithEvenNumDigitsDistribution(range)
+
   override fun arbNonNegativeDistribution() = Arb.nonNegativeIntWithEvenNumDigitsDistribution()
 
   override fun arbRange(): Arb<IntRange> =

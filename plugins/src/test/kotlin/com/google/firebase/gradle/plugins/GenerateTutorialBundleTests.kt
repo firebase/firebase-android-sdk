@@ -68,34 +68,34 @@ class GenerateTutorialBundleTests : FunSpec() {
 
     tutorialFile.readText().trim() shouldBeText
       """
-        <!DOCTYPE root [
-          <!-- Common Firebase dependencies -->
-          <!-- Google services Gradle plugin -->
-          <!ENTITY google-services-plugin-class "com.google.gms:google-services:1.2.3">
-          <!ENTITY google-services-plugin "com.google.gms.google-services">
-          <!ENTITY gradle-plugin-class "com.android.tools.build:gradle:8.1.0">
+      <!DOCTYPE root [
+        <!-- Common Firebase dependencies -->
+        <!-- Google services Gradle plugin -->
+        <!ENTITY google-services-plugin-class "com.google.gms:google-services:1.2.3">
+        <!ENTITY google-services-plugin "com.google.gms.google-services">
+        <!ENTITY gradle-plugin-class "com.android.tools.build:gradle:8.1.0">
 
-          <!-- Firebase SDK libraries -->
-          <!-- Analytics -->
-          <!ENTITY analytics-dependency "com.google.firebase:firebase-analytics:1.2.4">
-          <!-- Crashlytics -->
-          <!ENTITY crashlytics-dependency "com.google.firebase:firebase-crashlytics:12.0.0">
-          <!-- Performance Monitoring -->
-          <!ENTITY perf-dependency "com.google.firebase:firebase-perf:10.2.3">
-          <!-- Firebase AI Logic -->
-          <!ENTITY firebase-ai-dependency "com.google.firebase:firebase-ai:9.2.3">
+        <!-- Firebase SDK libraries -->
+        <!-- Analytics -->
+        <!ENTITY analytics-dependency "com.google.firebase:firebase-analytics:1.2.4">
+        <!-- Crashlytics -->
+        <!ENTITY crashlytics-dependency "com.google.firebase:firebase-crashlytics:12.0.0">
+        <!-- Performance Monitoring -->
+        <!ENTITY perf-dependency "com.google.firebase:firebase-perf:10.2.3">
+        <!-- Firebase AI Logic -->
+        <!ENTITY firebase-ai-dependency "com.google.firebase:firebase-ai:9.2.3">
 
-          <!-- Firebase Gradle plugins -->
-          <!-- App Distribution -->
-          <!ENTITY appdistribution-plugin-class "com.google.firebase:firebase-appdistribution-gradle:1.21.3">
-          <!ENTITY appdistribution-plugin "com.google.firebase.appdistribution">
-          <!-- Crashlytics -->
-          <!ENTITY crashlytics-plugin-class "com.google.firebase:firebase-crashlytics-gradle:15.1.0">
-          <!ENTITY crashlytics-plugin "com.google.firebase.crashlytics">
-          <!-- Perf Plugin -->
-          <!ENTITY perf-plugin-class "com.google.firebase:perf-plugin:20.5.6">
-          <!ENTITY perf-plugin "com.google.firebase.firebase-perf">
-        ]>
+        <!-- Firebase Gradle plugins -->
+        <!-- App Distribution -->
+        <!ENTITY appdistribution-plugin-class "com.google.firebase:firebase-appdistribution-gradle:1.21.3">
+        <!ENTITY appdistribution-plugin "com.google.firebase.appdistribution">
+        <!-- Crashlytics -->
+        <!ENTITY crashlytics-plugin-class "com.google.firebase:firebase-crashlytics-gradle:15.1.0">
+        <!ENTITY crashlytics-plugin "com.google.firebase.crashlytics">
+        <!-- Perf Plugin -->
+        <!ENTITY perf-plugin-class "com.google.firebase:perf-plugin:20.5.6">
+        <!ENTITY perf-plugin "com.google.firebase.firebase-perf">
+      ]>
       """
         .trimIndent()
   }
@@ -109,7 +109,7 @@ class GenerateTutorialBundleTests : FunSpec() {
       <!DOCTYPE root [
 
       ]>
-    """
+      """
         .trimIndent()
   }
 
@@ -167,7 +167,7 @@ class GenerateTutorialBundleTests : FunSpec() {
         <!ENTITY crashlytics-plugin-class "com.google.firebase:firebase-crashlytics-gradle:1.15.0">
         <!ENTITY crashlytics-plugin "com.google.firebase.crashlytics">
       ]>
-    """
+      """
         .trimIndent()
   }
 
@@ -217,7 +217,7 @@ class GenerateTutorialBundleTests : FunSpec() {
         <!ENTITY crashlytics-plugin-class "com.google.firebase:firebase-crashlytics-gradle:15.1.0">
         <!ENTITY crashlytics-plugin "com.google.firebase.crashlytics">
       ]>
-    """
+      """
         .trimIndent()
   }
 
@@ -266,11 +266,11 @@ class GenerateTutorialBundleTests : FunSpec() {
     file.shouldExist()
     file.readText().trim() shouldBeText
       """
-        <!DOCTYPE root [
-          <!-- Firebase SDK libraries -->
-          <!-- Authentication -->
-          <!ENTITY auth-dependency "com.google.firebase:firebase-auth:10.0.0">
-        ]>
+      <!DOCTYPE root [
+        <!-- Firebase SDK libraries -->
+        <!-- Authentication -->
+        <!ENTITY auth-dependency "com.google.firebase:firebase-auth:10.0.0">
+      ]>
       """
         .trimIndent()
   }

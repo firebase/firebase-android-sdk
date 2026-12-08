@@ -108,6 +108,7 @@ public class FirebaseFunctionsException : FirebaseException {
     public companion object {
       // Create the canonical list of Status instances indexed by their code values.
       private val STATUS_LIST = buildStatusList()
+
       private fun buildStatusList(): SparseArray<Code> {
         val codes = SparseArray<Code>()
         for (c in values()) {
@@ -177,7 +178,7 @@ public class FirebaseFunctionsException : FirebaseException {
     message: String,
     code: Code,
     details: Any?,
-    cause: Throwable?
+    cause: Throwable?,
   ) : super(message, cause!!) {
     this.code = code
     this.details = details
@@ -196,7 +197,7 @@ public class FirebaseFunctionsException : FirebaseException {
     internal fun fromResponse(
       code: Code,
       body: String?,
-      serializer: Serializer
+      serializer: Serializer,
     ): FirebaseFunctionsException? {
       // Start with reasonable defaults from the status code.
       var actualCode = code

@@ -94,7 +94,7 @@ class ThrowableUtilUnitTest {
     data class RepeatedExceptions(
       val repeatCount: Int,
       val originalList: List<Throwable>,
-      val listWithRepeats: List<Throwable>
+      val listWithRepeats: List<Throwable>,
     )
     val repeatedExceptionsArb =
       Arb.bind(exceptionsArb, repeatCountArb, Arb.random()) { exceptions, repeatCount, random ->
@@ -292,13 +292,12 @@ class ThrowableUtilUnitTest {
     val exception =
       shouldThrow<Throwable> {
         throwCombinedException {
-          val jobs =
-            exceptions.map { exception ->
-              backgroundScope.launch(Dispatchers.Default) {
-                latch.countDown().await()
-                runCatching { throw exception }
-              }
+          val jobs = exceptions.map { exception ->
+            backgroundScope.launch(Dispatchers.Default) {
+              latch.countDown().await()
+              runCatching { throw exception }
             }
+          }
           jobs.joinAll()
         }
       }

@@ -38,7 +38,7 @@ data class FirebaseTestExecutorsContainer(
   val ui: CoroutineContext,
   val blocking: CoroutineContext,
   val background: CoroutineContext,
-  val lite: CoroutineContext
+  val lite: CoroutineContext,
 )
 
 /**
@@ -72,5 +72,5 @@ val TestScope.firebaseExecutors: FirebaseTestExecutorsContainer
       TestOnlyExecutors.ui().asCoroutineDispatcher() + coroutineContext,
       TestOnlyExecutors.blocking().asCoroutineDispatcher() + coroutineContext,
       TestOnlyExecutors.background().asCoroutineDispatcher() + coroutineContext,
-      TestOnlyExecutors.lite().asCoroutineDispatcher() + coroutineContext
+      TestOnlyExecutors.lite().asCoroutineDispatcher() + coroutineContext,
     )

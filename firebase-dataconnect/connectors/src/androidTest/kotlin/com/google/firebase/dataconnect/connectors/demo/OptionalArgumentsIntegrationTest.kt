@@ -46,7 +46,7 @@ class OptionalArgumentsIntegrationTest : DemoConnectorIntegrationTestBase() {
         nullable1 = null,
         nullable2 = nullable2,
         nullable3 = null,
-        nullableWithSchemaDefault = "pb429m"
+        nullableWithSchemaDefault = "pb429m",
       )
   }
 }

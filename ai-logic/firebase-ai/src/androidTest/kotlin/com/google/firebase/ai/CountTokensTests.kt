@@ -87,7 +87,7 @@ class CountTokensTests {
         val response =
           model.countTokens(
             Content.Builder().text("this is text").build(),
-            Content.Builder().image(bitmap).build()
+            Content.Builder().image(bitmap).build(),
           )
         checkTokenCountsMatch(response)
         response.promptTokensDetails.size shouldBe 2
@@ -180,7 +180,7 @@ class CountTokensTests {
               }
             ]
           }
-        """
+          """
             .trimIndent()
         val response =
           model.countTokens(

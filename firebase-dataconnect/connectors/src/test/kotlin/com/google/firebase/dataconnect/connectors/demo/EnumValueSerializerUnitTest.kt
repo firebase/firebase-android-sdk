@@ -87,7 +87,7 @@ class EnumValueSerializerUnitTest {
     val propTestConfig =
       PropTestConfig(
         iterations = 500,
-        edgeConfig = EdgeConfig(edgecasesGenerationProbability = 0.2)
+        edgeConfig = EdgeConfig(edgecasesGenerationProbability = 0.2),
       )
 
     fun Arb.Companion.unknownEnumValue(

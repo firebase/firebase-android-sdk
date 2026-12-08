@@ -111,7 +111,7 @@ internal fun DataConnectArb.graphqlErrorProto(
           Arb.choice(
             Arb.proto.stringValue(),
             Arb.int().map { it.toValueProto() },
-          )
+          ),
       )
       .map { it.listValue }
       .orNull(nullProbability = 0.2),
@@ -158,7 +158,7 @@ internal fun DataConnectArb.operationFailureResponseImpl(
   }
 
 internal fun DataConnectArb.sqliteSequenceNumber(
-  long: Arb<Long> = Arb.longWithEvenNumDigitsDistribution(),
+  long: Arb<Long> = Arb.longWithEvenNumDigitsDistribution()
 ): Arb<SqliteSequenceNumber> = long.map(::SqliteSequenceNumber)
 
 internal fun DataConnectArb.operationResult(
@@ -190,7 +190,7 @@ internal fun <Data, Variables> DataConnectArb.queryRefImpl(
 
 internal inline fun <Data, reified Variables> DataConnectArb.queryRefImpl(
   constructorArguments: Arb<OperationRefConstructorArguments<Data, Variables>> =
-    operationRefConstructorArguments(),
+    operationRefConstructorArguments()
 ): Arb<QueryRefImpl<Data, Variables>> = arbitrary {
   val args = constructorArguments.bind()
   QueryRefImpl(
@@ -229,7 +229,7 @@ internal fun <Data, Variables> DataConnectArb.mutationRefImpl(
 
 internal inline fun <Data, reified Variables> DataConnectArb.mutationRefImpl(
   constructorArguments: Arb<OperationRefConstructorArguments<Data, Variables>> =
-    operationRefConstructorArguments(),
+    operationRefConstructorArguments()
 ): Arb<MutationRefImpl<Data, Variables>> = arbitrary {
   val args = constructorArguments.bind()
   MutationRefImpl(
@@ -268,7 +268,7 @@ internal fun <Data, Variables> DataConnectArb.operationRefImpl(
 
 internal inline fun <Data, reified Variables> DataConnectArb.operationRefImpl(
   constructorArguments: Arb<OperationRefConstructorArguments<Data, Variables>> =
-    operationRefConstructorArguments(),
+    operationRefConstructorArguments()
 ): Arb<OperationRefImpl<Data, Variables>> = arbitrary {
   val args = constructorArguments.bind()
   StubOperationRefImpl(
@@ -322,7 +322,7 @@ internal data class OperationRefConstructorArguments<Data, Variables>(
     )
 
   fun <NewData> withDataDeserializer(
-    dataDeserializer: DeserializationStrategy<NewData>,
+    dataDeserializer: DeserializationStrategy<NewData>
   ): OperationRefConstructorArguments<NewData, Variables> =
     OperationRefConstructorArguments(
       dataConnect = dataConnect,
@@ -391,7 +391,7 @@ internal fun DataConnectArb.authTokenResult(
 ): Arb<GetAuthTokenResult> = Arb.bind(accessToken, authUid, ::GetAuthTokenResult)
 
 internal fun DataConnectArb.appCheckTokenResult(
-  accessToken: Arb<String?> = appCheckToken().orNull(nullProbability = 0.33),
+  accessToken: Arb<String?> = appCheckToken().orNull(nullProbability = 0.33)
 ): Arb<GetAppCheckTokenResult> = accessToken.map { GetAppCheckTokenResult(it) }
 
 internal fun DataConnectArb.semanticVersion(
@@ -437,16 +437,15 @@ internal fun DataConnectArb.dataConnectPropertiesProto(
 
 internal fun DataConnectArb.graphqlResponseExtensions(
   dataConnectProperties: Arb<List<GraphqlResponseExtensionsProto.DataConnectProperties>> =
-    Arb.list(dataConnectPropertiesProto(), 0..3),
-): Arb<GraphqlResponseExtensionsProto> =
-  dataConnectProperties.map { dataConnectProperties ->
-    GraphqlResponseExtensionsProto.newBuilder().addAllDataConnect(dataConnectProperties).build()
-  }
+    Arb.list(dataConnectPropertiesProto(), 0..3)
+): Arb<GraphqlResponseExtensionsProto> = dataConnectProperties.map { dataConnectProperties ->
+  GraphqlResponseExtensionsProto.newBuilder().addAllDataConnect(dataConnectProperties).build()
+}
 
 internal fun DataConnectArb.executeQueryResponse(
   data: Arb<Struct> = Arb.proto.struct().map { it.struct },
   errors: Arb<List<GraphqlErrorProto>> = Arb.list(graphqlErrorProto(), 0..3),
-  extensions: Arb<GraphqlResponseExtensionsProto> = graphqlResponseExtensions()
+  extensions: Arb<GraphqlResponseExtensionsProto> = graphqlResponseExtensions(),
 ): Arb<ExecuteQueryResponseProto> =
   Arb.bind(data, errors, extensions) { data, errors, extensions ->
     ExecuteQueryResponseProto.newBuilder()
@@ -465,11 +464,11 @@ internal fun DataConnectArb.executeMutationResponse(
   }
 
 internal fun DataConnectArb.executeQueryResultFromCache(
-  struct: Arb<Struct> = Arb.proto.struct().map { it.struct },
+  struct: Arb<Struct> = Arb.proto.struct().map { it.struct }
 ): Arb<ExecuteQueryResult.FromCache> = struct.map(ExecuteQueryResult::FromCache)
 
 internal fun DataConnectArb.executeQueryResultFromServer(
-  executeQueryResponse: Arb<ExecuteQueryResponseProto> = executeQueryResponse(),
+  executeQueryResponse: Arb<ExecuteQueryResponseProto> = executeQueryResponse()
 ): Arb<ExecuteQueryResult.FromServer> = executeQueryResponse.map(ExecuteQueryResult::FromServer)
 
 internal fun DataConnectArb.executeQueryResult(

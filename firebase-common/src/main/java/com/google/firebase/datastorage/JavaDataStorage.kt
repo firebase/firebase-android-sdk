@@ -43,7 +43,7 @@ import kotlinx.coroutines.runBlocking
  * like [@Background][Background].
  *
  * > Do **NOT** use this _unless_ you're bridging Java code. If you're writing new code, or your
- * code is in Kotlin, then you should create your own singleton that uses [DataStore] directly.
+ * > code is in Kotlin, then you should create your own singleton that uses [DataStore] directly.
  *
  * Example:
  * ```java
@@ -52,7 +52,6 @@ import kotlinx.coroutines.runBlocking
  *
  * @property context The [Context] that this data will be saved under.
  * @property name What the storage file should be named.
- *
  * @hide
  */
 class JavaDataStorage(val context: Context, val name: String) {
@@ -70,10 +69,10 @@ class JavaDataStorage(val context: Context, val name: String) {
           Log.w(
             JavaDataStorage::class.simpleName,
             "CorruptionException in ${name} DataStore running in process ${Process.myPid()}",
-            ex
+            ex,
           )
           emptyPreferences()
-        }
+        },
     )
 
   private val dataStore = context.dataStore
@@ -97,7 +96,6 @@ class JavaDataStorage(val context: Context, val name: String) {
    *
    * @param key The typed key of the entry to get data for.
    * @param defaultValue A value to default to, if the key isn't found.
-   *
    * @see Preferences.getOrDefault
    */
   fun <T> getSync(key: Preferences.Key<T>, defaultValue: T): T = runBlocking {
@@ -138,7 +136,6 @@ class JavaDataStorage(val context: Context, val name: String) {
    *
    * @param key The typed key of the entry to save the data under.
    * @param value The data to save.
-   *
    * @return The [Preferences] object that the data was saved under.
    */
   fun <T> putSync(key: Preferences.Key<T>, value: T): Preferences = runBlocking {
@@ -197,11 +194,9 @@ class JavaDataStorage(val context: Context, val name: String) {
    * ```
    *
    * @param transform A callback to invoke with the [MutablePreferences] object.
-   *
    * @return The [Preferences] object that the data was saved under.
    * @throws IllegalStateException If you attempt to call [editSync] within another [transform]
-   * block.
-   *
+   *   block.
    * @see Preferences.getOrDefault
    */
   fun editSync(transform: (MutablePreferences) -> Unit): Preferences = runBlocking {
@@ -211,7 +206,7 @@ class JavaDataStorage(val context: Context, val name: String) {
         Don't call JavaDataStorage.edit() from within an existing edit() callback.
         This causes deadlocks, and is generally indicative of a code smell.
         Instead, either pass around the initial `MutablePreferences` instance, or don't do everything in a single callback. 
-      """
+        """
           .trimIndent()
       )
     }

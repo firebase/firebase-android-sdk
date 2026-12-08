@@ -244,7 +244,7 @@ class CacheSettingsUnitTest {
       propTestConfig,
       Arb.dataConnect.cacheSettings(),
       Arb.enum<Storage>(),
-      Arb.duration()
+      Arb.duration(),
     ) { cacheSettings1, storage2, maxAge2 ->
       val cacheSettings2 = cacheSettings1.copy(storage = storage2, maxAge = maxAge2)
 

@@ -21,7 +21,7 @@ object ApiEndpoints {
   private val API_URL =
     System.getProperty(
       "FIREBASE_APP_DISTRIBUTION_API_URL",
-      "https://firebaseappdistribution.googleapis.com"
+      "https://firebaseappdistribution.googleapis.com",
     )
 
   @JvmStatic val SCOPES = listOf("https://www.googleapis.com/auth/cloud-platform")

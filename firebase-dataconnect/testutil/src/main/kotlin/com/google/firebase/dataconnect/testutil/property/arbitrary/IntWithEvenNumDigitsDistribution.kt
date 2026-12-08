@@ -46,7 +46,7 @@ fun Arb.Companion.nonNegativeIntWithEvenNumDigitsDistribution(min: Int = 0): Arb
 private object IntEvenNumDigitsDistribution :
   AbstractEvenNumDigitsDistribution<Int, IntRange>(
     maxDigitCount = 10,
-    fullRange = Int.MIN_VALUE..Int.MAX_VALUE
+    fullRange = Int.MIN_VALUE..Int.MAX_VALUE,
   ) {
   private val RANGES_BY_DIGIT_COUNT =
     mapOf(
@@ -69,11 +69,14 @@ private object IntEvenNumDigitsDistribution :
       7 to 1_000_000..9_999_999,
       8 to 10_000_000..99_999_999,
       9 to 100_000_000..999_999_999,
-      10 to 1_000_000_000..Int.MAX_VALUE
+      10 to 1_000_000_000..Int.MAX_VALUE,
     )
 
   override fun getTheoreticalBounds(digitCount: Int) = RANGES_BY_DIGIT_COUNT.getValue(digitCount)
+
   override fun intersect(range1: IntRange, range2: IntRange) = range1 intersect range2
+
   override fun isEmpty(range: IntRange) = range.isEmpty()
+
   override fun createArb(range: IntRange) = Arb.int(range)
 }

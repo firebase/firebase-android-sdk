@@ -62,7 +62,7 @@ public class FunctionsRegistrar : ComponentRegistrar {
             .multiResourceComponent
         }
         .build(),
-      LibraryVersionComponent.create(LIBRARY_NAME, BuildConfig.VERSION_NAME)
+      LibraryVersionComponent.create(LIBRARY_NAME, BuildConfig.VERSION_NAME),
     )
   }
 

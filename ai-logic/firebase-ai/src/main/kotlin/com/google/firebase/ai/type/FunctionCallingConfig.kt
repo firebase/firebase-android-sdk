@@ -27,7 +27,7 @@ import kotlinx.serialization.Serializable
 public class FunctionCallingConfig
 internal constructor(
   internal val mode: Mode,
-  internal val allowedFunctionNames: List<String>? = null
+  internal val allowedFunctionNames: List<String>? = null,
 ) {
 
   /** Configuration for dictating when the model should call the attached function. */

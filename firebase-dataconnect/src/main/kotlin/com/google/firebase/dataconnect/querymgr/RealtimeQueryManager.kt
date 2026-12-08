@@ -168,7 +168,7 @@ internal class RealtimeQueryManager(
 
   private suspend fun ensureConnected(
     requestId: String,
-    callerSdkType: CallerSdkType
+    callerSdkType: CallerSdkType,
   ): State.Connected? {
     var connectionAttempted = false
 
@@ -229,6 +229,7 @@ internal class RealtimeQueryManager(
       val flowByQueryId:
         MutableMap<QueryId, Flow<SqliteSequencedReference<DataConnectGrpcClient.OperationResult>>> =
         mutableMapOf()
+
       override fun toString() = "Connected"
     }
 

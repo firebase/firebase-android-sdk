@@ -169,7 +169,7 @@ class EnumIntegrationTest : DataConnectIntegrationTestBase() {
     val tag: String,
     val value1: N5ekmae3jn,
     val value2: N5ekmae3jn,
-    val value3: N5ekmae3jn
+    val value3: N5ekmae3jn,
   )
 
   @Serializable private data class GetNonNullableByKeyVariables(val key: RowKey)
@@ -177,7 +177,7 @@ class EnumIntegrationTest : DataConnectIntegrationTestBase() {
   @Serializable
   private data class GetNonNullableByTagAndValueVariables(
     val tag: String,
-    val value: OptionalVariable<N5ekmae3jn?>
+    val value: OptionalVariable<N5ekmae3jn?>,
   ) {
     constructor(tag: String, value: N5ekmae3jn) : this(tag, OptionalVariable.Value(value))
   }
@@ -306,7 +306,7 @@ class EnumIntegrationTest : DataConnectIntegrationTestBase() {
     val tag: String,
     val value1: N5ekmae3jn?,
     val value2: N5ekmae3jn?,
-    val value3: N5ekmae3jn?
+    val value3: N5ekmae3jn?,
   )
 
   @Serializable private data class GetNullableByKeyVariables(val key: RowKey)
@@ -314,7 +314,7 @@ class EnumIntegrationTest : DataConnectIntegrationTestBase() {
   @Serializable
   private data class GetNullableByTagAndValueVariables(
     val tag: String,
-    val value: OptionalVariable<N5ekmae3jn?>
+    val value: OptionalVariable<N5ekmae3jn?>,
   ) {
     constructor(tag: String, value: N5ekmae3jn?) : this(tag, OptionalVariable.Value(value))
   }
@@ -413,8 +413,9 @@ class EnumIntegrationTest : DataConnectIntegrationTestBase() {
           .query(queryVariables)
           .withDataDeserializer(serializer<GetNonNullableListOfNonNullableByKeySubsetData>())
       val queryResult = queryRef.execute()
-      val expectedEnumValues: List<EnumValue<N5ekmae3jnSubset>> =
-        values.map { it.toN5ekmae3jnSubsetEnumValue() }
+      val expectedEnumValues: List<EnumValue<N5ekmae3jnSubset>> = values.map {
+        it.toN5ekmae3jnSubsetEnumValue()
+      }
       queryResult.asClue { it.data.item.value shouldBe expectedEnumValues }
     }
   }
@@ -487,8 +488,9 @@ class EnumIntegrationTest : DataConnectIntegrationTestBase() {
           .query(queryVariables)
           .withDataDeserializer(serializer<GetNonNullableListOfNonNullableByKeySubsetData>())
       val queryResult = queryRef.execute()
-      val expectedEnumValues: List<EnumValue<N5ekmae3jnSubset>?> =
-        values.map { it?.toN5ekmae3jnSubsetEnumValue() }
+      val expectedEnumValues: List<EnumValue<N5ekmae3jnSubset>?> = values.map {
+        it?.toN5ekmae3jnSubsetEnumValue()
+      }
       queryResult.asClue { it.data.item.value shouldBe expectedEnumValues }
     }
   }
@@ -554,8 +556,9 @@ class EnumIntegrationTest : DataConnectIntegrationTestBase() {
           .query(queryVariables)
           .withDataDeserializer(serializer<GetNonNullableListOfNonNullableByKeySubsetData>())
       val queryResult = queryRef.execute()
-      val expectedEnumValues: List<EnumValue<N5ekmae3jnSubset>?> =
-        values.map { it?.toN5ekmae3jnSubsetEnumValue() }
+      val expectedEnumValues: List<EnumValue<N5ekmae3jnSubset>?> = values.map {
+        it?.toN5ekmae3jnSubsetEnumValue()
+      }
       queryResult.asClue { it.data.item.value shouldBe expectedEnumValues }
     }
   }
@@ -621,8 +624,9 @@ class EnumIntegrationTest : DataConnectIntegrationTestBase() {
           .query(queryVariables)
           .withDataDeserializer(serializer<GetNonNullableListOfNonNullableByKeySubsetData>())
       val queryResult = queryRef.execute()
-      val expectedEnumValues: List<EnumValue<N5ekmae3jnSubset>?> =
-        values.map { it?.toN5ekmae3jnSubsetEnumValue() }
+      val expectedEnumValues: List<EnumValue<N5ekmae3jnSubset>?> = values.map {
+        it?.toN5ekmae3jnSubsetEnumValue()
+      }
       queryResult.asClue { it.data.item.value shouldBe expectedEnumValues }
     }
   }
@@ -695,7 +699,7 @@ class EnumIntegrationTest : DataConnectIntegrationTestBase() {
   @Serializable
   private data class InsertMultipleEnumColumnsVariables(
     val enum1: N5ekmae3jn,
-    val enum2: S7yayynb25
+    val enum2: S7yayynb25,
   )
 
   @Serializable private data class GetMultipleEnumColumnsByKeyVariables(val key: RowKey)
@@ -723,13 +727,13 @@ class EnumIntegrationTest : DataConnectIntegrationTestBase() {
 
     fun keysForMatchingValues(
       value: N5ekmae3jn,
-      variables: Insert3NonNullableVariables
+      variables: Insert3NonNullableVariables,
     ): List<RowKey> =
       keysForMatchingValues(value, variables.value1, variables.value2, variables.value3)
 
     fun keysForMatchingValues(
       value: N5ekmae3jn?,
-      variables: Insert3NullableVariables
+      variables: Insert3NullableVariables,
     ): List<RowKey> =
       keysForMatchingValues(value, variables.value1, variables.value2, variables.value3)
 
@@ -775,7 +779,7 @@ class EnumIntegrationTest : DataConnectIntegrationTestBase() {
     XJ27ZAXKD3,
     R36KQ8PT5K,
     ETCV3FN9GH,
-    NMAJAGZHDS
+    NMAJAGZHDS,
   }
 
   private companion object {
@@ -865,7 +869,8 @@ class EnumIntegrationTest : DataConnectIntegrationTestBase() {
     fun FirebaseDataConnect.query(
       variables: GetNonNullableListOfNonNullableByKeyVariables
     ): QueryRef<
-      GetNonNullableListOfNonNullableByKeyData, GetNonNullableListOfNonNullableByKeyVariables
+      GetNonNullableListOfNonNullableByKeyData,
+      GetNonNullableListOfNonNullableByKeyVariables,
     > = query("EnumNonNullableListOfNonNullable_GetByKey", variables, serializer(), serializer())
 
     fun FirebaseDataConnect.query(

@@ -66,7 +66,7 @@ class DataConnectOperationFailureResponseImplUnitTest {
       propTestConfig,
       Arb.dataConnect.operationRawData(),
       Arb.dataConnect.operationData(),
-      Arb.dataConnect.operationErrors()
+      Arb.dataConnect.operationErrors(),
     ) { rawData, data, errors ->
       val response = DataConnectOperationFailureResponseImpl(rawData, data, errors)
       assertSoftly {
@@ -124,7 +124,7 @@ class DataConnectOperationFailureResponseImplErrorInfoImplUnitTest {
     checkAll(
       propTestConfig,
       Arb.dataConnect.string(),
-      dataConnectPathArb().filterNot { it.toPathString().isEmpty() }
+      dataConnectPathArb().filterNot { it.toPathString().isEmpty() },
     ) { message, path ->
       val errorInfo = ErrorInfoImpl(message, path)
       errorInfo.toString() shouldBe path.toPathString() + ": " + message

@@ -34,12 +34,10 @@ internal val evaluateEqAny = binaryFunction { v: Value?, l: List<Value> ->
   return@binaryFunction equalAny(v, l)
 }
 
-internal val evaluateNotEqAny =
-  binaryFunction { v: Value?, l: List<Value>,
-    ->
-    if (v == null) return@binaryFunction EvaluateResult.FALSE
-    return@binaryFunction notEqualAny(v, l)
-  }
+internal val evaluateNotEqAny = binaryFunction { v: Value?, l: List<Value> ->
+  if (v == null) return@binaryFunction EvaluateResult.FALSE
+  return@binaryFunction notEqualAny(v, l)
+}
 
 internal val evaluateArrayContains = binaryFunction { l: List<Value>, v: Value? ->
   if (v == null) return@binaryFunction EvaluateResult.FALSE
@@ -253,14 +251,13 @@ internal val evaluateArrayMinimumN: EvaluateFunction = { params ->
     if (array == null) return@block EvaluateResultUnset
     if (n!! < 0) return@block EvaluateResultError
 
-    val sorted =
-      array.sortedWith { o1, o2 ->
-        when (Values.Enterprise.strictCompare(o1, o2)) {
-          Values.Enterprise.CompareResult.LESS_THAN -> -1
-          Values.Enterprise.CompareResult.GREATER_THAN -> 1
-          else -> 0
-        }
+    val sorted = array.sortedWith { o1, o2 ->
+      when (Values.Enterprise.strictCompare(o1, o2)) {
+        Values.Enterprise.CompareResult.LESS_THAN -> -1
+        Values.Enterprise.CompareResult.GREATER_THAN -> 1
+        else -> 0
       }
+    }
     val count = n.coerceAtMost(sorted.size)
     EvaluateResult.list(sorted.subList(0, count))
   }
@@ -286,14 +283,13 @@ internal val evaluateArrayMaximumN: EvaluateFunction = { params ->
     if (array == null) return@block EvaluateResultUnset
     if (n!! < 0) return@block EvaluateResultError
 
-    val sorted =
-      array.sortedWith { o1, o2 ->
-        when (Values.Enterprise.strictCompare(o1, o2)) {
-          Values.Enterprise.CompareResult.LESS_THAN -> 1
-          Values.Enterprise.CompareResult.GREATER_THAN -> -1
-          else -> 0
-        }
+    val sorted = array.sortedWith { o1, o2 ->
+      when (Values.Enterprise.strictCompare(o1, o2)) {
+        Values.Enterprise.CompareResult.LESS_THAN -> 1
+        Values.Enterprise.CompareResult.GREATER_THAN -> -1
+        else -> 0
       }
+    }
     val count = n.coerceAtMost(sorted.size)
     EvaluateResult.list(sorted.subList(0, count))
   }

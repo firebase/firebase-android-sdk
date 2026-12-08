@@ -49,7 +49,7 @@ class GroundingTests {
               RetrievalConfig(
                 latLng = LatLng(latitude = 30.2672, longitude = -97.7431),
                 languageCode = "en_US",
-              ),
+              )
           )
       )
     val response = model.generateContent("Find bookstores in my area.")

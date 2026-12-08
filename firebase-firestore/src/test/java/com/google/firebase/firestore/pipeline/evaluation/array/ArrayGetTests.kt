@@ -40,7 +40,7 @@ class ArrayGetTests {
     val array: Expression,
     val index: Expression,
     val expected: EvaluateResult,
-    val description: String
+    val description: String,
   )
 
   @Test
@@ -52,61 +52,61 @@ class ArrayGetTests {
           array("a", "b", "c", "d"),
           constant(0),
           EvaluateResultValue(encodeValue("a")),
-          "positive index 0"
+          "positive index 0",
         ),
         ArrayGetTestCase(
           array("a", "b", "c", "d"),
           constant(1),
           EvaluateResultValue(encodeValue("b")),
-          "positive index 1"
+          "positive index 1",
         ),
         ArrayGetTestCase(
           array("a", "b", "c", "d"),
           constant(2),
           EvaluateResultValue(encodeValue("c")),
-          "positive index 2"
+          "positive index 2",
         ),
         ArrayGetTestCase(
           array("a", "b", "c", "d"),
           constant(3),
           EvaluateResultValue(encodeValue("d")),
-          "positive index 3"
+          "positive index 3",
         ),
         ArrayGetTestCase(
           array("a", "b", "c", "d"),
           constant(4),
           EvaluateResultUnset,
-          "positive index out of bounds"
+          "positive index out of bounds",
         ),
         ArrayGetTestCase(
           array("a", "b", "c", "d"),
           constant(0L),
           EvaluateResultValue(encodeValue("a")),
-          "positive long index 0"
+          "positive long index 0",
         ),
         ArrayGetTestCase(
           array("a", "b", "c", "d"),
           constant(1L),
           EvaluateResultValue(encodeValue("b")),
-          "positive long index 1"
+          "positive long index 1",
         ),
         ArrayGetTestCase(
           array("a", "b", "c", "d"),
           constant(2L),
           EvaluateResultValue(encodeValue("c")),
-          "positive long index 2"
+          "positive long index 2",
         ),
         ArrayGetTestCase(
           array("a", "b", "c", "d"),
           constant(3L),
           EvaluateResultValue(encodeValue("d")),
-          "positive long index 3"
+          "positive long index 3",
         ),
         ArrayGetTestCase(
           array("a", "b", "c", "d"),
           constant(4L),
           EvaluateResultUnset,
-          "positive long index out of bounds"
+          "positive long index out of bounds",
         ),
 
         // Negative indexes
@@ -114,61 +114,61 @@ class ArrayGetTests {
           array("a", "b", "c", "d"),
           constant(-1),
           EvaluateResultValue(encodeValue("d")),
-          "negative index -1"
+          "negative index -1",
         ),
         ArrayGetTestCase(
           array("a", "b", "c", "d"),
           constant(-2),
           EvaluateResultValue(encodeValue("c")),
-          "negative index -2"
+          "negative index -2",
         ),
         ArrayGetTestCase(
           array("a", "b", "c", "d"),
           constant(-3),
           EvaluateResultValue(encodeValue("b")),
-          "negative index -3"
+          "negative index -3",
         ),
         ArrayGetTestCase(
           array("a", "b", "c", "d"),
           constant(-4),
           EvaluateResultValue(encodeValue("a")),
-          "negative index -4"
+          "negative index -4",
         ),
         ArrayGetTestCase(
           array("a", "b", "c", "d"),
           constant(-5),
           EvaluateResultUnset,
-          "negative index out of bounds"
+          "negative index out of bounds",
         ),
         ArrayGetTestCase(
           array("a", "b", "c", "d"),
           constant(-1L),
           EvaluateResultValue(encodeValue("d")),
-          "negative long index -1"
+          "negative long index -1",
         ),
         ArrayGetTestCase(
           array("a", "b", "c", "d"),
           constant(-2L),
           EvaluateResultValue(encodeValue("c")),
-          "negative long index -2"
+          "negative long index -2",
         ),
         ArrayGetTestCase(
           array("a", "b", "c", "d"),
           constant(-3L),
           EvaluateResultValue(encodeValue("b")),
-          "negative long index -3"
+          "negative long index -3",
         ),
         ArrayGetTestCase(
           array("a", "b", "c", "d"),
           constant(-4L),
           EvaluateResultValue(encodeValue("a")),
-          "negative long index -4"
+          "negative long index -4",
         ),
         ArrayGetTestCase(
           array("a", "b", "c", "d"),
           constant(-5L),
           EvaluateResultUnset,
-          "negative long index out of bounds"
+          "negative long index out of bounds",
         ),
 
         // Far out of bounds indexes
@@ -179,31 +179,31 @@ class ArrayGetTests {
           array(),
           constant(-42),
           EvaluateResultUnset,
-          "empty array far out negative"
+          "empty array far out negative",
         ),
         ArrayGetTestCase(
           array("a", "b", "c"),
           constant(42L),
           EvaluateResultUnset,
-          "far positive index"
+          "far positive index",
         ),
         ArrayGetTestCase(
           array("a", "b", "c"),
           constant(-42L),
           EvaluateResultUnset,
-          "far negative index"
+          "far negative index",
         ),
         ArrayGetTestCase(
           array("a", "b", "c"),
           constant(Long.MAX_VALUE),
           EvaluateResultUnset,
-          "max long index"
+          "max long index",
         ),
         ArrayGetTestCase(
           array("a", "b", "c"),
           constant(Long.MIN_VALUE),
           EvaluateResultUnset,
-          "min long index"
+          "min long index",
         ),
 
         // Null/NaN values
@@ -211,37 +211,37 @@ class ArrayGetTests {
           array(nullValue()),
           constant(0),
           EvaluateResultValue(NULL_VALUE),
-          "get NULL from array"
+          "get NULL from array",
         ),
         ArrayGetTestCase(
           array(constant(Double.NaN)),
           constant(0),
           EvaluateResultValue(encodeValue(Double.NaN)),
-          "get NaN from array"
+          "get NaN from array",
         ),
         ArrayGetTestCase(
           array(nullValue(), "a"),
           constant(0),
           EvaluateResultValue(NULL_VALUE),
-          "get NULL from array with other values"
+          "get NULL from array with other values",
         ),
         ArrayGetTestCase(
           array("a", nullValue()),
           constant(1),
           EvaluateResultValue(NULL_VALUE),
-          "get NULL from array with other values 2"
+          "get NULL from array with other values 2",
         ),
         ArrayGetTestCase(
           array(constant(Double.NaN), "a"),
           constant(0),
           EvaluateResultValue(encodeValue(Double.NaN)),
-          "get NaN from array with other values"
+          "get NaN from array with other values",
         ),
         ArrayGetTestCase(
           array("a", constant(Double.NaN)),
           constant(1),
           EvaluateResultValue(encodeValue(Double.NaN)),
-          "get NaN from array with other values 2"
+          "get NaN from array with other values 2",
         ),
       )
 
@@ -284,39 +284,39 @@ class ArrayGetTests {
           array("a", "b", "c"),
           constant(0.0),
           EvaluateResultError,
-          "index is DOUBLE"
+          "index is DOUBLE",
         ),
         ArrayGetTestCase(
           array("a", "b", "c"),
           constant(-0.0),
           EvaluateResultError,
-          "index is -0.0"
+          "index is -0.0",
         ),
         ArrayGetTestCase(
           array("a", "b", "c"),
           constant(1.5),
           EvaluateResultError,
-          "index is FLOAT"
+          "index is FLOAT",
         ),
         ArrayGetTestCase(
           array("a", "b", "c"),
           field("nonexistent"),
           EvaluateResultError,
-          "index is UNSET"
+          "index is UNSET",
         ),
         ArrayGetTestCase(array("a", "b", "c"), nullValue(), EvaluateResultError, "index is NULL"),
         ArrayGetTestCase(
           array("a", "b", "c"),
           constant("foo"),
           EvaluateResultError,
-          "index is STRING"
+          "index is STRING",
         ),
         ArrayGetTestCase(array("a", "b", "c"), array(1), EvaluateResultError, "index is ARRAY"),
         ArrayGetTestCase(
           array("a", "b", "c"),
           map(mapOf("foo" to 1L)),
           EvaluateResultError,
-          "index is MAP"
+          "index is MAP",
         ),
 
         // Invalid index with an invalid array.
@@ -324,39 +324,39 @@ class ArrayGetTests {
           nullValue(),
           constant(0.0),
           EvaluateResultError,
-          "NULL array, DOUBLE index"
+          "NULL array, DOUBLE index",
         ),
         ArrayGetTestCase(
           nullValue(),
           constant(-0.0),
           EvaluateResultError,
-          "NULL array, -0.0 index"
+          "NULL array, -0.0 index",
         ),
         ArrayGetTestCase(
           nullValue(),
           constant(1.5),
           EvaluateResultError,
-          "NULL array, FLOAT index"
+          "NULL array, FLOAT index",
         ),
         ArrayGetTestCase(
           nullValue(),
           field("nonexistent"),
           EvaluateResultError,
-          "NULL array, UNSET index"
+          "NULL array, UNSET index",
         ),
         ArrayGetTestCase(nullValue(), nullValue(), EvaluateResultError, "NULL array, NULL index"),
         ArrayGetTestCase(
           nullValue(),
           constant("foo"),
           EvaluateResultError,
-          "NULL array, STRING index"
+          "NULL array, STRING index",
         ),
         ArrayGetTestCase(nullValue(), array(1), EvaluateResultError, "NULL array, ARRAY index"),
         ArrayGetTestCase(
           nullValue(),
           map(mapOf("foo" to 1L)),
           EvaluateResultError,
-          "NULL array, MAP index"
+          "NULL array, MAP index",
         ),
       )
 

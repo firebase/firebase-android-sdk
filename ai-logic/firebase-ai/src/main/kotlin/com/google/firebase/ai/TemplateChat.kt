@@ -37,7 +37,7 @@ internal constructor(
   private val model: TemplateGenerativeModel,
   private val templateId: String,
   private val inputs: Map<String, Any>,
-  public val history: MutableList<Content> = ArrayList()
+  public val history: MutableList<Content> = ArrayList(),
 ) {
   private var lock = Semaphore(1)
 
@@ -46,7 +46,7 @@ internal constructor(
    * context.
    *
    * @param prompt The input that, together with the history, will be given to the model as the
-   * prompt.
+   *   prompt.
    */
   public suspend fun sendMessage(prompt: Content): GenerateContentResponse {
     prompt.assertComesFromUser()
@@ -122,7 +122,7 @@ internal constructor(
   private suspend fun automaticFunctionExecutingTransform(
     transformer: FlowCollector<GenerateContentResponse>,
     tempHistory: MutableList<Content>,
-    response: GenerateContentResponse
+    response: GenerateContentResponse,
   ) {
     val functionCallParts =
       response.candidates.first().content.parts.filterIsInstance<FunctionCallPart>()
@@ -135,7 +135,7 @@ internal constructor(
           .generateContentWithHistoryStream(
             templateId,
             inputs,
-            listOf(*history.toTypedArray(), *tempHistory.toTypedArray())
+            listOf(*history.toTypedArray(), *tempHistory.toTypedArray()),
           )
           .collect { automaticFunctionExecutingTransform(transformer, tempHistory, it) }
       } else {
@@ -152,7 +152,7 @@ internal constructor(
     if (role == "function") {
       Log.w(
         "TemplateChat",
-        "The 'function' role is deprecated and will be removed in a future release. Please use the 'user' role instead."
+        "The 'function' role is deprecated and will be removed in a future release. Please use the 'user' role instead.",
       )
     } else if (role != "user") {
       throw InvalidStateException("Chat prompts should come from the 'user' role.")

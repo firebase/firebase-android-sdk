@@ -152,7 +152,7 @@ internal class DataConnectGrpcRPCs(
     CoroutineUtils.createSupervisorCoroutineScope(
       nonBlockingCoroutineDispatcher,
       logger,
-      coroutineName = "connectCoroutineScope@${logger.nameWithId}"
+      coroutineName = "connectCoroutineScope@${logger.nameWithId}",
     )
 
   suspend fun executeMutation(
@@ -397,6 +397,7 @@ internal class DataConnectGrpcRPCs(
 
     private val Tokens.authTokenString: String?
       get() = auth.ref?.token
+
     private val Tokens.appCheckTokenString: String?
       get() = appCheck.ref?.token
 
@@ -468,7 +469,7 @@ internal class DataConnectGrpcRPCs(
         streamId,
         dataConnectAuth,
         dataConnectAppCheck,
-        dataConnectAuth.getToken(streamId)
+        dataConnectAuth.getToken(streamId),
       ),
       lazyGrpcChannel.get(),
       idStringGenerator,
@@ -677,7 +678,7 @@ internal class DataConnectGrpcRPCs(
 
   suspend fun streamEmulatorIssues(
     requestId: String,
-    serviceId: String
+    serviceId: String,
   ): Flow<EmulatorIssuesResponse> {
     val request = StreamEmulatorIssuesRequest.newBuilder().setServiceId(serviceId).build()
     val kotlinMethodName = "streamEmulatorIssues(serviceId=$serviceId)"
@@ -697,7 +698,7 @@ internal class DataConnectGrpcRPCs(
           requestId = requestId,
           kotlinMethodName = kotlinMethodName,
           response = { response.toStructProto() },
-          responseTypeName = "EmulatorIssuesResponse"
+          responseTypeName = "EmulatorIssuesResponse",
         )
       }
       .onCompletion { exception ->
@@ -737,7 +738,7 @@ internal class DataConnectGrpcRPCs(
       host: String,
       sslEnabled: Boolean,
       executor: Executor,
-      logger: Logger
+      logger: Logger,
     ): ManagedChannel {
       // Upgrade the Android security provider using Google Play Services.
       //
@@ -855,7 +856,7 @@ internal class DataConnectGrpcRPCs(
       requestId: String,
       kotlinMethodName: String,
       response: () -> Struct,
-      responseTypeName: String
+      responseTypeName: String,
     ) = debug {
       val responseStruct = response()
       val struct = buildStructProto { put(responseTypeName, responseStruct) }

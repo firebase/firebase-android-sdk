@@ -155,7 +155,7 @@ class RealtimeQueryRefIntegrationTest : DataConnectIntegrationTestBase() {
     val dataConnect =
       dataConnectFactory.newInstance(
         RealtimeConnector.config,
-        CacheSettings(maxAge = Duration.INFINITE)
+        CacheSettings(maxAge = Duration.INFINITE),
       )
     val connector = RealtimeConnector.getInstance(dataConnect)
     val fetchPolicyArb = Arb.of(QueryRef.FetchPolicy.PREFER_CACHE, QueryRef.FetchPolicy.CACHE_ONLY)

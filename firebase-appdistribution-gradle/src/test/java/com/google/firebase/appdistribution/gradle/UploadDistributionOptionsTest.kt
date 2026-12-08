@@ -252,11 +252,11 @@ class UploadDistributionOptionsTest {
     assertEquals(options.testLoginCredential!!.password, "password1")
     assertEquals(
       options.testLoginCredential!!.fieldHints!!.usernameResourceName,
-      "usernameResource1"
+      "usernameResource1",
     )
     assertEquals(
       options.testLoginCredential!!.fieldHints!!.passwordResourceName,
-      "passwordResource1"
+      "passwordResource1",
     )
   }
 
@@ -410,7 +410,7 @@ class UploadDistributionOptionsTest {
           testUsername = "username",
           testPassword = "password",
           testUsernameResource = "username-resource",
-          testPasswordResource = "password-resource"
+          testPasswordResource = "password-resource",
         )
       }
 

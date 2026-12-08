@@ -62,35 +62,38 @@ object SQLiteArbs {
 
   fun nullColumnValue(): Arb<NullColumnValue> = Arb.constant(NullColumnValue)
 
-  fun intColumnValue(int: Arb<Int> = Arb.int()): Arb<IntColumnValue> =
-    int.map { IntColumnValue(it) }
+  fun intColumnValue(int: Arb<Int> = Arb.int()): Arb<IntColumnValue> = int.map {
+    IntColumnValue(it)
+  }
 
-  fun longColumnValue(long: Arb<Long> = Arb.long()): Arb<LongColumnValue> =
-    long.map { LongColumnValue(it) }
+  fun longColumnValue(long: Arb<Long> = Arb.long()): Arb<LongColumnValue> = long.map {
+    LongColumnValue(it)
+  }
 
-  fun floatColumnValue(float: Arb<Float> = Arb.float()): Arb<FloatColumnValue> =
-    float.map { FloatColumnValue(it) }
+  fun floatColumnValue(float: Arb<Float> = Arb.float()): Arb<FloatColumnValue> = float.map {
+    FloatColumnValue(it)
+  }
 
-  fun doubleColumnValue(double: Arb<Double> = Arb.double()): Arb<DoubleColumnValue> =
-    double.map { DoubleColumnValue(it) }
+  fun doubleColumnValue(double: Arb<Double> = Arb.double()): Arb<DoubleColumnValue> = double.map {
+    DoubleColumnValue(it)
+  }
 
   fun stringColumnValue(
     string: Arb<String> = Arb.dataConnect.string(),
-    containsApostropheProbability: Float = 0.5f
+    containsApostropheProbability: Float = 0.5f,
   ): Arb<StringColumnValue> = StringColumnValueArb(string, containsApostropheProbability)
 
   fun byteArrayColumnValue(
-    byteArray: Arb<ByteArray> = Arb.byteArray(Arb.int(0..40), Arb.byte()),
-  ): Arb<ByteArrayColumnValue> =
-    byteArray.map {
-      val itPrefix = it.take(20)
-      val itPrefixBase64 = Base64.encodeToString(itPrefix.toByteArray(), Base64.NO_WRAP)
-      val suffix = if (itPrefix.size < it.size) "..." else ""
-      ByteArrayColumnValue(
-        bindArgsValue = it,
-        loggedValue = "byte[${it.size}]=" + itPrefixBase64 + suffix,
-      )
-    }
+    byteArray: Arb<ByteArray> = Arb.byteArray(Arb.int(0..40), Arb.byte())
+  ): Arb<ByteArrayColumnValue> = byteArray.map {
+    val itPrefix = it.take(20)
+    val itPrefixBase64 = Base64.encodeToString(itPrefix.toByteArray(), Base64.NO_WRAP)
+    val suffix = if (itPrefix.size < it.size) "..." else ""
+    ByteArrayColumnValue(
+      bindArgsValue = it,
+      loggedValue = "byte[${it.size}]=" + itPrefixBase64 + suffix,
+    )
+  }
 
   /**
    * Stores information about a Kotlin value that can be used as a value of a sqlite column by
@@ -284,10 +287,12 @@ object SQLiteArbs {
       }
     }
 
-    private val stringWithoutApostrophes =
-      string.map { if (it.contains('\'')) it.replace("'", "") else it }
-    private val nonEmptyStringWithoutApostrophes =
-      stringWithoutApostrophes.filter { it.isNotEmpty() }
+    private val stringWithoutApostrophes = string.map {
+      if (it.contains('\'')) it.replace("'", "") else it
+    }
+    private val nonEmptyStringWithoutApostrophes = stringWithoutApostrophes.filter {
+      it.isNotEmpty()
+    }
 
     override fun sample(rs: RandomSource): Sample<StringColumnValue> = normalCase(rs).asSample()
 

@@ -56,7 +56,7 @@ abstract class DataConnectMergeConfigDirectoriesTask : DefaultTask() {
     logger.info(
       "defaultConfigDirectories ({}): {}",
       defaultConfigDirectories.size,
-      defaultConfigDirectories.joinToString(", ") { it.absolutePath }
+      defaultConfigDirectories.joinToString(", ") { it.absolutePath },
     )
     logger.info("customConfigDirectory: {}", customConfigDirectory?.absolutePath)
     logger.info("buildDirectory: {}", buildDirectory.absolutePath)
@@ -65,21 +65,19 @@ abstract class DataConnectMergeConfigDirectoriesTask : DefaultTask() {
     logger.info("Deleting build directory: {}", buildDirectory)
     fileSystemOperations.delete { it.delete(buildDirectory) }
 
-    val configDirectories =
-      buildList {
-          addAll(defaultConfigDirectories)
-          if (customConfigDirectory !== null) {
-            add(customConfigDirectory)
-            if (!customConfigDirectory.exists()) {
-              throw DataConnectGradleException(
-                "chhzf62bwt",
-                "custom data connect config directory not found: " +
-                  customConfigDirectory.absolutePath
-              )
-            }
-          }
+    val configDirectories = buildList {
+      addAll(defaultConfigDirectories)
+      if (customConfigDirectory !== null) {
+        add(customConfigDirectory)
+        if (!customConfigDirectory.exists()) {
+          throw DataConnectGradleException(
+            "chhzf62bwt",
+            "custom data connect config directory not found: " + customConfigDirectory.absolutePath,
+          )
         }
-        .sortedBy { it.absolutePath.lowercase(Locale.US) }
+      }
+    }
+      .sortedBy { it.absolutePath.lowercase(Locale.US) }
 
     val existingConfigDirectories = configDirectories.filter { it.exists() }
 
@@ -89,7 +87,7 @@ abstract class DataConnectMergeConfigDirectoriesTask : DefaultTask() {
           "rft8texx22",
           "'mergedDirectory' is null but existingConfigDirectories has more than one directory:" +
             " (${existingConfigDirectories.size} directories) " +
-            existingConfigDirectories.joinToString(", ")
+            existingConfigDirectories.joinToString(", "),
         )
       }
       // nothing to do, since the one-and-only existing config directory will be used directly.
@@ -105,14 +103,14 @@ abstract class DataConnectMergeConfigDirectoriesTask : DefaultTask() {
           " however, they were unequal and there were ${existingConfigDirectories.size}" +
           " existing config directories: " +
           existingConfigDirectories.joinToString(", ") { it.absolutePath } +
-          " (mergedDirectory=$mergedDirectory buildDirectory=$buildDirectory)"
+          " (mergedDirectory=$mergedDirectory buildDirectory=$buildDirectory)",
       )
     }
 
     logger.info(
       "Merging config directories {} to {}",
       existingConfigDirectories.joinToString(", ") { it.absolutePath },
-      mergedDirectory.absolutePath
+      mergedDirectory.absolutePath,
     )
     fileSystemOperations.copy {
       it.from(existingConfigDirectories)

@@ -44,10 +44,10 @@ abstract class DataConnectGradlePlugin : Plugin<Project> {
       project.extensions.run {
         findByType<ApplicationExtension>()
           ?: findByType<LibraryExtension>()
-            ?: throw DataConnectGradleException(
+          ?: throw DataConnectGradleException(
             "b2a848r87f",
             "Unable to find Android ApplicationExtension or LibraryExtension;" +
-              " ensure that the Android Gradle application or library plugin has been applied"
+              " ensure that the Android Gradle application or library plugin has been applied",
           )
       } as ExtensionAware
 
@@ -166,7 +166,7 @@ abstract class DataConnectGradlePlugin : Plugin<Project> {
               throw DataConnectGradleException(
                 "cvvz9b57qp",
                 "Cannot run the Data Connect emulator unless one or more config directories exist:" +
-                  allConfigDirectories.joinToString(", ")
+                  allConfigDirectories.joinToString(", "),
               )
             }
           )
@@ -194,7 +194,7 @@ abstract class DataConnectGradlePlugin : Plugin<Project> {
 
       variant.sources.java!!.addGeneratedSourceDirectory(
         generateCodeTask,
-        DataConnectGenerateCodeTask::outputDirectory
+        DataConnectGenerateCodeTask::outputDirectory,
       )
     }
   }

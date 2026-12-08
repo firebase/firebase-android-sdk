@@ -22,39 +22,31 @@ import kotlinx.serialization.Serializable
  * Configuration parameters to use for content generation.
  *
  * @property temperature *Deprecated. Not supported in Gemini 3.x and later models.*
- *
  * @property topK *Deprecated. Not supported in Gemini 3.x and later models.*
- *
  * @property topP *Deprecated. Not supported in Gemini 3.x and later models.*
- *
  * @property candidateCount *Deprecated. Not supported in Gemini 3.x and later models.*
- *
  * @property presencePenalty *Deprecated. Not supported in Gemini 3.x and later models.*
- *
  * @property frequencyPenalty *Deprecated. Not supported in Gemini 3.x and later models.*
- *
  * @property maxOutputTokens Specifies the maximum number of tokens that can be generated in the
- * response. The number of tokens per word varies depending on the language outputted. Defaults to 0
- * (unbounded).
- *
+ *   response. The number of tokens per word varies depending on the language outputted. Defaults to
+ *   0 (unbounded).
  * @property stopSequences A set of up to 5 `String`s that will stop output generation. If
- * specified, the API will stop at the first appearance of a stop sequence. The stop sequence will
- * not be included as part of the response.
- *
+ *   specified, the API will stop at the first appearance of a stop sequence. The stop sequence will
+ *   not be included as part of the response.
  * @property responseMimeType Output response MIME type of the generated candidate text (IANA
- * standard).
+ *   standard).
  *
  * Supported MIME types depend on the model used, but could include:
  * - `text/plain`: Text output; the default behavior if unspecified.
  * - `application/json`: JSON response in the candidates.
  *
  * @property responseSchema Output schema of the generated candidate text. If set, a compatible
- * [responseMimeType] must also be set. This is mutually exclusive with [responseJsonSchema]. Unlike
- * [responseJsonSchema] this will encode to an OpenAPI schema.
- *
+ *   [responseMimeType] must also be set. This is mutually exclusive with [responseJsonSchema].
+ *   Unlike [responseJsonSchema] this will encode to an OpenAPI schema.
  * @property responseJsonSchema Output schema of the generated candidate text. If set, a compatible
- * [responseMimeType] must also be set. This is mutually exclusive with [responseSchema]. Unlike
- * [responseSchema] this will encode to an JsonSchema schema, which is the standard moving forward.
+ *   [responseMimeType] must also be set. This is mutually exclusive with [responseSchema]. Unlike
+ *   [responseSchema] this will encode to an JsonSchema schema, which is the standard moving
+ *   forward.
  *
  * Compatible MIME types:
  * - `application/json`: Schema for JSON response.
@@ -66,7 +58,7 @@ import kotlinx.serialization.Serializable
  * @property responseModalities The format of data in which the model should respond with.
  * @property imageConfig Configuration for the aspect ratio and size of generated images.
  * @property speechConfig The configuration for controlling the voice of the model during
- * conversation.
+ *   conversation.
  */
 @OptIn(PublicPreviewAPI::class)
 public class GenerationConfig
@@ -95,33 +87,19 @@ private constructor(
    * idiomatic experience.
    *
    * @property temperature *Deprecated.* See [GenerationConfig.temperature].
-   *
    * @property topK *Deprecated.* See [GenerationConfig.topK].
-   *
    * @property topP *Deprecated.* See [GenerationConfig.topP].
-   *
    * @property presencePenalty *Deprecated.* See [GenerationConfig.presencePenalty]
-   *
    * @property frequencyPenalty *Deprecated.* See [GenerationConfig.frequencyPenalty]
-   *
    * @property candidateCount *Deprecated.* See [GenerationConfig.candidateCount].
-   *
    * @property maxOutputTokens See [GenerationConfig.maxOutputTokens].
-   *
    * @property stopSequences See [GenerationConfig.stopSequences].
-   *
    * @property responseMimeType See [GenerationConfig.responseMimeType].
-   *
    * @property responseSchema See [GenerationConfig.responseSchema].
-   *
    * @property responseJsonSchema See [GenerationConfig.responseJsonSchema]
-   *
    * @property responseModalities See [GenerationConfig.responseModalities].
-   *
    * @property imageConfig See [GenerationConfig.imageConfig].
-   *
    * @property speechConfig See [GenerationConfig.speechConfig].
-   *
    * @see [generationConfig]
    */
   public class Builder {
@@ -206,27 +184,35 @@ private constructor(
     public fun setFrequencyPenalty(frequencyPenalty: Float?): Builder = apply {
       this.frequencyPenalty = frequencyPenalty
     }
+
     public fun setStopSequences(stopSequences: List<String>?): Builder = apply {
       this.stopSequences = stopSequences
     }
+
     public fun setResponseMimeType(responseMimeType: String?): Builder = apply {
       this.responseMimeType = responseMimeType
     }
+
     public fun setResponseSchema(responseSchema: Schema?): Builder = apply {
       this.responseSchema = responseSchema
     }
+
     public fun setResponseSchemaJson(responseSchemaJson: JsonSchema<*>?): Builder = apply {
       this.responseJsonSchema = responseSchemaJson
     }
+
     public fun setResponseModalities(responseModalities: List<ResponseModality>?): Builder = apply {
       this.responseModalities = responseModalities
     }
+
     public fun setThinkingConfig(thinkingConfig: ThinkingConfig?): Builder = apply {
       this.thinkingConfig = thinkingConfig
     }
+
     public fun setImageConfig(imageConfig: ImageConfig?): Builder = apply {
       this.imageConfig = imageConfig
     }
+
     public fun setSpeechConfig(speechConfig: SpeechConfig?): Builder = apply {
       this.speechConfig = speechConfig
     }

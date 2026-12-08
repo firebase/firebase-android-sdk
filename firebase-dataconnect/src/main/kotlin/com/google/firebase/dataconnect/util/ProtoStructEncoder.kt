@@ -43,7 +43,7 @@ import kotlinx.serialization.serializer
 internal class ProtoValueEncoder(
   private val path: DataConnectPath,
   override val serializersModule: SerializersModule,
-  val onValue: (Value) -> Unit
+  val onValue: (Value) -> Unit,
 ) : Encoder {
 
   override fun beginStructure(descriptor: SerialDescriptor): CompositeEncoder =
@@ -121,7 +121,7 @@ internal class ProtoValueEncoder(
 private abstract class ProtoCompositeValueEncoder<K>(
   private val path: DataConnectPath,
   override val serializersModule: SerializersModule,
-  private val onValue: (Value) -> Unit
+  private val onValue: (Value) -> Unit,
 ) : CompositeEncoder {
   private val valueByKey = mutableMapOf<K, Value>()
 
@@ -131,6 +131,7 @@ private abstract class ProtoCompositeValueEncoder<K>(
   }
 
   protected abstract fun keyOf(descriptor: SerialDescriptor, index: Int): K
+
   protected abstract fun elementPathForKey(key: K): DataConnectPath
 
   override fun encodeBooleanElement(descriptor: SerialDescriptor, index: Int, value: Boolean) {
@@ -178,7 +179,7 @@ private abstract class ProtoCompositeValueEncoder<K>(
     descriptor: SerialDescriptor,
     index: Int,
     serializer: SerializationStrategy<T>,
-    value: T?
+    value: T?,
   ) {
     val key = keyOf(descriptor, index)
     val encoder =
@@ -190,7 +191,7 @@ private abstract class ProtoCompositeValueEncoder<K>(
     descriptor: SerialDescriptor,
     index: Int,
     serializer: SerializationStrategy<T>,
-    value: T
+    value: T,
   ) {
     val key = keyOf(descriptor, index)
     val encoder =
@@ -205,14 +206,14 @@ private abstract class ProtoCompositeValueEncoder<K>(
   protected abstract fun populate(
     descriptor: SerialDescriptor,
     valueBuilder: Value.Builder,
-    valueByKey: Map<K, Value>
+    valueByKey: Map<K, Value>,
   )
 }
 
 private class ProtoListValueEncoder(
   private val path: DataConnectPath,
   serializersModule: SerializersModule,
-  onValue: (Value) -> Unit
+  onValue: (Value) -> Unit,
 ) : ProtoCompositeValueEncoder<Int>(path, serializersModule, onValue) {
 
   override fun keyOf(descriptor: SerialDescriptor, index: Int) = index
@@ -222,7 +223,7 @@ private class ProtoListValueEncoder(
   override fun populate(
     descriptor: SerialDescriptor,
     valueBuilder: Value.Builder,
-    valueByKey: Map<Int, Value>
+    valueByKey: Map<Int, Value>,
   ) {
     valueBuilder.setListValue(
       ListValue.newBuilder().also { listValueBuilder ->
@@ -244,7 +245,7 @@ private class ProtoListValueEncoder(
 private class ProtoStructValueEncoder(
   private val path: DataConnectPath,
   serializersModule: SerializersModule,
-  onValue: (Value) -> Unit
+  onValue: (Value) -> Unit,
 ) : ProtoCompositeValueEncoder<String>(path, serializersModule, onValue) {
 
   override fun keyOf(descriptor: SerialDescriptor, index: Int) = descriptor.getElementName(index)
@@ -254,7 +255,7 @@ private class ProtoStructValueEncoder(
   override fun populate(
     descriptor: SerialDescriptor,
     valueBuilder: Value.Builder,
-    valueByKey: Map<String, Value>
+    valueByKey: Map<String, Value>,
   ) {
     valueBuilder.setStructValue(
       Struct.newBuilder().also { structBuilder ->
@@ -273,7 +274,7 @@ private class ProtoStructValueEncoder(
 private class ProtoMapValueEncoder(
   private val path: DataConnectPath,
   override val serializersModule: SerializersModule,
-  private val onValue: (Value) -> Unit
+  private val onValue: (Value) -> Unit,
 ) : CompositeEncoder {
 
   private val keyByIndex = mutableMapOf<Int, String>()
@@ -323,7 +324,7 @@ private class ProtoMapValueEncoder(
     descriptor: SerialDescriptor,
     index: Int,
     serializer: SerializationStrategy<T>,
-    value: T?
+    value: T?,
   ) {
     if (index % 2 == 0) {
       require(value is String) {
@@ -352,7 +353,7 @@ private class ProtoMapValueEncoder(
     descriptor: SerialDescriptor,
     index: Int,
     serializer: SerializationStrategy<T>,
-    value: T
+    value: T,
   ) {
     if (index % 2 == 0) {
       require(value is String) {
@@ -423,14 +424,14 @@ private object ProtoObjectValueEncoder : CompositeEncoder {
     descriptor: SerialDescriptor,
     index: Int,
     serializer: SerializationStrategy<T>,
-    value: T?
+    value: T?,
   ) = notSupported()
 
   override fun <T> encodeSerializableElement(
     descriptor: SerialDescriptor,
     index: Int,
     serializer: SerializationStrategy<T>,
-    value: T
+    value: T,
   ) = notSupported()
 
   override fun encodeShortElement(descriptor: SerialDescriptor, index: Int, value: Short) =

@@ -141,7 +141,7 @@ private fun insertValue(
             valueToInsert,
             insertionListValuePath,
             insertionListValuePathIndex + 1,
-            random
+            random,
           )
         listValueBuilder.setValues(index, childListValueBuilder.build().toValueProto())
         insertIndex
@@ -155,7 +155,7 @@ private fun insertValue(
             valueToInsert,
             insertionListValuePath,
             insertionListValuePathIndex + 1,
-            random
+            random,
           )
         listValueBuilder.setValues(index, childStructBuilder.build().toValueProto())
         insertIndex
@@ -204,7 +204,7 @@ private fun insertValue(
             valueToInsert,
             insertionListValuePath,
             insertionListValuePathIndex + 1,
-            random
+            random,
           )
         structBuilder.putFields(key, childListValueBuilder.build().toValueProto())
         insertIndex
@@ -218,7 +218,7 @@ private fun insertValue(
             valueToInsert,
             insertionListValuePath,
             insertionListValuePathIndex + 1,
-            random
+            random,
           )
         structBuilder.putFields(key, childStructBuilder.build().toValueProto())
         insertIndex

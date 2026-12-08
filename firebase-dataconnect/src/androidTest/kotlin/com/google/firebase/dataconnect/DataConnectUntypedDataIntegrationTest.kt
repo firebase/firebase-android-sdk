@@ -274,7 +274,7 @@ class DataConnectUntypedDataIntegrationTest : DataConnectIntegrationTestBase() {
         farmId = farmId,
         name = "Animal1Name",
         species = "Animal1Species",
-        age = 1
+        age = 1,
       )
       .execute()
     allTypesSchema
@@ -283,7 +283,7 @@ class DataConnectUntypedDataIntegrationTest : DataConnectIntegrationTestBase() {
         farmId = farmId,
         name = "Animal2Name",
         species = "Animal2Species",
-        age = null
+        age = null,
       )
       .execute()
     val query = allTypesSchema.getFarm(id = farmId).withDataDeserializer(DataConnectUntypedData)
@@ -307,13 +307,13 @@ class DataConnectUntypedDataIntegrationTest : DataConnectIntegrationTestBase() {
           "id" to animal1Id,
           "name" to "Animal1Name",
           "species" to "Animal1Species",
-          "age" to 1.0
+          "age" to 1.0,
         ),
         mapOf(
           "id" to animal2Id,
           "name" to "Animal2Name",
           "species" to "Animal2Species",
-          "age" to null
+          "age" to null,
         ),
       )
     }

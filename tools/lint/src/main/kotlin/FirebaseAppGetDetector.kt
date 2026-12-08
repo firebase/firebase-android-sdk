@@ -50,7 +50,7 @@ class FirebaseAppGetDetector : Detector(), SourceCodeScanner {
       context.getCallLocation(node, includeReceiver = false, includeArguments = true),
       "Use of FirebaseApp#get(Class) is discouraged, and is only acceptable" +
         " in SDK#getInstance(...) methods. Instead declare dependencies explicitly in" +
-        " your ComponentRegistrar and inject."
+        " your ComponentRegistrar and inject.",
     )
   }
 
@@ -64,7 +64,7 @@ class FirebaseAppGetDetector : Detector(), SourceCodeScanner {
     }
     return InheritanceUtil.isInheritor(
       withinMethod.returnType,
-      containingClass.qualifiedName ?: return false
+      containingClass.qualifiedName ?: return false,
     )
   }
 
@@ -91,7 +91,7 @@ class FirebaseAppGetDetector : Detector(), SourceCodeScanner {
         category = Category.CORRECTNESS,
         priority = 6,
         severity = Severity.ERROR,
-        implementation = IMPLEMENTATION
+        implementation = IMPLEMENTATION,
       )
   }
 }

@@ -66,18 +66,18 @@ class EqAnyTests {
     assertEvaluatesTo(
       evaluate(
         equalAny(constant(42L), array(constant(42.0), constant("matang"), constant(true))),
-        emptyDoc
+        emptyDoc,
       ),
       true,
-      "eqAny(42L, [42.0,...])"
+      "eqAny(42L, [42.0,...])",
     )
     assertEvaluatesTo(
       evaluate(
         equalAny(constant(42.0), array(constant(42L), constant("matang"), constant(true))),
-        emptyDoc
+        emptyDoc,
       ),
       true,
-      "eqAny(42.0, [42L,...])"
+      "eqAny(42.0, [42L,...])",
     )
   }
 
@@ -87,12 +87,12 @@ class EqAnyTests {
     val valuesArray =
       array(
         array(constant(1L), constant(2L), constant(3L)),
-        array(constant(4L), constant(5L), constant(6L))
+        array(constant(4L), constant(5L), constant(6L)),
       )
     assertEvaluatesTo(
       evaluate(equalAny(searchArray, valuesArray), emptyDoc),
       true,
-      "eqAny([1,2,3], [[1,2,3],...])"
+      "eqAny([1,2,3], [[1,2,3],...])",
     )
   }
 
@@ -181,7 +181,7 @@ class EqAnyTests {
     assertEvaluatesTo(
       evaluate(equalAny(searchArray, valuesArray), emptyDoc),
       true,
-      "eqAny([null], [null, [null]])"
+      "eqAny([null], [null, [null]])",
     )
   }
 
@@ -192,7 +192,7 @@ class EqAnyTests {
     assertEvaluatesTo(
       evaluate(equalAny(searchArray, valuesArray), emptyDoc),
       true,
-      "eqAny([null], [42L, [null]])"
+      "eqAny([null], [42L, [null]])",
     )
   }
 
@@ -215,7 +215,7 @@ class EqAnyTests {
     assertEvaluatesTo(
       evaluate(equalAny(searchMap, valuesArray), emptyDoc),
       true,
-      "eqAny({a:null}, [null, {a:null}])"
+      "eqAny({a:null}, [null, {a:null}])",
     )
   }
 
@@ -226,7 +226,7 @@ class EqAnyTests {
     assertEvaluatesTo(
       evaluate(equalAny(searchMap, valuesArray), emptyDoc),
       true,
-      "eqAny({a:null}, [42L, {a:null}])"
+      "eqAny({a:null}, [42L, {a:null}])",
     )
   }
 
@@ -235,7 +235,7 @@ class EqAnyTests {
     val expr = equalAny(constant("matang"), constant("values"))
     assertEvaluatesToError(
       evaluate(expr, emptyDoc),
-      "The function eq_any(...) requires `Array` but got `STRING`"
+      "The function eq_any(...) requires `Array` but got `STRING`",
     )
   }
 
@@ -246,12 +246,12 @@ class EqAnyTests {
       array(
         array(constant(123L)),
         map(mapOf("bar" to constant(42L))),
-        map(mapOf("foo" to constant(42L)))
+        map(mapOf("foo" to constant(42L))),
       )
     assertEvaluatesTo(
       evaluate(equalAny(searchMap, valuesArray), emptyDoc),
       true,
-      "eqAny(map, [...,map])"
+      "eqAny(map, [...,map])",
     )
   }
 }

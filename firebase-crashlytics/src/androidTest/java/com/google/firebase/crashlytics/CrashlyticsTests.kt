@@ -78,7 +78,7 @@ class CrashlyticsTests {
         "float" to "${Float.MAX_VALUE}",
         "boolean" to "${true}",
         "double" to "${Double.MAX_VALUE}",
-        "long" to "${Long.MAX_VALUE}"
+        "long" to "${Long.MAX_VALUE}",
       )
     assertThat(result).isEqualTo(expectedKeys)
   }

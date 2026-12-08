@@ -41,7 +41,7 @@ class AddTestersTaskTest {
   fun setup() {
     System.setProperty(
       "FIREBASE_APP_DISTRIBUTION_API_URL",
-      "http://localhost:${ApiStubs.WIRE_MOCK_PORT}"
+      "http://localhost:${ApiStubs.WIRE_MOCK_PORT}",
     )
   }
 
@@ -59,7 +59,7 @@ class AddTestersTaskTest {
         "a@e.mail,b@e.mail,c@e.mail",
         "--serviceCredentialsFile",
         testGradleProject.serviceCredentialsFile.absolutePath,
-        "--info"
+        "--info",
       )
     assertEquals(TaskOutcome.SUCCESS, result.task(":app:appDistributionAddTesters")!!.outcome)
     assertThat(result.output, containsString("Adding 3 testers to project 123..."))
@@ -85,12 +85,12 @@ class AddTestersTaskTest {
           "--file",
           tooManyEmailsFile.absolutePath,
           "--serviceCredentialsFile",
-          testGradleProject.serviceCredentialsFile.absolutePath
+          testGradleProject.serviceCredentialsFile.absolutePath,
         )
       }
     assertThat(
       e.buildResult.output,
-      containsString("Cannot add 1001 testers, 1000 is the maximum allowed")
+      containsString("Cannot add 1001 testers, 1000 is the maximum allowed"),
     )
   }
 
@@ -108,12 +108,12 @@ class AddTestersTaskTest {
           "--emails",
           "a@e.mail,b@e.mail,c@e.mail",
           "--serviceCredentialsFile",
-          testGradleProject.serviceCredentialsFile.absolutePath
+          testGradleProject.serviceCredentialsFile.absolutePath,
         )
       }
     assertThat(
       e.buildResult.output,
-      containsString("App Distribution failed to add testers: [429]")
+      containsString("App Distribution failed to add testers: [429]"),
     )
   }
 
@@ -128,12 +128,12 @@ class AddTestersTaskTest {
           "--emails",
           "a@e.mail,b@e.mail,c@e.mail",
           "--serviceCredentialsFile",
-          testGradleProject.serviceCredentialsFile.absolutePath
+          testGradleProject.serviceCredentialsFile.absolutePath,
         )
       }
     assertThat(
       e.buildResult.output,
-      containsString("property 'projectNumber' doesn't have a configured value")
+      containsString("property 'projectNumber' doesn't have a configured value"),
     )
   }
 
@@ -148,7 +148,7 @@ class AddTestersTaskTest {
           "--projectNumber",
           "123",
           "--serviceCredentialsFile",
-          testGradleProject.serviceCredentialsFile.absolutePath
+          testGradleProject.serviceCredentialsFile.absolutePath,
         )
       }
     assertThat(e.buildResult.output, containsString("Could not find tester emails"))
@@ -167,12 +167,12 @@ class AddTestersTaskTest {
           "--file",
           "/path/does/not/exist.txt",
           "--serviceCredentialsFile",
-          testGradleProject.serviceCredentialsFile.absolutePath
+          testGradleProject.serviceCredentialsFile.absolutePath,
         )
       }
     assertThat(
       e.buildResult.output,
-      containsString("Failed to read file \"/path/does/not/exist.txt\"")
+      containsString("Failed to read file \"/path/does/not/exist.txt\""),
     )
   }
 
@@ -189,7 +189,7 @@ class AddTestersTaskTest {
           "a@e.mail,b@e.mail,c@e.mail",
           "--serviceCredentialsFile",
           "/invalid/path",
-          "--stacktrace"
+          "--stacktrace",
         )
       }
     assertThat(e.buildResult.output, containsString("Service credentials file does not exist"))

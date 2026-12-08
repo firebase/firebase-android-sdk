@@ -20,16 +20,16 @@ package com.google.firebase.ai.ondevice.interop
  * A request to generate content from the model.
  *
  * @property contents The ordered list of [Content] turns that make up the prompt to generate
- * content from.
+ *   content from.
  * @property temperature A parameter controlling the degree of randomness in token selection.
  * @property topK The `topK` parameter changes how the model selects tokens for output. A `topK` of
- * 1 means the selected token is the most probable among all the tokens in the model's vocabulary,
- * while a `topK` of 3 means that the next token is selected from among the 3 most probable using
- * the `temperature`
+ *   1 means the selected token is the most probable among all the tokens in the model's vocabulary,
+ *   while a `topK` of 3 means that the next token is selected from among the 3 most probable using
+ *   the `temperature`
  * @property seed The seed to use for generation.
  * @property candidateCount The number of candidates to generate.
  * @property maxOutputTokens Specifies the maximum number of tokens that can be generated in the
- * response.
+ *   response.
  * @property systemInstruction Instructions that direct the model to behave a certain way.
  * @property enableThinking Whether to enable thinking mode for the model.
  * @property tools The list of function declaration tools available to the model.

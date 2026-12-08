@@ -40,10 +40,10 @@ constructor(
             FunctionCallingConfig.Mode.AUTO -> FunctionCallingConfig.Internal.Mode.AUTO
             FunctionCallingConfig.Mode.NONE -> FunctionCallingConfig.Internal.Mode.NONE
           },
-          it.allowedFunctionNames
+          it.allowedFunctionNames,
         )
       },
-      retrievalConfig?.toInternal()
+      retrievalConfig?.toInternal(),
     )
 
   @Serializable

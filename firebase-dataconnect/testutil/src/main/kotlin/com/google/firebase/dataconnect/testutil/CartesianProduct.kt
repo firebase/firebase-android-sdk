@@ -17,5 +17,5 @@ package com.google.firebase.dataconnect.testutil
 
 fun <T1, T2> cartesianProduct(
   iterable1: Iterable<T1>,
-  iterable2: Iterable<T2>
+  iterable2: Iterable<T2>,
 ): List<Pair<T1, T2>> = iterable1.flatMap { o1 -> iterable2.map { o2 -> o1 to o2 } }

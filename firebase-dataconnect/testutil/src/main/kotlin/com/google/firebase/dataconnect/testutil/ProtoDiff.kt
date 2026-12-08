@@ -76,7 +76,9 @@ data class DifferencePathPair<T : Difference>(val path: DataConnectPath, val dif
 
 sealed interface Difference {
   data class BoolValue(val value1: Boolean, val value2: Boolean) : Difference
+
   data class NumberValue(val value1: Double, val value2: Double) : Difference
+
   data class StringValue(val value1: String, val value2: String) : Difference
 
   data class KindCase(val value1: Value, val value2: Value) : Difference {
@@ -193,7 +195,7 @@ fun valueDiff(
 
 private fun MutableCollection<DifferencePathPair<*>>.add(
   path: MutableDataConnectPath,
-  difference: Difference
+  difference: Difference,
 ) {
   add(DifferencePathPair(path.toList(), difference))
 }

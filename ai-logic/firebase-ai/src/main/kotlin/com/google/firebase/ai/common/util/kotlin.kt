@@ -63,11 +63,11 @@ internal inline fun <reified T : Annotation> Field.getAnnotation() = getAnnotati
  *
  * @param minSize The minimum about of bytes the array should have before being sent down-stream
  * @param emitLeftOvers If the flow completes and there are bytes left over that don't meet the
- * [minSize], send them anyways.
+ *   [minSize], send them anyways.
  */
 internal fun Flow<ByteArray>.accumulateUntil(
   minSize: Int,
-  emitLeftOvers: Boolean = false
+  emitLeftOvers: Boolean = false,
 ): Flow<ByteArray> = flow {
   val remaining =
     fold(ByteArrayOutputStream()) { buffer, it ->

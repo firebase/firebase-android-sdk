@@ -534,7 +534,7 @@ class ListVariablesAndDataIntegrationTest : DemoConnectorIntegrationTestBase() {
     val propTestConfig =
       PropTestConfig(
         iterations = 10,
-        edgeConfig = EdgeConfig(edgecasesGenerationProbability = 0.33)
+        edgeConfig = EdgeConfig(edgecasesGenerationProbability = 0.33),
       )
 
     @Suppress("UnusedReceiverParameter")

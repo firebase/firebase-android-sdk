@@ -53,7 +53,7 @@ internal class ErrorHandlingTests {
           or(
             equal(field("a"), constant(true)),
             equal(field("b"), constant(true)),
-            equal(field("c"), constant(true))
+            equal(field("c"), constant(true)),
           )
         )
 
@@ -83,7 +83,7 @@ internal class ErrorHandlingTests {
           and(
             equal(field("a"), constant(true)),
             equal(field("b"), constant(true)),
-            equal(field("c"), constant(true))
+            equal(field("c"), constant(true)),
           )
         )
 
@@ -111,7 +111,7 @@ internal class ErrorHandlingTests {
           xor(
             equal(field("a"), constant(true)),
             equal(field("b"), constant(true)),
-            equal(field("c"), constant(true))
+            equal(field("c"), constant(true)),
           )
         )
 

@@ -119,7 +119,7 @@ class NativeAppFunctionalTests {
         projectDir,
         uploadTask,
         "-Pcom.google.firebase.crashlytics.breakpadBinary=dump_syms.o",
-        "--configuration-cache"
+        "--configuration-cache",
       )
 
     assertThat(result.task(generateTask)?.outcome).isEqualTo(SUCCESS)
@@ -214,7 +214,7 @@ class NativeAppFunctionalTests {
         projectDir,
         uploadTask,
         "-Pcom.google.firebase.crashlytics.symbolGenerator=csym",
-        "--configuration-cache"
+        "--configuration-cache",
       )
 
     assertThat(result.task(generateTask)?.outcome).isEqualTo(SUCCESS)
@@ -281,9 +281,11 @@ class NativeAppFunctionalTests {
 
     val manifestFile = File(projectDir, "src/main/AndroidManifest.xml")
     manifestFile.parentFile.mkdirs()
-    manifestFile.writeText("""
+    manifestFile.writeText(
+      """
         <manifest></manifest>
-      """)
+      """
+    )
 
     val googleServicesFile = File(projectDir, "google-services.json")
     googleServicesFile.writeText(

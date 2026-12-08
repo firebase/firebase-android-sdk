@@ -104,7 +104,7 @@ class Pipeline
 internal constructor(
   private val firestore: FirebaseFirestore?,
   private val userDataReader: UserDataReader?,
-  private val stages: List<Stage<*>>
+  private val stages: List<Stage<*>>,
 ) {
   class ExecuteOptions private constructor(options: InternalOptions) :
     AbstractOptions<ExecuteOptions>(options) {
@@ -150,6 +150,7 @@ internal constructor(
     override fun iterator() = results.iterator()
 
     override fun toString() = "Snapshot{executionTime=$executionTime, results=$results}"
+
     override fun equals(other: Any?): Boolean {
       if (this === other) return true
       if (javaClass != other?.javaClass) return false
@@ -157,6 +158,7 @@ internal constructor(
       if (results != other.results) return false
       return true
     }
+
     override fun hashCode(): Int {
       return results.hashCode()
     }
@@ -165,7 +167,7 @@ internal constructor(
   internal constructor(
     firestore: FirebaseFirestore?,
     userDataReader: UserDataReader?,
-    stage: Stage<*>
+    stage: Stage<*>,
   ) : this(firestore, userDataReader, listOf(stage))
 
   private fun append(stage: Stage<*>): Pipeline {
@@ -174,7 +176,7 @@ internal constructor(
 
   internal fun toStructuredPipelineProto(
     options: InternalOptions?,
-    userDataReader: UserDataReader
+    userDataReader: UserDataReader,
   ): StructuredPipeline {
     val builder = StructuredPipeline.newBuilder()
     builder.pipeline = toPipelineProto(userDataReader)
@@ -242,11 +244,12 @@ internal constructor(
       UserDataWriter(firestore, DocumentSnapshot.ServerTimestampBehavior.DEFAULT)
     private val taskCompletionSource = TaskCompletionSource<Snapshot>()
     private val results: MutableList<PipelineResult> = mutableListOf()
+
     override fun onDocument(
       key: DocumentKey?,
       data: Map<String, Value>,
       createTime: Timestamp?,
-      updateTime: Timestamp?
+      updateTime: Timestamp?,
     ) {
       results.add(
         PipelineResult(
@@ -254,7 +257,7 @@ internal constructor(
           if (key == null) null else DocumentReference(key, firestore),
           data,
           createTime,
-          updateTime
+          updateTime,
         )
       )
     }
@@ -298,7 +301,7 @@ internal constructor(
    *
    * - [Field]: References an existing document field.
    * - [AliasedExpression]: Represents the result of a expression with an assigned alias name using
-   * [Expr.alias]
+   *   [Expr.alias]
    *
    * Example:
    * ```kotlin
@@ -327,7 +330,7 @@ internal constructor(
   fun addWindowFields(
     window: WindowSpec,
     field: AliasedWindowFunction,
-    vararg additionalFields: Any
+    vararg additionalFields: Any,
   ): Pipeline = append(AddWindowFieldsStage.of(window, field, *additionalFields))
 
   /**
@@ -342,7 +345,7 @@ internal constructor(
   fun addWindowFields(
     window: WindowSpec,
     field: AliasedAggregate,
-    vararg additionalFields: Any
+    vararg additionalFields: Any,
   ): Pipeline = append(AddWindowFieldsStage.of(window, field, *additionalFields))
 
   /**
@@ -415,7 +418,7 @@ internal constructor(
    * - [String]: Name of an existing field
    * - [Field]: Reference to an existing field.
    * - [AliasedExpression]: Represents the result of a expression with an assigned alias name using
-   * [Expr.alias]
+   *   [Expr.alias]
    *
    * If no selections are provided, the output of this stage is empty. Use [Pipeline.addFields]
    * instead if only additions are desired.
@@ -430,9 +433,9 @@ internal constructor(
    * ```
    *
    * @param selection The first field to include in the output documents, specified as a
-   * [Selectable] expression.
+   *   [Selectable] expression.
    * @param additionalSelections Optional additional fields to include in the output documents,
-   * specified as [Selectable] expressions or string values representing field names.
+   *   specified as [Selectable] expressions or string values representing field names.
    * @return A new [Pipeline] object with this stage appended to the stage list.
    */
   fun select(selection: Selectable, vararg additionalSelections: Any): Pipeline =
@@ -446,7 +449,7 @@ internal constructor(
    * - [String]: Name of an existing field
    * - [Field]: Reference to an existing field.
    * - [AliasedExpression]: Represents the result of a expression with an assigned alias name using
-   * [Expr.alias]
+   *   [Expr.alias]
    *
    * If no selections are provided, the output of this stage is empty. Use [Pipeline.addFields]
    * instead if only additions are desired.
@@ -462,9 +465,9 @@ internal constructor(
    * ```
    *
    * @param fieldName The first field to include in the output documents, specified as a string
-   * value representing a field names.
+   *   value representing a field names.
    * @param additionalSelections Optional additional fields to include in the output documents,
-   * specified as [Selectable] expressions or string values representing field names.
+   *   specified as [Selectable] expressions or string values representing field names.
    * @return A new [Pipeline] object with this stage appended to the stage list.
    */
   fun select(fieldName: String, vararg additionalSelections: Any): Pipeline =
@@ -491,7 +494,7 @@ internal constructor(
    *
    * @param order The first [Ordering] instance specifying the sorting criteria.
    * @param additionalOrders Optional additional [Ordering] instances specifying the sorting
-   * criteria.
+   *   criteria.
    * @return A new [Pipeline] object with this stage appended to the stage list.
    */
   fun sort(order: Ordering, vararg additionalOrders: Ordering): Pipeline =
@@ -555,7 +558,7 @@ internal constructor(
    *
    * - **Pagination:** In combination with [offset] to retrieve specific pages of results.
    * - **Limiting Data Retrieval:** To prevent excessive data transfer and improve performance,
-   * especially when dealing with large collections.
+   *   especially when dealing with large collections.
    *
    * Example:
    * ```kotlin
@@ -581,7 +584,7 @@ internal constructor(
    * - [String]: Name of an existing field
    * - [Field]: References an existing document field.
    * - [AliasedExpression]: Represents the result of a function with an assigned alias name using
-   * [Expr.alias]
+   *   [Expr.alias]
    *
    * Example:
    * ```kotlin
@@ -592,9 +595,9 @@ internal constructor(
    * ```
    *
    * @param group The [Selectable] expression to consider when determining distinct value
-   * combinations.
+   *   combinations.
    * @param additionalGroups The [Selectable] expressions to consider when determining distinct
-   * value combinations or [String]s representing field names.
+   *   value combinations or [String]s representing field names.
    * @return A new [Pipeline] object with this stage appended to the stage list.
    */
   fun distinct(group: Selectable, vararg additionalGroups: Any): Pipeline =
@@ -613,7 +616,7 @@ internal constructor(
    * - [String]: Name of an existing field
    * - [Field]: References an existing document field.
    * - [AliasedExpression]: Represents the result of a function with an assigned alias name using
-   * [Expr.alias]
+   *   [Expr.alias]
    *
    * Example:
    * ```kotlin
@@ -624,7 +627,7 @@ internal constructor(
    *
    * @param groupField The [String] representing field name.
    * @param additionalGroups The [Selectable] expressions to consider when determining distinct
-   * value combinations or [String]s representing field names.
+   *   value combinations or [String]s representing field names.
    * @return A new [Pipeline] object with this stage appended to the stage list.
    */
   fun distinct(groupField: String, vararg additionalGroups: Any): Pipeline =
@@ -652,14 +655,14 @@ internal constructor(
    * ```
    *
    * @param accumulator The first [AliasedAggregate] expression, wrapping an [AggregateFunction]
-   * with an alias for the accumulated results.
+   *   with an alias for the accumulated results.
    * @param additionalAccumulators The [AliasedAggregate] expressions, each wrapping an
-   * [AggregateFunction] with an alias for the accumulated results.
+   *   [AggregateFunction] with an alias for the accumulated results.
    * @return A new [Pipeline] object with this stage appended to the stage list.
    */
   fun aggregate(
     accumulator: AliasedAggregate,
-    vararg additionalAccumulators: AliasedAggregate
+    vararg additionalAccumulators: AliasedAggregate,
   ): Pipeline = append(AggregateStage.withAccumulators(accumulator, *additionalAccumulators))
 
   /**
@@ -669,14 +672,15 @@ internal constructor(
    * by one or more fields or functions. You can specify:
    *
    * - **Grouping Fields or Expressions:** One or more fields or functions to group the documents
-   * by. For each distinct combination of values in these fields, a separate group is created. If no
-   * grouping fields are provided, a single group containing all documents is used. Not specifying
-   * groups is the same as putting the entire inputs into one group.
+   *   by. For each distinct combination of values in these fields, a separate group is created. If
+   *   no grouping fields are provided, a single group containing all documents is used. Not
+   *   specifying groups is the same as putting the entire inputs into one group.
    *
    * - **AggregateFunctions:** One or more accumulation operations to perform within each group.
-   * These are defined using [AliasedAggregate] expressions, which are typically created by calling
-   * [AggregateFunction.alias] on [AggregateFunction] instances. Each aggregation calculates a value
-   * (for example, sum, average, count) based on the documents within its group.
+   *   These are defined using [AliasedAggregate] expressions, which are typically created by
+   *   calling [AggregateFunction.alias] on [AggregateFunction] instances. Each aggregation
+   *   calculates a value (for example, sum, average, count) based on the documents within its
+   *   group.
    *
    * Example:
    * ```kotlin
@@ -689,7 +693,7 @@ internal constructor(
    * ```
    *
    * @param aggregateStage An [AggregateStage] object that specifies the grouping fields (if any)
-   * and the aggregation operations to perform.
+   *   and the aggregation operations to perform.
    * @return A new [Pipeline] object with this stage appended to the stage list.
    */
   fun aggregate(aggregateStage: AggregateStage): Pipeline =
@@ -702,17 +706,18 @@ internal constructor(
    * by one or more fields or functions. You can specify:
    *
    * - **Grouping Fields or Expressions:** One or more fields or functions to group the documents
-   * by. For each distinct combination of values in these fields, a separate group is created. If no
-   * grouping fields are provided, a single group containing all documents is used. Not specifying
-   * groups is the same as putting the entire inputs into one group.
+   *   by. For each distinct combination of values in these fields, a separate group is created. If
+   *   no grouping fields are provided, a single group containing all documents is used. Not
+   *   specifying groups is the same as putting the entire inputs into one group.
    *
    * - **AggregateFunctions:** One or more accumulation operations to perform within each group.
-   * These are defined using [AliasedAggregate] expressions, which are typically created by calling
-   * [AggregateFunction.alias] on [AggregateFunction] instances. Each aggregation calculates a value
-   * (for example, sum, average, count) based on the documents within its group.
+   *   These are defined using [AliasedAggregate] expressions, which are typically created by
+   *   calling [AggregateFunction.alias] on [AggregateFunction] instances. Each aggregation
+   *   calculates a value (for example, sum, average, count) based on the documents within its
+   *   group.
    *
    * @param aggregateStage An [AggregateStage] object that specifies the grouping fields (if any)
-   * and the aggregation operations to perform.
+   *   and the aggregation operations to perform.
    * @param options The [AggregateOptions] to use when performing the aggregation.
    * @return A new [Pipeline] object with this stage appended to the stage list.
    */
@@ -725,9 +730,9 @@ internal constructor(
    *
    * @param vectorField A [String] specifying the vector field to search on.
    * @param vectorValue The [DoubleArray] that is used to measure the distance from [vectorField]
-   * values in the documents.
+   *   values in the documents.
    * @param distanceMeasure specifies what type of distance is calculated when performing the
-   * search.
+   *   search.
    * @return A new [Pipeline] object with this stage appended to the stage list.
    */
   fun findNearest(
@@ -742,9 +747,9 @@ internal constructor(
    *
    * @param vectorField A [Field] that contains vector to search on.
    * @param vectorValue The [DoubleArray] that is used to measure the distance from [vectorField]
-   * values in the documents.
+   *   values in the documents.
    * @param distanceMeasure specifies what type of distance is calculated. when performing the
-   * search.
+   *   search.
    * @return A new [Pipeline] object with this stage appended to the stage list.
    */
   fun findNearest(
@@ -770,9 +775,9 @@ internal constructor(
    *
    * @param vectorField A field name that contains vector to search on.
    * @param vectorValue The [Expression] that should evaluate to a vector used to measure the
-   * distance from [vectorField] values in the documents.
+   *   distance from [vectorField] values in the documents.
    * @param distanceMeasure specifies what type of distance is calculated when performing the
-   * search.
+   *   search.
    * @param options The [FindNearestOptions] to use when performing the search.
    * @return A new [Pipeline] object with this stage appended to the stage list.
    */
@@ -780,7 +785,7 @@ internal constructor(
     vectorField: String,
     vectorValue: Expression,
     distanceMeasure: FindNearestStage.DistanceMeasure,
-    options: FindNearestOptions
+    options: FindNearestOptions,
   ): Pipeline = append(FindNearestStage.of(vectorField, vectorValue, distanceMeasure, options))
 
   /**
@@ -1029,12 +1034,12 @@ internal constructor(
    *
    * @param aliasedExpression The first variable to define, specified as an [AliasedExpression].
    * @param additionalExpressions Optional additional variables to define, specified as
-   * [AliasedExpression]s.
+   *   [AliasedExpression]s.
    * @return A new [Pipeline] object with this stage appended to the stage list.
    */
   fun define(
     aliasedExpression: AliasedExpression,
-    vararg additionalExpressions: AliasedExpression
+    vararg additionalExpressions: AliasedExpression,
   ): Pipeline {
     return append(DefineStage(arrayOf(aliasedExpression, *additionalExpressions)))
   }
@@ -1044,7 +1049,7 @@ internal constructor(
    *
    * **Result Unwrapping:**
    * - If the items have a single field, their values are unwrapped and returned directly in the
-   * array.
+   *   array.
    * - If the items have multiple fields, they are returned as Maps in the array.
    *
    * Example:
@@ -1179,7 +1184,10 @@ internal constructor(
    *
    * A limited set of expressions are supported in the search stage.
    *
+   * @param searchStage An object that specifies how search is performed.
+   * @return A new `Pipeline` object with this stage appended to the stage list.
    * @example
+   *
    * ```kotlin
    * db.pipeline().collection("restaurants").search(
    *   SearchStage(
@@ -1188,9 +1196,6 @@ internal constructor(
    *   )
    * )
    * ```
-   *
-   * @param searchStage An object that specifies how search is performed.
-   * @return A new `Pipeline` object with this stage appended to the stage list.
    */
   fun search(searchStage: SearchStage): Pipeline = append(searchStage)
 
@@ -1228,7 +1233,7 @@ internal constructor(
    * ```
    *
    * @param fields The fields to set on each document. Each field is written under its alias. If
-   * none are given, the documents are written back unchanged.
+   *   none are given, the documents are written back unchanged.
    * @return A new [Pipeline] object with this stage appended to the stage list.
    */
   fun update(vararg fields: Selectable): Pipeline = append(UpdateStage(fields))
@@ -1271,7 +1276,7 @@ internal constructor(
    * @param collection The collection to insert documents into.
    * @return A new [Pipeline] object with this stage appended to the stage list.
    * @throws IllegalArgumentException Thrown if [collection] belongs to a different Firestore
-   * instance than the pipeline.
+   *   instance than the pipeline.
    */
   fun insert(collection: CollectionReference): Pipeline =
     append(InsertStage(collectionPathOf(collection), null))
@@ -1282,8 +1287,8 @@ internal constructor(
    * document already exists.
    *
    * @param documentIdExpression An expression that is evaluated against each input document to
-   * produce the ID of the document to insert. It must evaluate to a document ID, not a document
-   * path.
+   *   produce the ID of the document to insert. It must evaluate to a document ID, not a document
+   *   path.
    * @return A new [Pipeline] object with this stage appended to the stage list.
    */
   fun insert(documentIdExpression: Expression): Pipeline =
@@ -1296,8 +1301,8 @@ internal constructor(
    *
    * @param collectionPath The path of the collection to insert documents into.
    * @param documentIdExpression An expression that is evaluated against each input document to
-   * produce the ID of the document to insert. It must evaluate to a document ID, not a document
-   * path.
+   *   produce the ID of the document to insert. It must evaluate to a document ID, not a document
+   *   path.
    * @return A new [Pipeline] object with this stage appended to the stage list.
    */
   fun insert(collectionPath: String, documentIdExpression: Expression): Pipeline =
@@ -1310,11 +1315,11 @@ internal constructor(
    *
    * @param collection The collection to insert documents into.
    * @param documentIdExpression An expression that is evaluated against each input document to
-   * produce the ID of the document to insert. It must evaluate to a document ID, not a document
-   * path.
+   *   produce the ID of the document to insert. It must evaluate to a document ID, not a document
+   *   path.
    * @return A new [Pipeline] object with this stage appended to the stage list.
    * @throws IllegalArgumentException Thrown if [collection] belongs to a different Firestore
-   * instance than the pipeline.
+   *   instance than the pipeline.
    */
   fun insert(collection: CollectionReference, documentIdExpression: Expression): Pipeline =
     append(InsertStage(collectionPathOf(collection), documentIdExpression))
@@ -1329,7 +1334,7 @@ internal constructor(
    * takes a collection.
    *
    * @param additionalFields Fields to add to each input document before it is written. A field with
-   * the same name as an existing input field overwrites that field.
+   *   the same name as an existing input field overwrites that field.
    * @return A new [Pipeline] object with this stage appended to the stage list.
    */
   fun upsert(vararg additionalFields: Selectable): Pipeline =
@@ -1360,7 +1365,7 @@ internal constructor(
    * @param collection The collection to write documents to.
    * @return A new [Pipeline] object with this stage appended to the stage list.
    * @throws IllegalArgumentException Thrown if [collection] belongs to a different Firestore
-   * instance than the pipeline.
+   *   instance than the pipeline.
    */
   fun upsert(collection: CollectionReference): Pipeline =
     append(UpsertStage(collectionPathOf(collection), null))
@@ -1374,7 +1379,8 @@ internal constructor(
    *
    * @param collectionPath The path of the collection to write documents to.
    * @param documentIdExpression An expression that is evaluated against each input document to
-   * produce the ID of the target document. It must evaluate to a document ID, not a document path.
+   *   produce the ID of the target document. It must evaluate to a document ID, not a document
+   *   path.
    * @return A new [Pipeline] object with this stage appended to the stage list.
    */
   fun upsert(collectionPath: String, documentIdExpression: Expression): Pipeline =
@@ -1389,10 +1395,11 @@ internal constructor(
    *
    * @param collection The collection to write documents to.
    * @param documentIdExpression An expression that is evaluated against each input document to
-   * produce the ID of the target document. It must evaluate to a document ID, not a document path.
+   *   produce the ID of the target document. It must evaluate to a document ID, not a document
+   *   path.
    * @return A new [Pipeline] object with this stage appended to the stage list.
    * @throws IllegalArgumentException Thrown if [collection] belongs to a different Firestore
-   * instance than the pipeline.
+   *   instance than the pipeline.
    */
   fun upsert(collection: CollectionReference, documentIdExpression: Expression): Pipeline =
     append(UpsertStage(collectionPathOf(collection), documentIdExpression))
@@ -1434,7 +1441,7 @@ class PipelineSource internal constructor(private val firestore: FirebaseFiresto
    * ```
    *
    * @param data The documents to use as the source. At least one document is required; a pipeline
-   * without literal documents fails when it is executed.
+   *   without literal documents fails when it is executed.
    * @return A new [Pipeline] object with the literal documents as its source.
    */
   fun literals(vararg data: Map<String, Any?>): Pipeline =
@@ -1446,7 +1453,7 @@ class PipelineSource internal constructor(private val firestore: FirebaseFiresto
    * @param query A Query to be converted into a Pipeline.
    * @return A new [Pipeline] object that is equivalent to [query]
    * @throws [IllegalArgumentException] Thrown if the [query] provided targets a different project
-   * or database than the pipeline.
+   *   or database than the pipeline.
    */
   fun createFrom(query: Query): Pipeline {
     if (query.firestore.databaseId != firestore.databaseId) {
@@ -1461,14 +1468,14 @@ class PipelineSource internal constructor(private val firestore: FirebaseFiresto
    * @param aggregateQuery An Aggregate Query to be converted into a Pipeline.
    * @return A new [Pipeline] object that is equivalent to [aggregateQuery]
    * @throws [IllegalArgumentException] Thrown if the [aggregateQuery] provided targets a different
-   * project or database than the pipeline.
+   *   project or database than the pipeline.
    */
   fun createFrom(aggregateQuery: AggregateQuery): Pipeline {
     val aggregateFields = aggregateQuery.aggregateFields
     return createFrom(aggregateQuery.query)
       .aggregate(
         aggregateFields.first().toPipeline(),
-        *aggregateFields.drop(1).map(AggregateField::toPipeline).toTypedArray<AliasedAggregate>()
+        *aggregateFields.drop(1).map(AggregateField::toPipeline).toTypedArray<AliasedAggregate>(),
       )
   }
 
@@ -1486,7 +1493,7 @@ class PipelineSource internal constructor(private val firestore: FirebaseFiresto
    * @param ref A [CollectionReference] for a collection that will be the source of this pipeline.
    * @return A new [Pipeline] object with documents from target collection.
    * @throws [IllegalArgumentException] Thrown if the [ref] provided targets a different project or
-   * database than the pipeline.
+   *   database than the pipeline.
    */
   fun collection(ref: CollectionReference): Pipeline = collection(ref, CollectionSourceOptions())
 
@@ -1497,7 +1504,7 @@ class PipelineSource internal constructor(private val firestore: FirebaseFiresto
    * @param options [CollectionSourceOptions] for the collection.
    * @return A new [Pipeline] object with documents from target collection.
    * @throws [IllegalArgumentException] Thrown if the [ref] provided targets a different project or
-   * database than the pipeline.
+   *   database than the pipeline.
    */
   fun collection(ref: CollectionReference, options: CollectionSourceOptions): Pipeline {
     if (
@@ -1515,8 +1522,8 @@ class PipelineSource internal constructor(private val firestore: FirebaseFiresto
       CollectionSource(
         ResourcePath.fromString(ref.path),
         RemoteSerializer(firestore.databaseId),
-        options
-      )
+        options,
+      ),
     )
   }
 
@@ -1550,7 +1557,7 @@ class PipelineSource internal constructor(private val firestore: FirebaseFiresto
    * Set the pipeline's source to the documents specified by the given paths.
    *
    * @param documents Paths specifying the individual documents that will be the source of this
-   * pipeline.
+   *   pipeline.
    * @return A new [Pipeline] object with [documents].
    */
   fun documents(vararg documents: String): Pipeline {
@@ -1562,10 +1569,10 @@ class PipelineSource internal constructor(private val firestore: FirebaseFiresto
    * Set the pipeline's source to the documents specified by the given DocumentReferences.
    *
    * @param documents DocumentReferences specifying the individual documents that will be the source
-   * of this pipeline.
+   *   of this pipeline.
    * @return Pipeline with [documents].
    * @throws [IllegalArgumentException] Thrown if the [documents] provided targets a different
-   * project or database than the pipeline.
+   *   project or database than the pipeline.
    */
   fun documents(vararg documents: DocumentReference): Pipeline {
     val databaseId = firestore.databaseId
@@ -1579,7 +1586,7 @@ class PipelineSource internal constructor(private val firestore: FirebaseFiresto
     return Pipeline(
       firestore,
       firestore.userDataReader,
-      DocumentsSource(documents.map { ResourcePath.fromString(it.path) }.toTypedArray())
+      DocumentsSource(documents.map { ResourcePath.fromString(it.path) }.toTypedArray()),
     )
   }
 
@@ -1649,13 +1656,13 @@ internal constructor(
   internal constructor(
     document: Document,
     serverTimestampBehavior: DocumentSnapshot.ServerTimestampBehavior,
-    firestore: FirebaseFirestore
+    firestore: FirebaseFirestore,
   ) : this(
     UserDataWriter(firestore, serverTimestampBehavior),
     DocumentReference(document.key, firestore),
     document.data.fieldsMap,
     document.createTime?.timestamp,
-    document.version.timestamp
+    document.version.timestamp,
   )
 
   /** The time the document was created. Null if this result is not a document. */
@@ -1729,6 +1736,7 @@ internal constructor(
   fun get(fieldPath: FieldPath): Any? = userDataWriter.convertValue(extractNestedValue(fieldPath))
 
   override fun toString() = "PipelineResult{ref=$ref, updateTime=$updateTime}, data=${getData()}"
+
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (javaClass != other?.javaClass) return false
@@ -1750,8 +1758,10 @@ internal interface PipelineResultObserver {
     key: DocumentKey?,
     data: Map<String, Value>,
     createTime: Timestamp?,
-    updateTime: Timestamp?
+    updateTime: Timestamp?,
   )
+
   fun onComplete(executionTime: Timestamp?)
+
   fun onError(exception: FirebaseFirestoreException)
 }

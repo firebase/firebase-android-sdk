@@ -29,7 +29,7 @@ import org.gradle.api.plugins.ExtensionAware
  */
 @Deprecated(
   message = "The firebaseAppDistribution is deprecated for use at the root of a project.",
-  replaceWith = ReplaceWith("firebaseAppDistributionDefault")
+  replaceWith = ReplaceWith("firebaseAppDistributionDefault"),
 )
 fun Project.firebaseAppDistribution(action: AppDistributionExtension.() -> Unit) =
   ((this as ExtensionAware).extensions)

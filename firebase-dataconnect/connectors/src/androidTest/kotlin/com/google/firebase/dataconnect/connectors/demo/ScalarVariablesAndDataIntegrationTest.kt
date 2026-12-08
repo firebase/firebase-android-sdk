@@ -953,9 +953,7 @@ class ScalarVariablesAndDataIntegrationTest : DemoConnectorIntegrationTestBase()
     runTest(timeout = 60.seconds) {
       checkAll(propTestConfig, Arb.thisTest.uuids()) { uuids ->
         val insertResult =
-          connector.insertUuidVariants.execute(
-            nonNullValue = uuids.uuid1,
-          ) {
+          connector.insertUuidVariants.execute(nonNullValue = uuids.uuid1) {
             nullableWithNullValue = null
             nullableWithNonNullValue = uuids.uuid2
           }
@@ -1043,9 +1041,7 @@ class ScalarVariablesAndDataIntegrationTest : DemoConnectorIntegrationTestBase()
     runTest(timeout = 60.seconds) {
       checkAll(propTestConfig, Arb.thisTest.uuids()) { uuids ->
         val insertResult =
-          connector.insertUuidVariants.execute(
-            nonNullValue = uuids.uuid1,
-          ) {
+          connector.insertUuidVariants.execute(nonNullValue = uuids.uuid1) {
             nullableWithNullValue = null
             nullableWithNonNullValue = uuids.uuid2
           }
@@ -1132,18 +1128,17 @@ class ScalarVariablesAndDataIntegrationTest : DemoConnectorIntegrationTestBase()
   )
 
   private object MyArbitrary {
-    fun strings(
-      string: Arb<String> = Arb.dataConnect.string().distinct(),
-    ): Arb<ArbitraryStrings> = arbitrary {
-      ArbitraryStrings(
-        string1 = string.bind(),
-        string2 = string.bind(),
-        string3 = string.bind(),
-        string4 = string.bind(),
-        string5 = string.bind(),
-        string6 = string.bind(),
-      )
-    }
+    fun strings(string: Arb<String> = Arb.dataConnect.string().distinct()): Arb<ArbitraryStrings> =
+      arbitrary {
+        ArbitraryStrings(
+          string1 = string.bind(),
+          string2 = string.bind(),
+          string3 = string.bind(),
+          string4 = string.bind(),
+          string5 = string.bind(),
+          string6 = string.bind(),
+        )
+      }
 
     fun ints(
       positiveInts: Arb<Int> = Arb.positiveInt(max = Int.MAX_VALUE - 1).distinct(),
@@ -1197,9 +1192,7 @@ class ScalarVariablesAndDataIntegrationTest : DemoConnectorIntegrationTestBase()
       )
     }
 
-    fun uuids(
-      uuids: Arb<UUID> = Arb.uuid().distinct(),
-    ): Arb<ArbitraryUUIDs> = arbitrary {
+    fun uuids(uuids: Arb<UUID> = Arb.uuid().distinct()): Arb<ArbitraryUUIDs> = arbitrary {
       ArbitraryUUIDs(
         uuid1 = uuids.bind(),
         uuid2 = uuids.bind(),
@@ -1218,7 +1211,7 @@ class ScalarVariablesAndDataIntegrationTest : DemoConnectorIntegrationTestBase()
     val propTestConfig =
       PropTestConfig(
         iterations = 10,
-        edgeConfig = EdgeConfig(edgecasesGenerationProbability = 0.33)
+        edgeConfig = EdgeConfig(edgecasesGenerationProbability = 0.33),
       )
   }
 }

@@ -52,7 +52,7 @@ internal class TestLookup(private val threadSleeper: ThreadSleeper = ThreadSleep
       } catch (e: IOException) {
         throw AppDistributionException(
           AppDistributionException.Reason.GET_TEST_RETRIEVAL_FAILURE,
-          e
+          e,
         )
       } catch (ie: InterruptedException) {
         throw RuntimeException("There was an error while looking up the test results.", ie)
@@ -79,19 +79,19 @@ internal class TestLookup(private val threadSleeper: ThreadSleeper = ThreadSleep
             throw AppDistributionException(
               AppDistributionException.Reason.GET_TEST_FAILED,
               extraInformation =
-                "Automated $testLabel failed for ${deviceExecution.device}: ${deviceExecution.failedReason}"
+                "Automated $testLabel failed for ${deviceExecution.device}: ${deviceExecution.failedReason}",
             )
           "INCONCLUSIVE" ->
             throw AppDistributionException(
               AppDistributionException.Reason.GET_TEST_FAILED,
               extraInformation =
-                "Automated $testLabel inconclusive for ${deviceExecution.device}: ${deviceExecution.inconclusiveReason}"
+                "Automated $testLabel inconclusive for ${deviceExecution.device}: ${deviceExecution.inconclusiveReason}",
             )
           else ->
             throw AppDistributionException(
               AppDistributionException.Reason.GET_TEST_FAILED,
               extraInformation =
-                "Unsupported automated $testLabel state for ${deviceExecution.device}: ${deviceExecution.state}"
+                "Unsupported automated $testLabel state for ${deviceExecution.device}: ${deviceExecution.state}",
             )
         }
       }

@@ -38,15 +38,14 @@ class DelayedDeferred<T>(instance: T) : Deferred<T> {
 
   override fun whenAvailable(handler: Deferred.DeferredHandler<T>) {
     GlobalScope.launch(Dispatchers.Default) {
-      val notifyHandler =
-        mutex.withLock {
-          if (provided) {
-            true
-          } else {
-            handlers.add(handler)
-            false
-          }
+      val notifyHandler = mutex.withLock {
+        if (provided) {
+          true
+        } else {
+          handlers.add(handler)
+          false
         }
+      }
       if (notifyHandler) {
         handler.handle(provider)
       }
@@ -54,13 +53,12 @@ class DelayedDeferred<T>(instance: T) : Deferred<T> {
   }
 
   suspend fun makeAvailable() {
-    val capturedHandlers =
-      mutex.withLock {
-        provided = true
-        val capturedHandlers = handlers.toList()
-        handlers.clear()
-        capturedHandlers
-      }
+    val capturedHandlers = mutex.withLock {
+      provided = true
+      val capturedHandlers = handlers.toList()
+      handlers.clear()
+      capturedHandlers
+    }
     GlobalScope.launch(Dispatchers.Default) { capturedHandlers.forEach { it.handle(provider) } }
   }
 }

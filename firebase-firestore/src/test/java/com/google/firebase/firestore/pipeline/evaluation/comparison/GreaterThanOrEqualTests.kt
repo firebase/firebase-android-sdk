@@ -58,7 +58,7 @@ internal class GreaterThanOrEqualTests {
         true,
         "gte(%s, %s)",
         greater,
-        less
+        less,
       )
     }
   }
@@ -87,26 +87,26 @@ internal class GreaterThanOrEqualTests {
         evaluate(greaterThanOrEqual(errorExpr, value), testDoc),
         "gte(%s, %s)",
         errorExpr,
-        value
+        value,
       )
       assertEvaluatesToError(
         evaluate(greaterThanOrEqual(value, errorExpr), testDoc),
         "gte(%s, %s)",
         value,
-        errorExpr
+        errorExpr,
       )
     }
     assertEvaluatesToError(
       evaluate(greaterThanOrEqual(errorExpr, errorExpr), testDoc),
       "gte(%s, %s)",
       errorExpr,
-      errorExpr
+      errorExpr,
     )
     assertEvaluatesToError(
       evaluate(greaterThanOrEqual(errorExpr, nullValue()), testDoc),
       "gte(%s, %s)",
       errorExpr,
-      nullValue()
+      nullValue(),
     )
   }
 
@@ -121,14 +121,14 @@ internal class GreaterThanOrEqualTests {
       false,
       "gte(%s, %s)",
       missingField,
-      presentValue
+      presentValue,
     )
     assertEvaluatesTo(
       evaluate(greaterThanOrEqual(presentValue, missingField), testDoc),
       false,
       "gte(%s, %s)",
       presentValue,
-      missingField
+      missingField,
     )
   }
 }

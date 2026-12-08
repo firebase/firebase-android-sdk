@@ -38,7 +38,7 @@ internal class LiveServerMessageTests {
           "timeLeft": "57s"
         }
       }
-    """
+      """
         .trimIndent()
 
     val message = JSON.decodeFromString<InternalLiveServerMessage>(json)
@@ -58,7 +58,7 @@ internal class LiveServerMessageTests {
           "timeLeft": "1.5s"
         }
       }
-    """
+      """
         .trimIndent()
 
     val message = JSON.decodeFromString<InternalLiveServerMessage>(json)
@@ -100,7 +100,7 @@ internal class LiveServerMessageTests {
           "timeLeft": "30s"
         }
       }
-    """
+      """
         .trimIndent()
 
     // Should not throw SerializationException
@@ -127,7 +127,7 @@ internal class LiveServerMessageTests {
           "turnComplete": false
         }
       }
-    """
+      """
         .trimIndent()
 
     val message = JSON.decodeFromString<InternalLiveServerMessage>(json)

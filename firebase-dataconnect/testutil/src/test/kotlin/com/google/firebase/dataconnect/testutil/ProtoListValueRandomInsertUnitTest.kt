@@ -189,7 +189,7 @@ class ProtoListValueRandomInsertUnitTest {
 
     fun ListValue.shouldBeListValueWithValueInserted(
       originalListValue: ListValue,
-      insertedValue: Value
+      insertedValue: Value,
     ): DataConnectPath {
       val insertedValuePaths = findPathsWithValue(insertedValue, identityEqual)
       val insertedValuePath = insertedValuePaths.shouldHaveSize(1).single()
@@ -202,13 +202,12 @@ class ProtoListValueRandomInsertUnitTest {
 
     fun ListValue.shouldBeListValueWithValuesInserted(
       originalListValue: ListValue,
-      insertedValues: List<Value>
+      insertedValues: List<Value>,
     ): List<DataConnectPath> {
-      val insertedValuesPaths =
-        insertedValues.map { insertedValue ->
-          val insertedValuePaths = findPathsWithValue(insertedValue, identityEqual)
-          insertedValuePaths.shouldHaveSize(1).single()
-        }
+      val insertedValuesPaths = insertedValues.map { insertedValue ->
+        val insertedValuePaths = findPathsWithValue(insertedValue, identityEqual)
+        insertedValuePaths.shouldHaveSize(1).single()
+      }
       val thisWithoutInsertedValues = map { path, value ->
         if (insertedValuesPaths.contains(path)) null else value
       }
@@ -218,7 +217,7 @@ class ProtoListValueRandomInsertUnitTest {
 
     inline fun ListValue.findPathsWithValue(
       value: Value,
-      crossinline isEqual: (Value, Value) -> Boolean
+      crossinline isEqual: (Value, Value) -> Boolean,
     ): Set<DataConnectPath> =
       walk().mapNotNull { (path, curValue) -> if (isEqual(value, curValue)) path else null }.toSet()
 

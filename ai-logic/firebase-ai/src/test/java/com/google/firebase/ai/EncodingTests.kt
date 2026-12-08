@@ -62,7 +62,7 @@ class EncodingTests {
                 endIndex = 6,
               )
             )
-          )
+          ),
       )
     val candidate = internalCandidate.toPublic()
     val start = candidate.citationMetadata!!.citations.first().startIndex

@@ -68,7 +68,6 @@ import kotlinx.serialization.serializer
  * ### Example
  *
  * For example, suppose this schema and operation is defined in the GraphQL source:
- *
  * ```
  * type Foo @table { value: Any }
  *
@@ -78,7 +77,6 @@ import kotlinx.serialization.serializer
  * ```
  *
  * then a serializable "Variables" type could be defined as follows:
- *
  * ```
  * @Serializable
  * data class FooInsertVariables(
@@ -149,7 +147,7 @@ public class AnyValue internal constructor(internal val protoValue: Value) {
    *
    * @param other The object to compare to this for equality.
    * @return true if, and only if, the other object is an instance of [AnyValue] whose encapsulated
-   * value compares equal using the `==` operator to the given object.
+   *   value compares equal using the `==` operator to the given object.
    */
   override fun equals(other: Any?): Boolean = other is AnyValue && other.value == value
 
@@ -186,14 +184,13 @@ public class AnyValue internal constructor(internal val protoValue: Value) {
  *
  * @param deserializer The deserializer for the decoder to use.
  * @param serializersModule a [SerializersModule] to use during deserialization; may be `null` (the
- * default) to _not_ use a [SerializersModule] to use during deserialization.
- *
+ *   default) to _not_ use a [SerializersModule] to use during deserialization.
  * @return the object of type `T` created by decoding the encapsulated value using the given
- * deserializer.
+ *   deserializer.
  */
 public fun <T> AnyValue.decode(
   deserializer: DeserializationStrategy<T>,
-  serializersModule: SerializersModule? = null
+  serializersModule: SerializersModule? = null,
 ): T = decodeFromValue(protoValue, deserializer, serializersModule)
 
 /**
@@ -201,7 +198,7 @@ public fun <T> AnyValue.decode(
  * [kotlinx.serialization.serializer].
  *
  * @return the object of type `T` created by decoding the encapsulated value using the _default_
- * serializer for the return type, as computed by [kotlinx.serialization.serializer].
+ *   serializer for the return type, as computed by [kotlinx.serialization.serializer].
  */
 public inline fun <reified T> AnyValue.decode(): T = decode(serializer<T>())
 
@@ -211,15 +208,14 @@ public inline fun <reified T> AnyValue.decode(): T = decode(serializer<T>())
  * @param value the value to serialize.
  * @param serializer the serializer for the encoder to use.
  * @param serializersModule a [SerializersModule] to use during serialization; may be `null` (the
- * default) to _not_ use a [SerializersModule] to use during serialization.
- *
+ *   default) to _not_ use a [SerializersModule] to use during serialization.
  * @return a new `AnyValue` object whose encapsulated value is the encoding of the given value when
- * decoded with the given serializer.
+ *   decoded with the given serializer.
  */
 public fun <T> AnyValue.Companion.encode(
   value: T,
   serializer: SerializationStrategy<T>,
-  serializersModule: SerializersModule? = null
+  serializersModule: SerializersModule? = null,
 ): AnyValue = AnyValue(encodeToValue(value, serializer, serializersModule))
 
 /**
@@ -228,8 +224,8 @@ public fun <T> AnyValue.Companion.encode(
  *
  * @param value the value to serialize.
  * @return a new `AnyValue` object whose encapsulated value is the encoding of the given value when
- * decoded with the _default_ serializer for the given object, as computed by
- * [kotlinx.serialization.serializer].
+ *   decoded with the _default_ serializer for the given object, as computed by
+ *   [kotlinx.serialization.serializer].
  */
 public inline fun <reified T> AnyValue.Companion.encode(value: T): AnyValue =
   encode(value, serializer<T>())
@@ -240,7 +236,7 @@ public inline fun <reified T> AnyValue.Companion.encode(value: T): AnyValue =
  * `null`.
  *
  * @throws IllegalArgumentException if the given value is not supported by `AnyValue`; see the
- * `AnyValue` constructor for details.
+ *   `AnyValue` constructor for details.
  */
 @JvmName("fromNullableAny")
 public fun AnyValue.Companion.fromAny(value: Any?): AnyValue? =
@@ -251,7 +247,7 @@ public fun AnyValue.Companion.fromAny(value: Any?): AnyValue? =
  * corresponds to the runtime type of the given value.
  *
  * @throws IllegalArgumentException if the given value is not supported by `AnyValue`; see the
- * `AnyValue` constructor for details.
+ *   `AnyValue` constructor for details.
  */
 public fun AnyValue.Companion.fromAny(value: Any): AnyValue {
   @Suppress("UNCHECKED_CAST")

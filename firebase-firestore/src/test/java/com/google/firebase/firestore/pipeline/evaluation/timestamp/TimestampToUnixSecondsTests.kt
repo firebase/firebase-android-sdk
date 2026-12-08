@@ -44,7 +44,7 @@ internal class TimestampToUnixSecondsTests {
     for (testCase in MirroringTestCases.UNARY_MIRROR_TEST_CASES) {
       assertEvaluatesToNull(
         evaluate(timestampToUnixSeconds(testCase.input)),
-        "timestampToUnixSeconds(${'$'}{testCase.name})"
+        "timestampToUnixSeconds(${'$'}{testCase.name})",
       )
     }
   }
@@ -57,7 +57,7 @@ internal class TimestampToUnixSecondsTests {
     assertEvaluatesTo(
       result,
       encodeValue(347068800L),
-      "timestampToUnixSeconds(Timestamp(347068800, 0))"
+      "timestampToUnixSeconds(Timestamp(347068800, 0))",
     )
   }
 
@@ -79,7 +79,7 @@ internal class TimestampToUnixSecondsTests {
     assertEvaluatesTo(
       result,
       encodeValue(expectedSeconds),
-      "timestampToUnixSeconds(Timestamp(1678886400, 123456789))"
+      "timestampToUnixSeconds(Timestamp(1678886400, 123456789))",
     )
   }
 

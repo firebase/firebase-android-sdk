@@ -63,7 +63,7 @@ class ProviderAssignmentDetector : Detector(), SourceCodeScanner {
         context.report(
           INVALID_PROVIDER_ASSIGNMENT,
           context.getCallLocation(node, includeReceiver = false, includeArguments = true),
-          "`Provider.get()` assignment to a field detected"
+          "`Provider.get()` assignment to a field detected",
         )
       }
     }
@@ -99,7 +99,7 @@ class ProviderAssignmentDetector : Detector(), SourceCodeScanner {
         category = Category.CORRECTNESS,
         priority = 6,
         severity = Severity.ERROR,
-        implementation = IMPLEMENTATION
+        implementation = IMPLEMENTATION,
       )
   }
 }

@@ -121,9 +121,10 @@ class RetryBackoffCalculatorUnitTest {
       }
 
     val results = jobs.awaitAll()
-    val expected =
-      RetryBackoffCalculator { 0.0 }
-        .let { testCalculator -> List(jobs.size) { testCalculator.next() } }
+    val expected = RetryBackoffCalculator {
+      0.0
+    }
+      .let { testCalculator -> List(jobs.size) { testCalculator.next() } }
     results shouldContainExactlyInAnyOrder expected
   }
 

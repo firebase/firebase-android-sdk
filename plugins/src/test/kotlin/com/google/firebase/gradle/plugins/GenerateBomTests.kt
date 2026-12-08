@@ -264,7 +264,7 @@ class GenerateBomTests : FunSpec() {
           </dependencies>
         </dependencyManagement>
       </project>
-    """
+      """
         .trimIndent()
   }
 
@@ -360,8 +360,9 @@ class GenerateBomTests : FunSpec() {
   }
 
   private fun makeOldBom(dependencies: List<GroupIndexArtifact>): PomElement {
-    val artifacts =
-      dependencies.map { it.toArtifactDependency().copy(version = it.versions.first()) }
+    val artifacts = dependencies.map {
+      it.toArtifactDependency().copy(version = it.versions.first())
+    }
     val bom =
       PomElement.fromFile(emptyBom)
         .copy(dependencyManagement = DependencyManagementElement(artifacts))

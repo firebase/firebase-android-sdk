@@ -44,7 +44,7 @@ internal class TimestampToUnixMillisTests {
     for (testCase in MirroringTestCases.UNARY_MIRROR_TEST_CASES) {
       assertEvaluatesToNull(
         evaluate(timestampToUnixMillis(testCase.input)),
-        "timestampToUnixMillis(${'$'}{testCase.name})"
+        "timestampToUnixMillis(${'$'}{testCase.name})",
       )
     }
   }
@@ -57,7 +57,7 @@ internal class TimestampToUnixMillisTests {
     assertEvaluatesTo(
       result,
       encodeValue(347068800000L),
-      "timestampToUnixMillis(Timestamp(347068800, 0))"
+      "timestampToUnixMillis(Timestamp(347068800, 0))",
     )
   }
 
@@ -79,7 +79,7 @@ internal class TimestampToUnixMillisTests {
     assertEvaluatesTo(
       result,
       encodeValue(expectedMillis),
-      "timestampToUnixMillis(Timestamp(1678886400, 123000000))"
+      "timestampToUnixMillis(Timestamp(1678886400, 123000000))",
     )
   }
 

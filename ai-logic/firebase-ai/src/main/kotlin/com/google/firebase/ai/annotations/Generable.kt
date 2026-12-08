@@ -24,7 +24,7 @@ import com.google.firebase.ai.type.JsonSchema
  * [Firebase KSP Processor Readme](https://github.com/firebase/firebase-android-sdk/blob/main/firebase-ai-ksp-processor/README.md)
  *
  * @property description a description of the class to be forwarded to the model. This will override
- * a kDoc description.
+ *   a kDoc description.
  */
 @Target(AnnotationTarget.CLASS)
 @Retention(AnnotationRetention.SOURCE)

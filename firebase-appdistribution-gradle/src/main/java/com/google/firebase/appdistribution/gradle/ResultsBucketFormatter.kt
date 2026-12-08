@@ -32,7 +32,7 @@ object ResultsBucketFormatter {
     if (cleanBucketName.isEmpty() || !cleanBucketName.matches(BUCKET_NAME_REGEX)) {
       throw AppDistributionException(
         AppDistributionException.Reason.INVALID_RESULTS_BUCKET,
-        extraInformation = bucketInput
+        extraInformation = bucketInput,
       )
     }
     return "projects/$projectNumber/buckets/$cleanBucketName"

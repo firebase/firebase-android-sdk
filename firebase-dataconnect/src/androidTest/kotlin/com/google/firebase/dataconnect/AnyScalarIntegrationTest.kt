@@ -96,7 +96,7 @@ class AnyScalarIntegrationTest : DataConnectIntegrationTestBase() {
               otherValues.next(),
               otherValues.next(),
               insert3MutationName = "AnyScalarNonNullableInsert3",
-              getAllByTagAndValueQueryName = "AnyScalarNonNullableGetAllByTagAndValue"
+              getAllByTagAndValueQueryName = "AnyScalarNonNullableGetAllByTagAndValue",
             )
           }
         }
@@ -126,7 +126,7 @@ class AnyScalarIntegrationTest : DataConnectIntegrationTestBase() {
           otherValues.next(),
           otherValues.next(),
           insert3MutationName = "AnyScalarNonNullableInsert3",
-          getAllByTagAndValueQueryName = "AnyScalarNonNullableGetAllByTagAndValue"
+          getAllByTagAndValueQueryName = "AnyScalarNonNullableGetAllByTagAndValue",
         )
       }
     }
@@ -184,7 +184,7 @@ class AnyScalarIntegrationTest : DataConnectIntegrationTestBase() {
               otherValues.next(),
               otherValues.next(),
               insert3MutationName = "AnyScalarNullableInsert3",
-              getAllByTagAndValueQueryName = "AnyScalarNullableGetAllByTagAndValue"
+              getAllByTagAndValueQueryName = "AnyScalarNullableGetAllByTagAndValue",
             )
           }
         }
@@ -213,7 +213,7 @@ class AnyScalarIntegrationTest : DataConnectIntegrationTestBase() {
           otherValues.next(),
           otherValues.next(),
           insert3MutationName = "AnyScalarNullableInsert3",
-          getAllByTagAndValueQueryName = "AnyScalarNullableGetAllByTagAndValue"
+          getAllByTagAndValueQueryName = "AnyScalarNullableGetAllByTagAndValue",
         )
       }
     }
@@ -237,7 +237,7 @@ class AnyScalarIntegrationTest : DataConnectIntegrationTestBase() {
         tag,
         values.next(),
         values.next(),
-        values.next()
+        values.next(),
       )
 
     val queryRef =
@@ -254,7 +254,7 @@ class AnyScalarIntegrationTest : DataConnectIntegrationTestBase() {
           listOf(
             mapOf("id" to keys.key1.id),
             mapOf("id" to keys.key2.id),
-            mapOf("id" to keys.key3.id)
+            mapOf("id" to keys.key3.id),
           )
       )
     queryResult.data.errors.shouldBeEmpty()
@@ -325,7 +325,7 @@ class AnyScalarIntegrationTest : DataConnectIntegrationTestBase() {
               curOtherValues.next(),
               curOtherValues.next(),
               insert3MutationName = "AnyScalarNullableListOfNullableInsert3",
-              getAllByTagAndValueQueryName = "AnyScalarNullableListOfNullableGetAllByTagAndValue"
+              getAllByTagAndValueQueryName = "AnyScalarNullableListOfNullableGetAllByTagAndValue",
             )
           }
         }
@@ -360,7 +360,7 @@ class AnyScalarIntegrationTest : DataConnectIntegrationTestBase() {
           curOtherValues.next(),
           curOtherValues.next(),
           insert3MutationName = "AnyScalarNullableListOfNullableInsert3",
-          getAllByTagAndValueQueryName = "AnyScalarNullableListOfNullableGetAllByTagAndValue"
+          getAllByTagAndValueQueryName = "AnyScalarNullableListOfNullableGetAllByTagAndValue",
         )
       }
     }
@@ -381,14 +381,14 @@ class AnyScalarIntegrationTest : DataConnectIntegrationTestBase() {
         tag,
         null,
         emptyList<Nothing>(),
-        values.next()
+        values.next(),
       )
     val keyIds = listOf(keys.key1, keys.key2, keys.key3).map { it.id }
     val queryResult =
       executeGetAllByTagAndValueQuery(
         "AnyScalarNullableListOfNullableGetAllByTagAndValue",
         tag,
-        OmitValue
+        OmitValue,
       )
     val queryIds = queryResult.map { it.id }
     queryIds shouldContainExactlyInAnyOrder keyIds
@@ -409,14 +409,14 @@ class AnyScalarIntegrationTest : DataConnectIntegrationTestBase() {
         tag,
         null,
         emptyList<Nothing>(),
-        values.next()
+        values.next(),
       )
       .key1
     val queryResult =
       executeGetAllByTagAndValueQuery(
         "AnyScalarNullableListOfNullableGetAllByTagAndValue",
         tag,
-        null
+        null,
       )
     queryResult.shouldBeEmpty()
   }
@@ -431,13 +431,13 @@ class AnyScalarIntegrationTest : DataConnectIntegrationTestBase() {
         tag,
         null,
         emptyList<Nothing>(),
-        values.next()
+        values.next(),
       )
     val queryResult =
       executeGetAllByTagAndValueQuery(
         "AnyScalarNullableListOfNullableGetAllByTagAndValue",
         tag,
-        emptyList<Nothing>()
+        emptyList<Nothing>(),
       )
     val queryIds = queryResult.map { it.id }
     queryIds.shouldContainExactlyInAnyOrder(keys.key2.id, keys.key3.id)
@@ -460,7 +460,7 @@ class AnyScalarIntegrationTest : DataConnectIntegrationTestBase() {
             verifyQueryResult2(
               "AnyScalarNullableListOfNonNullableGetByKey",
               key,
-              expectedQueryResult
+              expectedQueryResult,
             )
           }
         }
@@ -484,7 +484,8 @@ class AnyScalarIntegrationTest : DataConnectIntegrationTestBase() {
               curOtherValues.next(),
               curOtherValues.next(),
               insert3MutationName = "AnyScalarNullableListOfNonNullableInsert3",
-              getAllByTagAndValueQueryName = "AnyScalarNullableListOfNonNullableGetAllByTagAndValue"
+              getAllByTagAndValueQueryName =
+                "AnyScalarNullableListOfNonNullableGetAllByTagAndValue",
             )
           }
         }
@@ -519,7 +520,7 @@ class AnyScalarIntegrationTest : DataConnectIntegrationTestBase() {
           curOtherValues.next(),
           curOtherValues.next(),
           insert3MutationName = "AnyScalarNullableListOfNonNullableInsert3",
-          getAllByTagAndValueQueryName = "AnyScalarNullableListOfNonNullableGetAllByTagAndValue"
+          getAllByTagAndValueQueryName = "AnyScalarNullableListOfNonNullableGetAllByTagAndValue",
         )
       }
     }
@@ -540,14 +541,14 @@ class AnyScalarIntegrationTest : DataConnectIntegrationTestBase() {
         tag,
         null,
         emptyList<Nothing>(),
-        values.next()
+        values.next(),
       )
     val keyIds = listOf(keys.key1, keys.key2, keys.key3).map { it.id }
     val queryResult =
       executeGetAllByTagAndValueQuery(
         "AnyScalarNullableListOfNonNullableGetAllByTagAndValue",
         tag,
-        OmitValue
+        OmitValue,
       )
     val queryIds = queryResult.map { it.id }
     queryIds shouldContainExactlyInAnyOrder keyIds
@@ -568,14 +569,14 @@ class AnyScalarIntegrationTest : DataConnectIntegrationTestBase() {
         tag,
         null,
         emptyList<Nothing>(),
-        values.next()
+        values.next(),
       )
       .key1
     val queryResult =
       executeGetAllByTagAndValueQuery(
         "AnyScalarNullableListOfNonNullableGetAllByTagAndValue",
         tag,
-        null
+        null,
       )
     queryResult.shouldBeEmpty()
   }
@@ -590,13 +591,13 @@ class AnyScalarIntegrationTest : DataConnectIntegrationTestBase() {
         tag,
         null,
         emptyList<Nothing>(),
-        values.next()
+        values.next(),
       )
     val queryResult =
       executeGetAllByTagAndValueQuery(
         "AnyScalarNullableListOfNonNullableGetAllByTagAndValue",
         tag,
-        emptyList<Nothing>()
+        emptyList<Nothing>(),
       )
     val queryIds = queryResult.map { it.id }
     queryIds.shouldContainExactlyInAnyOrder(keys.key2.id, keys.key3.id)
@@ -639,7 +640,8 @@ class AnyScalarIntegrationTest : DataConnectIntegrationTestBase() {
               curOtherValues.next(),
               curOtherValues.next(),
               insert3MutationName = "AnyScalarNonNullableListOfNullableInsert3",
-              getAllByTagAndValueQueryName = "AnyScalarNonNullableListOfNullableGetAllByTagAndValue"
+              getAllByTagAndValueQueryName =
+                "AnyScalarNonNullableListOfNullableGetAllByTagAndValue",
             )
           }
         }
@@ -673,7 +675,7 @@ class AnyScalarIntegrationTest : DataConnectIntegrationTestBase() {
           curOtherValues.next(),
           curOtherValues.next(),
           insert3MutationName = "AnyScalarNonNullableListOfNullableInsert3",
-          getAllByTagAndValueQueryName = "AnyScalarNonNullableListOfNullableGetAllByTagAndValue"
+          getAllByTagAndValueQueryName = "AnyScalarNonNullableListOfNullableGetAllByTagAndValue",
         )
       }
     }
@@ -708,13 +710,13 @@ class AnyScalarIntegrationTest : DataConnectIntegrationTestBase() {
         tag,
         values.next(),
         emptyList<Nothing>(),
-        values.next()
+        values.next(),
       )
     val queryResult =
       executeGetAllByTagAndValueQuery(
         "AnyScalarNonNullableListOfNullableGetAllByTagAndValue",
         tag,
-        emptyList<Nothing>()
+        emptyList<Nothing>(),
       )
     val queryIds = queryResult.map { it.id }
     queryIds.shouldContainExactlyInAnyOrder(keys.key1.id, keys.key2.id, keys.key3.id)
@@ -759,7 +761,7 @@ class AnyScalarIntegrationTest : DataConnectIntegrationTestBase() {
               curOtherValues.next(),
               insert3MutationName = "AnyScalarNonNullableListOfNonNullableInsert3",
               getAllByTagAndValueQueryName =
-                "AnyScalarNonNullableListOfNonNullableGetAllByTagAndValue"
+                "AnyScalarNonNullableListOfNonNullableGetAllByTagAndValue",
             )
           }
         }
@@ -793,7 +795,7 @@ class AnyScalarIntegrationTest : DataConnectIntegrationTestBase() {
           curOtherValues.next(),
           curOtherValues.next(),
           insert3MutationName = "AnyScalarNonNullableListOfNonNullableInsert3",
-          getAllByTagAndValueQueryName = "AnyScalarNonNullableListOfNonNullableGetAllByTagAndValue"
+          getAllByTagAndValueQueryName = "AnyScalarNonNullableListOfNonNullableGetAllByTagAndValue",
         )
       }
     }
@@ -830,13 +832,13 @@ class AnyScalarIntegrationTest : DataConnectIntegrationTestBase() {
         tag,
         values.next(),
         emptyList<Nothing>(),
-        values.next()
+        values.next(),
       )
     val queryResult =
       executeGetAllByTagAndValueQuery(
         "AnyScalarNonNullableListOfNonNullableGetAllByTagAndValue",
         tag,
-        emptyList<Nothing>()
+        emptyList<Nothing>(),
       )
     val queryIds = queryResult.map { it.id }
     queryIds.shouldContainExactlyInAnyOrder(keys.key1.id, keys.key2.id, keys.key3.id)
@@ -855,14 +857,14 @@ class AnyScalarIntegrationTest : DataConnectIntegrationTestBase() {
    * `Any` value comes back from the query.
    *
    * @param value The value of the `Any` scalar to use; must be `null`, a [Boolean], [String],
-   * [Double], or a [Map], or [List] composed of these types.
+   *   [Double], or a [Map], or [List] composed of these types.
    * @param insertMutationName The operation name of a GraphQL mutation that takes a single variable
-   * named "value" of type `Any` or `[Any]`, with any nullability; this mutation must insert a row
-   * into a table and return a key for that row, where the key is a single "id" of type `UUID`.
+   *   named "value" of type `Any` or `[Any]`, with any nullability; this mutation must insert a row
+   *   into a table and return a key for that row, where the key is a single "id" of type `UUID`.
    * @param getByKeyQueryName The operation name of a GraphQL query that takes a single variable
-   * named "key" whose value is the key type returned from the `insertMutationName` mutation; its
-   * selection set must have a single field named "item" whose value is the `Any` value specified to
-   * the `insertMutationName` mutation.
+   *   named "key" whose value is the key type returned from the `insertMutationName` mutation; its
+   *   selection set must have a single field named "item" whose value is the `Any` value specified
+   *   to the `insertMutationName` mutation.
    */
   private suspend fun verifyAnyScalarRoundTrip(
     value: Any?,
@@ -996,19 +998,19 @@ class AnyScalarIntegrationTest : DataConnectIntegrationTestBase() {
   private suspend fun executeGetAllByTagAndValueQuery(
     queryName: String,
     tag: String,
-    value: Any?
+    value: Any?,
   ): List<TestTableKeyString> =
     executeGetAllByTagAndValueQuery(queryName, mapOf("tag" to tag, "value" to value))
 
   private suspend fun executeGetAllByTagAndValueQuery(
     queryName: String,
     tag: String,
-    @Suppress("UNUSED_PARAMETER") value: OmitValue
+    @Suppress("UNUSED_PARAMETER") value: OmitValue,
   ): List<TestTableKeyString> = executeGetAllByTagAndValueQuery(queryName, mapOf("tag" to tag))
 
   private suspend fun executeGetAllByTagAndValueQuery(
     queryName: String,
-    variables: Map<String, Any?>
+    variables: Map<String, Any?>,
   ): List<TestTableKeyString> {
     @Serializable data class QueryData(val items: List<TestTableKeyString>)
     val queryRef = queryRefForVariables(queryName, variables, serializer<QueryData>())
@@ -1061,7 +1063,7 @@ class AnyScalarIntegrationTest : DataConnectIntegrationTestBase() {
   private suspend fun verifyQueryResult2(
     operationName: String,
     key: TestTableKey,
-    expectedData: Any?
+    expectedData: Any?,
   ) {
     val queryRef =
       dataConnect.query(
@@ -1079,6 +1081,7 @@ class AnyScalarIntegrationTest : DataConnectIntegrationTestBase() {
   }
 
   @Serializable data class TestTableKey(val id: UUID)
+
   @Serializable data class TestTableKeyString(val id: String)
 
   @Serializable private data class InsertMutationData(val key: TestTableKey)
@@ -1087,7 +1090,7 @@ class AnyScalarIntegrationTest : DataConnectIntegrationTestBase() {
   private data class Insert3MutationDataStrings(
     val key1: TestTableKeyString,
     val key2: TestTableKeyString,
-    val key3: TestTableKeyString
+    val key3: TestTableKeyString,
   )
 
   @Serializable private data class QueryByKeyVariables(val key: TestTableKey)

@@ -45,6 +45,7 @@ public class ResponseModality private constructor(public val ordinal: Int) {
       IMAGE -> "IMAGE"
       else -> "AUDIO"
     }
+
   public companion object {
 
     /** Represents a plain text response modality. */

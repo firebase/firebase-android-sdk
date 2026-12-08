@@ -31,7 +31,7 @@ import google.firebase.dataconnect.proto.kotlinsdk.QueryResult as QueryResultPro
 
 internal fun rehydrateQueryResult(
   dehydratedQueryResult: QueryResultProto,
-  dehydratedEntityStructById: Map<String, Struct>
+  dehydratedEntityStructById: Map<String, Struct>,
 ): Struct {
   val struct = dehydratedQueryResult.struct
   if (dehydratedQueryResult.entitiesCount == 0) {
@@ -78,7 +78,7 @@ private fun MutableMap<DataConnectPath, Value>.updateWithRehydratedEntity(
 
 private fun EntityProto.rehydrate(
   path: DataConnectPath,
-  dehydratedEntityStructById: Map<String, Struct>
+  dehydratedEntityStructById: Map<String, Struct>,
 ): Struct {
   val struct =
     dehydratedEntityStructById[entityId]

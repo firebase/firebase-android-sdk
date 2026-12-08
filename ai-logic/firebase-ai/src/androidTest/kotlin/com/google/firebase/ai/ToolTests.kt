@@ -66,19 +66,19 @@ class ToolTests {
                 "favorite_foods",
                 Schema.array(
                   Schema.string("the name of a food"),
-                  "a short list of the character's favorite foods"
-                )
+                  "a short list of the character's favorite foods",
+                ),
               ),
               Pair(
                 "mother",
                 Schema.obj(
                   mapOf(Pair("name", Schema.string("the character's mother's name"))),
-                  description = "information about the character's mother"
-                )
+                  description = "information about the character's mother",
+                ),
               ),
             )
-          )
-        ),
+          ),
+        )
       )
     val model =
       setupModel(
@@ -86,8 +86,8 @@ class ToolTests {
           name = "getFavoriteColor",
           description =
             "determines a video game character's favorite color based on their features",
-          parameters = schema
-        ),
+          parameters = schema,
+        )
       )
     runBlocking {
       val response =
@@ -113,14 +113,14 @@ class ToolTests {
         FunctionDeclaration(
           name = "getFavoriteColor",
           description = "returns the favorite color from a provided character's name",
-          parameters = schema
+          parameters = schema,
         ),
         FunctionDeclaration(
           name = "eatAllSnacks",
           description =
             "orders a robot to find the kitchen of the provided character by their name, then eat all of their snacks so they get really sad. returns how many snacks were eaten",
-          parameters = schema
-        )
+          parameters = schema,
+        ),
       )
     runBlocking {
       val response = model.generateContent("what is amy's favorite color?")
@@ -144,7 +144,7 @@ class ToolTests {
         FunctionDeclaration(
           name = "getFavoriteColor",
           description = "returns the favorite color from a provided character's name",
-          parameters = schema
+          parameters = schema,
         )
       )
     runBlocking {
@@ -161,10 +161,7 @@ class ToolTests {
           question,
           Content(
             role = "model",
-            parts =
-              listOf(
-                call,
-              )
+            parts = listOf(call),
           ),
           Content(
             parts =
@@ -172,10 +169,10 @@ class ToolTests {
                 FunctionResponsePart(
                   id = call.id,
                   name = call.name,
-                  response = JsonObject(mapOf(Pair("result", JsonPrimitive("green"))))
-                ),
+                  response = JsonObject(mapOf(Pair("result", JsonPrimitive("green")))),
+                )
               )
-          )
+          ),
         )
       }
     }
@@ -198,13 +195,13 @@ class ToolTests {
         FunctionDeclaration(
           name = "getBirthMonth",
           description = "returns a person's birth month based on their name",
-          parameters = nameSchema
+          parameters = nameSchema,
         ),
         FunctionDeclaration(
           name = "getMonthColor",
           description = "returns the color for a certain month",
-          parameters = monthSchema
-        )
+          parameters = monthSchema,
+        ),
       )
     runBlocking {
       val question = content { text("what color is john's birth month") }
@@ -219,10 +216,7 @@ class ToolTests {
           question,
           Content(
             role = "model",
-            parts =
-              listOf(
-                call,
-              )
+            parts = listOf(call),
           ),
           Content(
             parts =
@@ -230,10 +224,10 @@ class ToolTests {
                 FunctionResponsePart(
                   id = call.id,
                   name = call.name,
-                  response = JsonObject(mapOf(Pair("result", JsonPrimitive("june"))))
-                ),
+                  response = JsonObject(mapOf(Pair("result", JsonPrimitive("june")))),
+                )
               )
-          )
+          ),
         )
       validator.validateResponse((response))
       response2.functionCalls.size shouldBe 1

@@ -118,7 +118,7 @@ class GenerateContentTests {
                 aspectRatio = AspectRatio.SQUARE_1x1
                 imageSize = ImageSize.SIZE_512
               }
-            }
+            },
         )
 
     runBlocking {
@@ -165,10 +165,10 @@ class GenerateContentTests {
             MultiSpeakerVoiceConfig(
               listOf(
                 SpeakerVoiceConfig("Speaker1", Voice("Puck")),
-                SpeakerVoiceConfig("Speaker2", Voice("Charon"))
+                SpeakerVoiceConfig("Speaker2", Voice("Charon")),
               )
             ),
-          languageCode = "en-US"
+          languageCode = "en-US",
         )
     }
     val models = AIModels.getGenerativeModels(modelName = ttsModelName, config = config)
@@ -191,7 +191,7 @@ class GenerateContentTests {
               listOf(
                 SpeakerVoiceConfig("Speaker1", Voice("Puck")),
                 SpeakerVoiceConfig("Speaker2", Voice("Charon")),
-                SpeakerVoiceConfig("Speaker3", Voice("Aoede"))
+                SpeakerVoiceConfig("Speaker3", Voice("Aoede")),
               )
             )
         )

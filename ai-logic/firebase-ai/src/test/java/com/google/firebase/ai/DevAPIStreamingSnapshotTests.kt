@@ -143,10 +143,10 @@ internal class DevAPIStreamingSnapshotTests {
       responses =
         listOf(
             "streaming-success-thinking-function-call-thought-summary-signature.txt",
-            "streaming-success-thinking-function-call-thought-summary-signature.txt"
+            "streaming-success-thinking-function-call-thought-summary-signature.txt",
           )
           .map { ResponseInfo(it) },
-      requestHandler = { capturedRequest = it }
+      requestHandler = { capturedRequest = it },
     ) {
       val chat = model.startChat()
       val firstPrompt = content { text("first prompt") }
@@ -188,13 +188,12 @@ internal class DevAPIStreamingSnapshotTests {
         // Traverse the tree: contents -> parts -> thoughtSignature
         val contents = rootElement["contents"]?.jsonArray
 
-        val signature =
-          contents?.firstNotNullOfOrNull { content ->
-            content.jsonObject["parts"]?.jsonArray?.firstNotNullOfOrNull { part ->
-              // resulting value is a JsonPrimitive, so we use .content to get the string
-              part.jsonObject["thoughtSignature"]?.jsonPrimitive?.content
-            }
+        val signature = contents?.firstNotNullOfOrNull { content ->
+          content.jsonObject["parts"]?.jsonArray?.firstNotNullOfOrNull { part ->
+            // resulting value is a JsonPrimitive, so we use .content to get the string
+            part.jsonObject["thoughtSignature"]?.jsonPrimitive?.content
           }
+        }
 
         signature.shouldNotBeNull()
         signature.shouldStartWith("CiIBVKhc7vB")

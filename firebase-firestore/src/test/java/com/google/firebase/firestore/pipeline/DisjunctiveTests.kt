@@ -55,7 +55,7 @@ internal class DisjunctiveTests {
                 constant("bob"),
                 constant("charlie"),
                 constant("diane"),
-                constant("eric")
+                constant("eric"),
               )
             )
         )
@@ -85,10 +85,10 @@ internal class DisjunctiveTests {
                   constant("bob"),
                   constant("charlie"),
                   constant("diane"),
-                  constant("eric")
+                  constant("eric"),
                 )
               ),
-            field("age").equalAny(array(constant(10.0), constant(25.0)))
+            field("age").equalAny(array(constant(10.0), constant(25.0))),
           )
         )
 
@@ -116,7 +116,7 @@ internal class DisjunctiveTests {
                 constant("bob"),
                 constant("charlie"),
                 constant("diane"),
-                constant("eric")
+                constant("eric"),
               )
             )
         )
@@ -141,7 +141,7 @@ internal class DisjunctiveTests {
         .where(
           or(
             field("name").equalAny(array(constant("alice"), constant("bob"))),
-            field("age").equalAny(array(constant(10.0), constant(25.0)))
+            field("age").equalAny(array(constant(10.0), constant(25.0))),
           )
         )
 
@@ -241,10 +241,10 @@ internal class DisjunctiveTests {
                   constant("bob"),
                   constant("charlie"),
                   constant("diane"),
-                  constant("eric")
+                  constant("eric"),
                 )
               ),
-            field("age").equal(constant(10.0))
+            field("age").equal(constant(10.0)),
           )
         )
         .sort(field("name").ascending())
@@ -268,7 +268,7 @@ internal class DisjunctiveTests {
         .where(
           and(
             field("name").equalAny(array(constant("alice"), constant("diane"), constant("eric"))),
-            field("name").equal(constant("eric"))
+            field("name").equal(constant("eric")),
           )
         )
 
@@ -289,7 +289,7 @@ internal class DisjunctiveTests {
         .where(
           and(
             field("name").equalAny(array(constant("alice"), constant("bob"))),
-            field("name").equal(constant("other"))
+            field("name").equal(constant("other")),
           )
         )
 
@@ -316,7 +316,7 @@ internal class DisjunctiveTests {
                 array(constant("alice"), constant("bob"), constant("charlie"), constant("diane"))
               ),
             field("age").greaterThan(constant(10.0)),
-            field("age").lessThan(constant(100.0))
+            field("age").lessThan(constant(100.0)),
           )
         )
 
@@ -343,7 +343,7 @@ internal class DisjunctiveTests {
                 array(constant("alice"), constant("bob"), constant("charlie"), constant("diane"))
               ),
             field("age").greaterThanOrEqual(constant(10.0)),
-            field("age").lessThanOrEqual(constant(100.0))
+            field("age").lessThanOrEqual(constant(100.0)),
           )
         )
 
@@ -370,7 +370,7 @@ internal class DisjunctiveTests {
                 array(constant("alice"), constant("bob"), constant("charlie"), constant("diane"))
               ),
             field("age").greaterThan(constant(10.0)),
-            field("age").lessThan(constant(100.0))
+            field("age").lessThan(constant(100.0)),
           )
         )
         .sort(field("age").ascending())
@@ -397,7 +397,7 @@ internal class DisjunctiveTests {
               .equalAny(
                 array(constant("alice"), constant("bob"), constant("charlie"), constant("diane"))
               ),
-            field("age").notEqual(constant(100.0))
+            field("age").notEqual(constant(100.0)),
           )
         )
 
@@ -468,10 +468,10 @@ internal class DisjunctiveTests {
                   constant("bob"),
                   constant("charlie"),
                   constant("diane"),
-                  constant("eric")
+                  constant("eric"),
                 )
               ),
-            field("age").equal(constant(10.0))
+            field("age").equal(constant(10.0)),
           )
         )
         .sort(field("name").ascending())
@@ -501,10 +501,10 @@ internal class DisjunctiveTests {
                   constant("bob"),
                   constant("charlie"),
                   constant("diane"),
-                  constant("eric")
+                  constant("eric"),
                 )
               ),
-            field("age").equal(constant(10.0))
+            field("age").equal(constant(10.0)),
           )
         )
         .sort(field("age").ascending())
@@ -528,7 +528,7 @@ internal class DisjunctiveTests {
         .where(
           and(
             field("age").equalAny(array(constant(10.0), constant(25.0), constant(100.0))),
-            field("age").greaterThan(constant(20.0))
+            field("age").greaterThan(constant(20.0)),
           )
         )
 
@@ -554,7 +554,7 @@ internal class DisjunctiveTests {
               .equalAny(
                 array(constant("alice"), constant("bob"), constant("charlie"), constant("diane"))
               ),
-            field("age").greaterThan(constant(20.0))
+            field("age").greaterThan(constant(20.0)),
           )
         )
         .sort(field("age").ascending()) // C++ test sorts by age (inequality field)
@@ -653,13 +653,17 @@ internal class DisjunctiveTests {
       doc(
         "users/a",
         1000,
-        mapOf("name" to "alice", "groups" to listOf(1L, 2L, 3L), "records" to listOf("a", "b", "c"))
+        mapOf(
+          "name" to "alice",
+          "groups" to listOf(1L, 2L, 3L),
+          "records" to listOf("a", "b", "c"),
+        ),
       )
     val doc2 =
       doc(
         "users/b",
         1000,
-        mapOf("name" to "bob", "groups" to listOf(1L, 2L, 4L), "records" to listOf("b", "c", "d"))
+        mapOf("name" to "bob", "groups" to listOf(1L, 2L, 4L), "records" to listOf("b", "c", "d")),
       )
     val doc3 =
       doc(
@@ -668,20 +672,24 @@ internal class DisjunctiveTests {
         mapOf(
           "name" to "charlie",
           "groups" to listOf(2L, 3L, 4L),
-          "records" to listOf("b", "c", "e")
-        )
+          "records" to listOf("b", "c", "e"),
+        ),
       )
     val doc4 =
       doc(
         "users/d",
         1000,
-        mapOf("name" to "diane", "groups" to listOf(2L, 3L, 5L), "records" to listOf("c", "d", "e"))
+        mapOf(
+          "name" to "diane",
+          "groups" to listOf(2L, 3L, 5L),
+          "records" to listOf("c", "d", "e"),
+        ),
       )
     val doc5 =
       doc(
         "users/e",
         1000,
-        mapOf("name" to "eric", "groups" to listOf(3L, 4L, 5L), "records" to listOf("c", "d", "f"))
+        mapOf("name" to "eric", "groups" to listOf(3L, 4L, 5L), "records" to listOf("c", "d", "f")),
       )
     val documents = listOf(doc1, doc2, doc3, doc4, doc5)
 
@@ -691,7 +699,7 @@ internal class DisjunctiveTests {
         .where(
           and(
             field("groups").arrayContainsAny(array(constant(1L), constant(5L))),
-            field("records").arrayContainsAny(array(constant("a"), constant("e")))
+            field("records").arrayContainsAny(array(constant("a"), constant("e"))),
           )
         )
 
@@ -707,7 +715,7 @@ internal class DisjunctiveTests {
       doc(
         "users/c",
         1000,
-        mapOf("name" to "charlie", "groups" to listOf(2L, 3L, 4L))
+        mapOf("name" to "charlie", "groups" to listOf(2L, 3L, 4L)),
       ) // Filtered by LT
     val doc4 = doc("users/d", 1000, mapOf("name" to "diane", "groups" to listOf(2L, 3L, 5L)))
     val doc5 = doc("users/e", 1000, mapOf("name" to "eric", "groups" to listOf(3L, 4L, 5L)))
@@ -719,7 +727,7 @@ internal class DisjunctiveTests {
         .where(
           and(
             field("groups").arrayContainsAny(array(constant(1L), constant(5L))),
-            field("groups").lessThan(array(constant(3L), constant(4L), constant(5L)))
+            field("groups").lessThan(array(constant(3L), constant(4L), constant(5L))),
           )
         )
     val result = runPipeline(pipeline, listOf(*documents.toTypedArray())).toList()
@@ -741,7 +749,7 @@ internal class DisjunctiveTests {
         .where(
           and(
             field("groups").arrayContainsAny(array(constant(1L), constant(5L))),
-            field("name").equalAny(array(constant("alice"), constant("bob")))
+            field("name").equalAny(array(constant("alice"), constant("bob"))),
           )
         )
     val result = runPipeline(pipeline, listOf(*documents.toTypedArray())).toList()
@@ -781,7 +789,7 @@ internal class DisjunctiveTests {
             field("name").equal(constant("bob")),
             field("name").equal(constant("diane")),
             field("age").equal(constant(25.0)),
-            field("age").equal(constant(100.0))
+            field("age").equal(constant(100.0)),
           )
         )
     val result = runPipeline(pipeline, listOf(*documents.toTypedArray())).toList()
@@ -820,7 +828,7 @@ internal class DisjunctiveTests {
         .where(
           or(
             and(field("name").equal(constant("bob")), field("age").equal(constant(25.0))),
-            and(field("name").equal(constant("diane")), field("age").equal(constant(10.0)))
+            and(field("name").equal(constant("diane")), field("age").equal(constant(10.0))),
           )
         )
     val result = runPipeline(pipeline, listOf(*documents.toTypedArray())).toList()
@@ -841,7 +849,7 @@ internal class DisjunctiveTests {
         .where(
           and(
             or(field("name").equal(constant("bob")), field("age").equal(constant(10.0))),
-            field("age").lessThan(constant(80.0))
+            field("age").lessThan(constant(80.0)),
           )
         )
     val result = runPipeline(pipeline, listOf(*documents.toTypedArray())).toList()
@@ -862,7 +870,7 @@ internal class DisjunctiveTests {
         .where(
           and(
             or(field("name").equal(constant("bob")), field("age").equal(constant(10.0))),
-            or(field("name").equal(constant("diane")), field("age").equal(constant(100.0)))
+            or(field("name").equal(constant("diane")), field("age").equal(constant(100.0))),
           )
         )
     val result = runPipeline(pipeline, listOf(*documents.toTypedArray())).toList()
@@ -883,7 +891,7 @@ internal class DisjunctiveTests {
         .where(
           or(
             or(field("name").equal(constant("bob")), field("age").equal(constant(10.0))),
-            or(field("name").equal(constant("diane")), field("age").equal(constant(100.0)))
+            or(field("name").equal(constant("diane")), field("age").equal(constant(100.0))),
           )
         )
     val result = runPipeline(pipeline, listOf(*documents.toTypedArray())).toList()
@@ -904,7 +912,7 @@ internal class DisjunctiveTests {
         .where(
           or(
             field("name").equal(constant("bob")),
-            and(field("age").equal(constant(10.0)), field("age").greaterThan(constant(20.0)))
+            and(field("age").equal(constant(10.0)), field("age").greaterThan(constant(20.0))),
           )
         )
     val result = runPipeline(pipeline, listOf(*documents.toTypedArray())).toList()
@@ -973,7 +981,7 @@ internal class DisjunctiveTests {
       doc(
         "users/c",
         1000,
-        mapOf("name" to "charlie", "age" to 100.0, "height" to 155.0)
+        mapOf("name" to "charlie", "age" to 100.0, "height" to 155.0),
       ) // Not matched
     val doc4 = doc("users/d", 1000, mapOf("name" to "diane", "age" to 10.0, "height" to 150.0))
     val doc5 = doc("users/e", 1000, mapOf("name" to "eric", "age" to 25.0, "height" to 170.0))
@@ -1084,7 +1092,7 @@ internal class DisjunctiveTests {
         .where(
           or(
             field("a").greaterThan(constant(1L)),
-            and(exists(field("a")), field("a").notEqual(Expression.nullValue()))
+            and(exists(field("a")), field("a").notEqual(Expression.nullValue())),
           )
         )
 
@@ -1109,7 +1117,7 @@ internal class DisjunctiveTests {
         .where(
           or(
             field("b").equal(constant(1L)),
-            and(exists(field("a")), field("a").notEqual(Expression.nullValue()))
+            and(exists(field("a")), field("a").notEqual(Expression.nullValue())),
           )
         )
 
@@ -1186,7 +1194,7 @@ internal class DisjunctiveTests {
         .where(
           and(
             field("name").notEqualAny(array(constant("alice"), constant("bob"))),
-            field("age").notEqualAny(array(constant(10.0), constant(25.0)))
+            field("age").notEqualAny(array(constant(10.0), constant(25.0))),
           )
         )
 
@@ -1209,7 +1217,7 @@ internal class DisjunctiveTests {
         .where(
           or(
             field("name").notEqualAny(array(constant("alice"), constant("bob"))),
-            field("age").notEqualAny(array(constant(10.0), constant(25.0)))
+            field("age").notEqualAny(array(constant(10.0), constant(25.0))),
           )
         )
 
@@ -1271,7 +1279,7 @@ internal class DisjunctiveTests {
         .where(
           and(
             field("name").notEqualAny(array(constant("alice"), constant("bob"))),
-            field("age").equal(constant(10.0))
+            field("age").equal(constant(10.0)),
           )
         )
 
@@ -1294,7 +1302,7 @@ internal class DisjunctiveTests {
         .where(
           and(
             field("name").notEqualAny(array(constant("alice"), constant("diane"))),
-            field("name").equal(constant("eric"))
+            field("name").equal(constant("eric")),
           )
         )
 
@@ -1318,7 +1326,7 @@ internal class DisjunctiveTests {
           and(
             field("name").notEqualAny(array(constant("alice"), constant("charlie"))),
             field("age").greaterThan(constant(10.0)),
-            field("age").lessThan(constant(100.0))
+            field("age").lessThan(constant(100.0)),
           )
         )
 
@@ -1342,7 +1350,7 @@ internal class DisjunctiveTests {
           and(
             field("name").notEqualAny(array(constant("alice"), constant("bob"), constant("eric"))),
             field("age").greaterThanOrEqual(constant(10.0)),
-            field("age").lessThanOrEqual(constant(100.0))
+            field("age").lessThanOrEqual(constant(100.0)),
           )
         )
 
@@ -1366,7 +1374,7 @@ internal class DisjunctiveTests {
           and(
             field("name").notEqualAny(array(constant("alice"), constant("diane"))),
             field("age").greaterThan(constant(10.0)),
-            field("age").lessThanOrEqual(constant(100.0))
+            field("age").lessThanOrEqual(constant(100.0)),
           )
         )
         .sort(field("age").ascending())
@@ -1390,7 +1398,7 @@ internal class DisjunctiveTests {
         .where(
           and(
             field("name").notEqualAny(array(constant("alice"), constant("bob"))),
-            field("age").notEqual(constant(100.0))
+            field("age").notEqual(constant(100.0)),
           )
         )
 
@@ -1449,7 +1457,7 @@ internal class DisjunctiveTests {
         .where(
           and(
             field("name").notEqualAny(array(constant("alice"), constant("bob"))),
-            field("age").equal(constant(10.0))
+            field("age").equal(constant(10.0)),
           )
         )
         .sort(field("name").ascending())
@@ -1473,7 +1481,7 @@ internal class DisjunctiveTests {
         .where(
           and(
             field("name").notEqualAny(array(constant("alice"), constant("bob"))),
-            field("age").equal(constant(10.0))
+            field("age").equal(constant(10.0)),
           )
         )
         .sort(field("age").ascending())
@@ -1497,7 +1505,7 @@ internal class DisjunctiveTests {
         .where(
           and(
             field("age").notEqualAny(array(constant(10.0), constant(100.0))),
-            field("age").greaterThan(constant(20.0))
+            field("age").greaterThan(constant(20.0)),
           )
         )
         .sort(field("age").ascending())
@@ -1521,7 +1529,7 @@ internal class DisjunctiveTests {
         .where(
           and(
             field("name").notEqualAny(array(constant("alice"), constant("diane"))),
-            field("age").greaterThan(constant(20.0))
+            field("age").greaterThan(constant(20.0)),
           )
         )
         .sort(field("age").ascending()) // C++ test sorts by age (inequality field)
@@ -1555,7 +1563,7 @@ internal class DisjunctiveTests {
             field("height").equal(constant(150.0)),
             field("height").equal(constant(160.0)), // No doc matches this
             field("height").equal(constant(170.0)),
-            field("height").equal(constant(180.0))
+            field("height").equal(constant(180.0)),
           )
         )
 

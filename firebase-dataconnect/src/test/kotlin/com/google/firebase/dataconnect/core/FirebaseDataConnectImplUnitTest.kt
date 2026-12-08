@@ -227,7 +227,7 @@ class FirebaseDataConnectImplUnitTest {
   private fun awaitReadyTest(
     functionName: String,
     delayedDeferred: DelayedDeferred<*>,
-    block: suspend () -> Unit
+    block: suspend () -> Unit,
   ) =
     runTest(timeout = 60.seconds) {
       val job = launch { block() }
@@ -300,6 +300,7 @@ class FirebaseDataConnectImplUnitTest {
   }
 
   private interface TestVariables
+
   private interface TestData
 }
 

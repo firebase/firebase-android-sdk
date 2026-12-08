@@ -40,7 +40,7 @@ class CredentialsRetrieverTest {
     environmentVariables.clear(
       AppDistributionEnvironment.ENV_FIREBASE_TOKEN,
       "XDG_CONFIG_HOME",
-      AppDistributionEnvironment.ENV_GOOGLE_APPLICATION_CREDENTIALS
+      AppDistributionEnvironment.ENV_GOOGLE_APPLICATION_CREDENTIALS,
     )
     // Disable automatic Google Cloud GCE metadata server detection in unit tests
     environmentVariables.set("NO_GCE_CHECK", "true")
@@ -181,7 +181,7 @@ class CredentialsRetrieverTest {
     val credentialsRetriever =
       CredentialsRetriever(
         appDistributionEnvironment = testEnvironment,
-        adcCredentialsProvider = { mockAdcCredentials }
+        adcCredentialsProvider = { mockAdcCredentials },
       )
 
     val credential = credentialsRetriever.getAuthCredential()!!

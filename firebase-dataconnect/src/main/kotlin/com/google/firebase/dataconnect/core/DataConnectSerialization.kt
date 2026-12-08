@@ -73,10 +73,9 @@ internal class DataConnectSerialization(private val cpuDispatcher: CoroutineDisp
         return@withContext DataConnectUntypedData(data?.toMap(), decodedErrors) as T
       }
 
-      val decodedData: Result<T>? =
-        data?.let { data ->
-          runCatching { decodeFromStruct(data, deserializer, serializersModule) }
-        }
+      val decodedData: Result<T>? = data?.let { data ->
+        runCatching { decodeFromStruct(data, deserializer, serializersModule) }
+      }
 
       if (errors.isNotEmpty()) {
         throw DataConnectOperationException(
@@ -86,7 +85,7 @@ internal class DataConnectSerialization(private val cpuDispatcher: CoroutineDisp
               rawData = data?.toMap(),
               data = decodedData?.getOrNull(),
               errors = decodedErrors,
-            )
+            ),
         )
       }
 
@@ -98,7 +97,7 @@ internal class DataConnectSerialization(private val cpuDispatcher: CoroutineDisp
               rawData = null,
               data = null,
               errors = emptyList(),
-            )
+            ),
         )
       }
 
@@ -111,28 +110,27 @@ internal class DataConnectSerialization(private val cpuDispatcher: CoroutineDisp
               rawData = data.toMap(),
               data = null,
               errors = emptyList(),
-            )
+            ),
         )
       }
     }
 
   companion object {
 
-    private fun ListValue.toPathSegment() =
-      valuesList.map {
-        when (it.kindCase) {
-          Value.KindCase.STRING_VALUE -> DataConnectPathSegment.Field(it.stringValue)
-          Value.KindCase.NUMBER_VALUE -> DataConnectPathSegment.ListIndex(it.numberValue.toInt())
-          // The cases below are expected to never occur; however, implement some logic for them
-          // to avoid things like throwing exceptions in those cases.
-          Value.KindCase.NULL_VALUE -> DataConnectPathSegment.Field("null")
-          Value.KindCase.BOOL_VALUE -> DataConnectPathSegment.Field(it.boolValue.toString())
-          Value.KindCase.LIST_VALUE -> DataConnectPathSegment.Field(it.listValue.toCompactString())
-          Value.KindCase.STRUCT_VALUE ->
-            DataConnectPathSegment.Field(it.structValue.toCompactString())
-          else -> DataConnectPathSegment.Field(it.toString())
-        }
+    private fun ListValue.toPathSegment() = valuesList.map {
+      when (it.kindCase) {
+        Value.KindCase.STRING_VALUE -> DataConnectPathSegment.Field(it.stringValue)
+        Value.KindCase.NUMBER_VALUE -> DataConnectPathSegment.ListIndex(it.numberValue.toInt())
+        // The cases below are expected to never occur; however, implement some logic for them
+        // to avoid things like throwing exceptions in those cases.
+        Value.KindCase.NULL_VALUE -> DataConnectPathSegment.Field("null")
+        Value.KindCase.BOOL_VALUE -> DataConnectPathSegment.Field(it.boolValue.toString())
+        Value.KindCase.LIST_VALUE -> DataConnectPathSegment.Field(it.listValue.toCompactString())
+        Value.KindCase.STRUCT_VALUE ->
+          DataConnectPathSegment.Field(it.structValue.toCompactString())
+        else -> DataConnectPathSegment.Field(it.toString())
       }
+    }
 
     fun GraphqlError.toErrorInfoImpl() =
       DataConnectOperationFailureResponseImpl.ErrorInfoImpl(

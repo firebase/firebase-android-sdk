@@ -33,7 +33,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 internal class QuerySubscriptionImpl<Data, Variables>(
-  override val query: QueryRefImpl<Data, Variables>,
+  override val query: QueryRefImpl<Data, Variables>
 ) : QuerySubscription<Data, Variables> {
 
   override val flow: Flow<QuerySubscriptionResult<Data, Variables>> = channelFlow {
@@ -82,15 +82,11 @@ internal class QuerySubscriptionImpl<Data, Variables>(
     override fun toString() = "QuerySubscriptionResultImpl(query=$query, result=$result)"
   }
 
-  private inner class ResultSender(
-    val channel: SendChannel<QuerySubscriptionResultImpl>,
-  ) {
+  private inner class ResultSender(val channel: SendChannel<QuerySubscriptionResultImpl>) {
     private val mutex = Mutex()
     private var lastEmittedSqliteSequenceNumber: SqliteSequenceNumber? = null
 
-    suspend fun onNonRealtimeUpdate(
-      event: SequencedReference<Result<SourcedData<Data>>>,
-    ) {
+    suspend fun onNonRealtimeUpdate(event: SequencedReference<Result<SourcedData<Data>>>) {
       val (source, sqliteSequenceNumber, data) = event.ref.getOrNull() ?: return
       mutex.withLock {
         if (shouldEmitNonRealtime(source, sqliteSequenceNumber, lastEmittedSqliteSequenceNumber)) {
@@ -99,9 +95,7 @@ internal class QuerySubscriptionImpl<Data, Variables>(
       }
     }
 
-    suspend fun onRealtimeUpdate(
-      event: Result<SqliteSequencedReference<Data>>,
-    ) {
+    suspend fun onRealtimeUpdate(event: Result<SqliteSequencedReference<Data>>) {
       event.throwIfCancellationException()
 
       mutex.withLock {

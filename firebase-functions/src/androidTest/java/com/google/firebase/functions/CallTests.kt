@@ -60,7 +60,7 @@ class CallTests {
         "long" to 3L,
         "string" to "four",
         "array" to listOf(5, 6),
-        "null" to null
+        "null" to null,
       )
 
     var function = functions.getHttpsCallable("dataTest")

@@ -100,7 +100,7 @@ internal constructor(
    * The output transcription. The transcription is independent to the model turn which means it
    * doesn't imply any ordering between transcription and model turn.
    */
-  public val outputTranscription: Transcription?
+  public val outputTranscription: Transcription?,
 ) : LiveServerMessage {
   @OptIn(ExperimentalSerializationApi::class)
   @Serializable
@@ -110,8 +110,9 @@ internal constructor(
     val turnComplete: Boolean?,
     val generationComplete: Boolean?,
     val inputTranscription: Transcription.Internal?,
-    val outputTranscription: Transcription.Internal?
+    val outputTranscription: Transcription.Internal?,
   )
+
   @Serializable
   internal data class InternalWrapper(val serverContent: Internal) : InternalLiveServerMessage {
     @OptIn(ExperimentalSerializationApi::class)
@@ -123,7 +124,7 @@ internal constructor(
         serverContent.turnComplete ?: false,
         serverContent.generationComplete ?: false,
         serverContent.inputTranscription?.toPublic(),
-        serverContent.outputTranscription?.toPublic()
+        serverContent.outputTranscription?.toPublic(),
       )
     }
   }
@@ -162,6 +163,7 @@ internal constructor(public val functionCalls: List<FunctionCallPart>) : LiveSer
   internal data class Internal(
     val functionCalls: List<FunctionCallPart.Internal.FunctionCall> = emptyList()
   )
+
   @Serializable
   internal data class InternalWrapper(val toolCall: Internal) : InternalLiveServerMessage {
     override fun toPublic() =
@@ -170,7 +172,7 @@ internal constructor(public val functionCalls: List<FunctionCallPart>) : LiveSer
           FunctionCallPart(
             name = functionCall.name,
             args = functionCall.args.orEmpty().mapValues { it.value ?: JsonNull },
-            id = functionCall.id
+            id = functionCall.id,
           )
         }
       )
@@ -183,12 +185,13 @@ internal constructor(public val functionCalls: List<FunctionCallPart>) : LiveSer
  * You do not need to send [FunctionResponsePart]s for the cancelled [FunctionCallPart]s.
  *
  * @property functionIds A list of `id`s matching the `id` provided in a previous
- * [LiveServerToolCall], where only the provided `id`s should be cancelled.
+ *   [LiveServerToolCall], where only the provided `id`s should be cancelled.
  */
 @PublicPreviewAPI
 public class LiveServerToolCallCancellation
 internal constructor(public val functionIds: List<String>) : LiveServerMessage {
   @Serializable internal data class Internal(val functionIds: List<String> = emptyList())
+
   @Serializable
   internal data class InternalWrapper(val toolCallCancellation: Internal) :
     InternalLiveServerMessage {
@@ -226,23 +229,23 @@ public class LiveServerGoAway internal constructor(public val timeLeft: Duration
  * This message is only sent if [SessionResumptionConfig] was set in the session setup.
  *
  * @property newHandle The new handle that represents the state that can be resumed. Empty if
- * `resumable` is false.
+ *   `resumable` is false.
  * @property resumable Indicates if the session can be resumed at this point.
  * @property lastConsumedClientMessageIndex The index of the last client message that is included in
- * the state represented by this update.
+ *   the state represented by this update.
  */
 @PublicPreviewAPI
 public class LiveSessionResumptionUpdate
 internal constructor(
   public val newHandle: String? = null,
   public val resumable: Boolean? = null,
-  public val lastConsumedClientMessageIndex: Int? = null
+  public val lastConsumedClientMessageIndex: Int? = null,
 ) : LiveServerMessage {
   @Serializable
   internal data class Internal(
     val newHandle: String? = null,
     val resumable: Boolean? = null,
-    val lastConsumedClientMessageIndex: Int? = null
+    val lastConsumedClientMessageIndex: Int? = null,
   )
 
   @Serializable
@@ -252,7 +255,7 @@ internal constructor(
       return LiveSessionResumptionUpdate(
         newHandle = sessionResumptionUpdate.newHandle,
         resumable = sessionResumptionUpdate.resumable,
-        lastConsumedClientMessageIndex = sessionResumptionUpdate.lastConsumedClientMessageIndex
+        lastConsumedClientMessageIndex = sessionResumptionUpdate.lastConsumedClientMessageIndex,
       )
     }
   }
@@ -262,9 +265,9 @@ internal constructor(
  * Server notification indicating voice activity was detected in the input audio stream.
  *
  * @property type Whether speech started or ended. This is [VoiceActivityType.UNKNOWN] if the server
- * sends a value that this version of the SDK does not recognize.
+ *   sends a value that this version of the SDK does not recognize.
  * @property audioOffset The time voice activity was detected relative to the start of the audio
- * stream, or `null` if the server did not provide it.
+ *   stream, or `null` if the server did not provide it.
  */
 @PublicPreviewAPI
 public class LiveServerVoiceActivity
@@ -280,7 +283,7 @@ internal constructor(
     override fun toPublic(): LiveServerVoiceActivity {
       return LiveServerVoiceActivity(
         type = VoiceActivityType.fromValue(voiceActivity.type),
-        audioOffset = parseProtoDuration(voiceActivity.audioOffset)
+        audioOffset = parseProtoDuration(voiceActivity.audioOffset),
       )
     }
   }
@@ -323,7 +326,7 @@ internal object LiveServerMessageSerializer :
       else -> {
         Log.w(
           "LiveServerMsgSerializer",
-          "Ignoring unknown LiveServerMessage response type. Keys found: ${jsonObject.keys}"
+          "Ignoring unknown LiveServerMessage response type. Keys found: ${jsonObject.keys}",
         )
         LiveServerUnknownMessage.InternalWrapper.serializer()
       }

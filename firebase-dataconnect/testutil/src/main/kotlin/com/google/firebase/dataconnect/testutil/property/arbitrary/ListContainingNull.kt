@@ -33,24 +33,24 @@ import kotlin.random.nextInt
  * guaranteeing that at least one of the elements of the list is `null`.
  *
  * @param gen The [Gen] for non-null elements in the generated lists. If this [Gen] _also_ produces
- * `null` then such a `null` element will satisfy the requirement that at least one element in
- * generated lists is `null` even if `null` was not chosen by the given [nullProbability].
+ *   `null` then such a `null` element will satisfy the requirement that at least one element in
+ *   generated lists is `null` even if `null` was not chosen by the given [nullProbability].
  * @param size The range of list sizes that will be produced by the returned [Arb]. The lower bound
- * of the range must be at least 1 and must be a non-empty range.
+ *   of the range must be at least 1 and must be a non-empty range.
  * @param nullProbability The probability that any given element of generated lists will be `null`
- * instead of pulling a value from [gen]. This value must be greater than `0.0` and less than or
- * equal to `1.0`.
+ *   instead of pulling a value from [gen]. This value must be greater than `0.0` and less than or
+ *   equal to `1.0`.
  */
 fun <T> Arb.Companion.listContainingNull(
   gen: Gen<T>,
   size: IntRange = 1..100,
-  nullProbability: Double = 0.5
+  nullProbability: Double = 0.5,
 ): Arb<List<T?>> = ListContainingNullArb(gen, size, nullProbability)
 
 private class ListContainingNullArb<T>(
   gen: Gen<T>,
   private val size: IntRange,
-  private val nullProbability: Double
+  private val nullProbability: Double,
 ) : Arb<List<T?>>() {
 
   init {
@@ -132,7 +132,7 @@ private class ListContainingNullArb<T>(
 
   private data class EdgeCase(
     val listSizeCategory: ListSizeCategory,
-    val nullPositions: NullPositions
+    val nullPositions: NullPositions,
   ) {
 
     enum class ListSizeCategory {
@@ -153,7 +153,7 @@ private class ListContainingNullArb<T>(
   private companion object {
     fun Arb.Companion.edgeCase(
       listSizeCategory: Arb<EdgeCase.ListSizeCategory> = Arb.enum(),
-      nullPositions: Arb<EdgeCase.NullPositions> = Arb.enum()
+      nullPositions: Arb<EdgeCase.NullPositions> = Arb.enum(),
     ): Arb<EdgeCase> =
       Arb.bind(listSizeCategory, nullPositions) { listSizeCategoryValue, nullPositionsValue ->
           EdgeCase(listSizeCategoryValue, nullPositionsValue)
