@@ -1045,7 +1045,7 @@ class DataConnectGrpcRPCsUnitTest {
     override fun <ReqT, RespT> interceptCall(
       call: ServerCall<ReqT, RespT>,
       headers: Metadata,
-      next: ServerCallHandler<ReqT, RespT>
+      next: ServerCallHandler<ReqT, RespT>,
     ): ServerCall.Listener<ReqT> {
       lastHeaders.set(headers)
       return next.startCall(call, headers)
@@ -1093,21 +1093,21 @@ class DataConnectGrpcRPCsUnitTest {
   private fun PropertyContext.newDataConnectGrpcRPCs(
     testScheduler: TestCoroutineScheduler,
     server: StartServerResult,
-    cache: DataConnectCache?
+    cache: DataConnectCache?,
   ): DataConnectGrpcRPCs =
     newDataConnectGrpcRPCsForLocalhostServerOnPort(testScheduler, server.port, cache)
 
   private fun PropertyContext.newDataConnectGrpcRPCs(
     testScheduler: TestCoroutineScheduler,
     server: InProcessDataConnectGrpcStreamingServer,
-    cache: DataConnectCache?
+    cache: DataConnectCache?,
   ): DataConnectGrpcRPCs =
     newDataConnectGrpcRPCsForLocalhostServerOnPort(testScheduler, server.port, cache)
 
   private fun PropertyContext.newDataConnectGrpcRPCsForLocalhostServerOnPort(
     testScheduler: TestCoroutineScheduler,
     port: Int,
-    cache: DataConnectCache?
+    cache: DataConnectCache?,
   ): DataConnectGrpcRPCs {
     val dispatcher = StandardTestDispatcher(testScheduler)
     return DataConnectGrpcRPCs(
@@ -1128,7 +1128,7 @@ class DataConnectGrpcRPCsUnitTest {
   private fun cacheArb(
     testScheduler: TestCoroutineScheduler,
     maxAge: Arb<Duration> =
-      Arb.dataConnect.maxAge(min = oneHourDuration).map { it.toKotlinDuration() }
+      Arb.dataConnect.maxAge(min = oneHourDuration).map { it.toKotlinDuration() },
   ): Arb<DataConnectCache> = arbitrary {
     DataConnectCache(newDbFile(), maxAge.bind(), StandardTestDispatcher(testScheduler), mockLogger)
   }

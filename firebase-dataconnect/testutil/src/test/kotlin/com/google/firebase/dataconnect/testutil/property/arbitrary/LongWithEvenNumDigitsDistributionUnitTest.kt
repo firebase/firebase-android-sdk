@@ -29,9 +29,13 @@ class LongWithEvenNumDigitsDistributionUnitTest :
   AbstractWithEvenNumDigitsDistributionUnitTest<Long, LongRange>(maxDigitCount = 19, zero = 0L) {
 
   override fun getSign(value: Long) = value.sign
+
   override fun countBase10Digits(value: Long) = value.countBase10Digits()
+
   override fun arbDistribution() = Arb.longWithEvenNumDigitsDistribution()
+
   override fun arbDistribution(range: LongRange) = Arb.longWithEvenNumDigitsDistribution(range)
+
   override fun arbNonNegativeDistribution() = Arb.nonNegativeLongWithEvenNumDigitsDistribution()
 
   override fun arbRange(): Arb<LongRange> =

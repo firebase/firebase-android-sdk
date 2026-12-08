@@ -40,6 +40,7 @@ class DriverTests {
       }
     assertThat(thrown.message).contains("Required plugin option is missing")
   }
+
   @Test
   fun `driver should throw if config file does not exist`() {
     val requestInput =

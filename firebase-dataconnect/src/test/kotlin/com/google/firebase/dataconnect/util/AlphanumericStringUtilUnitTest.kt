@@ -51,7 +51,7 @@ class AlphanumericStringUtilUnitTest {
         117,
         -66,
         119,
-        -33
+        -33,
       )
     // This string is `ALPHANUMERIC_ALPHABET` in `Util.kt`
     byteArray.toAlphaNumericString() shouldBe "23456789abcdefghjkmnopqrstuvwxyz"
@@ -129,13 +129,12 @@ class AlphanumericStringUtilUnitTest {
 
   @Test
   fun `toAlphaNumericString() on byte array containing all possible values`() {
-    val byteArray =
-      buildList {
-          for (i in 0 until 512) {
-            add(i.toByte())
-          }
-        }
-        .toByteArray()
+    val byteArray = buildList {
+      for (i in 0 until 512) {
+        add(i.toByte())
+      }
+    }
+      .toByteArray()
     byteArray.toAlphaNumericString() shouldBe
       "222j62s62o52g42b3a7js5ag3wa346jn4jcke7ss56f3q92x5shm2ab46em4cbk972omocte7or4ye3k8atnafbq" +
         "8ww5mgkv9jynwhu2a7368k47at5ojmccbf86unmhc3ap6ouocpd7gq4tdbfpsrcydxj84sn5ekmqetvaf7p8qv" +

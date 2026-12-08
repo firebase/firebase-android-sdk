@@ -59,11 +59,11 @@ public interface GeneratedMutation<Connector : GeneratedConnector<Connector>, Da
 
   @ExperimentalFirebaseDataConnect
   override fun <NewVariables> withVariablesSerializer(
-    variablesSerializer: SerializationStrategy<NewVariables>,
+    variablesSerializer: SerializationStrategy<NewVariables>
   ): GeneratedMutation<Connector, Data, NewVariables>
 
   @ExperimentalFirebaseDataConnect
   override fun <NewData> withDataDeserializer(
-    dataDeserializer: DeserializationStrategy<NewData>,
+    dataDeserializer: DeserializationStrategy<NewData>
   ): GeneratedMutation<Connector, NewData, Variables>
 }

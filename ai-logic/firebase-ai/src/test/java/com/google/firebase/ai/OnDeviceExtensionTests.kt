@@ -57,7 +57,7 @@ internal class OnDeviceExtensionTests {
         flowOf(
           DownloadStatusInterop.DownloadStarted(100),
           DownloadStatusInterop.DownloadInProgress(50),
-          DownloadStatusInterop.DownloadCompleted()
+          DownloadStatusInterop.DownloadCompleted(),
         )
       every { interopModel.download() } returns interopFlow
 
@@ -103,7 +103,7 @@ internal class OnDeviceExtensionTests {
       GenerativeModel(
         actualModel = actualModel,
         requestOptions = RequestOptions(),
-        onDeviceExtension = null
+        onDeviceExtension = null,
       )
     model.onDeviceExtension shouldBe null
   }
@@ -115,7 +115,7 @@ internal class OnDeviceExtensionTests {
       GenerativeModel(
         actualModel = actualModel,
         requestOptions = RequestOptions(),
-        onDeviceExtension = extension
+        onDeviceExtension = extension,
       )
     model.onDeviceExtension shouldBe extension
   }

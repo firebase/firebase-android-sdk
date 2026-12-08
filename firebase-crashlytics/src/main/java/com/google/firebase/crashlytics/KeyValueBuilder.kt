@@ -17,10 +17,7 @@
 package com.google.firebase.crashlytics
 
 /** Helper class to enable convenient syntax in [setCustomKeys] and [recordException] */
-class KeyValueBuilder
-private constructor(
-  private val builder: CustomKeysAndValues.Builder,
-) {
+class KeyValueBuilder private constructor(private val builder: CustomKeysAndValues.Builder) {
   internal constructor() : this(CustomKeysAndValues.Builder())
 
   internal fun build(): CustomKeysAndValues = builder.build()

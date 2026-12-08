@@ -27,7 +27,7 @@ import kotlinx.serialization.Serializable
 public class RetrievalConfig
 internal constructor(
   internal val latLng: LatLng? = null,
-  internal val languageCode: String? = null
+  internal val languageCode: String? = null,
 ) {
 
   internal fun toInternal() = Internal(latLng?.toInternal(), languageCode)
@@ -46,6 +46,7 @@ internal constructor(
     @JvmField public var languageCode: String? = null
 
     public fun setLatLng(latLng: LatLng?): Builder = apply { this.latLng = latLng }
+
     public fun setLanguageCode(languageCode: String?): Builder = apply {
       this.languageCode = languageCode
     }

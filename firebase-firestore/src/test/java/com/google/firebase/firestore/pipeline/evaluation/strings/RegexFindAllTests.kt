@@ -64,7 +64,7 @@ internal class RegexFindAllTests {
         Triple("yummy good food", "go*d", listOf("good")),
         Triple("yummy food", ".", listOf("y", "u", "m", "m", "y", " ", "f", "o", "o", "d")),
         Triple("Try `func(x)` or `func(y)`", "`.+?`", listOf("`func(x)`", "`func(y)`")),
-        Triple("Try `func(x)` or `func(y)`", "`(.+?)`", listOf("func(x)", "func(y)"))
+        Triple("Try `func(x)` or `func(y)`", "`(.+?)`", listOf("func(x)", "func(y)")),
       )
 
     for ((value, regex, result) in cases) {

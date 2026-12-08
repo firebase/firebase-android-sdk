@@ -70,7 +70,7 @@ class CrashlyticsExtensionTests {
         projectDir,
         "generateCrashlyticsSymbolFileDebug",
         "verifyCrashlyticsPaths",
-        "--configuration-cache"
+        "--configuration-cache",
       )
 
     assertThat(result.output).contains("/some/absolute/string/path")
@@ -90,7 +90,7 @@ class CrashlyticsExtensionTests {
                   project.files("relative/project/file/path"),
                   "build/intermediates/merged_native_libs/debug/out"
                 )
-    """
+        """
           .trimIndent()
       )
     )
@@ -100,7 +100,7 @@ class CrashlyticsExtensionTests {
         projectDir,
         "generateCrashlyticsSymbolFileDebug",
         "verifyCrashlyticsPaths",
-        "--configuration-cache"
+        "--configuration-cache",
       )
 
     assertThat(result.output).contains("/some/absolute/string/path")

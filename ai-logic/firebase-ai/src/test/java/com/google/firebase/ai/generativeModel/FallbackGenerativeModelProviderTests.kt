@@ -142,7 +142,7 @@ internal class FallbackGenerativeModelProviderTests {
       FallbackGenerativeModelProvider(
         defaultModel,
         fallbackModel,
-        shouldFallbackInException = false
+        shouldFallbackInException = false,
       )
 
     shouldThrow<FirebaseAIException> { provider.generateContent(prompt) }

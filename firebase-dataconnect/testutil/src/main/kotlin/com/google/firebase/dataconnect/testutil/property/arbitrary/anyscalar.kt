@@ -74,7 +74,7 @@ object AnyScalarEdgeCases {
         1.0,
         Double.NEGATIVE_INFINITY,
         Double.NaN,
-        Double.POSITIVE_INFINITY
+        Double.POSITIVE_INFINITY,
       )
 
   val strings: List<String>

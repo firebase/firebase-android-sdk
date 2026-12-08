@@ -89,7 +89,7 @@ class JavaTimeLocalDateSerializerUnitTest {
           .toYYYYMMDDWithZeroPadding(
             yearPadding = yearPadding,
             monthPadding = monthPadding,
-            dayPadding = dayPadding
+            dayPadding = dayPadding,
           )
           .toValueProto()
 
@@ -112,7 +112,7 @@ class JavaTimeLocalDateSerializerUnitTest {
     val propTestConfig =
       PropTestConfig(
         iterations = 500,
-        edgeConfig = EdgeConfig(edgecasesGenerationProbability = 0.2)
+        edgeConfig = EdgeConfig(edgecasesGenerationProbability = 0.2),
       )
 
     fun java.time.LocalDate.toYYYYMMDDWithZeroPadding(
@@ -175,7 +175,7 @@ class JavaTimeLocalDateSerializerUnitTest {
           val coercedDayInt =
             dayInt.coerceDayOfMonthIntoValidRangeFor(month = monthInt, year = yearInt)
           java.time.LocalDate.of(yearInt, monthInt, coercedDayInt)
-        }
+        },
       )
     }
 

@@ -106,7 +106,7 @@ class KeyVariablesIntegrationTest : DemoConnectorIntegrationTestBase() {
     queryResult.data.primaryKeyIsTimestamp shouldBe
       GetPrimaryKeyIsTimestampByKeyQuery.Data.PrimaryKeyIsTimestamp(
         foo = id.withMicrosecondPrecision(),
-        value = value
+        value = value,
       )
   }
 
@@ -141,7 +141,7 @@ class KeyVariablesIntegrationTest : DemoConnectorIntegrationTestBase() {
         foo = foo,
         bar = bar,
         baz = baz,
-        value = value
+        value = value,
       )
   }
 
@@ -170,22 +170,22 @@ class KeyVariablesIntegrationTest : DemoConnectorIntegrationTestBase() {
             nested5a.value,
             GetPrimaryKeyNested7ByKeyQuery.Data.Key.Nested5a.Nested1(
               nested1s[0].key.id,
-              nested1s[0].value
+              nested1s[0].value,
             ),
             GetPrimaryKeyNested7ByKeyQuery.Data.Key.Nested5a.Nested2(
               nested2s[0].key.id,
-              nested2s[0].value
+              nested2s[0].value,
             ),
           ),
           GetPrimaryKeyNested7ByKeyQuery.Data.Key.Nested5b(
             nested5b.value,
             GetPrimaryKeyNested7ByKeyQuery.Data.Key.Nested5b.Nested1(
               nested1s[1].key.id,
-              nested1s[1].value
+              nested1s[1].value,
             ),
             GetPrimaryKeyNested7ByKeyQuery.Data.Key.Nested5b.Nested2(
               nested2s[1].key.id,
-              nested2s[1].value
+              nested2s[1].value,
             ),
           ),
           GetPrimaryKeyNested7ByKeyQuery.Data.Key.Nested6(
@@ -233,7 +233,7 @@ class KeyVariablesIntegrationTest : DemoConnectorIntegrationTestBase() {
 
   private suspend fun createPrimaryKeyNested5(
     nested1: PrimaryKeyNested1Key,
-    nested2: PrimaryKeyNested2Key
+    nested2: PrimaryKeyNested2Key,
   ): PrimaryKeyNested5Info {
     val value = Arb.alphanumericString(prefix = "nested5_").next(rs)
     val key = connector.insertPrimaryKeyNested5.execute(value, nested1, nested2).data.key
@@ -244,7 +244,7 @@ class KeyVariablesIntegrationTest : DemoConnectorIntegrationTestBase() {
 
   private suspend fun createPrimaryKeyNested6(
     nested3: PrimaryKeyNested3Key,
-    nested4: PrimaryKeyNested4Key
+    nested4: PrimaryKeyNested4Key,
   ): PrimaryKeyNested6Info {
     val value = Arb.alphanumericString(prefix = "nested6_").next(rs)
     val key = connector.insertPrimaryKeyNested6.execute(value, nested3, nested4).data.key
@@ -256,7 +256,7 @@ class KeyVariablesIntegrationTest : DemoConnectorIntegrationTestBase() {
   private suspend fun createPrimaryKeyNested7(
     nested5a: PrimaryKeyNested5Key,
     nested5b: PrimaryKeyNested5Key,
-    nested6: PrimaryKeyNested6Key
+    nested6: PrimaryKeyNested6Key,
   ): PrimaryKeyNested7Info {
     val value = Arb.alphanumericString(prefix = "nested7_").next(rs)
     val key =

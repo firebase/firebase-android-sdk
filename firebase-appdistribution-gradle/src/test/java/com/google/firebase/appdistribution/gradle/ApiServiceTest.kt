@@ -129,7 +129,7 @@ class ApiServiceTest {
     val jsonBodyString = jsonBody.toString()
     assertEquals(
       "{\"name\":\"release-name\",\"releaseNotes\":{\"text\":\"release notes\"}}",
-      jsonBodyString
+      jsonBodyString,
     )
   }
 
@@ -141,7 +141,7 @@ class ApiServiceTest {
     val jsonBody = apiService.buildDistributeReleaseJson(releaseName, testers, groupIds)
     assertEquals(
       "{\"name\":\"release-name\",\"testerEmails\":[\"test1@google.com\",\"test2@google.com\"],\"groupAliases\":[]}",
-      jsonBody.toString()
+      jsonBody.toString(),
     )
   }
 
@@ -152,7 +152,7 @@ class ApiServiceTest {
     val jsonBody = apiService.buildTesterEmailsJson(testers)
     assertEquals(
       "{\"emails\":[\"tester1@e.mail\",\"tester2@e.mail\",\"tester3@e.mail\"]}",
-      jsonBody.toString()
+      jsonBody.toString(),
     )
   }
 
@@ -241,8 +241,8 @@ class ApiServiceTest {
               device = TestDevice(model = "pixel", locale = "US"),
               resultsStoragePath = "http://example.com/resultsStoragePath",
               roboStats = RoboStats(actionsPerformed = 25, distinctVisitedScreens = 8),
-              state = "PASSED"
-            ),
+              state = "PASSED",
+            )
           ),
         loginCredential = LoginCredential(google = true),
       ),
@@ -264,7 +264,7 @@ class ApiServiceTest {
         listOf(TestDevice(model = "pixel")),
         LoginCredential(google = true),
         "test-case-id",
-        "projects/123456789123/buckets/my-custom-bucket"
+        "projects/123456789123/buckets/my-custom-bucket",
       )
 
     assertNotNull(response)

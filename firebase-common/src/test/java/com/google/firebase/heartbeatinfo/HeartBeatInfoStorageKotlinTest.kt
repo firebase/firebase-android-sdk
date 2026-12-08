@@ -59,16 +59,15 @@ class HeartBeatInfoStorageKotlinTest {
         @Suppress("UNCHECKED_CAST")
         val transform = invocation.getArgument<(MutablePreferences) -> Unit>(0)
 
-        val future =
-          CompletableFuture.runAsync {
-            val mockPrefs = mock(MutablePreferences::class.java)
-            // Mock get(LAST_STORED_DATE) to return the target date to force entry into the if block
-            `when`(mockPrefs.get(stringPreferencesKey("last-used-date"))).thenReturn("1970-01-01")
-            // Mock asMap() to avoid NullPointerException
-            `when`(mockPrefs.asMap()).thenReturn(Collections.emptyMap())
+        val future = CompletableFuture.runAsync {
+          val mockPrefs = mock(MutablePreferences::class.java)
+          // Mock get(LAST_STORED_DATE) to return the target date to force entry into the if block
+          `when`(mockPrefs.get(stringPreferencesKey("last-used-date"))).thenReturn("1970-01-01")
+          // Mock asMap() to avoid NullPointerException
+          `when`(mockPrefs.asMap()).thenReturn(Collections.emptyMap())
 
-            transform(mockPrefs)
-          }
+          transform(mockPrefs)
+        }
 
         future.get() // Blocks the caller thread
         mock(Preferences::class.java)

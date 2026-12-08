@@ -67,42 +67,42 @@ class UploadDistributionTaskTest {
           OLDER_AGP_VERSION,
           OLDER_COMPILE_SDK_VERSION,
           OLDER_GOOGLE_SERVICES_VERSION,
-          useConfigurationCache = false
+          useConfigurationCache = false,
         ),
         Versions( // latest stable versions (without configuration cache)
           LATEST_STABLE_GRADLE_VERSION,
           LATEST_STABLE_AGP_VERSION,
           COMPILE_SDK_VERSION_FOR_GRADLE9,
           LATEST_STABLE_GOOGLE_SERVICES_VERSION,
-          useConfigurationCache = false
+          useConfigurationCache = false,
         ),
         Versions( // latest stable versions
           LATEST_STABLE_GRADLE_VERSION,
           LATEST_STABLE_AGP_VERSION,
           COMPILE_SDK_VERSION_FOR_GRADLE9,
           LATEST_STABLE_GOOGLE_SERVICES_VERSION,
-          useConfigurationCache = true
+          useConfigurationCache = true,
         ),
         Versions( // AGP RC with latest stable version of gradle
           LATEST_STABLE_GRADLE_VERSION,
           LATEST_AGP_RC_VERSION,
           COMPILE_SDK_VERSION_FOR_GRADLE9,
           LATEST_STABLE_GOOGLE_SERVICES_VERSION,
-          useConfigurationCache = true
+          useConfigurationCache = true,
         ),
         Versions( // Gradle RC with latest stable version of AGP
           LATEST_GRADLE_RC_VERSION,
           LATEST_STABLE_AGP_VERSION,
           COMPILE_SDK_VERSION_FOR_GRADLE9,
           LATEST_STABLE_GOOGLE_SERVICES_VERSION,
-          useConfigurationCache = true
+          useConfigurationCache = true,
         ),
         Versions( // AGP bleeding-edge with Gradle RC
           LATEST_GRADLE_RC_VERSION,
           AGP_BLEEDING_EDGE_VERSION,
           COMPILE_SDK_VERSION_FOR_GRADLE9,
           LATEST_STABLE_GOOGLE_SERVICES_VERSION,
-          useConfigurationCache = true
+          useConfigurationCache = true,
         ),
       )
     }
@@ -115,7 +115,7 @@ class UploadDistributionTaskTest {
 
   @Test
   fun testApkPathParsing_withApk(
-    @TestParameter(valuesProvider = VersionsProvider::class) versions: Versions,
+    @TestParameter(valuesProvider = VersionsProvider::class) versions: Versions
   ) {
     apiStubs.stubUploadDistributionSuccess()
     apiStubs.stubGetUploadStatusSuccess()
@@ -143,7 +143,7 @@ class UploadDistributionTaskTest {
 
   @Test
   fun testApkPathParsing_noApk(
-    @TestParameter(valuesProvider = VersionsProvider::class) versions: Versions,
+    @TestParameter(valuesProvider = VersionsProvider::class) versions: Versions
   ) {
     apiStubs.stubUploadDistributionSuccess()
     apiStubs.stubGetUploadStatusSuccess()
@@ -200,7 +200,7 @@ class UploadDistributionTaskTest {
 
   @Test
   fun testAabPathParsing_withAab(
-    @TestParameter(valuesProvider = VersionsProvider::class) versions: Versions,
+    @TestParameter(valuesProvider = VersionsProvider::class) versions: Versions
   ) {
     apiStubs.stubGetAabInfoSuccess()
     apiStubs.stubUploadDistributionSuccess()
@@ -209,7 +209,7 @@ class UploadDistributionTaskTest {
       agpVersion = versions.agp,
       compileSdkVersion = versions.compileSdk,
       googleServicesVersion = versions.googleServices,
-      artifactType = "AAB"
+      artifactType = "AAB",
     )
 
     val result =
@@ -230,7 +230,7 @@ class UploadDistributionTaskTest {
 
   @Test
   fun testAabPathParsing_noAab(
-    @TestParameter(valuesProvider = VersionsProvider::class) versions: Versions,
+    @TestParameter(valuesProvider = VersionsProvider::class) versions: Versions
   ) {
     apiStubs.stubGetAabInfoSuccess()
     apiStubs.stubUploadDistributionSuccess()
@@ -239,7 +239,7 @@ class UploadDistributionTaskTest {
       agpVersion = versions.agp,
       compileSdkVersion = versions.compileSdk,
       googleServicesVersion = versions.googleServices,
-      artifactType = "AAB"
+      artifactType = "AAB",
     )
 
     val result =
@@ -258,14 +258,14 @@ class UploadDistributionTaskTest {
     assertThat(result.output, containsString("build/outputs/bundle/debug/app-debug.aab"))
     assertThat(
       result.output,
-      not(containsString("WARNING: API 'variantOutput.getPackageApplication()' is obsolete"))
+      not(containsString("WARNING: API 'variantOutput.getPackageApplication()' is obsolete")),
     )
     assertThat(result.output, containsString("Could not find the AAB"))
   }
 
   @Test
   fun testAabPathParsing_withAabCommandLineOverride(
-    @TestParameter(valuesProvider = VersionsProvider::class) versions: Versions,
+    @TestParameter(valuesProvider = VersionsProvider::class) versions: Versions
   ) {
     apiStubs.stubGetAabInfoSuccess()
     apiStubs.stubUploadDistributionSuccess()
@@ -285,7 +285,7 @@ class UploadDistributionTaskTest {
             "appDistributionUploadDebug",
             "--artifactType=AAB",
             "--info",
-            "--stacktrace"
+            "--stacktrace",
           ) + versions.additionalGradleArguments()
         )
         .withPluginClasspath(testGradleProject.pluginClasspathFiles)
@@ -299,7 +299,7 @@ class UploadDistributionTaskTest {
 
   @Test
   fun testArtifactPath_withRelativePath(
-    @TestParameter(valuesProvider = VersionsProvider::class) versions: Versions,
+    @TestParameter(valuesProvider = VersionsProvider::class) versions: Versions
   ) {
     apiStubs.stubGetAabInfoSuccess()
     apiStubs.stubUploadDistributionSuccess()
@@ -309,7 +309,7 @@ class UploadDistributionTaskTest {
       compileSdkVersion = versions.compileSdk,
       googleServicesVersion = versions.googleServices,
       artifactType = "APK",
-      artifactPath = "app/build/outputs/apk/debug/app-debug.apk"
+      artifactPath = "app/build/outputs/apk/debug/app-debug.apk",
     )
 
     val result =
@@ -330,7 +330,7 @@ class UploadDistributionTaskTest {
 
   @Test
   fun testArtifactPath_withPathToNonexistentFile(
-    @TestParameter(valuesProvider = VersionsProvider::class) versions: Versions,
+    @TestParameter(valuesProvider = VersionsProvider::class) versions: Versions
   ) {
     apiStubs.stubGetAabInfoSuccess()
     apiStubs.stubUploadDistributionSuccess()
@@ -340,7 +340,7 @@ class UploadDistributionTaskTest {
       compileSdkVersion = versions.compileSdk,
       googleServicesVersion = versions.googleServices,
       artifactType = "APK",
-      artifactPath = "bad/artifact/path"
+      artifactPath = "bad/artifact/path",
     )
 
     val result =
@@ -360,7 +360,7 @@ class UploadDistributionTaskTest {
 
   @Test
   fun testArtifactPath_withPathInvalidPath(
-    @TestParameter(valuesProvider = VersionsProvider::class) versions: Versions,
+    @TestParameter(valuesProvider = VersionsProvider::class) versions: Versions
   ) {
     apiStubs.stubGetAabInfoSuccess()
     apiStubs.stubUploadDistributionSuccess()
@@ -370,7 +370,7 @@ class UploadDistributionTaskTest {
       compileSdkVersion = versions.compileSdk,
       googleServicesVersion = versions.googleServices,
       artifactType = "APK",
-      artifactPath = "\\0"
+      artifactPath = "\\0",
     )
 
     val result =
@@ -398,7 +398,7 @@ class UploadDistributionTaskTest {
         agp = "7.1.3",
         OLDER_COMPILE_SDK_VERSION,
         OLDER_GOOGLE_SERVICES_VERSION,
-        useConfigurationCache = false
+        useConfigurationCache = false,
       )
     )
   }
@@ -411,7 +411,7 @@ class UploadDistributionTaskTest {
         agp = "7.2.2",
         OLDER_COMPILE_SDK_VERSION,
         OLDER_GOOGLE_SERVICES_VERSION,
-        useConfigurationCache = false
+        useConfigurationCache = false,
       )
     )
   }
@@ -424,7 +424,7 @@ class UploadDistributionTaskTest {
         agp = "7.3.1",
         OLDER_COMPILE_SDK_VERSION,
         LATEST_STABLE_GOOGLE_SERVICES_VERSION,
-        useConfigurationCache = false
+        useConfigurationCache = false,
       )
     )
   }
@@ -437,7 +437,7 @@ class UploadDistributionTaskTest {
         agp = "7.3.0", // Note: this fails with AGP 7.4.0
         OLDER_COMPILE_SDK_VERSION,
         "4.4.0",
-        useConfigurationCache = false
+        useConfigurationCache = false,
       )
     )
   }
@@ -447,7 +447,7 @@ class UploadDistributionTaskTest {
   // *************************************************************************
   @Test
   fun testGoogleServicesAppIdParsing(
-    @TestParameter(valuesProvider = VersionsProvider::class) versions: Versions,
+    @TestParameter(valuesProvider = VersionsProvider::class) versions: Versions
   ) {
     apiStubs.stubUploadDistributionSuccess()
     apiStubs.stubGetUploadStatusSuccess()
@@ -483,7 +483,7 @@ class UploadDistributionTaskTest {
       googleServicesVersion = OLDER_GOOGLE_SERVICES_VERSION,
       useGoogleServicesPlugin = true,
       testDevices = "model=pixel",
-      testCases = "test-case-1"
+      testCases = "test-case-1",
     )
 
     val result =
@@ -509,7 +509,7 @@ class UploadDistributionTaskTest {
       agpVersion = LATEST_STABLE_AGP_VERSION,
       googleServicesVersion = LATEST_STABLE_GOOGLE_SERVICES_VERSION,
       compileSdkVersion = COMPILE_SDK_VERSION_FOR_GRADLE9,
-      testersFile = file.absolutePath
+      testersFile = file.absolutePath,
     )
 
     val result =
@@ -533,7 +533,7 @@ class UploadDistributionTaskTest {
     testGroovyBuild.writeBuildFiles(
       agpVersion = LATEST_STABLE_AGP_VERSION,
       compileSdkVersion = COMPILE_SDK_VERSION_FOR_GRADLE9,
-      googleServicesVersion = LATEST_STABLE_GOOGLE_SERVICES_VERSION
+      googleServicesVersion = LATEST_STABLE_GOOGLE_SERVICES_VERSION,
     )
 
     val result =
@@ -544,7 +544,7 @@ class UploadDistributionTaskTest {
           "appDistributionUploadDebug",
           "--info",
           "--testersFile=${file.absolutePath}",
-          "--stacktrace"
+          "--stacktrace",
         )
         .withPluginClasspath(testGradleProject.pluginClasspathFiles)
         .withGradleVersion(LATEST_STABLE_GRADLE_VERSION)

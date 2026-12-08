@@ -23,24 +23,20 @@ import android.media.AudioTrack
  * Configuration parameters to use for conversation config.
  *
  * @property functionCallHandler A callback that is invoked whenever the model receives a function
- * call. The [FunctionResponsePart] that the callback function returns will be automatically sent to
- * the model.
- *
+ *   call. The [FunctionResponsePart] that the callback function returns will be automatically sent
+ *   to the model.
  * @property transcriptHandler A callback that is invoked whenever the model receives a transcript.
- * The first [Transcription] object is the input transcription, and the second is the output
- * transcription.
- *
+ *   The first [Transcription] object is the input transcription, and the second is the output
+ *   transcription.
  * @property initializationHandler A callback that is invoked immediately following the successful
- * initialization of the associated [AudioRecord.Builder] and [AudioTrack.Builder] objects. This
- * offers a final opportunity to configure these objects, which will remain valid and effective for
- * the duration of the current audio session.
- *
+ *   initialization of the associated [AudioRecord.Builder] and [AudioTrack.Builder] objects. This
+ *   offers a final opportunity to configure these objects, which will remain valid and effective
+ *   for the duration of the current audio session.
  * @property goAwayHandler A callback that is invoked when the server initiates a disconnect via a
- * [LiveServerGoAway] message. This allows the application to handle server-initiated session
- * termination gracefully, such as displaying a message to the user or attempting to reconnect.
- *
+ *   [LiveServerGoAway] message. This allows the application to handle server-initiated session
+ *   termination gracefully, such as displaying a message to the user or attempting to reconnect.
  * @property enableInterruptions If enabled, allows the user to speak over or interrupt the model's
- * ongoing reply.
+ *   ongoing reply.
  *
  * **WARNING**: The user interruption feature relies on device-specific support, and may not be
  * consistently available.
@@ -52,7 +48,7 @@ private constructor(
   internal val initializationHandler: ((AudioRecord.Builder, AudioTrack.Builder) -> Unit)?,
   internal val transcriptHandler: ((Transcription?, Transcription?) -> Unit)?,
   internal val goAwayHandler: ((LiveServerGoAway) -> Unit)?,
-  internal val enableInterruptions: Boolean
+  internal val enableInterruptions: Boolean,
 ) {
 
   /**
@@ -62,13 +58,9 @@ private constructor(
    * a more idiomatic experience.
    *
    * @property functionCallHandler See [LiveAudioConversationConfig.functionCallHandler].
-   *
    * @property initializationHandler See [LiveAudioConversationConfig.initializationHandler].
-   *
    * @property transcriptHandler See [LiveAudioConversationConfig.transcriptHandler].
-   *
    * @property goAwayHandler See [LiveAudioConversationConfig.goAwayHandler].
-   *
    * @property enableInterruptions See [LiveAudioConversationConfig.enableInterruptions].
    */
   public class Builder {
@@ -106,7 +98,7 @@ private constructor(
         initializationHandler = initializationHandler,
         transcriptHandler = transcriptHandler,
         goAwayHandler = goAwayHandler,
-        enableInterruptions = enableInterruptions
+        enableInterruptions = enableInterruptions,
       )
   }
 

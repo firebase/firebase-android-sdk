@@ -209,7 +209,7 @@ internal class CollectionTests {
       doc(
         "users/charlie",
         1000,
-        mapOf("score" to 97L, "rounds" to listOf("round2", "round3", "round4"))
+        mapOf("score" to 97L, "rounds" to listOf("round2", "round3", "round4")),
       )
     val inputDocs = listOf(doc1, doc2, doc3)
     val result = runPipeline(pipeline, listOf(*inputDocs.toTypedArray())).toList()

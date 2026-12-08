@@ -271,11 +271,11 @@ class QuerySubscriptionIntegrationTest : DataConnectIntegrationTestBase() {
         schema.updatePerson(id = personId, name = "NewName").execute()
 
         buildList {
-            repeat(10_000) {
-              // Run on Dispatchers.Default to ensure some level of concurrency.
-              add(backgroundScope.async(Dispatchers.Default) { query.execute() })
-            }
+          repeat(10_000) {
+            // Run on Dispatchers.Default to ensure some level of concurrency.
+            add(backgroundScope.async(Dispatchers.Default) { query.execute() })
           }
+        }
           .forEach { it.await() }
 
         // Flow on Dispatchers.Default so that the timeout actually works, since the default
@@ -449,7 +449,7 @@ class QuerySubscriptionIntegrationTest : DataConnectIntegrationTestBase() {
     @Serializable
     data class Person(
       @Serializable(with = NameKSerializer::class) val name: String,
-      val age: Int?
+      val age: Int?,
     ) {
       private object NameKSerializer : RejectSpecificNameKSerializer("Name1")
     }
@@ -465,7 +465,7 @@ class QuerySubscriptionIntegrationTest : DataConnectIntegrationTestBase() {
     @Serializable
     data class Person(
       @Serializable(with = NameKSerializer::class) val name: String,
-      val age: Int?
+      val age: Int?,
     ) {
       private object NameKSerializer : RejectSpecificNameKSerializer("Name2")
     }
@@ -624,7 +624,7 @@ class QuerySubscriptionIntegrationTest : DataConnectIntegrationTestBase() {
      */
     fun areEquivalentQuerySubscriptionResults(
       old: QuerySubscriptionResult<*, *>,
-      new: QuerySubscriptionResult<*, *>
+      new: QuerySubscriptionResult<*, *>,
     ): Boolean =
       (old == new) || (old.isDecodingServerResponseFailed() && new.isDecodingServerResponseFailed())
   }

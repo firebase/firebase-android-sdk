@@ -25,8 +25,8 @@ import kotlin.math.roundToLong
  * This class is thread-safe.
  *
  * @param getRandomJitter A function that returns a pseudorandom Double value in the range [-0.5,
- * 0.5) to introduce random jitter into backoff durations. This function must be thread-safe (safe
- * to call concurrently).
+ *   0.5) to introduce random jitter into backoff durations. This function must be thread-safe (safe
+ *   to call concurrently).
  */
 internal class RetryBackoffCalculator(private val getRandomJitter: () -> Double) {
   private val nextBackoffMs = AtomicLong(INITIAL_BACKOFF_MS)

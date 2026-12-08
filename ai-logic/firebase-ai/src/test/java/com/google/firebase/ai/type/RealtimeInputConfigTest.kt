@@ -98,7 +98,7 @@ internal class RealtimeInputConfigTest {
         outputAudioTranscription = null,
         sessionResumption = null,
         contextWindowCompression = null,
-        realtimeInputConfig = config.realtimeInputConfig?.toInternal()
+        realtimeInputConfig = config.realtimeInputConfig?.toInternal(),
       )
 
     val expectedJson =

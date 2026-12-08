@@ -437,7 +437,7 @@ private fun Struct.shouldHaveExactlyOneField(key: String, value: Value) {
 
 private fun PropertyContext.generateRecursivelyEmptyListValue(
   sizeArb: Arb<Int>,
-  depth: Int
+  depth: Int,
 ): ListValue {
   val size = sizeArb.bind()
   require(depth > 0 && size > 0) { "depth=$depth, size=$size, but both must be non-zero" }

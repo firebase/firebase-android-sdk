@@ -137,10 +137,10 @@ public interface FirebaseDataConnect : AutoCloseable {
    * project ID.
    *
    * @param host The host name or IP address of the Data Connect emulator to which to connect. The
-   * default value, 10.0.2.2, is a magic IP address that the Android Emulator aliases to the host
-   * computer's equivalent of `localhost`.
+   *   default value, 10.0.2.2, is a magic IP address that the Android Emulator aliases to the host
+   *   computer's equivalent of `localhost`.
    * @param port The TCP port of the Data Connect emulator to which to connect. The default value is
-   * the default port used
+   *   the default port used
    */
   public fun useEmulator(host: String = "10.0.2.2", port: Int = 9399)
 
@@ -170,12 +170,13 @@ public interface FirebaseDataConnect : AutoCloseable {
 
   /**
    * Creates and returns a [QueryRef] for running the specified query.
+   *
    * @param operationName The value for [QueryRef.operationName] of the returned object.
    * @param variables The value for [QueryRef.variables] of the returned object.
    * @param dataDeserializer The value for [QueryRef.dataDeserializer] of the returned object.
    * @param variablesSerializer The value for [QueryRef.variablesSerializer] of the returned object.
    * @param optionsBuilder A method that will be called to provide optional information when
-   * creating the [QueryRef]; may be `null` (the default) to not perform any customization.
+   *   creating the [QueryRef]; may be `null` (the default) to not perform any customization.
    */
   public fun <Data, Variables> query(
     operationName: String,
@@ -211,13 +212,14 @@ public interface FirebaseDataConnect : AutoCloseable {
 
   /**
    * Creates and returns a [MutationRef] for running the specified mutation.
+   *
    * @param operationName The value for [MutationRef.operationName] of the returned object.
    * @param variables The value for [MutationRef.variables] of the returned object.
    * @param dataDeserializer The value for [MutationRef.dataDeserializer] of the returned object.
    * @param variablesSerializer The value for [MutationRef.variablesSerializer] of the returned
-   * object.
+   *   object.
    * @param optionsBuilder A method that will be called to provide optional information when
-   * creating the [QueryRef]; may be `null` (the default) to not perform any customization.
+   *   creating the [QueryRef]; may be `null` (the default) to not perform any customization.
    */
   public fun <Data, Variables> mutation(
     operationName: String,
@@ -299,7 +301,7 @@ public interface FirebaseDataConnect : AutoCloseable {
    * changes.
    *
    * @return a string representation of this object, which includes the class name and the values of
-   * all public properties.
+   *   all public properties.
    */
   override fun toString(): String
 
@@ -354,7 +356,7 @@ public interface FirebaseDataConnect : AutoCloseable {
  * @param config The [ConnectorConfig] with which the returned object is associated.
  * @param settings The [DataConnectSettings] for the returned object to use.
  * @return The [FirebaseDataConnect] instance associated with the given [FirebaseApp] and
- * [ConnectorConfig], using the given [DataConnectSettings].
+ *   [ConnectorConfig], using the given [DataConnectSettings].
  */
 @SuppressLint("FirebaseUseExplicitDependencies")
 public fun FirebaseDataConnect.Companion.getInstance(
@@ -375,11 +377,11 @@ public fun FirebaseDataConnect.Companion.getInstance(
  * @param config The [ConnectorConfig] with which the returned object is associated.
  * @param settings The [DataConnectSettings] for the returned object to use.
  * @return The [FirebaseDataConnect] instance associated with the default [FirebaseApp] and the
- * given [ConnectorConfig], using the given [DataConnectSettings].
+ *   given [ConnectorConfig], using the given [DataConnectSettings].
  */
 public fun FirebaseDataConnect.Companion.getInstance(
   config: ConnectorConfig,
-  settings: DataConnectSettings = DataConnectSettings()
+  settings: DataConnectSettings = DataConnectSettings(),
 ): FirebaseDataConnect = getInstance(app = Firebase.app, config = config, settings = settings)
 
 /**

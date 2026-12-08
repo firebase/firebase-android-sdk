@@ -93,7 +93,7 @@ internal class ToUpperTests {
     assertEvaluatesTo(
       evaluate(expr),
       encodeValue(Blob.fromByteString(ByteString.copyFromUtf8("FOO"))),
-      "toUpper(blob('foo'))"
+      "toUpper(blob('foo'))",
     )
   }
 
@@ -103,7 +103,7 @@ internal class ToUpperTests {
     assertEvaluatesTo(
       evaluate(expr),
       encodeValue(Blob.fromByteString(ByteString.copyFromUtf8("FOO"))),
-      "toUpper(blob('FOO'))"
+      "toUpper(blob('FOO'))",
     )
   }
 
@@ -113,7 +113,7 @@ internal class ToUpperTests {
     assertEvaluatesTo(
       evaluate(expr),
       encodeValue(Blob.fromByteString(ByteString.copyFromUtf8("FOOBAR"))),
-      "toUpper(blob('fOobAR'))"
+      "toUpper(blob('fOobAR'))",
     )
   }
 
@@ -140,7 +140,7 @@ internal class ToUpperTests {
     assertEvaluatesTo(
       evaluate(expr),
       encodeValue(Blob.fromByteString(ByteString.EMPTY)),
-      "toUpper(blob())"
+      "toUpper(blob())",
     )
   }
 
@@ -155,7 +155,7 @@ internal class ToUpperTests {
     val expr = toUpper(constant(1))
     assertEvaluatesToError(
       evaluate(expr),
-      "The function to_upper(...) requires `String | Bytes` but got `INT`"
+      "The function to_upper(...) requires `String | Bytes` but got `INT`",
     )
   }
 }

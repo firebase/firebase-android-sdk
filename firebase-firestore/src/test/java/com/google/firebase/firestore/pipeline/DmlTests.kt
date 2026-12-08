@@ -81,7 +81,7 @@ internal class DmlTests {
         .collection("books")
         .update(
           constant("Updated").alias("status"),
-          add(field("count"), constant(1)).alias("count")
+          add(field("count"), constant(1)).alias("count"),
         )
     val proto = pipeline.toExecutePipelineRequest(null).structuredPipeline.pipeline
     assertThat(proto.stagesCount).isEqualTo(2)
@@ -279,7 +279,7 @@ internal class DmlTests {
         .collection("books")
         .upsert(
           constant("In-Place").alias("status"),
-          add(field("count"), constant(1)).alias("count")
+          add(field("count"), constant(1)).alias("count"),
         )
     val proto = pipeline.toExecutePipelineRequest(null).structuredPipeline.pipeline
     assertThat(proto.stagesCount).isEqualTo(2)
@@ -315,7 +315,7 @@ internal class DmlTests {
           mapOf(
             "title" to "Book 1",
             "nested" to mapOf("key" to "value"),
-            "computed" to add(constant(1), constant(2))
+            "computed" to add(constant(1), constant(2)),
           )
         )
     val proto = pipeline.toExecutePipelineRequest(null).structuredPipeline.pipeline

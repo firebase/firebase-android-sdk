@@ -47,10 +47,15 @@ const val EXISTING_APP = "existing"
 
 open class DefaultFirebaseRemoteConfigValue : FirebaseRemoteConfigValue {
   override fun asLong(): Long = TODO("Unimplementend")
+
   override fun asDouble(): Double = TODO("Unimplementend")
+
   override fun asString(): String = TODO("Unimplementend")
+
   override fun asByteArray(): ByteArray = TODO("Unimplementend")
+
   override fun asBoolean(): Boolean = TODO("Unimplementend")
+
   override fun getSource(): Int = TODO("Unimplementend")
 }
 
@@ -67,7 +72,7 @@ abstract class BaseTestCase {
         .setApplicationId(APP_ID)
         .setApiKey(API_KEY)
         .setProjectId("123")
-        .build()
+        .build(),
     )
 
     Firebase.initialize(
@@ -77,7 +82,7 @@ abstract class BaseTestCase {
         .setApiKey(API_KEY)
         .setProjectId("123")
         .build(),
-      EXISTING_APP
+      EXISTING_APP,
     )
   }
 
@@ -141,7 +146,7 @@ class ConfigTests : BaseTestCase() {
         getHandler = mockGetHandler,
         frcSharedPrefs = mock(ConfigSharedPrefsClient::class.java),
         realtimeHandler = mock(ConfigRealtimeHandler::class.java),
-        rolloutsStateSubscriptionsHandler = mock(RolloutsStateSubscriptionsHandler::class.java)
+        rolloutsStateSubscriptionsHandler = mock(RolloutsStateSubscriptionsHandler::class.java),
       )
 
     `when`(mockGetHandler.getValue("KEY")).thenReturn(StringRemoteConfigValue("non default value"))

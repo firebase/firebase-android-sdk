@@ -1,4 +1,5 @@
 @file:Suppress("DEPRECATION") // App projects should still use FirebaseTestLabPlugin.
+
 /*
  * Copyright 2026 Google LLC
  *

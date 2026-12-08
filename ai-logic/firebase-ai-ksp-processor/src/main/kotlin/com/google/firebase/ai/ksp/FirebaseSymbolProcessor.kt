@@ -66,7 +66,7 @@ public class FirebaseSymbolProcessor(
             com.google.devtools.ksp.processing.Dependencies(true, *originatingFiles.toTypedArray()),
             "",
             "META-INF/services/com.google.mlkit.genai.schema.guided.GenerableProvider",
-            ""
+            "",
           )
         serviceFile.bufferedWriter().use { writer ->
           providerClassNames.forEach { className -> writer.write("$className\n") }

@@ -80,12 +80,12 @@ internal class RegisteredDataDeserializer<T>(
 
   fun update(
     requestId: String,
-    sequencedResult: SequencedReference<Result<SourcedData<OperationResult>>>
+    sequencedResult: SequencedReference<Result<SourcedData<OperationResult>>>,
   ) {
     val newUpdate =
       SequencedReference(
         sequencedResult.sequenceNumber,
-        lazyDeserialize(requestId, sequencedResult)
+        lazyDeserialize(requestId, sequencedResult),
       )
 
     latestUpdate.update { currentUpdate ->
@@ -116,7 +116,7 @@ internal class RegisteredDataDeserializer<T>(
 
   suspend fun onSuccessfulUpdate(
     sinceSequenceNumber: Long?,
-    callback: suspend (SequencedReference<Result<SourcedData<T>>>) -> Unit
+    callback: suspend (SequencedReference<Result<SourcedData<T>>>) -> Unit,
   ): Nothing {
     var lastSequenceNumber = sinceSequenceNumber ?: Long.MIN_VALUE
     updates
@@ -131,7 +131,7 @@ internal class RegisteredDataDeserializer<T>(
 
   private fun lazyDeserialize(
     requestId: String,
-    sequencedResult: SequencedReference<Result<SourcedData<OperationResult>>>
+    sequencedResult: SequencedReference<Result<SourcedData<OperationResult>>>,
   ): SuspendingLazy<Result<SourcedData<T>>> = SuspendingLazy {
     sequencedResult.ref
       .mapCatching { sourcedOperationResult: SourcedData<OperationResult> ->
@@ -165,7 +165,7 @@ internal class RegisteredDataDeserializer<T>(
           if (
             latestSuccessfulUpdate.compareAndSet(
               latestSuccessful,
-              NullableReference(SequencedReference(sequencedResult.sequenceNumber, it))
+              NullableReference(SequencedReference(sequencedResult.sequenceNumber, it)),
             )
           ) {
             break

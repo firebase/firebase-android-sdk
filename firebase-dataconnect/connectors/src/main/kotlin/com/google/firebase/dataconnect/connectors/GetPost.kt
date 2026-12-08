@@ -47,7 +47,7 @@ public class GetPost internal constructor(public val connector: PostsConnector) 
 
   public data class FlowResult(
     val result: QueryResult<Data, Variables>,
-    val exception: DataConnectException?
+    val exception: DataConnectException?,
   )
 
   public companion object {

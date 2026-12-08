@@ -67,7 +67,7 @@ fun beEqualToDefaultInstance(): Matcher<MessageLite?> = neverNullMatcher { value
     {
       "${value::class.qualifiedName} ${value.print().value} should not be equal to " +
         "the default instance: ${defaultInstance.print().value}"
-    }
+    },
   )
 }
 
@@ -80,7 +80,7 @@ fun beEqualTo(other: MessageLite?): Matcher<MessageLite?> = neverNullMatcher { v
     MatcherResult(
       false,
       { "${value::class.qualifiedName} ${value.print().value} should be null" },
-      { TODO("should not get here (error code: r2kap3te33)") }
+      { TODO("should not get here (error code: r2kap3te33)") },
     )
   } else {
     val valueClass = value::class
@@ -96,7 +96,7 @@ fun beEqualTo(other: MessageLite?): Matcher<MessageLite?> = neverNullMatcher { v
       {
         "${valueClass.qualifiedName} ${value.print().value} should not be equal to " +
           "${otherClass.qualifiedName}: ${other.print().value}"
-      }
+      },
     )
   }
 }
@@ -110,7 +110,7 @@ fun beEqualTo(other: Struct?): Matcher<Struct?> = neverNullMatcher { value ->
     MatcherResult(
       false,
       { "${value.print().value} should be null" },
-      { TODO("should not get here (error code: r2kap3te33)") }
+      { TODO("should not get here (error code: r2kap3te33)") },
     )
   } else {
     MatcherResult(
@@ -119,7 +119,7 @@ fun beEqualTo(other: Struct?): Matcher<Struct?> = neverNullMatcher { value ->
         "${value.print().value} should be equal to ${other.print().value}, " +
           "but found ${structDiff(other, value).toSummaryString()}"
       },
-      { "${value.print().value} should not be equal to ${other.print().value}" }
+      { "${value.print().value} should not be equal to ${other.print().value}" },
     )
   }
 }
@@ -133,7 +133,7 @@ fun beEqualTo(other: Value?): Matcher<Value?> = neverNullMatcher { value ->
     MatcherResult(
       false,
       { "${value.print().value} should be null" },
-      { TODO("should not get here (error code: r2kap3te33)") }
+      { TODO("should not get here (error code: r2kap3te33)") },
     )
   } else {
     MatcherResult(
@@ -142,7 +142,7 @@ fun beEqualTo(other: Value?): Matcher<Value?> = neverNullMatcher { value ->
         "${value.print().value} should be equal to ${other.print().value}, " +
           "but found ${valueDiff(other, value).toSummaryString()}"
       },
-      { "${value.print().value} should not be equal to ${other.print().value}" }
+      { "${value.print().value} should not be equal to ${other.print().value}" },
     )
   }
 }

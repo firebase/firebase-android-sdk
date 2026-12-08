@@ -114,7 +114,7 @@ public abstract class DownloadStatus {
    * Represents when a download has failed.
    *
    * @property exception The [FirebaseAIOnDeviceException] that describes the reason for the
-   * download failure.
+   *   download failure.
    */
   public class DownloadFailed
   internal constructor(public val exception: FirebaseAIOnDeviceException) : DownloadStatus()

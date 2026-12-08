@@ -153,7 +153,7 @@ class MutablePrimitivesUnitTest {
       propTestConfig,
       Arb.boolean(),
       Arb.list(Arb.boolean(), 10..10).pair(),
-      Arb.boolean()
+      Arb.boolean(),
     ) { initialBooleanValue, (booleanValues1, booleanValues2), finalMutation ->
       val mutableBoolean1 = MutableBoolean(initialBooleanValue)
       val mutableBoolean2 = MutableBoolean(initialBooleanValue)
@@ -190,7 +190,7 @@ class MutablePrimitivesUnitTest {
     checkAll(
       propTestConfig,
       Arb.boolean(),
-      Arb.any(exclude = MutableBoolean::class, extra = Arb.boolean())
+      Arb.any(exclude = MutableBoolean::class, extra = Arb.boolean()),
     ) { booleanValue, other ->
       val mutableBoolean = MutableBoolean(booleanValue)
       @Suppress("ReplaceCallWithBinaryOperator")
@@ -343,7 +343,7 @@ class MutablePrimitivesUnitTest {
     checkAll(
       propTestConfig,
       Arb.byte(),
-      Arb.any(exclude = MutableByte::class, extra = Arb.byte())
+      Arb.any(exclude = MutableByte::class, extra = Arb.byte()),
     ) { byteValue, other ->
       val mutableByte = MutableByte(byteValue)
       @Suppress("ReplaceCallWithBinaryOperator")
@@ -496,13 +496,14 @@ class MutablePrimitivesUnitTest {
     checkAll(
       propTestConfig,
       Arb.short(),
-      Arb.any(exclude = MutableShort::class, extra = Arb.short())
+      Arb.any(exclude = MutableShort::class, extra = Arb.short()),
     ) { shortValue, other ->
       val mutableShort = MutableShort(shortValue)
       @Suppress("ReplaceCallWithBinaryOperator")
       mutableShort.equals(other) shouldBe false
     }
   }
+
   @Test
   fun `MutableInt value initialization from constructor`() = runTest {
     checkAll(propTestConfig, Arb.int()) { intValue ->
@@ -795,7 +796,7 @@ class MutablePrimitivesUnitTest {
     checkAll(
       propTestConfig,
       Arb.long(),
-      Arb.any(exclude = MutableLong::class, extra = Arb.long())
+      Arb.any(exclude = MutableLong::class, extra = Arb.long()),
     ) { longValue, other ->
       val mutableLong = MutableLong(longValue)
       @Suppress("ReplaceCallWithBinaryOperator")
@@ -948,7 +949,7 @@ class MutablePrimitivesUnitTest {
     checkAll(
       propTestConfig,
       Arb.char(),
-      Arb.any(exclude = MutableChar::class, extra = Arb.char())
+      Arb.any(exclude = MutableChar::class, extra = Arb.char()),
     ) { charValue, other ->
       val mutableChar = MutableChar(charValue)
       @Suppress("ReplaceCallWithBinaryOperator")
@@ -1101,7 +1102,7 @@ class MutablePrimitivesUnitTest {
     checkAll(
       propTestConfig,
       Arb.float(),
-      Arb.any(exclude = MutableFloat::class, extra = Arb.float())
+      Arb.any(exclude = MutableFloat::class, extra = Arb.float()),
     ) { floatValue, other ->
       val mutableFloat = MutableFloat(floatValue)
       @Suppress("ReplaceCallWithBinaryOperator")
@@ -1291,7 +1292,7 @@ class MutablePrimitivesUnitTest {
     checkAll(
       propTestConfig,
       Arb.double(),
-      Arb.any(exclude = MutableDouble::class, extra = Arb.double())
+      Arb.any(exclude = MutableDouble::class, extra = Arb.double()),
     ) { doubleValue, other ->
       val mutableDouble = MutableDouble(doubleValue)
       @Suppress("ReplaceCallWithBinaryOperator")

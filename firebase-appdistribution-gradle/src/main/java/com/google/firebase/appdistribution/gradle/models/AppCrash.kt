@@ -27,5 +27,5 @@ data class AppCrash(
   /** Output only. The message associated with the crash. The value may be `null`. */
   @SerializedName("message") val message: String? = null,
   /** Output only. The raw stack trace. The value may be `null`. */
-  @SerializedName("stackTrace") val stackTrace: String? = null
+  @SerializedName("stackTrace") val stackTrace: String? = null,
 )

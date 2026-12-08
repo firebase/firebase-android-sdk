@@ -34,7 +34,9 @@ class CleanupsRule : ExternalResource() {
 
   private sealed interface State {
     data object BeforeNotCalled : State
+
     class Active(val cleanups: List<Cleanup>) : State
+
     data object AfterCalled : State
   }
 
@@ -126,7 +128,7 @@ class CleanupsRule : ExternalResource() {
    * nothing and returns as if successful.
    *
    * @param registration The registration object returned by one of the `register` methods to
-   * unregister.
+   *   unregister.
    */
   fun unregister(registration: Registration) {
     while (true) {

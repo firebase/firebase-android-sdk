@@ -68,7 +68,7 @@ internal fun com.google.firebase.ai.ondevice.interop.FunctionCallPart.toMlKit():
     com.google.mlkit.genai.common.FunctionCall(
       name = name,
       arguments = args.mapValues { toFunctionArgValue(it.value) },
-      id = id
+      id = id,
     )
   )
 
@@ -105,7 +105,7 @@ internal fun com.google.mlkit.genai.prompt.Candidate.toInterop(): Candidate =
   Candidate(
     text = text,
     finishReason = finishReason?.toInterop() ?: FinishReason.OTHER,
-    functionCalls = functionCalls?.map { it.toInterop() } ?: emptyList()
+    functionCalls = functionCalls?.map { it.toInterop() } ?: emptyList(),
   )
 
 internal fun com.google.mlkit.genai.common.FunctionCall.toInterop():
@@ -113,7 +113,7 @@ internal fun com.google.mlkit.genai.common.FunctionCall.toInterop():
   com.google.firebase.ai.ondevice.interop.FunctionCallPart(
     name = name,
     args = arguments.mapValues { it.value.toAny() },
-    id = id
+    id = id,
   )
 
 internal fun com.google.mlkit.genai.prompt.FunctionCallPart.toInterop():
@@ -124,7 +124,7 @@ internal fun com.google.mlkit.genai.prompt.FunctionResponsePart.toInterop():
   com.google.firebase.ai.ondevice.interop.FunctionResponsePart(
     name = name,
     response = response,
-    id = id
+    id = id,
   )
 
 internal fun FunctionArgValue.toAny(): Any? =
@@ -153,7 +153,7 @@ internal fun com.google.firebase.ai.ondevice.interop.FunctionDeclaration.toMlKit
   com.google.mlkit.genai.schema.tools.FunctionDeclaration(
     name = name,
     description = description,
-    parameters = parameters?.toMlKit()
+    parameters = parameters?.toMlKit(),
   )
 
 internal fun com.google.firebase.ai.ondevice.interop.FunctionSchema.toMlKit():
@@ -175,7 +175,7 @@ internal fun com.google.firebase.ai.ondevice.interop.FunctionSchema.toMlKit():
     required = required.ifEmpty { null },
     enum = enum,
     nullable = nullable,
-    items = items?.toMlKit()
+    items = items?.toMlKit(),
   )
 
 // =======================================
@@ -229,7 +229,7 @@ internal fun com.google.mlkit.genai.prompt.GenerateContentResponse.toInterop(
   GenerateContentResponse(
     candidates = candidates.map { it.toInterop() },
     modelVersion = modelName,
-    thoughtProcess = thoughtProcess.map { it.toInterop() }
+    thoughtProcess = thoughtProcess.map { it.toInterop() },
   )
 
 // ================================================

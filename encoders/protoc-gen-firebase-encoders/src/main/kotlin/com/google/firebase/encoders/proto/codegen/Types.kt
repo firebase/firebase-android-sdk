@@ -33,19 +33,29 @@ sealed class Primitive(override val javaName: String, val defaultValue: String) 
   override fun toString(): String = this::class.java.simpleName
 
   object INT32 : Primitive("int", "0")
+
   object SINT32 : Primitive("int", "0")
+
   object FIXED32 : Primitive("int", "0")
+
   object SFIXED32 : Primitive("int", "0")
+
   object FLOAT : Primitive("float", "0")
 
   object INT64 : Primitive("long", "0")
+
   object SINT64 : Primitive("long", "0")
+
   object FIXED64 : Primitive("long", "0")
+
   object SFIXED64 : Primitive("long", "0")
+
   object DOUBLE : Primitive("double", "0")
 
   object BOOLEAN : Primitive("boolean", "false")
+
   object STRING : Primitive("String", "\"\"")
+
   object BYTES : Primitive("byte[]", "new byte[0]")
 }
 
@@ -94,7 +104,7 @@ sealed class UserDefined : ProtobufType() {
   data class ProtoEnum(
     override val owner: Owner,
     override val name: String,
-    val values: List<Value>
+    val values: List<Value>,
   ) : UserDefined() {
     override val protobufFullName: String
       get() = "${owner.protobufFullName}.$name"
@@ -152,8 +162,10 @@ sealed class Owner(val scopeSeparator: Char) {
   data class MsgRef(val message: UserDefined.Message) : Owner('$') {
     override val protobufFullName: String
       get() = message.protobufFullName
+
     override val fileName: String
       get() = message.owner.fileName
+
     override val javaName: String
       get() = message.javaName
 
@@ -168,6 +180,7 @@ private val SNAKE_CASE_REGEX = "_[a-zA-Z]".toRegex()
  *
  * @property name name of the field as defined in the proto file, usually camel_cased.
  * @property type this property is mutable because it's not always possible specify the type
+ *
  * ```
  *      upfront. See [Unresolved] for details.
  * ```
@@ -176,7 +189,7 @@ data class ProtoField(
   val name: String,
   var type: ProtobufType,
   val number: Int,
-  val repeated: Boolean = false
+  val repeated: Boolean = false,
 ) {
   /** Custom toString() needed to avoid stackoverflow if case of message reference cycles. */
   override fun toString(): String =

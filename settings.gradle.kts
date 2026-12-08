@@ -41,21 +41,20 @@ dependencyResolutionManagement {
 
 fun readSubprojectsFile(
   subprojectsFileNames: Iterable<String>,
-  subprojectsDirectory: Directory
+  subprojectsDirectory: Directory,
 ): String {
-  val subprojectsFileText =
-    subprojectsFileNames.firstNotNullOfOrNull {
-      val subprojectsRegularFile = subprojectsDirectory.file(it)
-      val subprojectsFile = subprojectsRegularFile.asFile
-      val fileTextProvider = providers.fileContents(subprojectsRegularFile).asText
-      if (!fileTextProvider.isPresent) {
-        logger.info("Skipping non-existent subprojects file: {}", subprojectsFile.absolutePath)
-        null
-      } else {
-        logger.info("Loading subprojects file: {}", subprojectsFile.absolutePath)
-        fileTextProvider.get()
-      }
+  val subprojectsFileText = subprojectsFileNames.firstNotNullOfOrNull {
+    val subprojectsRegularFile = subprojectsDirectory.file(it)
+    val subprojectsFile = subprojectsRegularFile.asFile
+    val fileTextProvider = providers.fileContents(subprojectsRegularFile).asText
+    if (!fileTextProvider.isPresent) {
+      logger.info("Skipping non-existent subprojects file: {}", subprojectsFile.absolutePath)
+      null
+    } else {
+      logger.info("Loading subprojects file: {}", subprojectsFile.absolutePath)
+      fileTextProvider.get()
     }
+  }
 
   return subprojectsFileText
     ?: error(

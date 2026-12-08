@@ -38,7 +38,7 @@ internal class FunctionSymbolProcessorVisitor(
   private val func: KSFunctionDeclaration,
   private val resolver: Resolver,
   private val logger: KSPLogger,
-  private val codeGenerator: CodeGenerator
+  private val codeGenerator: CodeGenerator,
 ) : KSVisitorVoid() {
   override fun visitFunctionDeclaration(function: KSFunctionDeclaration, data: Unit) {
     var shouldError = false
@@ -128,7 +128,7 @@ internal class FunctionSymbolProcessorVisitor(
       ClassName(
         functionDeclaration.packageName.asString(),
         functionDeclaration.parentDeclaration!!.parentDeclaration!!.simpleName.asString() +
-          ".Companion"
+          ".Companion",
       )
     return FileSpec.builder(functionDeclaration.packageName.asString(), functionFileName)
       .addImport("com.google.firebase.ai.type", "AutoFunctionDeclaration")
@@ -141,7 +141,7 @@ internal class FunctionSymbolProcessorVisitor(
               .parameterizedBy(
                 functionDeclaration.parameters.first().type.resolve().toClassName(),
                 functionDeclaration.returnType?.resolve()?.toClassName()
-                  ?: ClassName("com.google.firebase.ai.type", "FunctionResponsePart")
+                  ?: ClassName("com.google.firebase.ai.type", "FunctionResponsePart"),
               )
           )
           .addCode(
@@ -168,7 +168,7 @@ internal class FunctionSymbolProcessorVisitor(
     val annotationDescription =
       getStringFromAnnotation(
         functionDeclaration.annotations.find { it.shortName.getShortName() == "Tool" },
-        "description"
+        "description",
       )
     val description = annotationDescription ?: kdocDescription ?: ""
     val inputSchemaName =

@@ -293,7 +293,7 @@ class GrpcMetadataIntegrationTest : DataConnectIntegrationTestBase() {
   private suspend fun verifyMetadataContains(
     job: Deferred<Metadata>,
     key: Metadata.Key<String>,
-    expectedValue: String? = null
+    expectedValue: String? = null,
   ) {
     val metadata = withClue("waiting for metadata to be reported") { job.await() }
     withClue("key=$key, metadata=$metadata") {
@@ -308,7 +308,7 @@ class GrpcMetadataIntegrationTest : DataConnectIntegrationTestBase() {
 
   private suspend fun verifyMetadataDoesNotContain(
     job: Deferred<Metadata>,
-    key: Metadata.Key<String>
+    key: Metadata.Key<String>,
   ) {
     val metadata = withClue("waiting for metadata to be reported") { job.await() }
     metadata.asClue { metadata.get(key).shouldBeNull() }
@@ -317,7 +317,7 @@ class GrpcMetadataIntegrationTest : DataConnectIntegrationTestBase() {
   private suspend fun verifyMetadata(
     job: Deferred<Metadata>,
     dataConnect: FirebaseDataConnect,
-    isFromGeneratedSdk: Boolean
+    isFromGeneratedSdk: Boolean,
   ) {
     val metadata = withClue("waiting for metadata to be reported") { job.await() }
     val expectedAppId = getFirebaseAppIdFromStrings()
@@ -362,13 +362,18 @@ class GrpcMetadataIntegrationTest : DataConnectIntegrationTestBase() {
   class TestGeneratedConnector(override val dataConnect: FirebaseDataConnect) :
     GeneratedConnector<TestGeneratedConnector> {
     override fun equals(other: Any?) = other === this
+
     override fun hashCode() = System.identityHashCode(this)
+
     override fun toString() = "TestGeneratedConnector"
 
     override fun copy(dataConnect: FirebaseDataConnect) =
       throw Exception("not implemented (error code dtbzbxnfb5)")
+
     override fun operations() = throw Exception("not implemented (error code dtbzbxnfb5)")
+
     override fun queries() = throw Exception("not implemented (error code dtbzbxnfb5)")
+
     override fun mutations() = throw Exception("not implemented (error code dtbzbxnfb5)")
   }
 
@@ -376,7 +381,7 @@ class GrpcMetadataIntegrationTest : DataConnectIntegrationTestBase() {
     override val connector: TestGeneratedConnector,
     override val operationName: String,
     override val dataDeserializer: DeserializationStrategy<Unit>,
-    override val variablesSerializer: SerializationStrategy<Unit>
+    override val variablesSerializer: SerializationStrategy<Unit>,
   ) : GeneratedQuery<TestGeneratedConnector, Unit, Unit> {
 
     override fun equals(other: Any?) =
@@ -406,7 +411,7 @@ class GrpcMetadataIntegrationTest : DataConnectIntegrationTestBase() {
       connector: TestGeneratedConnector,
       operationName: String,
       dataDeserializer: DeserializationStrategy<Unit>,
-      variablesSerializer: SerializationStrategy<Unit>
+      variablesSerializer: SerializationStrategy<Unit>,
     ) = throw Exception("not implemented (error code sg6tkvqmxg)")
 
     override fun <NewData> withDataDeserializer(
@@ -422,7 +427,7 @@ class GrpcMetadataIntegrationTest : DataConnectIntegrationTestBase() {
     override val connector: TestGeneratedConnector,
     override val operationName: String,
     override val dataDeserializer: DeserializationStrategy<Unit>,
-    override val variablesSerializer: SerializationStrategy<Unit>
+    override val variablesSerializer: SerializationStrategy<Unit>,
   ) : GeneratedMutation<TestGeneratedConnector, Unit, Unit> {
     override fun equals(other: Any?) =
       other is TestGeneratedMutation &&
@@ -451,7 +456,7 @@ class GrpcMetadataIntegrationTest : DataConnectIntegrationTestBase() {
       connector: TestGeneratedConnector,
       operationName: String,
       dataDeserializer: DeserializationStrategy<Unit>,
-      variablesSerializer: SerializationStrategy<Unit>
+      variablesSerializer: SerializationStrategy<Unit>,
     ) = throw Exception("not implemented (error code wzvy7vnff5)")
 
     override fun <NewData> withDataDeserializer(
@@ -511,7 +516,7 @@ class GrpcMetadataIntegrationTest : DataConnectIntegrationTestBase() {
               Tasks.forResult(
                 DataConnectTestAppCheckToken(
                   token = token,
-                  expireTimeMillis = Date().time + 1.hours.inWholeMilliseconds
+                  expireTimeMillis = Date().time + 1.hours.inWholeMilliseconds,
                 )
               )
           }

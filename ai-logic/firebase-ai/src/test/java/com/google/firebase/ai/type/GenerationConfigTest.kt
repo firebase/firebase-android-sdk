@@ -39,7 +39,7 @@ internal class GenerationConfigTest {
           }
         }
       }
-    """
+      """
         .trimIndent()
 
     JSON.encodeToString(config.toInternal()).shouldEqualJson(expectedJson)
@@ -63,7 +63,7 @@ internal class GenerationConfigTest {
           }
         }
       }
-    """
+      """
         .trimIndent()
 
     JSON.encodeToString(config.toInternal()).shouldEqualJson(expectedJson)
@@ -78,10 +78,10 @@ internal class GenerationConfigTest {
             MultiSpeakerVoiceConfig(
               listOf(
                 SpeakerVoiceConfig("Speaker1", Voice("Puck")),
-                SpeakerVoiceConfig("Speaker2", Voice("Charon"))
+                SpeakerVoiceConfig("Speaker2", Voice("Charon")),
               )
             ),
-          languageCode = "en-US"
+          languageCode = "en-US",
         )
     }
 
@@ -112,7 +112,7 @@ internal class GenerationConfigTest {
           "languageCode": "en-US"
         }
       }
-    """
+      """
         .trimIndent()
 
     JSON.encodeToString(config.toInternal()).shouldEqualJson(expectedJson)

@@ -94,7 +94,7 @@ class DataConnectUntypedVariablesIntegrationTest : DataConnectIntegrationTestBas
             "id" to personId,
             "name" to "TestPersonName",
             "age" to 42.0,
-          ),
+          )
         )
 
     mutation.execute()

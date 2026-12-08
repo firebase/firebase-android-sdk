@@ -26,10 +26,12 @@ class AggregateFunction
 private constructor(
   internal val name: String,
   internal val params: Array<out Expression>,
-  internal val options: InternalOptions = InternalOptions.EMPTY
+  internal val options: InternalOptions = InternalOptions.EMPTY,
 ) {
   private constructor(name: String) : this(name, emptyArray())
+
   private constructor(name: String, expr: Expression) : this(name, arrayOf(expr))
+
   private constructor(name: String, fieldName: String) : this(name, Expression.field(fieldName))
 
   companion object {
@@ -260,7 +262,7 @@ private constructor(
    *
    * @param alias The alias to assign to this aggregate.
    * @return A new [AliasedAggregate] that wraps this aggregate and associates it with the provided
-   * alias.
+   *   alias.
    */
   fun alias(alias: String) = AliasedAggregate(alias, this)
 

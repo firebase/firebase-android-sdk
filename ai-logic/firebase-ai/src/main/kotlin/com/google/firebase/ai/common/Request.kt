@@ -57,7 +57,7 @@ internal data class CountTokensRequest(
   val contents: List<Content.Internal>? = null,
   val tools: List<Tool.Internal>? = null,
   val systemInstruction: Content.Internal? = null,
-  val generationConfig: GenerationConfig.Internal? = null
+  val generationConfig: GenerationConfig.Internal? = null,
 ) : Request {
   companion object {
 
@@ -66,8 +66,7 @@ internal data class CountTokensRequest(
         generateContentRequest =
           generateContentRequest.model?.let {
             generateContentRequest.copy(model = fullModelName(trimmedModelName(it)))
-          }
-            ?: generateContentRequest
+          } ?: generateContentRequest
       )
 
     fun forVertexAI(generateContentRequest: GenerateContentRequest) =

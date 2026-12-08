@@ -47,9 +47,9 @@ gradlePlugin {
 }
 
 spotless {
-  kotlin { ktfmt("0.41").googleStyle() }
+  kotlin { ktfmt("0.64").googleStyle() }
   kotlinGradle {
     target("*.gradle.kts")
-    ktfmt("0.41").googleStyle()
+    ktfmt("0.64").googleStyle()
   }
 }

@@ -122,10 +122,10 @@ class LiveSessionAudioConversationErrorTest {
         session =
           DefaultClientWebSocketSession(
             call = mockk(),
-            delegate = PolledWebSocketSession(incomingFrames, mockSession)
+            delegate = PolledWebSocketSession(incomingFrames, mockSession),
           ),
         blockingDispatcher = networkDispatcher,
-        firebaseApp = firebaseApp
+        firebaseApp = firebaseApp,
       )
   }
 
@@ -200,7 +200,7 @@ class LiveSessionAudioConversationErrorTest {
       FunctionResponsePart(
         call.name,
         JsonObject(mapOf("temperature" to JsonPrimitive(20))),
-        call.id
+        call.id,
       )
     }
 
@@ -224,19 +224,18 @@ class LiveSessionAudioConversationErrorTest {
   /** Starts an audio conversation from a coroutine in [callerScope] and returns its job. */
   private fun startAudioConversation(
     goAwayHandler: ((LiveServerGoAway) -> Unit)? = null,
-    functionCallHandler: ((FunctionCallPart) -> FunctionResponsePart)? = null
-  ): Job =
-    callerScope.launch {
-      liveSession.startAudioConversation(
-        liveAudioConversationConfig {
-          this.functionCallHandler = functionCallHandler
-          this.goAwayHandler = goAwayHandler
-          // With interruptions enabled, the playback loop doesn't pause or resume the recording on
-          // every iteration, so it doesn't call the mocked AudioHelper in a tight loop.
-          enableInterruptions = true
-        }
-      )
-    }
+    functionCallHandler: ((FunctionCallPart) -> FunctionResponsePart)? = null,
+  ): Job = callerScope.launch {
+    liveSession.startAudioConversation(
+      liveAudioConversationConfig {
+        this.functionCallHandler = functionCallHandler
+        this.goAwayHandler = goAwayHandler
+        // With interruptions enabled, the playback loop doesn't pause or resume the recording on
+        // every iteration, so it doesn't call the mocked AudioHelper in a tight loop.
+        enableInterruptions = true
+      }
+    )
+  }
 
   private suspend fun assertConversationStoppedWithoutCrashing(callerJob: Job) {
     // The caller's job completes once the coroutines of the conversation have finished.
@@ -258,7 +257,7 @@ class LiveSessionAudioConversationErrorTest {
    */
   private class PolledWebSocketSession(
     override val incoming: ReceiveChannel<Frame>,
-    delegate: DefaultWebSocketSession
+    delegate: DefaultWebSocketSession,
   ) : DefaultWebSocketSession by delegate
 
   private companion object {

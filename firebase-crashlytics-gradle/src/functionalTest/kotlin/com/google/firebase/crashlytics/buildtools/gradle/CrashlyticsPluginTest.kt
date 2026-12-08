@@ -57,9 +57,11 @@ class CrashlyticsPluginTest {
 
     val manifestFile = File(projectDir, "src/main/AndroidManifest.xml")
     manifestFile.parentFile.mkdirs()
-    manifestFile.writeText("""
+    manifestFile.writeText(
+      """
         <manifest></manifest>
-      """)
+      """
+    )
 
     val propertiesFile = File(projectDir, "gradle.properties")
     propertiesFile.writeText(
@@ -104,7 +106,7 @@ class CrashlyticsPluginTest {
       buildGradleRunner(
         projectDir,
         ":injectCrashlyticsMappingFileIdRelease",
-        "--configuration-cache"
+        "--configuration-cache",
       )
 
     assertThat(result.output)

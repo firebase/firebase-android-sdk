@@ -51,8 +51,9 @@ internal fun prepareStreamingResponse(
 
 @OptIn(PublicPreviewAPI::class)
 internal fun createResponses(vararg text: String): List<GenerateContentResponse.Internal> {
-  val candidates =
-    text.map { Candidate.Internal(Content.Internal(parts = listOf(TextPart.Internal(it)))) }
+  val candidates = text.map {
+    Candidate.Internal(Content.Internal(parts = listOf(TextPart.Internal(it))))
+  }
 
   return candidates.map { GenerateContentResponse.Internal(candidates = listOf(it)) }
 }

@@ -25,11 +25,11 @@ import kotlinx.serialization.Serializable
  * @param candidatesTokenCount Number of tokens in the response(s).
  * @param totalTokenCount Total number of tokens.
  * @param promptTokensDetails The breakdown, by modality, of how many tokens are consumed by the
- * prompt.
+ *   prompt.
  * @param candidatesTokensDetails The breakdown, by modality, of how many tokens are consumed by the
- * candidates.
+ *   candidates.
  * @param toolUsePromptTokensDetails The breakdown, by modality, of how many tokens are consumed by
- * tools.
+ *   tools.
  * @param thoughtsTokenCount The number of tokens used by the model's internal "thinking" process.
  * @param toolUsePromptTokenCount The number of tokens used by tools.
  */
@@ -44,7 +44,7 @@ internal constructor(
   public val cacheTokensDetails: List<ModalityTokenCount>,
   public val thoughtsTokenCount: Int,
   public val toolUsePromptTokenCount: Int,
-  public val toolUsePromptTokensDetails: List<ModalityTokenCount>
+  public val toolUsePromptTokensDetails: List<ModalityTokenCount>,
 ) {
 
   @Serializable
@@ -72,8 +72,8 @@ internal constructor(
         cacheTokensDetails = cacheTokensDetails?.map { it.toPublic() } ?: emptyList(),
         thoughtsTokenCount ?: 0,
         toolUsePromptTokenCount ?: 0,
-        toolUsePromptTokensDetails = toolUsePromptTokensDetails?.map { it.toPublic() }
-            ?: emptyList(),
+        toolUsePromptTokensDetails =
+          toolUsePromptTokensDetails?.map { it.toPublic() } ?: emptyList(),
       )
   }
 }

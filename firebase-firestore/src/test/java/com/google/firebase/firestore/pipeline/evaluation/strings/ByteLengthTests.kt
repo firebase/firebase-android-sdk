@@ -119,7 +119,7 @@ internal class ByteLengthTests {
     assertEvaluatesTo(
       result,
       encodeValue(2L),
-      "byteLength(\"\\uDF53\\uD83C\") - swapped surrogates"
+      "byteLength(\"\\uDF53\\uD83C\") - swapped surrogates",
     )
   }
 
@@ -129,12 +129,12 @@ internal class ByteLengthTests {
     assertEvaluatesTo(
       evaluate(byteLength(constant("1234"))),
       encodeValue(4L),
-      "byteLength(\"1234\")"
+      "byteLength(\"1234\")",
     )
     assertEvaluatesTo(
       evaluate(byteLength(constant("abc123!@"))),
       encodeValue(8L),
-      "byteLength(\"abc123!@\")"
+      "byteLength(\"abc123!@\")",
     )
   }
 
@@ -150,12 +150,12 @@ internal class ByteLengthTests {
     assertEvaluatesTo(
       evaluate(byteLength(constant(largeA))),
       encodeValue(1500L),
-      "byteLength(largeA)"
+      "byteLength(largeA)",
     )
     assertEvaluatesTo(
       evaluate(byteLength(constant(largeAb))),
       encodeValue(3000L),
-      "byteLength(largeAb)"
+      "byteLength(largeAb)",
     )
   }
 
@@ -166,7 +166,7 @@ internal class ByteLengthTests {
     assertEvaluatesTo(
       evaluate(byteLength(constant(str))),
       encodeValue(10L),
-      "byteLength(\"éçñöü\")"
+      "byteLength(\"éçñöü\")",
     )
 
     val bytesTwo =
@@ -180,12 +180,12 @@ internal class ByteLengthTests {
         0xc3.toByte(),
         0xb6.toByte(),
         0xc3.toByte(),
-        0xbc.toByte()
+        0xbc.toByte(),
       )
     assertEvaluatesTo(
       evaluate(byteLength(constant(bytesTwo))),
       encodeValue(10L),
-      "byteLength(blob for \"éçñöü\")"
+      "byteLength(blob for \"éçñöü\")",
     )
   }
 
@@ -208,12 +208,12 @@ internal class ByteLengthTests {
         0x96.toByte(),
         0xe7.toByte(),
         0x95.toByte(),
-        0x8c.toByte()
+        0x8c.toByte(),
       )
     assertEvaluatesTo(
       evaluate(byteLength(constant(bytesThree))),
       encodeValue(12L),
-      "byteLength(blob for \"你好世界\")"
+      "byteLength(blob for \"你好世界\")",
     )
   }
 
@@ -231,12 +231,12 @@ internal class ByteLengthTests {
         0xF0.toByte(),
         0x9F.toByte(),
         0x82.toByte(),
-        0xA1.toByte()
+        0xA1.toByte(),
       )
     assertEvaluatesTo(
       evaluate(byteLength(constant(bytesFour))),
       encodeValue(8L),
-      "byteLength(blob for \"🀘🂡\")"
+      "byteLength(blob for \"🀘🂡\")",
     )
   }
 
@@ -247,7 +247,7 @@ internal class ByteLengthTests {
     assertEvaluatesTo(
       evaluate(byteLength(constant(str))),
       encodeValue(10L),
-      "byteLength(\"aé好🂡\")"
+      "byteLength(\"aé好🂡\")",
     )
     val bytesMix =
       byteArrayOf(
@@ -260,12 +260,12 @@ internal class ByteLengthTests {
         0xF0.toByte(),
         0x9F.toByte(),
         0x82.toByte(),
-        0xA1.toByte()
+        0xA1.toByte(),
       )
     assertEvaluatesTo(
       evaluate(byteLength(constant(bytesMix))),
       encodeValue(10L),
-      "byteLength(blob for \"aé好🂡\")"
+      "byteLength(blob for \"aé好🂡\")",
     )
   }
 }

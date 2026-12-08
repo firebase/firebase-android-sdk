@@ -19,6 +19,8 @@ import java.io.OutputStream
 
 internal object NullOutputStream : OutputStream() {
   override fun write(b: Int) {}
+
   override fun write(b: ByteArray?) {}
+
   override fun write(b: ByteArray?, off: Int, len: Int) {}
 }

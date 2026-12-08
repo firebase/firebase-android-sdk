@@ -56,25 +56,25 @@ class VendorPluginTests {
     val classes =
       buildWith(
         """
-            vendor('com.google.guava:guava:29.0-android') {
-              exclude group: 'com.google.code.findbugs', module: 'jsr305'
-            }
+        vendor('com.google.guava:guava:29.0-android') {
+          exclude group: 'com.google.code.findbugs', module: 'jsr305'
+        }
         """
           .trimIndent(),
         SourceFile(
           name = "com/example/Hello.java",
           content =
             """
-                    package com.example;
+            package com.example;
 
-                    import com.google.common.base.Preconditions;
+            import com.google.common.base.Preconditions;
 
-                    public class Hello {
-                      public static void main(String[] args) {
-                        Preconditions.checkNotNull(args);
-                      }
-                    }
-                    """
+            public class Hello {
+              public static void main(String[] args) {
+                Preconditions.checkNotNull(args);
+              }
+            }
+            """
               .trimIndent(),
         ),
       )
@@ -95,21 +95,21 @@ class VendorPluginTests {
     val classes =
       buildWith(
         """
-            vendor ('com.google.dagger:dagger:2.27') {
-              exclude group: "javax.inject", module: "javax.inject"
-            }
+        vendor ('com.google.dagger:dagger:2.27') {
+          exclude group: "javax.inject", module: "javax.inject"
+        }
         """
           .trimIndent(),
         SourceFile(
           name = "com/example/Hello.java",
           content =
             """
-                    package com.example;
+            package com.example;
 
-                    public class Hello {
-                      public static void main(String[] args) {}
-                    }
-                    """
+            public class Hello {
+              public static void main(String[] args) {}
+            }
+            """
               .trimIndent(),
         ),
       )
@@ -122,24 +122,24 @@ class VendorPluginTests {
     val classes =
       buildWith(
         """
-            vendor ('com.google.dagger:dagger:2.27') {
-              exclude group: "javax.inject", module: "javax.inject"
-            }
+        vendor ('com.google.dagger:dagger:2.27') {
+          exclude group: "javax.inject", module: "javax.inject"
+        }
         """
           .trimIndent(),
         SourceFile(
           name = "com/example/Hello.java",
           content =
             """
-                    package com.example;
+            package com.example;
 
-                    import dagger.Module;
+            import dagger.Module;
 
-                    @Module
-                    public class Hello {
-                      public static void main(String[] args) {}
-                    }
-                    """
+            @Module
+            public class Hello {
+              public static void main(String[] args) {}
+            }
+            """
               .trimIndent(),
         ),
       )

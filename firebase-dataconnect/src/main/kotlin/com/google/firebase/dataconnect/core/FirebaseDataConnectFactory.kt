@@ -53,14 +53,13 @@ internal class FirebaseDataConnectFactory(
   private var closed = false
 
   fun get(config: ConnectorConfig, settings: DataConnectSettings?): FirebaseDataConnect {
-    val key =
-      config.run {
-        FirebaseDataConnectInstanceKey(
-          serviceId = serviceId,
-          location = location,
-          connector = connector
-        )
-      }
+    val key = config.run {
+      FirebaseDataConnectInstanceKey(
+        serviceId = serviceId,
+        location = location,
+        connector = connector,
+      )
+    }
 
     lock.withLock {
       if (closed) {
@@ -117,11 +116,10 @@ internal class FirebaseDataConnectFactory(
   }
 
   private fun close() {
-    val instanceList =
-      lock.withLock {
-        closed = true
-        instances.values.toList()
-      }
+    val instanceList = lock.withLock {
+      closed = true
+      instances.values.toList()
+    }
 
     instanceList.forEach(FirebaseDataConnect::close)
 
@@ -140,7 +138,7 @@ internal class FirebaseDataConnectFactory(
     private fun throwIfIncompatible(
       key: FirebaseDataConnectInstanceKey,
       instance: FirebaseDataConnect,
-      settings: DataConnectSettings?
+      settings: DataConnectSettings?,
     ) {
       val keyStr = key.run { "serviceId=$serviceId, location=$location, connector=$connector" }
       if (settings !== null && instance.settings != settings) {

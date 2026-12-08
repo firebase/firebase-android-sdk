@@ -194,7 +194,7 @@ class FirebaseSessionsIntegrationTest {
   private fun dismissPossibleAnrDialog() {
     device.wait(
       Until.hasObject(By.clazz("com.android.server.am.AppNotRespondingDialog")),
-      TRANSITION_TIMEOUT
+      TRANSITION_TIMEOUT,
     )
     device.findObject(By.text("Close app").clazz("android.widget.Button"))?.click()
   }
@@ -202,7 +202,7 @@ class FirebaseSessionsIntegrationTest {
   private fun dismissPossibleErrorDialog() {
     device.wait(
       Until.hasObject(By.clazz("com.android.server.am.AppErrorDialog")),
-      TRANSITION_TIMEOUT
+      TRANSITION_TIMEOUT,
     )
     device.findObject(By.text("Close app").clazz("android.widget.Button"))?.click()
   }
@@ -223,7 +223,7 @@ class FirebaseSessionsIntegrationTest {
   private fun getCurrentSessionId(): String? {
     device.wait(
       Until.hasObject(By.res(Pattern.compile(".*session_id_(fragment|second)_text")).depth(0)),
-      TRANSITION_TIMEOUT
+      TRANSITION_TIMEOUT,
     )
     return device.findObject(By.res(Pattern.compile(".*session_id_(fragment|second)_text")))?.text
   }

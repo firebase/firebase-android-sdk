@@ -270,7 +270,7 @@ class ProtoStructRandomInsertUnitTest {
 
     fun Struct.shouldBeStructWithValueInserted(
       originalStruct: Struct,
-      insertedValue: Value
+      insertedValue: Value,
     ): DataConnectPath {
       val differences = structDiff(originalStruct, this).toList()
       withClue("differences=$differences") { differences shouldHaveSize 1 }
@@ -283,7 +283,7 @@ class ProtoStructRandomInsertUnitTest {
 
     fun Struct.shouldBeStructWithValuesInserted(
       originalStruct: Struct,
-      insertedValues: List<Value>
+      insertedValues: List<Value>,
     ): List<DataConnectPath> {
       val differences = structDiff(originalStruct, this).toList()
       withClue("differences.size=${differences.size}, differences=$differences") {
@@ -302,8 +302,9 @@ class ProtoStructRandomInsertUnitTest {
 
         val insertPaths: MutableList<DataConnectPath> = mutableListOf()
         insertedValues.forEach { insertedValue ->
-          val unexpectedKeyDifferencesIndex =
-            unexpectedKeyDifferences.indexOfFirst { it.difference.value === insertedValue }
+          val unexpectedKeyDifferencesIndex = unexpectedKeyDifferences.indexOfFirst {
+            it.difference.value === insertedValue
+          }
           withClue(
             "insertedValue=$insertedValue, unexpectedKeyDifferences=$unexpectedKeyDifferences"
           ) {

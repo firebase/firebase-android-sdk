@@ -59,7 +59,7 @@ class GeneratedConnectorUnitTest {
     FirebaseAppUnitTestingRule(
       appNameKey = "eqgmyasyky",
       applicationIdKey = "4nggx4yp4r",
-      projectIdKey = "833t3hkvf2"
+      projectIdKey = "833t3hkvf2",
     )
 
   @Test

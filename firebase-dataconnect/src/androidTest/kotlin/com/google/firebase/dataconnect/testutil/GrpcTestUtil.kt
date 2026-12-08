@@ -44,7 +44,7 @@ internal val FirebaseDataConnect.grpcTestInfo: DataConnectGrpcRPCs.TestInfo
  * example to verify interceptors or low-level communication.
  *
  * @param dataConnect The [FirebaseDataConnect] instance whose gRPC configuration (host, SSL, etc.)
- * to use to configure the new [ManagedChannel].
+ *   to use to configure the new [ManagedChannel].
  * @return A new [ManagedChannel] configured to connect to the same backend as [dataConnect].
  */
 internal fun DataConnectIntegrationTestBase.createGrpcManagedChannel(

@@ -291,7 +291,7 @@ class DataConnectCacheDatabaseUnitTest {
       authUidArb(),
       queryIdArb(),
       Arb.dataConnect.maxAge(min = MIN_NONZERO_DURATION),
-      Arb.proto.struct()
+      Arb.proto.struct(),
     ) { authUid, queryId, maxAge, structSample ->
       dataConnectCacheDatabase.insertQueryResult(
         authUid.authUid,
@@ -323,7 +323,7 @@ class DataConnectCacheDatabaseUnitTest {
       authUidArb(),
       queryIdArb(),
       Arb.dataConnect.maxAge(min = MIN_NONZERO_DURATION),
-      Arb.listNoRepeat(Arb.proto.struct(), 2..5)
+      Arb.listNoRepeat(Arb.proto.struct(), 2..5),
     ) { authUid, queryId, maxAge, structSamples ->
       structSamples.forEach {
         dataConnectCacheDatabase.insertQueryResult(
@@ -357,7 +357,7 @@ class DataConnectCacheDatabaseUnitTest {
       authUidArb().distinctPair(),
       queryIdArb(),
       Arb.dataConnect.maxAge(min = MIN_NONZERO_DURATION),
-      Arb.twoValues(Arb.proto.struct())
+      Arb.twoValues(Arb.proto.struct()),
     ) { (authUid1, authUid2), queryId, maxAge, (structSample1, structSample2) ->
       dataConnectCacheDatabase.insertQueryResult(
         authUid1.authUid,
@@ -408,7 +408,7 @@ class DataConnectCacheDatabaseUnitTest {
       authUidArb(),
       queryIdArb().distinctPair(),
       Arb.dataConnect.maxAge(min = MIN_NONZERO_DURATION),
-      Arb.twoValues(Arb.proto.struct())
+      Arb.twoValues(Arb.proto.struct()),
     ) { authUid, (queryId1, queryId2), maxAge, (structSample1, structSample2) ->
       dataConnectCacheDatabase.insertQueryResult(
         authUid.authUid,
@@ -782,7 +782,9 @@ class DataConnectCacheDatabaseUnitTest {
   fun `getQueryResult() when maxAge is zero and staleResult=Stale should return Stale`() =
     testQueryResultInsertedWithMaxAgeZero(
       staleResult = Stale::class,
-      verifyResult = { result, _, expectedStaleness, _ -> result shouldBe Stale(expectedStaleness) }
+      verifyResult = { result, _, expectedStaleness, _ ->
+        result shouldBe Stale(expectedStaleness)
+      },
     )
 
   @Test
@@ -791,14 +793,14 @@ class DataConnectCacheDatabaseUnitTest {
       staleResult = Found::class,
       verifyResult = { result, insertedData, expectedStaleness, insertSequenceNumber ->
         result shouldBe Found(insertedData, -expectedStaleness, insertSequenceNumber)
-      }
+      },
     )
 
   @Test
   fun `getQueryResult() when maxAge is zero and staleResult=NotFound should return NotFound`() =
     testQueryResultInsertedWithMaxAgeZero(
       staleResult = NotFound::class,
-      verifyResult = { result, _, _, _ -> result shouldBe NotFound }
+      verifyResult = { result, _, _, _ -> result shouldBe NotFound },
     )
 
   private fun testQueryResultInsertedWithMaxAgeZero(
@@ -841,7 +843,9 @@ class DataConnectCacheDatabaseUnitTest {
   fun `getQueryResult() after maxAge time has passed and staleResult=Stale should return Stale`() =
     testGetQueryResultAfterMaxAgeTimeHasPassed(
       staleResult = Stale::class,
-      verifyResult = { result, _, expectedStaleness, _ -> result shouldBe Stale(expectedStaleness) }
+      verifyResult = { result, _, expectedStaleness, _ ->
+        result shouldBe Stale(expectedStaleness)
+      },
     )
 
   @Test
@@ -850,14 +854,14 @@ class DataConnectCacheDatabaseUnitTest {
       staleResult = Found::class,
       verifyResult = { result, insertedData, expectedStaleness, insertSequenceNumber ->
         result shouldBe Found(insertedData, -expectedStaleness, insertSequenceNumber)
-      }
+      },
     )
 
   @Test
   fun `getQueryResult() after maxAge time has passed and staleResult=NotFound should return NotFound`() =
     testGetQueryResultAfterMaxAgeTimeHasPassed(
       staleResult = NotFound::class,
-      verifyResult = { result, _, _, _ -> result shouldBe NotFound }
+      verifyResult = { result, _, _, _ -> result shouldBe NotFound },
     )
 
   private fun testGetQueryResultAfterMaxAgeTimeHasPassed(
@@ -1124,7 +1128,7 @@ class DataConnectCacheDatabaseUnitTest {
           """
             UPDATE queries
             SET last_update_sequence_number = ${querySequenceNumber.sequenceNumber}
-          """
+          """,
         )
 
         val entitySequenceNumbers = sequenceNumbers.minus(querySequenceNumber).iterator()
@@ -1136,7 +1140,7 @@ class DataConnectCacheDatabaseUnitTest {
               UPDATE entities
               SET last_update_sequence_number = ${entitySequenceNumber.sequenceNumber}
               WHERE id=$entityRowId
-            """
+            """,
           )
         }
 
@@ -1233,7 +1237,7 @@ private val propTestConfig =
   PropTestConfig(
     iterations = 100,
     edgeConfig = EdgeConfig(edgecasesGenerationProbability = 0.33),
-    shrinkingMode = ShrinkingMode.Off
+    shrinkingMode = ShrinkingMode.Off,
   )
 
 private data class AuthUidSample(val authUid: AuthUid?)

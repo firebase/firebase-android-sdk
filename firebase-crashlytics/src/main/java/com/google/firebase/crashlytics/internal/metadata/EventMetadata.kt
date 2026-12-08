@@ -20,8 +20,7 @@ package com.google.firebase.crashlytics.internal.metadata
  * @property sessionId the sessionId to attach to the event.
  * @property timestamp the timestamp to attach to the event.
  * @property additionalCustomKeys a [Map<String, String>] of key value pairs to attach to the event,
- * in addition to the global custom keys.
- *
+ *   in addition to the global custom keys.
  * @hide
  */
 data class EventMetadata
@@ -29,5 +28,5 @@ data class EventMetadata
 constructor(
   val sessionId: String,
   val timestamp: Long,
-  val additionalCustomKeys: Map<String, String> = mapOf()
+  val additionalCustomKeys: Map<String, String> = mapOf(),
 )

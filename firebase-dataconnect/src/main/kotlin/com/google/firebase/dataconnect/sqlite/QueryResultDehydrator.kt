@@ -38,7 +38,7 @@ internal data class DehydratedQueryResult(
 
 internal fun dehydrateQueryResult(
   queryResult: Struct,
-  getEntityIdForPath: GetEntityIdForPathFunction? = null
+  getEntityIdForPath: GetEntityIdForPathFunction? = null,
 ): DehydratedQueryResult {
   val protoBuilder = QueryResultProto.newBuilder()
   val entityById = protoBuilder.initialize(queryResult, getEntityIdForPath)
@@ -47,7 +47,7 @@ internal fun dehydrateQueryResult(
 
 private fun QueryResultProto.Builder.initialize(
   queryResult: Struct,
-  getEntityIdForPath: GetEntityIdForPathFunction?
+  getEntityIdForPath: GetEntityIdForPathFunction?,
 ): Map<String, Struct> {
   val pruneResult =
     if (getEntityIdForPath === null) {
@@ -143,24 +143,23 @@ private fun pruneEntities(
   queryResult: Struct,
   entityIdByPath: EntityIdMemoizer,
 ): PruneEntitiesResult? {
-  val dehydratedQueryResult =
-    queryResult.withPrunedDescendants { path, listSize ->
-      if (listSize === null) {
-        entityIdByPath.isEntity(path)
-      } else {
-        var entityCount = 0
-        var nonEntityCount = 0
-        repeat(listSize) {
-          val listElementPath = path.withAddedListIndex(it)
-          if (entityIdByPath.isEntity(listElementPath)) {
-            entityCount++
-          } else {
-            nonEntityCount++
-          }
+  val dehydratedQueryResult = queryResult.withPrunedDescendants { path, listSize ->
+    if (listSize === null) {
+      entityIdByPath.isEntity(path)
+    } else {
+      var entityCount = 0
+      var nonEntityCount = 0
+      repeat(listSize) {
+        val listElementPath = path.withAddedListIndex(it)
+        if (entityIdByPath.isEntity(listElementPath)) {
+          entityCount++
+        } else {
+          nonEntityCount++
         }
-        entityCount > 0 && nonEntityCount == 0
       }
+      entityCount > 0 && nonEntityCount == 0
     }
+  }
 
   if (dehydratedQueryResult === null) {
     return null

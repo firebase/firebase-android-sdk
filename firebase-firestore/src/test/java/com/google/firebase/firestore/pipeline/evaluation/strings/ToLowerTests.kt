@@ -97,7 +97,7 @@ internal class ToLowerTests {
     assertEvaluatesTo(
       evaluate(expr),
       encodeValue(Blob.fromByteString(ByteString.copyFromUtf8("foo"))),
-      "toLower(blob('foo'))"
+      "toLower(blob('foo'))",
     )
   }
 
@@ -107,7 +107,7 @@ internal class ToLowerTests {
     assertEvaluatesTo(
       evaluate(expr),
       encodeValue(Blob.fromByteString(ByteString.copyFromUtf8("foo"))),
-      "toLower(blob('FOO'))"
+      "toLower(blob('FOO'))",
     )
   }
 
@@ -117,7 +117,7 @@ internal class ToLowerTests {
     assertEvaluatesTo(
       evaluate(expr),
       encodeValue(Blob.fromByteString(ByteString.copyFromUtf8("foobar"))),
-      "toLower(blob('fOobAR'))"
+      "toLower(blob('fOobAR'))",
     )
   }
 
@@ -144,7 +144,7 @@ internal class ToLowerTests {
     assertEvaluatesTo(
       evaluate(expr),
       encodeValue(Blob.fromByteString(ByteString.EMPTY)),
-      "toLower(blob())"
+      "toLower(blob())",
     )
   }
 }

@@ -290,7 +290,7 @@ class PostsConnectorIntegrationTest : DataConnectIntegrationTestBase() {
           listOf(
             GetPost.Data.Post.Comment(id = comment1Id, content = comment1Content),
             GetPost.Data.Post.Comment(id = comment2Id, content = comment2Content),
-          )
+          ),
       )
   }
 

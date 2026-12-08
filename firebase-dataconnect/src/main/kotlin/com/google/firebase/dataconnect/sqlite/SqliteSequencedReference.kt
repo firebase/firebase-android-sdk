@@ -32,5 +32,5 @@ internal fun <T, U> SqliteSequencedReference<T>.copy(
 ): SqliteSequencedReference<U> = SqliteSequencedReference(sqliteSequenceNumber, ref)
 
 internal inline fun <T, U> SqliteSequencedReference<T>.map(
-  block: (T) -> U,
+  block: (T) -> U
 ): SqliteSequencedReference<U> = copy(ref = block(ref))

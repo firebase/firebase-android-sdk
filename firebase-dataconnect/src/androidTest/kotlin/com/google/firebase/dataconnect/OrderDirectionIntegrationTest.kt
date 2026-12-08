@@ -86,7 +86,7 @@ class OrderDirectionIntegrationTest : DataConnectIntegrationTestBase() {
     value2: Int,
     value3: Int,
     value4: Int,
-    value5: Int
+    value5: Int,
   ): List<String> {
     val variables = OrderDirectionTestInsert5Variables(tag, value1, value2, value3, value4, value5)
     val mutationRef =

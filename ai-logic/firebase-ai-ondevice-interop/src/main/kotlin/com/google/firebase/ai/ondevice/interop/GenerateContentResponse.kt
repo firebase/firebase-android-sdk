@@ -28,5 +28,5 @@ public class GenerateContentResponse
 constructor(
   public val candidates: List<Candidate>,
   public val modelVersion: String? = null,
-  public val thoughtProcess: List<Candidate> = emptyList()
+  public val thoughtProcess: List<Candidate> = emptyList(),
 ) {}

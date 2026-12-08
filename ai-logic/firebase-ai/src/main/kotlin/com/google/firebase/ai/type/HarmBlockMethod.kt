@@ -37,6 +37,7 @@ public class HarmBlockMethod private constructor(public val ordinal: Int) {
     SEVERITY,
     PROBABILITY,
   }
+
   public companion object {
     /**
      * The harm block method uses both probability and severity scores. See [HarmSeverity] and

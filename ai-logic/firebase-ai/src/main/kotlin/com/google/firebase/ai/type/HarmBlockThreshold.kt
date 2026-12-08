@@ -39,7 +39,7 @@ public class HarmBlockThreshold private constructor(public val ordinal: Int) {
     BLOCK_MEDIUM_AND_ABOVE,
     BLOCK_ONLY_HIGH,
     BLOCK_NONE,
-    OFF
+    OFF,
   }
 
   public companion object {

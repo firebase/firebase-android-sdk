@@ -33,6 +33,7 @@ import org.junit.Test
  *   }
  * }
  * ```
+ *
  * This function will yield:
  * ```kt
  * [UNKNOWN, HARASSMENT]

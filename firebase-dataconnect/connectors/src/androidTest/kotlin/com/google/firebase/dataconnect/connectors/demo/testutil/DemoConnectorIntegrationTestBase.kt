@@ -39,6 +39,7 @@ abstract class DemoConnectorIntegrationTestBase : DataConnectIntegrationTestBase
   val connector: DemoConnector by lazy { demoConnectorFactory.newInstance() }
 
   fun Arb.Companion.fooId(): Arb<String> = Arb.alphanumericString(prefix = "FooId_")
+
   fun Arb.Companion.bar(): Arb<String> = Arb.alphanumericString(prefix = "Bar_")
 
   suspend fun fooWithId(id: String): QueryResult<GetFooByIdQuery.Data, GetFooByIdQuery.Variables> =
@@ -91,7 +92,7 @@ abstract class DemoConnectorIntegrationTestBase : DataConnectIntegrationTestBase
               {
                 "Expected Foo with ID ${value.ref.variables.id} to not exist," +
                   " but it did exist with bar: ${value.data.foo!!.bar}."
-              }
+              },
             )
           }
         }
@@ -115,7 +116,7 @@ abstract class DemoConnectorIntegrationTestBase : DataConnectIntegrationTestBase
                   "existWithBar() does not support negation," +
                     " because it's ambiguous if the 'not' refers to 'exist' or 'bar'."
                 )
-              }
+              },
             )
           }
         }

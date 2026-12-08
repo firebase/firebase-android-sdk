@@ -145,7 +145,7 @@ internal val evaluateIsNull: EvaluateFunction = { params ->
   if (params.size != 1)
     throw Assert.fail(
       "IsNull function should have exactly 1 params, but %d were given.",
-      params.size
+      params.size,
     )
   val p = params[0]
   fun(input: MutableDocument): EvaluateResult {
@@ -158,7 +158,7 @@ internal val evaluateIsNotNull: EvaluateFunction = { params ->
   if (params.size != 1)
     throw Assert.fail(
       "IsNotNull function should have exactly 1 params, but %d were given.",
-      params.size
+      params.size,
     )
   val p = params[0]
   fun(input: MutableDocument): EvaluateResult {

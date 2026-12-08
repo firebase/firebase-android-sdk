@@ -82,7 +82,7 @@ abstract class DataConnectExecutableDownloadTask : DefaultTask() {
         "5t7wvatbr7",
         "Both 'inputFile' and 'version' were specified," +
           " but exactly _one_ of them is required to be specified" +
-          " (inputFile=$inputFile version=$version)"
+          " (inputFile=$inputFile version=$version)",
       )
     } else if (inputFile !== null) {
       runWithFile(inputFile = inputFile, outputFile = outputFile)
@@ -100,7 +100,7 @@ abstract class DataConnectExecutableDownloadTask : DefaultTask() {
       throw DataConnectGradleException(
         "chc94cq7vx",
         "Neither 'inputFile' nor 'version' were specified," +
-          " but exactly _one_ of them is required to be specified"
+          " but exactly _one_ of them is required to be specified",
       )
     }
   }
@@ -109,7 +109,7 @@ abstract class DataConnectExecutableDownloadTask : DefaultTask() {
     outputFile: File,
     operatingSystem: OperatingSystem,
     cpuArchitecture: CpuArchitecture,
-    version: Version
+    version: Version,
   ) {
     logger.info("Verifying file size and SHA512 digest of file: {}", outputFile)
     val fileInfo = FileInfo.forFile(outputFile)
@@ -234,7 +234,7 @@ abstract class DataConnectExecutableDownloadTask : DefaultTask() {
       operatingSystem: OperatingSystem,
       cpuArchitecture: CpuArchitecture,
       outputFile: File,
-      execOperations: ExecOperations
+      execOperations: ExecOperations,
     ) {
       val downloadFileName = buildString {
         append("dataconnect-emulator")
@@ -262,7 +262,7 @@ abstract class DataConnectExecutableDownloadTask : DefaultTask() {
           "n3mj6ahxwt",
           "Downloading Data Connect executable from $url failed with HTTP response code" +
             " $responseCode: ${connection.responseMessage}" +
-            " (expected HTTP response code ${HttpURLConnection.HTTP_OK})"
+            " (expected HTTP response code ${HttpURLConnection.HTTP_OK})",
         )
       }
 
@@ -275,7 +275,7 @@ abstract class DataConnectExecutableDownloadTask : DefaultTask() {
           logger.info(
             "Downloaded {} bytes in {}",
             downloadByteCount.toStringWithThousandsSeparator(),
-            elapsedTime
+            elapsedTime,
           )
         }
         connection.inputStream.use { iStream ->

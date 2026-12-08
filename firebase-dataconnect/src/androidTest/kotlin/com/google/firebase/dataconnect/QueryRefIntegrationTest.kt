@@ -119,7 +119,7 @@ class QueryRefIntegrationTest : DataConnectIntegrationTestBase() {
           booleanField = true,
           booleanFieldNullable = false,
           stringField = "TestString",
-          stringFieldNullable = "TestNullableString"
+          stringFieldNullable = "TestNullableString",
         )
       )
       .execute()
@@ -160,7 +160,7 @@ class QueryRefIntegrationTest : DataConnectIntegrationTestBase() {
           booleanField = true,
           booleanFieldNullable = null,
           stringField = "TestString",
-          stringFieldNullable = null
+          stringFieldNullable = null,
         )
       )
       .execute()
@@ -216,13 +216,13 @@ class QueryRefIntegrationTest : DataConnectIntegrationTestBase() {
       withClue("idListNullable") {
         primitive.idListNullable.shouldContainExactly(
           "1c2a5a6df81c4252ac86383bb93d3dfb",
-          "b53f44ae5be94354b58d10db98690954"
+          "b53f44ae5be94354b58d10db98690954",
         )
       }
       withClue("idListOfNullable") {
         primitive.idListOfNullable.shouldContainExactly(
           "e87004fcb45d4b838ccb3ffca5c98e8d",
-          "ad08635e7b4945119b6edaa3b390235e"
+          "ad08635e7b4945119b6edaa3b390235e",
         )
       }
       withClue("intList") { primitive.intList.shouldContainExactly(42, 43, 44) }
@@ -280,7 +280,7 @@ class QueryRefIntegrationTest : DataConnectIntegrationTestBase() {
         farmId = farmId,
         name = "Animal1Name",
         species = "Animal1Species",
-        age = 1
+        age = 1,
       )
       .execute()
     allTypesSchema
@@ -289,7 +289,7 @@ class QueryRefIntegrationTest : DataConnectIntegrationTestBase() {
         farmId = farmId,
         name = "Animal2Name",
         species = "Animal2Species",
-        age = 2
+        age = 2,
       )
       .execute()
     allTypesSchema
@@ -298,7 +298,7 @@ class QueryRefIntegrationTest : DataConnectIntegrationTestBase() {
         farmId = farmId,
         name = "Animal3Name",
         species = "Animal3Species",
-        age = 3
+        age = 3,
       )
       .execute()
     allTypesSchema
@@ -307,7 +307,7 @@ class QueryRefIntegrationTest : DataConnectIntegrationTestBase() {
         farmId = farmId,
         name = "Animal4Name",
         species = "Animal4Species",
-        age = null
+        age = null,
       )
       .execute()
 
@@ -326,7 +326,7 @@ class QueryRefIntegrationTest : DataConnectIntegrationTestBase() {
               id = farmer3Id,
               name = "Farmer3Name",
               parentId = farmer2Id,
-            )
+            ),
         )
     }
     withClue("farm.animals") {
@@ -335,25 +335,25 @@ class QueryRefIntegrationTest : DataConnectIntegrationTestBase() {
           id = animal1Id,
           name = "Animal1Name",
           species = "Animal1Species",
-          age = 1
+          age = 1,
         ),
         AllTypesSchema.GetFarmQuery.Animal(
           id = animal2Id,
           name = "Animal2Name",
           species = "Animal2Species",
-          age = 2
+          age = 2,
         ),
         AllTypesSchema.GetFarmQuery.Animal(
           id = animal3Id,
           name = "Animal3Name",
           species = "Animal3Species",
-          age = 3
+          age = 3,
         ),
         AllTypesSchema.GetFarmQuery.Animal(
           id = animal4Id,
           name = "Animal4Name",
           species = "Animal4Species",
-          age = null
+          age = null,
         ),
       )
     }

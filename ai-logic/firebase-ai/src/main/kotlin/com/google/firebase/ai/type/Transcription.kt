@@ -20,6 +20,7 @@ import kotlinx.serialization.Serializable
 
 /**
  * Audio transcription message.
+ *
  * @property text Transcription text
  */
 public class Transcription internal constructor(public val text: String?) {

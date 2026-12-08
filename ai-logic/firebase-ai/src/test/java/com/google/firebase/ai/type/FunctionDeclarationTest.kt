@@ -29,7 +29,7 @@ internal class FunctionDeclarationTest {
       FunctionDeclaration(
         name = "isUserAGoat",
         description = "Determine if the user is subject to teleportations.",
-        parameters = mapOf("userID" to Schema.string("ID of the User making the call"))
+        parameters = mapOf("userID" to Schema.string("ID of the User making the call")),
       )
 
     val expectedJson =
@@ -50,7 +50,7 @@ internal class FunctionDeclarationTest {
             ]
           }
         }
-    """
+      """
         .trimIndent()
 
     Json.encodeToString(functionDeclaration.toInternal()).shouldEqualJson(expectedJson)
@@ -65,9 +65,9 @@ internal class FunctionDeclarationTest {
         parameters =
           mapOf(
             "userID" to Schema.string("ID of the user making the call"),
-            "userName" to Schema.string("Name of the user making the call")
+            "userName" to Schema.string("Name of the user making the call"),
           ),
-        optionalParameters = listOf("userName")
+        optionalParameters = listOf("userName"),
       )
 
     val expectedJson =
@@ -92,7 +92,7 @@ internal class FunctionDeclarationTest {
             ]
           }
         }
-    """
+      """
         .trimIndent()
 
     Json.encodeToString(functionDeclaration.toInternal()).shouldEqualJson(expectedJson)

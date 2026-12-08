@@ -39,7 +39,7 @@ public class HttpsCallableReference {
   internal constructor(
     functionsClient: FirebaseFunctions,
     name: String?,
-    options: HttpsCallOptions
+    options: HttpsCallOptions,
   ) {
     this.functionsClient = functionsClient
     this.name = name
@@ -87,11 +87,8 @@ public class HttpsCallableReference {
    * @param data Parameters to pass to the trigger.
    * @return A Task that will be completed when the HTTPS request has completed.
    * @see org.json.JSONArray
-   *
    * @see org.json.JSONObject
-   *
    * @see java.io.IOException
-   *
    * @see FirebaseFunctionsException
    */
   public fun call(data: Any?): Task<HttpsCallableResult> {
@@ -155,13 +152,10 @@ public class HttpsCallableReference {
    *
    * @param data Parameters to pass to the endpoint. Defaults to `null` if not provided.
    * @return [Publisher] that will emit intermediate data, and the final result, as it is generated
-   * by the function.
+   *   by the function.
    * @see org.json.JSONArray
-   *
    * @see org.json.JSONObject
-   *
    * @see java.io.IOException
-   *
    * @see FirebaseFunctionsException
    */
   @JvmOverloads

@@ -53,5 +53,6 @@ abstract class FactoryTestRule<T, P> : ExternalResource() {
   }
 
   protected abstract fun createInstance(params: P?): T
+
   protected abstract fun destroyInstance(instance: T)
 }

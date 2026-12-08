@@ -22,43 +22,32 @@ import kotlinx.serialization.Serializable
  * Configuration parameters to use for live content generation.
  *
  * @property temperature A parameter controlling the degree of randomness in token selection. A
- * temperature of 0 means that the highest probability tokens are always selected. In this case,
- * responses for a given prompt are mostly deterministic, but a small amount of variation is still
- * possible.
- *
+ *   temperature of 0 means that the highest probability tokens are always selected. In this case,
+ *   responses for a given prompt are mostly deterministic, but a small amount of variation is still
+ *   possible.
  * @property topK The `topK` parameter changes how the model selects tokens for output. A `topK` of
- * 1 means the selected token is the most probable among all the tokens in the model's vocabulary,
- * while a `topK` of 3 means that the next token is selected from among the 3 most probable using
- * the `temperature`. For each token selection step, the `topK` tokens with the highest
- * probabilities are sampled. Tokens are then further filtered based on `topP` with the final token
- * selected using `temperature` sampling. Defaults to 40 if unspecified.
- *
+ *   1 means the selected token is the most probable among all the tokens in the model's vocabulary,
+ *   while a `topK` of 3 means that the next token is selected from among the 3 most probable using
+ *   the `temperature`. For each token selection step, the `topK` tokens with the highest
+ *   probabilities are sampled. Tokens are then further filtered based on `topP` with the final
+ *   token selected using `temperature` sampling. Defaults to 40 if unspecified.
  * @property topP The `topP` parameter changes how the model selects tokens for output. Tokens are
- * selected from the most to least probable until the sum of their probabilities equals the `topP`
- * value. For example, if tokens A, B, and C have probabilities of 0.3, 0.2, and 0.1 respectively
- * and the topP value is 0.5, then the model will select either A or B as the next token by using
- * the `temperature` and exclude C as a candidate. Defaults to 0.95 if unset.
- *
+ *   selected from the most to least probable until the sum of their probabilities equals the `topP`
+ *   value. For example, if tokens A, B, and C have probabilities of 0.3, 0.2, and 0.1 respectively
+ *   and the topP value is 0.5, then the model will select either A or B as the next token by using
+ *   the `temperature` and exclude C as a candidate. Defaults to 0.95 if unset.
  * @property presencePenalty Positive penalties.
- *
  * @property frequencyPenalty Frequency penalties.
- *
  * @property maxOutputTokens Specifies the maximum number of tokens that can be generated in the
- * response. The number of tokens per word varies depending on the language outputted. Defaults to 0
- * (unbounded).
- *
+ *   response. The number of tokens per word varies depending on the language outputted. Defaults to
+ *   0 (unbounded).
  * @property responseModality Specifies the format of the data in which the server responds to
- * requests
- *
+ *   requests
  * @property speechConfig Specifies the voice configuration of the audio response from the server.
- *
  * @property inputAudioTranscription Specifies the configuration for transcribing input audio.
- *
  * @property outputAudioTranscription Specifies the configuration for transcribing output audio from
- * the model.
- *
+ *   the model.
  * @property realtimeInputConfig Configures realtime input for the session.
- *
  * @property thinkingConfig Configuration for controlling the model's thinking behavior.
  *
  * Refer to the
@@ -90,29 +79,17 @@ private constructor(
    * idiomatic experience.
    *
    * @property temperature See [LiveGenerationConfig.temperature].
-   *
    * @property topK See [LiveGenerationConfig.topK].
-   *
    * @property topP See [LiveGenerationConfig.topP].
-   *
    * @property presencePenalty See [LiveGenerationConfig.presencePenalty]
-   *
    * @property frequencyPenalty See [LiveGenerationConfig.frequencyPenalty]
-   *
    * @property maxOutputTokens See [LiveGenerationConfig.maxOutputTokens].
-   *
    * @property responseModality See [LiveGenerationConfig.responseModality]
-   *
    * @property speechConfig See [LiveGenerationConfig.speechConfig]
-   *
    * @property inputAudioTranscription see [LiveGenerationConfig.inputAudioTranscription]
-   *
    * @property outputAudioTranscription see [LiveGenerationConfig.outputAudioTranscription]
-   *
    * @property contextWindowCompression see [LiveGenerationConfig.contextWindowCompression]
-   *
    * @property realtimeInputConfig see [LiveGenerationConfig.realtimeInputConfig]
-   *
    * @property thinkingConfig see [LiveGenerationConfig.thinkingConfig]
    */
   public class Builder {
@@ -133,20 +110,27 @@ private constructor(
     public fun setTemperature(temperature: Float?): Builder = apply {
       this.temperature = temperature
     }
+
     public fun setTopK(topK: Int?): Builder = apply { this.topK = topK }
+
     public fun setTopP(topP: Float?): Builder = apply { this.topP = topP }
+
     public fun setMaxOutputTokens(maxOutputTokens: Int?): Builder = apply {
       this.maxOutputTokens = maxOutputTokens
     }
+
     public fun setPresencePenalty(presencePenalty: Float?): Builder = apply {
       this.presencePenalty = presencePenalty
     }
+
     public fun setFrequencyPenalty(frequencyPenalty: Float?): Builder = apply {
       this.frequencyPenalty = frequencyPenalty
     }
+
     public fun setResponseModality(responseModality: ResponseModality?): Builder = apply {
       this.responseModality = responseModality
     }
+
     public fun setSpeechConfig(speechConfig: SpeechConfig?): Builder = apply {
       this.speechConfig = speechConfig
     }

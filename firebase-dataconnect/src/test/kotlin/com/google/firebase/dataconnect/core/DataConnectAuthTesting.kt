@@ -23,7 +23,7 @@ import com.google.firebase.dataconnect.core.DataConnectAuth.AuthUid
 
 internal fun taskForToken(
   token: String?,
-  claims: Map<String, Any> = emptyMap()
+  claims: Map<String, Any> = emptyMap(),
 ): Task<GetTokenResult> = Tasks.forResult(GetTokenResult(token, claims))
 
 internal fun taskForToken(token: String?, authUid: AuthUid?): Task<GetTokenResult> =

@@ -71,8 +71,9 @@ tasks {
   }
 }
 
-val functionalTestImplementation: Configuration by
-  configurations.getting { extendsFrom(configurations.testImplementation.get()) }
+val functionalTestImplementation: Configuration by configurations.getting {
+  extendsFrom(configurations.testImplementation.get())
+}
 
 tasks {
   validatePlugins { enableStricterValidation.set(true) }

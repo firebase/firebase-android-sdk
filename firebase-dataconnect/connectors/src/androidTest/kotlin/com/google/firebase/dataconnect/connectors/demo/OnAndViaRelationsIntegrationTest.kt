@@ -101,7 +101,7 @@ class OnAndViaRelationsIntegrationTest : DemoConnectorIntegrationTestBase() {
       GetManyToOneSelfCustomNameByKeyQuery.Data(
         GetManyToOneSelfCustomNameByKeyQuery.Data.ManyToOneSelfCustomName(
           key3.id,
-          GetManyToOneSelfCustomNameByKeyQuery.Data.ManyToOneSelfCustomName.Ref(key2.id, key1.id)
+          GetManyToOneSelfCustomNameByKeyQuery.Data.ManyToOneSelfCustomName.Ref(key2.id, key1.id),
         )
       )
   }
@@ -119,7 +119,7 @@ class OnAndViaRelationsIntegrationTest : DemoConnectorIntegrationTestBase() {
         GetManyToOneSelfMatchingNameByKeyQuery.Data.ManyToOneSelfMatchingName(
           key3.id,
           GetManyToOneSelfMatchingNameByKeyQuery.Data.ManyToOneSelfMatchingName
-            .ManyToOneSelfMatchingName(key2.id, key1.id)
+            .ManyToOneSelfMatchingName(key2.id, key1.id),
         )
       )
   }
@@ -139,7 +139,7 @@ class OnAndViaRelationsIntegrationTest : DemoConnectorIntegrationTestBase() {
 
     fun GetManyToManySelfChildByKeyQuery.Data.assertEquals(
       keys1: List<ManyToManySelfChildKey>,
-      keys2: List<ManyToManySelfChildKey>
+      keys2: List<ManyToManySelfChildKey>,
     ) {
       val child = withClue("child") { manyToManySelfChild.shouldNotBeNull() }
       withClue("child1") {
@@ -158,7 +158,7 @@ class OnAndViaRelationsIntegrationTest : DemoConnectorIntegrationTestBase() {
       .data
       .assertEquals(
         listOf(childKeys[0], childKeys[1], childKeys[5]),
-        listOf(childKeys[0], childKeys[1], childKeys[2])
+        listOf(childKeys[0], childKeys[1], childKeys[2]),
       )
     queryResults[1].data.assertEquals(listOf(childKeys[0]), listOf(childKeys[0]))
     queryResults[2].data.assertEquals(listOf(childKeys[0]), emptyList())

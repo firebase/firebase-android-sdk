@@ -46,7 +46,7 @@ class SubqueryIntegrationTest {
     org.junit.Assume.assumeTrue(
       "Skip SubqueryIntegrationTest on non-nightly enterprise backend",
       IntegrationTestUtil.getBackendEdition() == IntegrationTestUtil.BackendEdition.ENTERPRISE &&
-        IntegrationTestUtil.getTargetBackend() == IntegrationTestUtil.TargetBackend.NIGHTLY
+        IntegrationTestUtil.getTargetBackend() == IntegrationTestUtil.TargetBackend.NIGHTLY,
     )
 
     // Using IntegrationTestUtil.testCollectionWithDocs to populate data
@@ -92,7 +92,7 @@ class SubqueryIntegrationTest {
     val reviewsDocs =
       mapOf(
         "r1" to mapOf("bookTitle" to "The Hitchhiker's Guide to the Galaxy", "reviewer" to "Alice"),
-        "r2" to mapOf("bookTitle" to "The Hitchhiker's Guide to the Galaxy", "reviewer" to "Bob")
+        "r2" to mapOf("bookTitle" to "The Hitchhiker's Guide to the Galaxy", "reviewer" to "Bob"),
       )
 
     val reviewsCollection = db.collection(reviewsCollName)
@@ -116,7 +116,7 @@ class SubqueryIntegrationTest {
           .where(
             or(
               equal("title", "The Hitchhiker's Guide to the Galaxy"),
-              equal("title", "Pride and Prejudice")
+              equal("title", "Pride and Prejudice"),
             )
           )
           .define(field("title").alias("book_title"))
@@ -130,9 +130,9 @@ class SubqueryIntegrationTest {
       .containsExactly(
         mapOf(
           "title" to "The Hitchhiker's Guide to the Galaxy",
-          "reviews_data" to listOf("Alice", "Bob")
+          "reviews_data" to listOf("Alice", "Bob"),
         ),
-        mapOf("title" to "Pride and Prejudice", "reviews_data" to emptyList<Any>())
+        mapOf("title" to "Pride and Prejudice", "reviews_data" to emptyList<Any>()),
       )
       .inOrder()
   }
@@ -176,7 +176,7 @@ class SubqueryIntegrationTest {
           .define(field("title").alias("book_title"), field("author").alias("author_name"))
           .addFields(
             reviewsSub.toArrayExpression().alias("reviews_data"),
-            authorsSub.toArrayExpression().alias("authors_data")
+            authorsSub.toArrayExpression().alias("authors_data"),
           )
           .select("title", "reviews_data", "authors_data")
           .execute()
@@ -231,8 +231,8 @@ class SubqueryIntegrationTest {
           "reviews_data" to
             listOf(
               mapOf("reviewer" to "Alice", "rating" to 5L),
-              mapOf("reviewer" to "Bob", "rating" to 4L)
-            )
+              mapOf("reviewer" to "Bob", "rating" to 4L),
+            ),
         )
       )
   }
@@ -434,7 +434,7 @@ class SubqueryIntegrationTest {
           .define(field("title").alias("book_title"))
           .addFields(
             arraySub.toArrayExpression().alias("all_reviewers"),
-            scalarSub.toScalarExpression().alias("average_rating")
+            scalarSub.toScalarExpression().alias("average_rating"),
           )
           .select("title", "all_reviewers", "average_rating")
           .execute()
@@ -726,7 +726,7 @@ class SubqueryIntegrationTest {
         .where(
           and(
             equal("bookId", variable("book_id")),
-            equal(variable("pub_name"), "Penguin") // accessing top-level pub_name
+            equal(variable("pub_name"), "Penguin"), // accessing top-level pub_name
           )
         )
         .select(field("reviewer").alias("reviewer"))
@@ -756,7 +756,7 @@ class SubqueryIntegrationTest {
       .containsExactly(
         mapOf(
           "name" to "Penguin",
-          "books" to listOf(mapOf("title" to "1984", "reviews" to listOf("Alice")))
+          "books" to listOf(mapOf("title" to "1984", "reviews" to listOf("Alice"))),
         )
       )
   }

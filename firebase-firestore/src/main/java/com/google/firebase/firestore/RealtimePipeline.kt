@@ -58,7 +58,7 @@ internal constructor(private val firestore: FirebaseFirestore) {
    * @param query A Query to be converted into a Pipeline.
    * @return A new [Pipeline] object that is equivalent to [query]
    * @throws [IllegalArgumentException] Thrown if the [query] provided targets a different project
-   * or database than the pipeline.
+   *   or database than the pipeline.
    */
   fun convertFrom(query: Query): RealtimePipeline {
     if (query.firestore.databaseId != firestore.databaseId) {
@@ -81,14 +81,14 @@ internal constructor(private val firestore: FirebaseFirestore) {
    * @param ref A [CollectionReference] for a collection that will be the source of this pipeline.
    * @return A new [RealtimePipeline] object with documents from target collection.
    * @throws [IllegalArgumentException] Thrown if the [ref] provided targets a different project or
-   * database than the pipeline.
+   *   database than the pipeline.
    */
   fun collection(ref: CollectionReference): RealtimePipeline =
     collection(
       CollectionSource(
         ResourcePath.fromString(ref.path),
         RemoteSerializer(firestore.databaseId),
-        CollectionSourceOptions()
+        CollectionSourceOptions(),
       )
     )
 
@@ -98,7 +98,7 @@ internal constructor(private val firestore: FirebaseFirestore) {
    * @param stage A [CollectionSource] that will be the source of this pipeline.
    * @return A new [RealtimePipeline] object with documents from target collection.
    * @throws [IllegalArgumentException] Thrown if the [stage] provided targets a different project
-   * or database than the pipeline.
+   *   or database than the pipeline.
    */
   internal fun collection(stage: CollectionSource): RealtimePipeline {
     if (stage.serializer.databaseId() != firestore.databaseId) {
@@ -108,7 +108,7 @@ internal constructor(private val firestore: FirebaseFirestore) {
       firestore,
       RemoteSerializer(firestore.databaseId),
       firestore.userDataReader,
-      stage
+      stage,
     )
   }
 
@@ -126,7 +126,7 @@ internal constructor(private val firestore: FirebaseFirestore) {
       firestore,
       RemoteSerializer(firestore.databaseId),
       firestore.userDataReader,
-      stage
+      stage,
     )
 }
 
@@ -139,7 +139,7 @@ internal constructor(
   internal val serializer: RemoteSerializer,
   internal val userDataReader: UserDataReader,
   internal val stages: List<Stage<*>>,
-  internal val internalOptions: EventManager.ListenOptions? = null
+  internal val internalOptions: EventManager.ListenOptions? = null,
 ) {
 
   /**
@@ -152,7 +152,7 @@ internal constructor(
     internal val source: ListenSource,
     internal val serverTimestampBehavior: DocumentSnapshot.ServerTimestampBehavior,
     internal val metadataChanges: MetadataChanges,
-    options: InternalOptions
+    options: InternalOptions,
   ) {
 
     constructor() :
@@ -160,7 +160,7 @@ internal constructor(
         ListenSource.DEFAULT,
         DocumentSnapshot.ServerTimestampBehavior.NONE,
         MetadataChanges.EXCLUDE,
-        InternalOptions.EMPTY
+        InternalOptions.EMPTY,
       )
 
     companion object {
@@ -171,7 +171,7 @@ internal constructor(
           ListenSource.DEFAULT,
           DocumentSnapshot.ServerTimestampBehavior.NONE,
           MetadataChanges.EXCLUDE,
-          InternalOptions.EMPTY
+          InternalOptions.EMPTY,
         )
     }
 
@@ -226,16 +226,16 @@ internal constructor(
   internal constructor(
     private val viewSnapshot: ViewSnapshot,
     private val firestore: FirebaseFirestore,
-    private val options: ListenOptions
+    private val options: ListenOptions,
   ) {
     /**
      * Metadata about a [Snapshot], including information about the source of the data and whether
      * the snapshot has pending writes.
      *
      * @property hasPendingWrites True if the snapshot contains results that have not yet been
-     * written to the backend.
+     *   written to the backend.
      * @property isConsistentBetweenListeners True if the snapshot is guaranteed to be consistent
-     * with other active listeners on the same Firestore instance.
+     *   with other active listeners on the same Firestore instance.
      */
     data class SnapshotMetadata
     internal constructor(val hasPendingWrites: Boolean, val isConsistentBetweenListeners: Boolean)
@@ -246,7 +246,7 @@ internal constructor(
      * @property result The `PipelineResult` that changed.
      * @property type The type of change.
      * @property oldIndex The index of the result in the previous snapshot, or -1 if it's a new
-     * result.
+     *   result.
      * @property newIndex The index of the result in the new snapshot, or -1 if it was removed.
      */
     data class ResultChange
@@ -254,13 +254,13 @@ internal constructor(
       val result: PipelineResult,
       val type: ChangeType,
       val oldIndex: Int?,
-      val newIndex: Int?
+      val newIndex: Int?,
     ) {
       /** An enumeration of the different types of changes that can occur. */
       enum class ChangeType {
         ADDED,
         MODIFIED,
-        REMOVED
+        REMOVED,
       }
 
       internal constructor(
@@ -269,12 +269,12 @@ internal constructor(
         serverTimestampBehavior: DocumentSnapshot.ServerTimestampBehavior,
         type: DocumentChange.Type,
         oldIndex: Int,
-        newIndex: Int
+        newIndex: Int,
       ) : this(
         PipelineResult(doc, serverTimestampBehavior, firestore),
         getChangeType(type),
         oldIndex,
-        newIndex
+        newIndex,
       )
 
       companion object {
@@ -318,7 +318,7 @@ internal constructor(
     firestore: FirebaseFirestore,
     serializer: RemoteSerializer,
     userDataReader: UserDataReader,
-    stage: Stage<*>
+    stage: Stage<*>,
   ) : this(firestore, serializer, userDataReader, listOf(stage))
 
   private fun with(stages: List<Stage<*>>): RealtimePipeline =
@@ -333,7 +333,7 @@ internal constructor(
    * potentially large result set. It's often used for:
    * - **Pagination:** In combination with [where] to retrieve specific pages of results.
    * - **Limiting Data Retrieval:** To prevent excessive data transfer and improve performance,
-   * especially when dealing with large collections.
+   *   especially when dealing with large collections.
    *
    * Example:
    * ```
@@ -369,7 +369,7 @@ internal constructor(
    *
    * @param order The first [Ordering] instance specifying the sorting criteria.
    * @param additionalOrders Optional additional [Ordering] instances specifying the sorting
-   * criteria.
+   *   criteria.
    * @return A new [RealtimePipeline] object with this stage appended to the stage list.
    */
   fun sort(order: Ordering, vararg additionalOrders: Ordering): RealtimePipeline =
@@ -446,7 +446,7 @@ internal constructor(
    */
   fun addSnapshotListener(
     options: ListenOptions,
-    listener: EventListener<Snapshot>
+    listener: EventListener<Snapshot>,
   ): ListenerRegistration =
     addSnapshotListener(Executors.DEFAULT_CALLBACK_EXECUTOR, options, listener)
 
@@ -459,7 +459,7 @@ internal constructor(
    */
   fun addSnapshotListener(
     executor: Executor,
-    listener: EventListener<Snapshot>
+    listener: EventListener<Snapshot>,
   ): ListenerRegistration = addSnapshotListener(executor, ListenOptions.DEFAULT, listener)
 
   /**
@@ -473,7 +473,7 @@ internal constructor(
   fun addSnapshotListener(
     executor: Executor,
     options: ListenOptions,
-    listener: EventListener<Snapshot>
+    listener: EventListener<Snapshot>,
   ): ListenerRegistration {
     val userListener =
       EventListener<ViewSnapshot> { snapshot, error ->
@@ -488,7 +488,7 @@ internal constructor(
         client!!.listen(
           QueryOrPipeline.PipelineWrapper(this),
           options.toListenOptions(),
-          asyncListener
+          asyncListener,
         )
       ListenerRegistration {
         asyncListener.mute()
@@ -622,7 +622,7 @@ internal constructor(
 internal fun <T> changesFromSnapshot(
   metadataChanges: MetadataChanges,
   snapshot: ViewSnapshot,
-  fromDocument: (Document, DocumentChange.Type, Int, Int) -> T
+  fromDocument: (Document, DocumentChange.Type, Int, Int) -> T,
 ): List<T> {
   val documentChanges: MutableList<T> = ArrayList()
   if (snapshot.getOldDocuments().isEmpty()) {
@@ -635,11 +635,11 @@ internal fun <T> changesFromSnapshot(
       val document = change.getDocument()
       Assert.hardAssert(
         change.getType() == DocumentViewChange.Type.ADDED,
-        "Invalid added event for first snapshot"
+        "Invalid added event for first snapshot",
       )
       Assert.hardAssert(
         lastDoc == null || snapshot.getQuery().comparator().compare(lastDoc, document) < 0,
-        "Got added events in wrong order"
+        "Got added events in wrong order",
       )
 
       documentChanges.add(fromDocument(document, DocumentChange.Type.ADDED, -1, index++))

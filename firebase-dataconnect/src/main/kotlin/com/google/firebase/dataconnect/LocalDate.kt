@@ -55,7 +55,6 @@ import kotlinx.serialization.Serializable
  * for Kotlin. If, however, you want to use the preferable [java.time.LocalDate] or
  * [kotlinx.datetime.LocalDate] classes, add a `dateClass` entry in your `connector.yaml` set to the
  * fully-qualified class name that you'd like to use. For example,
- *
  * ```
  * connectorId: demo
  * authMode: PUBLIC
@@ -71,14 +70,14 @@ import kotlinx.serialization.Serializable
  * accessed concurrently from multiple threads and/or coroutines.
  *
  * @property year The year. The valid range is between 1583 and 9999, inclusive; however, this is
- * _not_ checked or enforced by this class. Values less than 1583 are not strictly forbidden;
- * however, their interpretation by the Data Connect backend is unspecified. See
- * [https://en.wikipedia.org/wiki/ISO_8601#Years](https://en.wikipedia.org/wiki/ISO_8601#Years) for
- * more details.
+ *   _not_ checked or enforced by this class. Values less than 1583 are not strictly forbidden;
+ *   however, their interpretation by the Data Connect backend is unspecified. See
+ *   [https://en.wikipedia.org/wiki/ISO_8601#Years](https://en.wikipedia.org/wiki/ISO_8601#Years)
+ *   for more details.
  * @property month The month. The valid range is between 1 and 12, inclusive; however, this is _not_
- * checked or enforced by this class.
+ *   checked or enforced by this class.
  * @property day The day of the month. The valid range is between 1 and 31, inclusive; however, this
- * is _not_ checked or enforced by this class.
+ *   is _not_ checked or enforced by this class.
  */
 @Serializable(with = LocalDateSerializer::class)
 public class LocalDate(public val year: Int, public val month: Int, public val day: Int) {
@@ -88,7 +87,7 @@ public class LocalDate(public val year: Int, public val month: Int, public val d
    *
    * @param other The object to compare to this for equality.
    * @return true if, and only if, the other object is an instance of [LocalDate] and has the same
-   * values for [year], [month], and [day] as this object, respectively.
+   *   values for [year], [month], and [day] as this object, respectively.
    */
   override fun equals(other: Any?): Boolean =
     other is LocalDate && other.year == year && other.month == month && other.day == day
@@ -99,7 +98,7 @@ public class LocalDate(public val year: Int, public val month: Int, public val d
    * The hash code is _not_ guaranteed to be stable across application restarts.
    *
    * @return the hash code for this object, that incorporates the values of this object's public
-   * properties.
+   *   properties.
    */
   override fun hashCode(): Int = Objects.hash(LocalDate::class, year, month, day)
 
@@ -113,7 +112,7 @@ public class LocalDate(public val year: Int, public val month: Int, public val d
    * changes.
    *
    * @return a string representation of this object, which includes the class name and the values of
-   * all public properties.
+   *   all public properties.
    */
   override fun toString(): String = "LocalDate(year=$year, month=$month, day=$day)"
 }

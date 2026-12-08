@@ -40,6 +40,7 @@ class CheckRegistry : IssueRegistry() {
 
   override val api: Int
     get() = CURRENT_API
+
   override val minApi: Int
     get() = 2
 
@@ -48,6 +49,6 @@ class CheckRegistry : IssueRegistry() {
       Vendor(
         "firebase",
         identifier = "firebase",
-        feedbackUrl = "https://github.com/firebase/firebase-android-sdk/issues"
+        feedbackUrl = "https://github.com/firebase/firebase-android-sdk/issues",
       )
 }

@@ -70,12 +70,12 @@ class ConcatTests {
       concat(
         constant(ByteString.copyFromUtf8("hello").toByteArray()),
         constant(ByteString.copyFromUtf8(" ").toByteArray()),
-        constant(ByteString.copyFromUtf8("world").toByteArray())
+        constant(ByteString.copyFromUtf8("world").toByteArray()),
       )
     assertEvaluatesTo(
       evaluate(expr),
       encodeValue(ByteString.copyFromUtf8("hello world").toByteArray()),
-      "bytesConcat_withMultipleByteStrings"
+      "bytesConcat_withMultipleByteStrings",
     )
   }
 
@@ -85,12 +85,12 @@ class ConcatTests {
       concat(
         constant(ByteString.copyFromUtf8("hello").toByteArray()),
         constant(ByteString.EMPTY.toByteArray()),
-        constant(ByteString.copyFromUtf8("world").toByteArray())
+        constant(ByteString.copyFromUtf8("world").toByteArray()),
       )
     assertEvaluatesTo(
       evaluate(expr),
       encodeValue(ByteString.copyFromUtf8("helloworld").toByteArray()),
-      "bytesConcat_withEmptyByteString"
+      "bytesConcat_withEmptyByteString",
     )
   }
 
@@ -100,7 +100,7 @@ class ConcatTests {
       concat(
         constant(ByteString.copyFromUtf8("hello").toByteArray()),
         nullValue(),
-        constant(ByteString.copyFromUtf8("world").toByteArray())
+        constant(ByteString.copyFromUtf8("world").toByteArray()),
       )
     assertEvaluatesToNull(evaluate(expr), "bytesConcat_withNull")
   }

@@ -69,13 +69,11 @@ internal suspend fun ByteChannel.send(bytes: ByteArray) {
  * @see commonTest
  * @see send
  */
-internal data class CommonTestScope(
-  val model: GenerativeModel,
-)
+internal data class CommonTestScope(val model: GenerativeModel)
 
 internal data class ResponseInfo(
   val name: String,
-  val statusCode: HttpStatusCode = HttpStatusCode.OK
+  val statusCode: HttpStatusCode = HttpStatusCode.OK,
 )
 
 /** A test that runs under a [CommonTestScope]. */
@@ -140,10 +138,10 @@ internal fun commonTest(
           "cool-model-name",
           generativeBackend = backend,
           controller = apiController,
-          tools = tools
+          tools = tools,
         ),
       requestOptions = RequestOptions(),
-      tools = tools
+      tools = tools,
     )
   CommonTestScope(model).block()
 }
@@ -199,7 +197,7 @@ internal fun commonMultiTurnTest(
         respond(
           channel,
           response.statusCode,
-          headersOf(HttpHeaders.ContentType, "application/json")
+          headersOf(HttpHeaders.ContentType, "application/json"),
         )
       },
       TEST_CLIENT_ID,
@@ -215,10 +213,10 @@ internal fun commonMultiTurnTest(
           "cool-model-name",
           generativeBackend = backend,
           controller = apiController,
-          tools = tools
+          tools = tools,
         ),
       requestOptions = requestOptions,
-      tools = tools
+      tools = tools,
     )
   CommonTestScope(model).block()
 }
@@ -252,7 +250,7 @@ internal fun goldenStreamingFile(
         .filter { it.isNotBlank() }
         .forEach { channel.writeFully("$it$SSE_SEPARATOR".toByteArray()) }
       channel.close()
-    }
+    },
   ) {
     block()
   }
@@ -278,7 +276,7 @@ internal fun goldenVertexStreamingFile(
   goldenStreamingFile(
     responses = listOf(ResponseInfo("vertexai/$name", httpStatusCode)),
     requestHandler = requestHandler,
-    block = block
+    block = block,
   )
 
 /**
@@ -302,7 +300,7 @@ internal fun goldenVertexStreamingFiles(
     responses = responses.map { ResponseInfo("vertexai/${it.name}", it.statusCode) },
     tools = tools,
     requestHandler = requestHandler,
-    block = block
+    block = block,
   )
 
 /**
@@ -327,7 +325,7 @@ internal fun goldenDevAPIStreamingFiles(
     backend = GenerativeBackend.googleAI(),
     tools = tools,
     requestHandler = requestHandler,
-    block = block
+    block = block,
   )
 
 /**
@@ -351,7 +349,7 @@ internal fun goldenDevAPIStreamingFile(
     responses = listOf(ResponseInfo("googleai/$name", httpStatusCode)),
     backend = GenerativeBackend.googleAI(),
     requestHandler = requestHandler,
-    block = block
+    block = block,
   )
 
 /**
@@ -378,7 +376,7 @@ internal fun goldenUnaryFile(
       val goldenFile = loadGoldenFile(fileName)
       val message = goldenFile.readText()
       channel.send(message.toByteArray())
-    }
+    },
   ) {
     block()
   }
@@ -410,7 +408,7 @@ internal fun goldenVertexUnaryFiles(
       val goldenFile = loadGoldenFile(fileName)
       val message = goldenFile.readText()
       channel.send(message.toByteArray())
-    }
+    },
   ) {
     block()
   }
@@ -472,7 +470,7 @@ internal fun goldenDevAPIUnaryFile(
   goldenUnaryFile(
     responses = listOf(ResponseInfo("googleai/$name", httpStatusCode)),
     backend = GenerativeBackend.googleAI(),
-    block = block
+    block = block,
   )
 
 /**

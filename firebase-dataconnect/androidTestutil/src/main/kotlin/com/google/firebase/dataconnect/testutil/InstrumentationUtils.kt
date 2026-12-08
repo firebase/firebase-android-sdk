@@ -35,12 +35,12 @@ class InvalidInstrumentationArgumentException(
   key: String,
   value: String,
   details: String,
-  cause: Throwable? = null
+  cause: Throwable? = null,
 ) :
   Exception(
     "Invalid value for instrumentation argument \"$key\": " +
       "\"$value\" ($details" +
       (if (cause === null) "" else ": ${cause.message}") +
       ")",
-    cause
+    cause,
   )

@@ -180,7 +180,7 @@ class StreamTests {
     assertThat(subscriber.messages.map { it.message.data.toString() })
       .containsExactly(
         "{temperature=25, location={name=Toronto}, conditions=snowy}",
-        "{temperature=50, location={name=London}, conditions=rainy}"
+        "{temperature=50, location={name=London}, conditions=rainy}",
       )
     assertThat(subscriber.result).isNotNull()
     assertThat(subscriber.result!!.result.data.toString()).contains("forecasts")

@@ -158,8 +158,9 @@ class ProtoGraftUnitTest {
       val struct: Struct = structSample.struct
       val structKeyArb = Arb.proto.structKey().filterNot { struct.containsFields(it) }
       val valueByFieldName: Map<String, Value> = valuesToGraft.associateBy { structKeyArb.bind() }
-      val valueByPath: Map<DataConnectPath, Value> =
-        valueByFieldName.mapKeys { entry -> listOf(DataConnectPathSegment.Field(entry.key)) }
+      val valueByPath: Map<DataConnectPath, Value> = valueByFieldName.mapKeys { entry ->
+        listOf(DataConnectPathSegment.Field(entry.key))
+      }
 
       val result = struct.withGraftedInValues(valueByPath)
 
@@ -213,7 +214,7 @@ class ProtoGraftUnitTest {
       Arb.proto.struct(),
       Arb.proto.value(),
       dataConnectPathArb(),
-      Arb.int()
+      Arb.int(),
     ) { struct, valueToGraft, graftPathPrefix, graftPathLastSegmentIndex ->
       val graftPath = graftPathPrefix.withAddedListIndex(graftPathLastSegmentIndex)
       val valueByPath = mapOf(graftPath to valueToGraft)
@@ -292,7 +293,7 @@ class ProtoGraftUnitTest {
       data class DestPathInfo(
         val prefix: DataConnectPath,
         val suffix: DataConnectPath,
-        val fullPath: DataConnectPath
+        val fullPath: DataConnectPath,
       )
       val destPaths =
         pathToNonExistentFieldInExistingStructSequence(struct.struct)
@@ -327,7 +328,7 @@ class ProtoGraftUnitTest {
       propTestConfig,
       structWithAtLeast1ValueOfNotKindArb(Value.KindCase.STRUCT_VALUE),
       Arb.proto.value(),
-      fieldPathSegmentArb()
+      fieldPathSegmentArb(),
     ) { struct, valueToGraft, fieldPathSegment ->
       val nonStructs = struct.walk().filterNot { it.value.isStructValue }.toList()
       val nonStruct = Arb.of(nonStructs).bind()
@@ -359,7 +360,7 @@ class ProtoGraftUnitTest {
         structWithAtLeast1ValueOfNotKindArb(Value.KindCase.STRUCT_VALUE),
         Arb.proto.value(),
         dataConnectPathArb(size = 0..5),
-        Arb.twoValues(fieldPathSegmentArb())
+        Arb.twoValues(fieldPathSegmentArb()),
       ) { struct, valueToGraft, pathSuffix, (fieldSegment1, fieldSegment2) ->
         val nonStructs = struct.walk().filterNot { it.value.isStructValue }.toList()
         val (nonStructPath, nonStructValue) = Arb.of(nonStructs).bind()
@@ -399,7 +400,7 @@ class ProtoGraftUnitTest {
         Arb.proto.value(),
         dataConnectPathArb(size = 0..5),
         listIndexPathSegmentArb(),
-        fieldPathSegmentArb()
+        fieldPathSegmentArb(),
       ) { struct, valueToGraft, pathSuffix, listIndexSegment, fieldSegment ->
         val nonListValues = struct.walk().filterNot { it.value.isListValue }.toList()
         val (nonListValuePath, nonListValueValue) = Arb.of(nonListValues).bind()
@@ -462,7 +463,8 @@ class ProtoGraftUnitTest {
     }
 
   private inline fun <
-    reified E : ProtoGraft.PathListIndexOutOfBoundsException> verifyWithGraftedInStructsThrowsPathListIndexOutOfBoundsException(
+    reified E : ProtoGraft.PathListIndexOutOfBoundsException
+  > verifyWithGraftedInStructsThrowsPathListIndexOutOfBoundsException(
     crossinline outOfRangeListIndexArbFactory: (ListValue) -> Arb<Int>,
     crossinline validateMessage:
       (
@@ -483,7 +485,7 @@ class ProtoGraftUnitTest {
       structWithAtLeast1ListValueArb,
       Arb.proto.value(),
       dataConnectPathArb(size = 0..5),
-      fieldPathSegmentArb()
+      fieldPathSegmentArb(),
     ) { struct, valueToGraft, pathSuffix, fieldSegment ->
       val listValues = struct.walk().filter { it.value.isListValue }.toList()
       val (listValuePath, listValueValue) = Arb.of(listValues).bind()
@@ -534,16 +536,16 @@ private val propTestConfig =
  * objects.
  *
  * @param valueByPath A mutable map that will be populated with the [DataConnectPath] to each
- * grafted [Value]. This map is used to verify the grafting operation in tests.
+ *   grafted [Value]. This map is used to verify the grafting operation in tests.
  * @param struct The base [Struct] onto which other [Value] objects will be grafted.
  * @param valuesToGraft A sequence of [Value] objects to be randomly grafted.
  * @return A new [Struct] instance that is the receiver [Struct] with all the [valuesToGraft]
- * randomly inserted at various paths.
+ *   randomly inserted at various paths.
  */
 private fun PropertyContext.populateStructsByPath(
   valueByPath: MutableMap<DataConnectPath, Value>,
   struct: Struct,
-  valuesToGraft: Sequence<Value>
+  valuesToGraft: Sequence<Value>,
 ): Struct {
   val structKeyArb = Arb.proto.structKey()
   val missingParentsPathArb = Arb.list(fieldPathSegmentArb(string = structKeyArb), 0..3)
@@ -589,9 +591,9 @@ private fun DataConnectPathSegment.toExpectedDescriptionInExceptionMessages(): S
  * root if the path is empty.
  *
  * @param valueByPath A map where keys are [DataConnectPath] objects indicating where a [Value]
- * should be grafted, and values are the [Value] objects to be grafted.
+ *   should be grafted, and values are the [Value] objects to be grafted.
  * @return A new [Struct] instance that is the receiver [Struct] with the provided [valueByPath]
- * grafted into it.
+ *   grafted into it.
  */
 private fun Struct.toExpectedStructWithValuesGraftedInToExistingStruct(
   valueByPath: Map<DataConnectPath, Value>
@@ -665,7 +667,7 @@ private fun PropertyContext.pathToNonExistentFieldInExistingStructSequence(
  * struct will be `{ "a": { "b": { "key": "value" } } }`.
  *
  * @param path The path where the receiver [Value] will be in the returned [Struct]; must not be
- * empty.
+ *   empty.
  * @return A new [Struct] with the receiver [Value] at the specified path
  */
 private fun Value.withParents(path: List<DataConnectPathSegment.Field>): Struct {
@@ -695,7 +697,7 @@ private fun structWithAtLeast1ValueOfNotKindArb(kind: Value.KindCase): Arb<Struc
  */
 private fun structWithAtLeast1ValueMatchingArb(
   valueArb: Arb<Value>,
-  predicate: (Value) -> Boolean
+  predicate: (Value) -> Boolean,
 ): Arb<Struct> {
   val structKeyArb = Arb.proto.structKey()
   val structArb = Arb.proto.struct(key = structKeyArb)
@@ -816,8 +818,9 @@ class ProtoGraftTestingUnitTest {
             withClue("path=${path.toPathString()}") { value shouldBe expectedValue }
           }
         }
-        val prunedResult =
-          result.map { path, value -> if (valueByPath.containsKey(path)) null else value }
+        val prunedResult = result.map { path, value ->
+          if (valueByPath.containsKey(path)) null else value
+        }
         withClue("prunedResult") { prunedResult shouldBe struct.struct }
       }
     }

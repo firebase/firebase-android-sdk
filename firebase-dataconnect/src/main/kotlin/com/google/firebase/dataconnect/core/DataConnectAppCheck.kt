@@ -66,7 +66,7 @@ internal class DataConnectAppCheck(
   }
 
   private class AppCheckTokenListenerImpl(
-    private val dataConnectAppCheckRef: WeakReference<DataConnectAppCheck>,
+    private val dataConnectAppCheckRef: WeakReference<DataConnectAppCheck>
   ) : AppCheckTokenListener {
     override fun onAppCheckTokenChanged(tokenResult: AppCheckTokenResult) {
       dataConnectAppCheckRef.get()?.onTokenChanged(tokenResult.token)

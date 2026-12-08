@@ -27,12 +27,12 @@ import java.util.Objects
  * and/or accessed concurrently from multiple threads and/or coroutines.
  *
  * @property host The host of the Firebase Data Connect service to which to connect (for example,
- * `"myproxy.foo.com"`, `"myproxy.foo.com:9987"`).
+ *   `"myproxy.foo.com"`, `"myproxy.foo.com:9987"`).
  * @property sslEnabled Whether to use SSL for the connection; if `true`, then the connection will
- * be encrypted using SSL and, if false, the connection will _not_ be encrypted and all network
- * transmission will happen in plaintext.
+ *   be encrypted using SSL and, if false, the connection will _not_ be encrypted and all network
+ *   transmission will happen in plaintext.
  * @property cacheSettings The local caching settings; if `null` then do not perform any local
- * caching.
+ *   caching.
  */
 public class DataConnectSettings(
   public val host: String = "firebasedataconnect.googleapis.com",
@@ -45,8 +45,8 @@ public class DataConnectSettings(
    *
    * @param other The object to compare to this for equality.
    * @return true if, and only if, the other object is an instance of [DataConnectSettings] whose
-   * public properties compare equal using the `==` operator to the corresponding properties of this
-   * object.
+   *   public properties compare equal using the `==` operator to the corresponding properties of
+   *   this object.
    */
   override fun equals(other: Any?): Boolean =
     (other is DataConnectSettings) &&
@@ -60,7 +60,7 @@ public class DataConnectSettings(
    * The hash code is _not_ guaranteed to be stable across application restarts.
    *
    * @return the hash code for this object, that incorporates the values of this object's public
-   * properties.
+   *   properties.
    */
   override fun hashCode(): Int =
     Objects.hash(DataConnectSettings::class, host, sslEnabled, cacheSettings)
@@ -75,7 +75,7 @@ public class DataConnectSettings(
    * changes.
    *
    * @return a string representation of this object, which includes the class name and the values of
-   * all public properties.
+   *   all public properties.
    */
   override fun toString(): String =
     "DataConnectSettings(host=$host, sslEnabled=$sslEnabled, cacheSettings=$cacheSettings)"

@@ -41,12 +41,12 @@ object FirebaseAppDistribution {
     } catch (e: HttpResponseException) {
       throw AppDistributionException.fromHttpResponseException(
         AppDistributionException.Reason.ADD_TESTERS_ERROR,
-        e
+        e,
       )
     } catch (e: IOException) {
       throw AppDistributionException.fromIoException(
         AppDistributionException.Reason.ADD_TESTERS_ERROR,
-        e
+        e,
       )
     }
   }
@@ -60,12 +60,12 @@ object FirebaseAppDistribution {
     } catch (e: HttpResponseException) {
       throw AppDistributionException.fromHttpResponseException(
         AppDistributionException.Reason.REMOVE_TESTERS_ERROR,
-        e
+        e,
       )
     } catch (e: IOException) {
       throw AppDistributionException.fromIoException(
         AppDistributionException.Reason.REMOVE_TESTERS_ERROR,
-        e
+        e,
       )
     }
   }

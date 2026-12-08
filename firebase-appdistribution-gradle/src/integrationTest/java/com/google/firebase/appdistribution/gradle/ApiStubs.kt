@@ -37,11 +37,11 @@ class ApiStubs(testGradleProject: TestGradleProject) {
             .withStatus(200)
             .withBody(
               """
-                        {
-                          "integrationState": "INTEGRATED",
-                          "testCertificate": {}
-                        }
-                        """
+              {
+                "integrationState": "INTEGRATED",
+                "testCertificate": {}
+              }
+              """
                 .trimIndent()
             )
         )
@@ -188,12 +188,12 @@ class ApiStubs(testGradleProject: TestGradleProject) {
             .withStatus(200)
             .withBody(
               """
-                          {
-                            "status": "SUCCESS",
-                            "message": "",
-                            "errorCode": 0
-                          }
-                          """
+              {
+                "status": "SUCCESS",
+                "message": "",
+                "errorCode": 0
+              }
+              """
                 .trimIndent()
             )
         )

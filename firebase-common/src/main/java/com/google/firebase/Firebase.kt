@@ -67,7 +67,7 @@ class FirebaseCommonKtxRegistrar : ComponentRegistrar {
       coroutineDispatcher<Background>(),
       coroutineDispatcher<Lightweight>(),
       coroutineDispatcher<Blocking>(),
-      coroutineDispatcher<UiThread>()
+      coroutineDispatcher<UiThread>(),
     )
   }
 }

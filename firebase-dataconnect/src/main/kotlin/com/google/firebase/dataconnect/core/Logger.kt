@@ -116,7 +116,7 @@ internal object LoggerGlobals {
   private fun Logger.logChanges(
     initialLogLevel: LogLevel,
     flow: Flow<LogLevel>,
-    coroutineScope: CoroutineScope
+    coroutineScope: CoroutineScope,
   ) {
     val state = MutableStateFlow(initialLogLevel)
     log(null, initialLogLevel, "Log level set to $initialLogLevel")

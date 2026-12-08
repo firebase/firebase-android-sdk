@@ -38,7 +38,7 @@ fun hasDeferredApiAnnotation(context: JavaContext, methodCall: UElement): Boolea
       UMethod::class.java,
       true,
       UAnonymousClass::class.java,
-      ULambdaExpression::class.java
+      ULambdaExpression::class.java,
     ) as? PsiMethod
   return hasDeferredApiAnnotation(context, method)
 }
@@ -81,9 +81,8 @@ fun lambdaMethod(element: UElement): PsiMethod? {
       ULambdaExpression::class.java,
       true,
       UMethod::class.java,
-      UAnonymousClass::class.java
-    )
-      ?: return null
+      UAnonymousClass::class.java,
+    ) ?: return null
 
   val type = lambda.functionalInterfaceType
   if (type is PsiClassType) {

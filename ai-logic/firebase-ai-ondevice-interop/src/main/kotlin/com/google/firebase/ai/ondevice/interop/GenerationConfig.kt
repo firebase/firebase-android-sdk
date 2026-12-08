@@ -48,6 +48,7 @@ public class ModelConfig(
     return "ModelConfig(releaseStage=$releaseStage, preference=$preference)"
   }
 }
+
 /** Defines the release stage of the model. */
 public enum class ModelReleaseStage {
   /**

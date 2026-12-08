@@ -211,7 +211,7 @@ private constructor(private val sqliteDatabase: SQLiteDatabase, private val logg
   private fun initializeDatabase() {
     sqliteDatabase.execSQL(
       logger,
-      "CREATE TABLE sequence_number (id INTEGER PRIMARY KEY AUTOINCREMENT)"
+      "CREATE TABLE sequence_number (id INTEGER PRIMARY KEY AUTOINCREMENT)",
     )
     sqliteDatabase.execSQL(
       logger,
@@ -219,7 +219,7 @@ private constructor(private val sqliteDatabase: SQLiteDatabase, private val logg
         id INTEGER PRIMARY KEY,
         auth_uid TEXT UNIQUE, -- As provided by the Firebase Auth API
         debug_info TEXT
-      )"""
+      )""",
     )
     sqliteDatabase.execSQL(
       logger,
@@ -231,7 +231,7 @@ private constructor(private val sqliteDatabase: SQLiteDatabase, private val logg
         flags INT NOT NULL, -- Lower 32 bits are required, upper 32 bits are optional
         debug_info TEXT,
         UNIQUE (user_id, entity_id)
-      )"""
+      )""",
     )
     sqliteDatabase.execSQL(
       logger,
@@ -244,7 +244,7 @@ private constructor(private val sqliteDatabase: SQLiteDatabase, private val logg
         expiry BLOB NOT NULL, -- A google.firebase.dataconnect.kotlinsdk.QueryResultExpiry proto
         debug_info TEXT,
         UNIQUE (user_id, query_id)
-      )"""
+      )""",
     )
     sqliteDatabase.execSQL(
       logger,
@@ -252,14 +252,14 @@ private constructor(private val sqliteDatabase: SQLiteDatabase, private val logg
         query_id INTEGER NOT NULL REFERENCES queries(id) ON DELETE CASCADE ON UPDATE CASCADE,
         entity_id INTEGER NOT NULL REFERENCES entities(id) ON DELETE CASCADE ON UPDATE CASCADE,
         PRIMARY KEY (query_id, entity_id)
-      )"""
+      )""",
     )
     // Add an explicit index on the `entity_id` column so that "WHERE entity_id=?" queries are fast.
     // Note that "WHERE query_id=?" queries are _already_ fast because `query_id` is the _first_
     // component of the primary key and, therefore, is implicitly indexed.
     sqliteDatabase.execSQL(
       logger,
-      "CREATE INDEX entity_query_map_entity_index ON entity_query_map(entity_id)"
+      "CREATE INDEX entity_query_map_entity_index ON entity_query_map(entity_id)",
     )
   }
 
@@ -275,11 +275,11 @@ private constructor(private val sqliteDatabase: SQLiteDatabase, private val logg
 
     sqliteDatabase.execSQL(
       logger,
-      "ALTER TABLE queries ADD COLUMN last_update_sequence_number INTEGER"
+      "ALTER TABLE queries ADD COLUMN last_update_sequence_number INTEGER",
     )
     sqliteDatabase.execSQL(
       logger,
-      "ALTER TABLE entities ADD COLUMN last_update_sequence_number INTEGER"
+      "ALTER TABLE entities ADD COLUMN last_update_sequence_number INTEGER",
     )
 
     return newVersion

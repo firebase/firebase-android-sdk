@@ -100,7 +100,7 @@ internal class FirebaseSessionsRegistrar : ComponentRegistrar {
              Follow the guide at https://developer.android.com/kotlin/add-kotlin
 
           3. Or, do the technical workaround described in https://issuetracker.google.com/issues/328687152#comment3
-        """
+          """
             .trimIndent(),
         )
       }

@@ -19,5 +19,5 @@ import com.google.gson.annotations.SerializedName
 
 data class WrappedResponse(
   @SerializedName("result") val status: UploadStatus,
-  @SerializedName("release") val release: Release
+  @SerializedName("release") val release: Release,
 )

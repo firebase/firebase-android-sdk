@@ -25,32 +25,33 @@ import com.google.firestore.v1.Value
  *
  * **Sorting and Window Frames:**
  * - For document-based ([documents]) window frames, [sort] is optional; if no sort expressions are
- * specified, documents are processed in incoming stream (fetch) order. [WindowBound.CURRENT] refers
- * strictly to the current document's position (documents with tied sort values are not included).
+ *   specified, documents are processed in incoming stream (fetch) order. [WindowBound.CURRENT]
+ *   refers strictly to the current document's position (documents with tied sort values are not
+ *   included).
  * - For range-based ([range]) window frames, at least one [sort] expression is required.
- * [WindowBound.CURRENT] is peer-inclusive (like SQL `CURRENT ROW` in `RANGE` mode): it includes all
- * documents whose sort value(s) tie with the current document, making it semantically equivalent to
- * an offset of `0`, but also allowed with multiple or non-numeric sort keys. Range frames bounded
- * only by [WindowBound.CURRENT] and/or [WindowBound.UNBOUNDED] (with no numeric or time offsets)
- * may use multiple [sort] orderings and non-numeric sort values (such as strings or booleans,
- * provided no `unit` is set). Range frames with numeric or time offsets require exactly one [sort]
- * ordering.
+ *   [WindowBound.CURRENT] is peer-inclusive (like SQL `CURRENT ROW` in `RANGE` mode): it includes
+ *   all documents whose sort value(s) tie with the current document, making it semantically
+ *   equivalent to an offset of `0`, but also allowed with multiple or non-numeric sort keys. Range
+ *   frames bounded only by [WindowBound.CURRENT] and/or [WindowBound.UNBOUNDED] (with no numeric or
+ *   time offsets) may use multiple [sort] orderings and non-numeric sort values (such as strings or
+ *   booleans, provided no `unit` is set). Range frames with numeric or time offsets require exactly
+ *   one [sort] ordering.
  * - When no explicit [documents] or [range] frame is specified, omitting [sort] defaults the window
- * frame to `documents(WindowBound.UNBOUNDED, WindowBound.UNBOUNDED)`, whereas specifying [sort]
- * changes the default window frame to `range(WindowBound.UNBOUNDED, WindowBound.CURRENT)`.
+ *   frame to `documents(WindowBound.UNBOUNDED, WindowBound.UNBOUNDED)`, whereas specifying [sort]
+ *   changes the default window frame to `range(WindowBound.UNBOUNDED, WindowBound.CURRENT)`.
  */
 class WindowSpec
 internal constructor(
   internal val partition: List<Expression>,
   internal val sort: List<Ordering>,
   internal val documentsFrame: Frame?,
-  internal val rangeFrame: Frame?
+  internal val rangeFrame: Frame?,
 ) {
 
   internal data class Frame(
     val preceding: Expression,
     val following: Expression,
-    val unit: Expression? = null
+    val unit: Expression? = null,
   )
 
   /**
@@ -66,7 +67,7 @@ internal constructor(
       resolveGroups(arrayOf(expression, *additionalExpressions)),
       this.sort,
       documentsFrame,
-      rangeFrame
+      rangeFrame,
     )
 
   fun partition(fieldName: String, vararg additionalExpressions: Any): WindowSpec =
@@ -74,22 +75,22 @@ internal constructor(
       resolveGroups(arrayOf(fieldName, *additionalExpressions)),
       this.sort,
       documentsFrame,
-      rangeFrame
+      rangeFrame,
     )
 
   /**
    * Specifies the sort order of documents within each partition.
    *
    * - For document-based ([documents]) window frames, `sort` is optional; if no sort expressions
-   * are specified, documents are processed in incoming stream (fetch) order.
+   *   are specified, documents are processed in incoming stream (fetch) order.
    * - For range-based ([range]) window frames, at least one `sort` expression is required. Range
-   * frames whose bounds are only [WindowBound.CURRENT] and/or [WindowBound.UNBOUNDED] may use
-   * multiple `sort` orderings and non-numeric sort values (strings, booleans, provided no time
-   * `unit` is set), whereas range frames with numeric or time offsets require a single `sort`
-   * ordering.
+   *   frames whose bounds are only [WindowBound.CURRENT] and/or [WindowBound.UNBOUNDED] may use
+   *   multiple `sort` orderings and non-numeric sort values (strings, booleans, provided no time
+   *   `unit` is set), whereas range frames with numeric or time offsets require a single `sort`
+   *   ordering.
    * - Setting `sort` without an explicit [documents] or [range] frame changes the default window
-   * frame from `documents(WindowBound.UNBOUNDED, WindowBound.UNBOUNDED)` (when `sort` is omitted)
-   * to `range(WindowBound.UNBOUNDED, WindowBound.CURRENT)` (when `sort` is specified).
+   *   frame from `documents(WindowBound.UNBOUNDED, WindowBound.UNBOUNDED)` (when `sort` is omitted)
+   *   to `range(WindowBound.UNBOUNDED, WindowBound.CURRENT)` (when `sort` is specified).
    */
   fun sort(order: Ordering, vararg additionalOrders: Ordering): WindowSpec =
     WindowSpec(partition, listOf(order, *additionalOrders), documentsFrame, rangeFrame)
@@ -98,15 +99,15 @@ internal constructor(
    * Specifies the sort order of documents within each partition.
    *
    * - For document-based ([documents]) window frames, `sort` is optional; if no sort expressions
-   * are specified, documents are processed in incoming stream (fetch) order.
+   *   are specified, documents are processed in incoming stream (fetch) order.
    * - For range-based ([range]) window frames, at least one `sort` expression is required. Range
-   * frames whose bounds are only [WindowBound.CURRENT] and/or [WindowBound.UNBOUNDED] may use
-   * multiple `sort` orderings and non-numeric sort values (strings, booleans, provided no time
-   * `unit` is set), whereas range frames with numeric or time offsets require a single `sort`
-   * ordering.
+   *   frames whose bounds are only [WindowBound.CURRENT] and/or [WindowBound.UNBOUNDED] may use
+   *   multiple `sort` orderings and non-numeric sort values (strings, booleans, provided no time
+   *   `unit` is set), whereas range frames with numeric or time offsets require a single `sort`
+   *   ordering.
    * - Setting `sort` without an explicit [documents] or [range] frame changes the default window
-   * frame from `documents(WindowBound.UNBOUNDED, WindowBound.UNBOUNDED)` (when `sort` is omitted)
-   * to `range(WindowBound.UNBOUNDED, WindowBound.CURRENT)` (when `sort` is specified).
+   *   frame from `documents(WindowBound.UNBOUNDED, WindowBound.UNBOUNDED)` (when `sort` is omitted)
+   *   to `range(WindowBound.UNBOUNDED, WindowBound.CURRENT)` (when `sort` is specified).
    */
   fun sort(orders: List<Ordering>): WindowSpec =
     WindowSpec(partition, orders.toList(), documentsFrame, rangeFrame)
@@ -124,7 +125,7 @@ internal constructor(
       partition,
       sort,
       null,
-      Frame(toBoundaryExpr(preceding), toBoundaryExpr(following), unit?.let(Expression::constant))
+      Frame(toBoundaryExpr(preceding), toBoundaryExpr(following), unit?.let(Expression::constant)),
     )
 
   /**
@@ -134,13 +135,13 @@ internal constructor(
    * documents are processed in incoming stream (fetch) order.
    *
    * @param preceding The start of the window frame relative to the current document. A positive
-   * integer (e.g. `2`) includes up to that many documents before the current document. A negative
-   * integer (e.g. `-1`) indicates a boundary following the current document, enabling frames that
-   * start after the current document.
+   *   integer (e.g. `2`) includes up to that many documents before the current document. A negative
+   *   integer (e.g. `-1`) indicates a boundary following the current document, enabling frames that
+   *   start after the current document.
    * @param following The end of the window frame relative to the current document. A positive
-   * integer (e.g. `2`) includes up to that many documents after the current document. A negative
-   * integer (e.g. `-1`) indicates a boundary preceding the current document, enabling frames that
-   * end before the current document (e.g. excluding the current document).
+   *   integer (e.g. `2`) includes up to that many documents after the current document. A negative
+   *   integer (e.g. `-1`) indicates a boundary preceding the current document, enabling frames that
+   *   end before the current document (e.g. excluding the current document).
    * @return A new [WindowSpec] with the specified document-count frame.
    */
   fun documents(preceding: Int, following: Int): WindowSpec =
@@ -156,15 +157,15 @@ internal constructor(
    * incoming stream (fetch) order.
    *
    * @param preceding The symbolic lower boundary ([WindowBound.UNBOUNDED] or [WindowBound.CURRENT]
-   * ). For numeric offsets (where a positive integer such as `2` includes up to that many documents
-   * before the current document, and a negative integer such as `-1` indicates a boundary following
-   * the current document, enabling frames that start after the current document), use the `(Int,
-   * Int)` or `(Any, Any)` overload.
+   *   ). For numeric offsets (where a positive integer such as `2` includes up to that many
+   *   documents before the current document, and a negative integer such as `-1` indicates a
+   *   boundary following the current document, enabling frames that start after the current
+   *   document), use the `(Int, Int)` or `(Any, Any)` overload.
    * @param following The symbolic upper boundary ([WindowBound.UNBOUNDED] or [WindowBound.CURRENT]
-   * ). For numeric offsets (where a positive integer such as `2` includes up to that many documents
-   * after the current document, and a negative integer such as `-1` indicates a boundary preceding
-   * the current document, enabling frames that end before the current document), use the `(Int,
-   * Int)` or `(Any, Any)` overload.
+   *   ). For numeric offsets (where a positive integer such as `2` includes up to that many
+   *   documents after the current document, and a negative integer such as `-1` indicates a
+   *   boundary preceding the current document, enabling frames that end before the current
+   *   document), use the `(Int, Int)` or `(Any, Any)` overload.
    * @return A new [WindowSpec] with the specified document-count frame.
    */
   fun documents(preceding: WindowBound, following: WindowBound): WindowSpec =
@@ -177,13 +178,13 @@ internal constructor(
    * documents are processed in incoming stream (fetch) order.
    *
    * @param preceding The start of the window frame relative to the current document. A positive
-   * integer (e.g. `2`) includes up to that many documents before the current document. A negative
-   * integer (e.g. `-1`) indicates a boundary following the current document, enabling frames that
-   * start after the current document.
+   *   integer (e.g. `2`) includes up to that many documents before the current document. A negative
+   *   integer (e.g. `-1`) indicates a boundary following the current document, enabling frames that
+   *   start after the current document.
    * @param following The end of the window frame relative to the current document. A positive
-   * integer (e.g. `2`) includes up to that many documents after the current document. A negative
-   * integer (e.g. `-1`) indicates a boundary preceding the current document, enabling frames that
-   * end before the current document (e.g. excluding the current document).
+   *   integer (e.g. `2`) includes up to that many documents after the current document. A negative
+   *   integer (e.g. `-1`) indicates a boundary preceding the current document, enabling frames that
+   *   end before the current document (e.g. excluding the current document).
    * @return A new [WindowSpec] with the specified document-count frame.
    */
   fun documents(preceding: Expression, following: Expression): WindowSpec =
@@ -198,14 +199,15 @@ internal constructor(
    * documents are processed in incoming stream (fetch) order.
    *
    * @param preceding The start of the window frame relative to the current document (e.g. an
-   * integer offset, [WindowBound], or [Expression]). A positive integer (e.g. `2`) includes up to
-   * that many documents before the current document. A negative integer (e.g. `-1`) indicates a
-   * boundary following the current document, enabling frames that start after the current document.
+   *   integer offset, [WindowBound], or [Expression]). A positive integer (e.g. `2`) includes up to
+   *   that many documents before the current document. A negative integer (e.g. `-1`) indicates a
+   *   boundary following the current document, enabling frames that start after the current
+   *   document.
    * @param following The end of the window frame relative to the current document (e.g. an integer
-   * offset, [WindowBound], or [Expression]). A positive integer (e.g. `2`) includes up to that many
-   * documents after the current document. A negative integer (e.g. `-1`) indicates a boundary
-   * preceding the current document, enabling frames that end before the current document (e.g.
-   * excluding the current document).
+   *   offset, [WindowBound], or [Expression]). A positive integer (e.g. `2`) includes up to that
+   *   many documents after the current document. A negative integer (e.g. `-1`) indicates a
+   *   boundary preceding the current document, enabling frames that end before the current document
+   *   (e.g. excluding the current document).
    * @return A new [WindowSpec] with the specified document-count frame.
    */
   fun documents(preceding: Any, following: Any): WindowSpec =
@@ -218,13 +220,13 @@ internal constructor(
    * is peer-inclusive (equivalent to [WindowBound.CURRENT] in a range frame).
    *
    * @param preceding The lower bound offset relative to the current document's sort value. A
-   * positive offset subtracts from the current document's sort value (looking into the past). A
-   * negative offset adds to the current document's sort value (shifting the lower boundary past the
-   * current document). For a descending sort, the direction is reversed.
+   *   positive offset subtracts from the current document's sort value (looking into the past). A
+   *   negative offset adds to the current document's sort value (shifting the lower boundary past
+   *   the current document). For a descending sort, the direction is reversed.
    * @param following The upper bound offset relative to the current document's sort value. A
-   * positive offset adds to the current document's sort value (looking into the future). A negative
-   * offset subtracts from the current document's sort value (shifting the upper boundary before the
-   * current document). For a descending sort, the direction is reversed.
+   *   positive offset adds to the current document's sort value (looking into the future). A
+   *   negative offset subtracts from the current document's sort value (shifting the upper boundary
+   *   before the current document). For a descending sort, the direction is reversed.
    * @return A new [WindowSpec] with the specified range frame.
    */
   fun range(preceding: Int, following: Int): WindowSpec = withRangeFrame(preceding, following, null)
@@ -239,15 +241,15 @@ internal constructor(
    * string or boolean sort field is rejected by the backend).
    *
    * @param preceding The lower bound offset relative to the current document's sort value. A
-   * positive offset subtracts from the current document's sort value (looking into the past). A
-   * negative offset adds to the current document's sort value (shifting the lower boundary past the
-   * current document). For a descending sort, the direction is reversed.
+   *   positive offset subtracts from the current document's sort value (looking into the past). A
+   *   negative offset adds to the current document's sort value (shifting the lower boundary past
+   *   the current document). For a descending sort, the direction is reversed.
    * @param following The upper bound offset relative to the current document's sort value. A
-   * positive offset adds to the current document's sort value (looking into the future). A negative
-   * offset subtracts from the current document's sort value (shifting the upper boundary before the
-   * current document). For a descending sort, the direction is reversed.
+   *   positive offset adds to the current document's sort value (looking into the future). A
+   *   negative offset subtracts from the current document's sort value (shifting the upper boundary
+   *   before the current document). For a descending sort, the direction is reversed.
    * @param unit The time unit for the range offsets. When a unit is specified, offsets must be
-   * whole numbers.
+   *   whole numbers.
    * @return A new [WindowSpec] with the specified range frame.
    */
   fun range(preceding: Int, following: Int, unit: String): WindowSpec =
@@ -265,15 +267,15 @@ internal constructor(
    * booleans) are supported.
    *
    * @param preceding The symbolic lower boundary ([WindowBound.UNBOUNDED] or [WindowBound.CURRENT]
-   * ). For numeric offsets (where a positive offset subtracts from the current document's sort
-   * value, looking into the past, and a negative offset adds to the current document's sort value,
-   * shifting the lower boundary past the current document), use the numeric or `(Any, Any)`
-   * overload.
+   *   ). For numeric offsets (where a positive offset subtracts from the current document's sort
+   *   value, looking into the past, and a negative offset adds to the current document's sort
+   *   value, shifting the lower boundary past the current document), use the numeric or `(Any,
+   *   Any)` overload.
    * @param following The symbolic upper boundary ([WindowBound.UNBOUNDED] or [WindowBound.CURRENT]
-   * ). For numeric offsets (where a positive offset adds to the current document's sort value,
-   * looking into the future, and a negative offset subtracts from the current document's sort
-   * value, shifting the upper boundary before the current document), use the numeric or `(Any,
-   * Any)` overload.
+   *   ). For numeric offsets (where a positive offset adds to the current document's sort value,
+   *   looking into the future, and a negative offset subtracts from the current document's sort
+   *   value, shifting the upper boundary before the current document), use the numeric or `(Any,
+   *   Any)` overload.
    * @return A new [WindowSpec] with the specified range frame.
    */
   fun range(preceding: WindowBound, following: WindowBound): WindowSpec =
@@ -290,16 +292,17 @@ internal constructor(
    * backend).
    *
    * @param preceding The symbolic lower boundary ([WindowBound.UNBOUNDED] or [WindowBound.CURRENT]
-   * ). For numeric offsets (where a positive offset subtracts from the current document's sort
-   * value, looking into the past, and a negative offset adds to the current document's sort value,
-   * shifting the lower boundary past the current document), use the `(Any, Any, String)` overload.
+   *   ). For numeric offsets (where a positive offset subtracts from the current document's sort
+   *   value, looking into the past, and a negative offset adds to the current document's sort
+   *   value, shifting the lower boundary past the current document), use the `(Any, Any, String)`
+   *   overload.
    * @param following The symbolic upper boundary ([WindowBound.UNBOUNDED] or [WindowBound.CURRENT]
-   * ). For numeric offsets (where a positive offset adds to the current document's sort value,
-   * looking into the future, and a negative offset subtracts from the current document's sort
-   * value, shifting the upper boundary before the current document), use the `(Any, Any, String)`
-   * overload.
+   *   ). For numeric offsets (where a positive offset adds to the current document's sort value,
+   *   looking into the future, and a negative offset subtracts from the current document's sort
+   *   value, shifting the upper boundary before the current document), use the `(Any, Any, String)`
+   *   overload.
    * @param unit The time unit for the range frame. When a unit is specified, offsets must be whole
-   * numbers.
+   *   numbers.
    * @return A new [WindowSpec] with the specified range frame.
    */
   fun range(preceding: WindowBound, following: WindowBound, unit: String): WindowSpec =
@@ -313,13 +316,13 @@ internal constructor(
    * offsets require a single numeric [sort] expression.
    *
    * @param preceding The lower bound offset relative to the current document's sort value. A
-   * positive offset subtracts from the current document's sort value (looking into the past). A
-   * negative offset adds to the current document's sort value (shifting the lower boundary past the
-   * current document). For a descending sort, the direction is reversed.
+   *   positive offset subtracts from the current document's sort value (looking into the past). A
+   *   negative offset adds to the current document's sort value (shifting the lower boundary past
+   *   the current document). For a descending sort, the direction is reversed.
    * @param following The upper bound offset relative to the current document's sort value. A
-   * positive offset adds to the current document's sort value (looking into the future). A negative
-   * offset subtracts from the current document's sort value (shifting the upper boundary before the
-   * current document). For a descending sort, the direction is reversed.
+   *   positive offset adds to the current document's sort value (looking into the future). A
+   *   negative offset subtracts from the current document's sort value (shifting the upper boundary
+   *   before the current document). For a descending sort, the direction is reversed.
    * @return A new [WindowSpec] with the specified range frame.
    */
   fun range(preceding: Double, following: Double): WindowSpec =
@@ -336,15 +339,15 @@ internal constructor(
    * Range frames with numeric or time offsets require a single [sort] expression.
    *
    * @param preceding The lower bound offset relative to the current document's sort value. A
-   * positive offset subtracts from the current document's sort value (looking into the past). A
-   * negative offset adds to the current document's sort value (shifting the lower boundary past the
-   * current document). For a descending sort, the direction is reversed.
+   *   positive offset subtracts from the current document's sort value (looking into the past). A
+   *   negative offset adds to the current document's sort value (shifting the lower boundary past
+   *   the current document). For a descending sort, the direction is reversed.
    * @param following The upper bound offset relative to the current document's sort value. A
-   * positive offset adds to the current document's sort value (looking into the future). A negative
-   * offset subtracts from the current document's sort value (shifting the upper boundary before the
-   * current document). For a descending sort, the direction is reversed.
+   *   positive offset adds to the current document's sort value (looking into the future). A
+   *   negative offset subtracts from the current document's sort value (shifting the upper boundary
+   *   before the current document). For a descending sort, the direction is reversed.
    * @param unit The time unit for the range offsets. When a unit is specified, offsets must be
-   * whole numbers.
+   *   whole numbers.
    * @return A new [WindowSpec] with the specified range frame.
    */
   fun range(preceding: Double, following: Double, unit: String): WindowSpec =
@@ -359,15 +362,15 @@ internal constructor(
    * and non-numeric sort values.
    *
    * @param preceding The lower bound offset relative to the current document's sort value (e.g. a
-   * numeric offset, [WindowBound], or [Expression]). A positive offset subtracts from the current
-   * document's sort value (looking into the past). A negative offset adds to the current document's
-   * sort value (shifting the lower boundary past the current document). For a descending sort, the
-   * direction is reversed.
+   *   numeric offset, [WindowBound], or [Expression]). A positive offset subtracts from the current
+   *   document's sort value (looking into the past). A negative offset adds to the current
+   *   document's sort value (shifting the lower boundary past the current document). For a
+   *   descending sort, the direction is reversed.
    * @param following The upper bound offset relative to the current document's sort value (e.g. a
-   * numeric offset, [WindowBound], or [Expression]). A positive offset adds to the current
-   * document's sort value (looking into the future). A negative offset subtracts from the current
-   * document's sort value (shifting the upper boundary before the current document). For a
-   * descending sort, the direction is reversed.
+   *   numeric offset, [WindowBound], or [Expression]). A positive offset adds to the current
+   *   document's sort value (looking into the future). A negative offset subtracts from the current
+   *   document's sort value (shifting the upper boundary before the current document). For a
+   *   descending sort, the direction is reversed.
    * @return A new [WindowSpec] with the specified range frame.
    */
   fun range(preceding: Any, following: Any): WindowSpec = withRangeFrame(preceding, following, null)
@@ -382,17 +385,17 @@ internal constructor(
    * `unit` on a string or boolean sort field is rejected by the backend).
    *
    * @param preceding The lower bound offset relative to the current document's sort value (e.g. a
-   * numeric offset, [WindowBound], or [Expression]). A positive offset subtracts from the current
-   * document's sort value (looking into the past). A negative offset adds to the current document's
-   * sort value (shifting the lower boundary past the current document). For a descending sort, the
-   * direction is reversed.
+   *   numeric offset, [WindowBound], or [Expression]). A positive offset subtracts from the current
+   *   document's sort value (looking into the past). A negative offset adds to the current
+   *   document's sort value (shifting the lower boundary past the current document). For a
+   *   descending sort, the direction is reversed.
    * @param following The upper bound offset relative to the current document's sort value (e.g. a
-   * numeric offset, [WindowBound], or [Expression]). A positive offset adds to the current
-   * document's sort value (looking into the future). A negative offset subtracts from the current
-   * document's sort value (shifting the upper boundary before the current document). For a
-   * descending sort, the direction is reversed.
+   *   numeric offset, [WindowBound], or [Expression]). A positive offset adds to the current
+   *   document's sort value (looking into the future). A negative offset subtracts from the current
+   *   document's sort value (shifting the upper boundary before the current document). For a
+   *   descending sort, the direction is reversed.
    * @param unit The time unit for the range offsets. When a unit is specified, offsets must be
-   * whole numbers.
+   *   whole numbers.
    * @return A new [WindowSpec] with the specified range frame.
    */
   fun range(preceding: Any, following: Any, unit: String): WindowSpec =
@@ -406,13 +409,13 @@ internal constructor(
    * and non-numeric sort values.
    *
    * @param preceding The lower bound offset relative to the current document's sort value. A
-   * positive offset subtracts from the current document's sort value (looking into the past). A
-   * negative offset adds to the current document's sort value (shifting the lower boundary past the
-   * current document). For a descending sort, the direction is reversed.
+   *   positive offset subtracts from the current document's sort value (looking into the past). A
+   *   negative offset adds to the current document's sort value (shifting the lower boundary past
+   *   the current document). For a descending sort, the direction is reversed.
    * @param following The upper bound offset relative to the current document's sort value. A
-   * positive offset adds to the current document's sort value (looking into the future). A negative
-   * offset subtracts from the current document's sort value (shifting the upper boundary before the
-   * current document). For a descending sort, the direction is reversed.
+   *   positive offset adds to the current document's sort value (looking into the future). A
+   *   negative offset subtracts from the current document's sort value (shifting the upper boundary
+   *   before the current document). For a descending sort, the direction is reversed.
    * @return A new [WindowSpec] with the specified range frame.
    */
   fun range(preceding: Expression, following: Expression): WindowSpec =
@@ -428,15 +431,15 @@ internal constructor(
    * `unit` on a string or boolean sort field is rejected by the backend).
    *
    * @param preceding The lower bound offset relative to the current document's sort value. A
-   * positive offset subtracts from the current document's sort value (looking into the past). A
-   * negative offset adds to the current document's sort value (shifting the lower boundary past the
-   * current document). For a descending sort, the direction is reversed.
+   *   positive offset subtracts from the current document's sort value (looking into the past). A
+   *   negative offset adds to the current document's sort value (shifting the lower boundary past
+   *   the current document). For a descending sort, the direction is reversed.
    * @param following The upper bound offset relative to the current document's sort value. A
-   * positive offset adds to the current document's sort value (looking into the future). A negative
-   * offset subtracts from the current document's sort value (shifting the upper boundary before the
-   * current document). For a descending sort, the direction is reversed.
+   *   positive offset adds to the current document's sort value (looking into the future). A
+   *   negative offset subtracts from the current document's sort value (shifting the upper boundary
+   *   before the current document). For a descending sort, the direction is reversed.
    * @param unit The time unit for the range offsets. When a unit is specified, offsets must be
-   * whole numbers.
+   *   whole numbers.
    * @return A new [WindowSpec] with the specified range frame.
    */
   fun range(preceding: Expression, following: Expression, unit: String): WindowSpec =
@@ -468,7 +471,7 @@ internal constructor(
     val fields =
       mutableMapOf(
         "preceding" to frame.preceding.toProto(userDataReader),
-        "following" to frame.following.toProto(userDataReader)
+        "following" to frame.following.toProto(userDataReader),
       )
     frame.unit?.let { fields["unit"] = it.toProto(userDataReader) }
     return encodeValue(fields)

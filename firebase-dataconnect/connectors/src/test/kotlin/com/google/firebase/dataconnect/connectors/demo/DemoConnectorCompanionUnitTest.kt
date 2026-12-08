@@ -58,7 +58,7 @@ class DemoConnectorCompanionUnitTest {
     FirebaseAppUnitTestingRule(
       appNameKey = "ex2bk4bks2",
       applicationIdKey = "2f2c3gdydn",
-      projectIdKey = "kzbqx23hhn"
+      projectIdKey = "kzbqx23hhn",
     )
 
   @Test

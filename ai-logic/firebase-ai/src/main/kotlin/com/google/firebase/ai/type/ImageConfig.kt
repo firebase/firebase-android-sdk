@@ -28,7 +28,7 @@ import kotlinx.serialization.Serializable
 public class ImageConfig
 private constructor(
   internal val aspectRatio: AspectRatio? = null,
-  internal val imageSize: ImageSize? = null
+  internal val imageSize: ImageSize? = null,
 ) {
   /** Builder for creating a [ImageConfig]. */
   public class Builder {

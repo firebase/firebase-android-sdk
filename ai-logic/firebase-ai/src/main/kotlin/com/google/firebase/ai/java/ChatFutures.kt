@@ -40,7 +40,7 @@ public abstract class ChatFutures internal constructor() {
    * will remain unchanged.
    *
    * @param prompt The input(s) that, together with the history, will be given to the model as the
-   * prompt.
+   *   prompt.
    * @throws InvalidStateException if [prompt] is not coming from the 'user' role
    * @throws InvalidStateException if the [Chat] instance has an active request
    */
@@ -56,7 +56,7 @@ public abstract class ChatFutures internal constructor() {
    * will remain unchanged.
    *
    * @param prompt The input(s) that, together with the history, will be given to the model as the
-   * prompt.
+   *   prompt.
    * @throws InvalidStateException if [prompt] is not coming from the 'user' role
    * @throws InvalidStateException if the [Chat] instance has an active request
    */
@@ -67,7 +67,9 @@ public abstract class ChatFutures internal constructor() {
 
   private class FuturesImpl(private val chat: Chat) : ChatFutures() {
     override fun sendMessage(prompt: Content): ListenableFuture<GenerateContentResponse> =
-      SuspendToFutureAdapter.launchFuture { chat.sendMessage(prompt) }
+      SuspendToFutureAdapter.launchFuture {
+        chat.sendMessage(prompt)
+      }
 
     override fun sendMessageStream(prompt: Content): Publisher<GenerateContentResponse> =
       chat.sendMessageStream(prompt).asPublisher()

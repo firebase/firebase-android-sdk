@@ -42,7 +42,7 @@ abstract class BaseTestCase {
         .setApplicationId(APP_ID)
         .setApiKey(API_KEY)
         .setProjectId("123")
-        .build()
+        .build(),
     )
   }
 

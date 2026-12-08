@@ -298,7 +298,7 @@ private val propTestConfig =
  * A path is eligible for pruning if all of the following hold:
  * 1. The last path segment is a field (not a list index).
  * 2. The value is either a [Struct] or a [ListValue]; if it is a [ListValue] then it is either
- * empty or contains all [Struct] values.
+ *    empty or contains all [Struct] values.
  */
 private fun DataConnectPath.isEligibleForPruning(value: Value): Boolean {
   if (isEmpty()) {
@@ -400,15 +400,14 @@ private class PrunableStructArb(
     }
 
     val prunedValueByPath = mutableMapOf<DataConnectPath, PrunedValue>()
-    val prunedStruct =
-      struct.map { path, value ->
-        if (path !in pathsToPrune) {
-          value
-        } else {
-          prunedValueByPath[path] = value.toPrunedValue()
-          null
-        }
+    val prunedStruct = struct.map { path, value ->
+      if (path !in pathsToPrune) {
+        value
+      } else {
+        prunedValueByPath[path] = value.toPrunedValue()
+        null
       }
+    }
     check(prunedValueByPath.keys == pathsToPrune)
 
     return Sample(
@@ -418,7 +417,7 @@ private class PrunableStructArb(
         ProtoPrune.PruneStructResult(
           prunedStruct = prunedStruct,
           prunedValueByPath = prunedValueByPath.toMap(),
-        )
+        ),
     )
   }
 }
@@ -499,15 +498,14 @@ private class PrunableListValueArb : Arb<PrunableListValueArb.Sample>() {
     }
 
     val prunedValueByPath = mutableMapOf<DataConnectPath, PrunedValue>()
-    val prunedListValue =
-      listValue.map { path, value ->
-        if (path !in pathsToPrune) {
-          value
-        } else {
-          prunedValueByPath[path] = value.toPrunedValue()
-          null
-        }
+    val prunedListValue = listValue.map { path, value ->
+      if (path !in pathsToPrune) {
+        value
+      } else {
+        prunedValueByPath[path] = value.toPrunedValue()
+        null
       }
+    }
     check(prunedValueByPath.keys == pathsToPrune)
 
     return Sample(
@@ -517,7 +515,7 @@ private class PrunableListValueArb : Arb<PrunableListValueArb.Sample>() {
         ProtoPrune.PruneListValueResult(
           prunedListValue = prunedListValue,
           prunedValueByPath = prunedValueByPath.toMap(),
-        )
+        ),
     )
   }
 

@@ -56,7 +56,7 @@ internal constructor(
   @Assisted regionOrCustomDomain: String?,
   contextProvider: ContextProvider?,
   @param:Lightweight private val executor: Executor,
-  @UiThread uiExecutor: Executor
+  @UiThread uiExecutor: Executor,
 ) {
   // The network client to use for HTTPS requests.
   private val client: OkHttpClient = OkHttpClient()
@@ -118,7 +118,7 @@ internal constructor(
   /** Returns a reference to the callable HTTPS trigger with the provided URL and call options. */
   public fun getHttpsCallableFromUrl(
     url: URL,
-    options: HttpsCallableOptions
+    options: HttpsCallableOptions,
   ): HttpsCallableReference {
     return HttpsCallableReference(this, url, HttpsCallOptions(options))
   }
@@ -175,7 +175,7 @@ internal constructor(
   internal fun call(
     name: String,
     data: Any?,
-    options: HttpsCallOptions
+    options: HttpsCallOptions,
   ): Task<HttpsCallableResult> {
     return providerInstalled.task
       .continueWithTask(executor) { contextProvider.getContext(options.limitedUseAppCheckTokens) }
@@ -221,7 +221,7 @@ internal constructor(
     url: URL,
     data: Any?,
     context: HttpsCallableContext?,
-    options: HttpsCallOptions
+    options: HttpsCallOptions,
   ): Task<HttpsCallableResult?> {
     Preconditions.checkNotNull(url, "url cannot be null")
     val body: MutableMap<String?, Any?> = HashMap()
@@ -252,7 +252,7 @@ internal constructor(
                 FirebaseFunctionsException.Code.DEADLINE_EXCEEDED.name,
                 FirebaseFunctionsException.Code.DEADLINE_EXCEEDED,
                 null,
-                e
+                e,
               )
             tcs.setException(exception)
           } else {
@@ -261,7 +261,7 @@ internal constructor(
                 FirebaseFunctionsException.Code.INTERNAL.name,
                 FirebaseFunctionsException.Code.INTERNAL,
                 null,
-                e
+                e,
               )
             tcs.setException(exception)
           }
@@ -293,7 +293,7 @@ internal constructor(
                   "Response is not valid JSON object.",
                   FirebaseFunctionsException.Code.INTERNAL,
                   null,
-                  je
+                  je,
                 )
               tcs.setException(e)
               return
@@ -308,7 +308,7 @@ internal constructor(
               FirebaseFunctionsException(
                 "Response is missing data field.",
                 FirebaseFunctionsException.Code.INTERNAL,
-                null
+                null,
               )
             tcs.setException(e)
             return
@@ -324,7 +324,7 @@ internal constructor(
                   "Response contains an invalid value.",
                   FirebaseFunctionsException.Code.INTERNAL,
                   null,
-                  iae
+                  iae,
                 )
               tcs.setException(e)
               return
@@ -339,7 +339,7 @@ internal constructor(
   internal fun stream(
     name: String,
     data: Any?,
-    options: HttpsCallOptions
+    options: HttpsCallOptions,
   ): Publisher<StreamResponse> = stream(getURL(name), data, options)
 
   internal fun stream(url: URL, data: Any?, options: HttpsCallOptions): Publisher<StreamResponse> {
@@ -390,7 +390,7 @@ internal constructor(
               Log.d("FirebaseFunctions", "Failed to update ssl context")
               providerInstalled.setResult(null)
             }
-          }
+          },
         )
       }
     }
@@ -400,7 +400,7 @@ internal constructor(
      *
      * @param app The app for the Firebase project.
      * @param regionOrCustomDomain The region or custom domain for the HTTPS trigger, such as
-     * `"us-central1"` or `"https://mydomain.com"`.
+     *   `"us-central1"` or `"https://mydomain.com"`.
      */
     @JvmStatic
     public fun getInstance(app: FirebaseApp, regionOrCustomDomain: String): FirebaseFunctions {
@@ -425,7 +425,7 @@ internal constructor(
      * Creates a Cloud Functions client with the default app and given region or custom domain.
      *
      * @param regionOrCustomDomain The region or custom domain for the HTTPS trigger, such as
-     * `"us-central1"` or `"https://mydomain.com"`.
+     *   `"us-central1"` or `"https://mydomain.com"`.
      */
     @JvmStatic
     public fun getInstance(regionOrCustomDomain: String): FirebaseFunctions {

@@ -65,7 +65,7 @@ private class NullableReferenceArb<out T>(
         // This logic was adapted from the implementation of io.kotest.property.arbitrary.orNull.
         RTree(
           wrappedShrinks.value,
-          lazy { listOf(RTree({ NullableReference(null) })) + wrappedShrinks.children.value }
+          lazy { listOf(RTree({ NullableReference(null) })) + wrappedShrinks.children.value },
         )
       }
 

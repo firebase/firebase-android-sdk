@@ -17,5 +17,5 @@ package com.google.firebase.functions
 internal class HttpsCallableContext(
   val authToken: String?,
   val instanceIdToken: String?,
-  val appCheckToken: String?
+  val appCheckToken: String?,
 )

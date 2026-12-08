@@ -74,6 +74,7 @@ class ChatTemplateIntegrationTests {
 
     chat.history.size shouldBe 2
   }
+
   @Test
   fun testTemplateChat_sendMessage_vertexAI(): Unit = runBlocking {
     val chat = AIModels.agentPlatformTemplateModel.startChat("$templateId-vertex-ai", inputs)
@@ -108,7 +109,7 @@ class ChatTemplateIntegrationTests {
     val history =
       listOf(
         content("user") { text("which number is higher, one or ten?") },
-        content("model") { text("Ten.") }
+        content("model") { text("Ten.") },
       )
     val chat = AIModels.googleAITemplateModel.startChat("$templateId-google-ai", inputs, history)
     chat.history.size shouldBe 2
@@ -128,7 +129,7 @@ class ChatTemplateIntegrationTests {
     val history =
       listOf(
         content("user") { text("which number is higher, one or ten?") },
-        content("model") { text("Ten.") }
+        content("model") { text("Ten.") },
       )
     val chat = AIModels.googleAITemplateModel.startChat("$templateId-google-ai", inputs, history)
     chat.history.size shouldBe 2

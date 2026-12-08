@@ -36,7 +36,6 @@ import org.gradle.kotlin.dsl.register
  *
  * To apply this plugin to an Android application or library, simply register the plugin alongside
  * other Gradle plugins in `build.gradle.kts`:
- *
  * ```
  * plugins {
  *   // other plugins
@@ -69,6 +68,6 @@ private fun handleVariant(variant: Variant, tasks: TaskContainer) {
 
   androidTest.sources.java!!.addGeneratedSourceDirectory(
     task,
-    CopySharedWithAndroidTestFiles::outputDirectory
+    CopySharedWithAndroidTestFiles::outputDirectory,
   )
 }

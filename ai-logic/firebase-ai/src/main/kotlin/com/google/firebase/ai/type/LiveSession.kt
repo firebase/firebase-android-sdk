@@ -78,7 +78,7 @@ internal constructor(
     (suspend (SessionResumptionConfig?) -> DefaultClientWebSocketSession)? =
     null,
   private val hasFunction: ((FunctionCallPart) -> Boolean)? = null,
-  private val executeFunction: (suspend (FunctionCallPart) -> FunctionResponsePart)? = null
+  private val executeFunction: (suspend (FunctionCallPart) -> FunctionResponsePart)? = null,
 ) {
   /**
    * Coroutine scope that we batch data on for network related behavior.
@@ -129,8 +129,8 @@ internal constructor(
    * [stopAudioConversation] or [close].
    *
    * @param functionCallHandler A callback function that is invoked whenever the model receives a
-   * function call. The [FunctionResponsePart] that the callback function returns will be
-   * automatically sent to the model.
+   *   function call. The [FunctionResponsePart] that the callback function returns will be
+   *   automatically sent to the model.
    */
   @RequiresPermission(RECORD_AUDIO)
   public suspend fun startAudioConversation(
@@ -140,7 +140,7 @@ internal constructor(
       functionCallHandler = functionCallHandler,
       transcriptHandler = null,
       goAwayHandler = null,
-      enableInterruptions = false
+      enableInterruptions = false,
     )
   }
 
@@ -149,11 +149,10 @@ internal constructor(
    * [stopAudioConversation] or [close].
    *
    * @param functionCallHandler A callback function that is invoked whenever the model receives a
-   * function call. The [FunctionResponsePart] that the callback function returns will be
-   * automatically sent to the model.
-   *
+   *   function call. The [FunctionResponsePart] that the callback function returns will be
+   *   automatically sent to the model.
    * @param enableInterruptions If enabled, allows the user to speak over or interrupt the model's
-   * ongoing reply.
+   *   ongoing reply.
    *
    * **WARNING**: The user interruption feature relies on device-specific support, and may not be
    * consistently available.
@@ -167,7 +166,7 @@ internal constructor(
       functionCallHandler = functionCallHandler,
       transcriptHandler = null,
       goAwayHandler = null,
-      enableInterruptions = enableInterruptions
+      enableInterruptions = enableInterruptions,
     )
   }
 
@@ -176,15 +175,13 @@ internal constructor(
    * [stopAudioConversation] or [close].
    *
    * @param functionCallHandler A callback function that is invoked whenever the model receives a
-   * function call. The [FunctionResponsePart] that the callback function returns will be
-   * automatically sent to the model.
-   *
+   *   function call. The [FunctionResponsePart] that the callback function returns will be
+   *   automatically sent to the model.
    * @param transcriptHandler A callback function that is invoked whenever the model receives a
-   * transcript. The first [Transcription] object is the input transcription, and the second is the
-   * output transcription.
-   *
+   *   transcript. The first [Transcription] object is the input transcription, and the second is
+   *   the output transcription.
    * @param enableInterruptions If enabled, allows the user to speak over or interrupt the model's
-   * ongoing reply.
+   *   ongoing reply.
    *
    * **WARNING**: The user interruption feature relies on device-specific support, and may not be
    * consistently available.
@@ -210,19 +207,16 @@ internal constructor(
    * [stopAudioConversation] or [close].
    *
    * @param functionCallHandler A callback function that is invoked whenever the model receives a
-   * function call. The [FunctionResponsePart] that the callback function returns will be
-   * automatically sent to the model.
-   *
+   *   function call. The [FunctionResponsePart] that the callback function returns will be
+   *   automatically sent to the model.
    * @param transcriptHandler A callback function that is invoked whenever the model receives a
-   * transcript. The first [Transcription] object is the input transcription, and the second is the
-   * output transcription.
-   *
+   *   transcript. The first [Transcription] object is the input transcription, and the second is
+   *   the output transcription.
    * @param goAwayHandler A callback function that is invoked when the server initiates a disconnect
-   * via a [LiveServerGoAway] message. This allows the application to handle server-initiated
-   * session termination gracefully.
-   *
+   *   via a [LiveServerGoAway] message. This allows the application to handle server-initiated
+   *   session termination gracefully.
    * @param enableInterruptions If enabled, allows the user to speak over or interrupt the model's
-   * ongoing reply.
+   *   ongoing reply.
    *
    * **WARNING**: The user interruption feature relies on device-specific support, and may not be
    * consistently available.
@@ -249,7 +243,7 @@ internal constructor(
    * [stopAudioConversation] or [close].
    *
    * @param liveAudioConversationConfig A [LiveAudioConversationConfig] provided by the user to
-   * control the various aspects of the conversation.
+   *   control the various aspects of the conversation.
    */
   @RequiresPermission(RECORD_AUDIO)
   public suspend fun startAudioConversation(
@@ -268,7 +262,7 @@ internal constructor(
         Log.w(
           TAG,
           "startAudioConversation called after the recording has already started. " +
-            "Call stopAudioConversation to close the previous connection."
+            "Call stopAudioConversation to close the previous connection.",
         )
         return@catchAsync
       }
@@ -292,7 +286,7 @@ internal constructor(
       processModelResponses(
         liveAudioConversationConfig.functionCallHandler,
         liveAudioConversationConfig.transcriptHandler,
-        liveAudioConversationConfig.goAwayHandler
+        liveAudioConversationConfig.goAwayHandler,
       )
       listenForModelPlayback(liveAudioConversationConfig.enableInterruptions)
     }
@@ -333,7 +327,6 @@ internal constructor(
    * Call [close] to stop receiving responses from the model.
    *
    * @return A [Flow] which will emit [LiveServerMessage] from the model.
-   *
    * @throws [SessionAlreadyReceivingException] when the session is already receiving.
    * @see stopReceiving
    */
@@ -345,37 +338,37 @@ internal constructor(
 
       // TODO(b/410059569): Remove when fixed
       flow {
-          while (true) {
-            val currentSession = session
-            val response = currentSession.incoming.tryReceive()
-            if (!startedReceiving.get()) break
-            if (response.isClosed) {
-              if (currentSession === session) {
-                break
-              } else {
-                delay(0)
-                continue
-              }
-            }
-            if (response.isFailure) {
-              // No frame is buffered yet. delay(0) returns immediately without suspending, so wait
-              // before polling again instead of spinning a thread at 100% CPU.
-              delay(IDLE_POLL_INTERVAL_MS)
+        while (true) {
+          val currentSession = session
+          val response = currentSession.incoming.tryReceive()
+          if (!startedReceiving.get()) break
+          if (response.isClosed) {
+            if (currentSession === session) {
+              break
+            } else {
+              delay(0)
               continue
             }
-            response
-              .getOrNull()
-              ?.let {
-                JSON.decodeFromString<InternalLiveServerMessage>(
-                  it.readBytes().toString(Charsets.UTF_8)
-                )
-              }
-              ?.let { emit(it.toPublic()) }
-            // delay uses a different scheduler in the backend, so it's "stickier" in its
-            // enforcement when compared to yield.
-            delay(0)
           }
+          if (response.isFailure) {
+            // No frame is buffered yet. delay(0) returns immediately without suspending, so wait
+            // before polling again instead of spinning a thread at 100% CPU.
+            delay(IDLE_POLL_INTERVAL_MS)
+            continue
+          }
+          response
+            .getOrNull()
+            ?.let {
+              JSON.decodeFromString<InternalLiveServerMessage>(
+                it.readBytes().toString(Charsets.UTF_8)
+              )
+            }
+            ?.let { emit(it.toPublic()) }
+          // delay uses a different scheduler in the backend, so it's "stickier" in its
+          // enforcement when compared to yield.
+          delay(0)
         }
+      }
         .onCompletion { stopAudioConversation() }
         .catch { throw FirebaseAIException.from(it) }
 
@@ -416,7 +409,7 @@ internal constructor(
    * responses to the model for you. You do _not_ need to call this method in that case.
    *
    * @param functionList The list of [FunctionResponsePart] instances indicating the function
-   * response from the client.
+   *   response from the client.
    */
   public suspend fun sendFunctionResponse(functionList: List<FunctionResponsePart>) {
     sendFrame(
@@ -432,7 +425,7 @@ internal constructor(
    * [Supported audio formats](https://cloud.google.com/vertex-ai/generative-ai/docs/live-api#supported-audio-formats)
    *
    * @param audio Raw audio data used to update the model on the client's conversation. For best
-   * results, send 16-bit PCM audio at 24kHz.
+   *   results, send 16-bit PCM audio at 24kHz.
    */
   public suspend fun sendAudioRealtime(audio: InlineData) {
     sendFrame(LiveRealtimeInput(audio = audio).toInternal())
@@ -449,8 +442,8 @@ internal constructor(
    * 1 frame per second.
    *
    * @param video Encoded image data extracted from a frame of the video, used to update the model
-   * on the client's conversation, with the corresponding IANA standard MIME type of the video frame
-   * data (for example, `image/png`, `image/jpeg`, and so on).
+   *   on the client's conversation, with the corresponding IANA standard MIME type of the video
+   *   frame data (for example, `image/png`, `image/jpeg`, and so on).
    */
   public suspend fun sendVideoRealtime(video: InlineData) {
     sendFrame(LiveRealtimeInput(video = video).toInternal())
@@ -516,11 +509,10 @@ internal constructor(
    * @param T The type of the data to be sent, which must be serializable.
    * @param data The data object to be encoded and sent.
    */
-  private suspend inline fun <reified T> sendFrame(data: T) =
-    FirebaseAIException.catchAsync {
-      val jsonString = JSON.encodeToString(data)
-      session.send(Frame.Text(jsonString))
-    }
+  private suspend inline fun <reified T> sendFrame(data: T) = FirebaseAIException.catchAsync {
+    val jsonString = JSON.encodeToString(data)
+    session.send(Frame.Text(jsonString))
+  }
 
   /**
    * Sends text to the model.
@@ -557,7 +549,7 @@ internal constructor(
    * configuration (URI, headers, model, system instruction, tools, etc.) as the original session.
    *
    * @param sessionResumption The configuration for session resumption, such as the handle to the
-   * previous session state to restore.
+   *   previous session state to restore.
    */
   @JvmOverloads
   public suspend fun resumeSession(sessionResumption: SessionResumptionConfig? = null) {
@@ -602,16 +594,16 @@ internal constructor(
    * Launched asynchronously on [networkScope].
    *
    * @param functionCallHandler A callback function that is invoked whenever the server receives a
-   * function call.
+   *   function call.
    * @param transcriptHandler A callback function that is invoked whenever the server receives a
-   * transcript.
+   *   transcript.
    * @param goAwayHandler A callback function that is invoked when the server initiates a
-   * disconnect.
+   *   disconnect.
    */
   private fun processModelResponses(
     functionCallHandler: ((FunctionCallPart) -> FunctionResponsePart)?,
     transcriptHandler: ((Transcription?, Transcription?) -> Unit)?,
-    goAwayHandler: ((LiveServerGoAway) -> Unit)?
+    goAwayHandler: ((LiveServerGoAway) -> Unit)?,
   ) {
     receive()
       .onEach {
@@ -620,7 +612,7 @@ internal constructor(
             if (it.functionCalls.isEmpty()) {
               Log.w(
                 TAG,
-                "The model sent a tool call request, but it was missing functions to call."
+                "The model sent a tool call request, but it was missing functions to call.",
               )
             } else if (functionCallHandler != null) {
               // It's fine to suspend here since you can't have a function call running concurrently
@@ -637,14 +629,14 @@ internal constructor(
             } else {
               Log.w(
                 TAG,
-                "Function calls were present in the response, but a functionCallHandler was not provided."
+                "Function calls were present in the response, but a functionCallHandler was not provided.",
               )
             }
           }
           is LiveServerToolCallCancellation -> {
             Log.w(
               TAG,
-              "The model sent a tool cancellation request, but tool cancellation is not supported when using startAudioConversation()."
+              "The model sent a tool cancellation request, but tool cancellation is not supported when using startAudioConversation().",
             )
           }
           is LiveServerContent -> {
@@ -664,7 +656,7 @@ internal constructor(
             // we should only get this message when we initially `connect` in LiveGenerativeModel
             Log.w(
               TAG,
-              "The model sent LiveServerSetupComplete after the connection was established."
+              "The model sent LiveServerSetupComplete after the connection was established.",
             )
           }
           is LiveServerGoAway -> {
@@ -729,7 +721,7 @@ internal constructor(
       @Serializable
       internal data class LiveClientContentData(
         val turns: List<Content.Internal>,
-        val turnComplete: Boolean
+        val turnComplete: Boolean,
       )
     }
 
@@ -761,9 +753,10 @@ internal constructor(
     val video: InlineData? = null,
     val text: String? = null,
     val activityStart: Boolean = false,
-    val activityEnd: Boolean = false
+    val activityEnd: Boolean = false,
   ) {
     @Serializable internal class ActivityStart
+
     @Serializable internal class ActivityEnd
 
     @Serializable
@@ -774,9 +767,10 @@ internal constructor(
         val video: InlineData.Internal? = null,
         val text: String? = null,
         val activityStart: ActivityStart? = null,
-        val activityEnd: ActivityEnd? = null
+        val activityEnd: ActivityEnd? = null,
       )
     }
+
     fun toInternal() =
       Internal(
         Internal.LiveRealtimeInputData(
@@ -784,7 +778,7 @@ internal constructor(
           video?.toInternal(),
           text,
           if (activityStart) ActivityStart() else null,
-          if (activityEnd) ActivityEnd() else null
+          if (activityEnd) ActivityEnd() else null,
         )
       )
   }
@@ -795,7 +789,7 @@ internal constructor(
       AudioTrack.getMinBufferSize(
         24000,
         AudioFormat.CHANNEL_OUT_MONO,
-        AudioFormat.ENCODING_PCM_16BIT
+        AudioFormat.ENCODING_PCM_16BIT,
       )
     @SuppressLint("ThreadPoolCreation")
     val audioDispatcher =
@@ -816,12 +810,11 @@ internal class AudioThreadFactory : ThreadFactory {
   private val policy: ThreadPolicy = audioPolicy()
 
   override fun newThread(task: Runnable?): Thread? {
-    val thread =
-      DEFAULT.newThread {
-        Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO)
-        StrictMode.setThreadPolicy(policy)
-        task?.run()
-      }
+    val thread = DEFAULT.newThread {
+      Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO)
+      StrictMode.setThreadPolicy(policy)
+      task?.run()
+    }
     thread.name = "Firebase Audio Thread #${threadCount.andIncrement}"
     return thread
   }

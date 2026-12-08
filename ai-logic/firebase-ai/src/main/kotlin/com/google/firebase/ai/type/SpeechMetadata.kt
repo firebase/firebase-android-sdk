@@ -25,8 +25,8 @@ import kotlinx.serialization.Serializable
  * says it and the vocal style they should use.
  *
  * @property speaker Identifies which speaker is speaking this turn. When using a
- * [MultiSpeakerVoiceConfig], this should match the [SpeakerVoiceConfig.speaker] of one of the
- * configured speakers.
+ *   [MultiSpeakerVoiceConfig], this should match the [SpeakerVoiceConfig.speaker] of one of the
+ *   configured speakers.
  * @property style A natural language description of the vocal style (such as `"cheerful"`).
  */
 @PublicPreviewAPI

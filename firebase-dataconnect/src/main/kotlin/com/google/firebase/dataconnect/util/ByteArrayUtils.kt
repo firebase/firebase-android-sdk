@@ -23,9 +23,9 @@ package com.google.firebase.dataconnect.util
  * The comparison is performed byte-by-byte from left to right (index 0 upwards) until a difference
  * is found:
  * - If a byte difference is found, the result of comparing the signed values of those two bytes is
- * returned.
+ *   returned.
  * - If no difference is found up to the length of the shorter array, the shorter array is
- * considered lexicographically less than (smaller than) the longer one.
+ *   considered lexicographically less than (smaller than) the longer one.
  * - If the arrays have the same size and identical elements, they are considered equal.
  *
  * This is a backport/alternative to `java.util.Arrays.compare(byte[], byte[])` which is only
@@ -33,7 +33,7 @@ package com.google.firebase.dataconnect.util
  *
  * @param other The [ByteArray] to be compared with this one.
  * @return A negative integer, zero, or a positive integer as this [ByteArray] is lexicographically
- * less than, equal to, or greater than the other [ByteArray], respectively.
+ *   less than, equal to, or greater than the other [ByteArray], respectively.
  */
 internal fun ByteArray.contentCompareTo(other: ByteArray): Int = contentCompare(this, other)
 

@@ -277,7 +277,7 @@ class FirebaseDataConnectIntegrationTest : DataConnectIntegrationTestBase() {
           connector = "TestConnector",
           location = "TestLocation",
           serviceId = "TestServiceId",
-        )
+        ),
       )
 
     val toStringResult = instance.toString()

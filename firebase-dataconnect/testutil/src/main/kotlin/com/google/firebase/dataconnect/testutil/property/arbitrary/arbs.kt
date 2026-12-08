@@ -165,7 +165,9 @@ object DataConnectArb {
   }
 
   fun authToken(string: Arb<String> = Arb.string(size = 8, Codepoint.alphanumeric())): Arb<String> =
-    string.map { "authToken_${it.lowercase()}" }
+    string.map {
+      "authToken_${it.lowercase()}"
+    }
 
   fun authUidString(
     string: Arb<String> = Arb.string(size = 8, Codepoint.alphanumeric())
@@ -174,11 +176,7 @@ object DataConnectArb {
   fun appCheckToken(
     string: Arb<String> = Arb.string(size = 8, Codepoint.alphanumeric())
   ): Arb<String> =
-    string
-      .map { "appCheckToken_${it.lowercase()}" }
-      .withEdgecases(
-        PLACEHOLDER_APP_CHECK_TOKEN,
-      )
+    string.map { "appCheckToken_${it.lowercase()}" }.withEdgecases(PLACEHOLDER_APP_CHECK_TOKEN)
 
   fun unavailableDeferredAuthProvider(): Arb<UnavailableDeferred<InternalAuthProvider>> =
     Arb.constant(UnavailableDeferred(name = "InternalAuthProvider"))
@@ -191,7 +189,7 @@ object DataConnectArb {
     Arb.constant(NotLoggedInInternalAuthProvider)
 
   fun loggedInDeferredAuthProvider(
-    loggedInAuthProvider: Arb<LoggedInInternalAuthProvider> = loggedInAuthProvider(),
+    loggedInAuthProvider: Arb<LoggedInInternalAuthProvider> = loggedInAuthProvider()
   ): Arb<ImmediateDeferred<InternalAuthProvider>> = loggedInAuthProvider.map(::ImmediateDeferred)
 
   fun loggedInAuthProvider(
@@ -221,12 +219,12 @@ object DataConnectArb {
     Arb.constant(UnavailableDeferred(name = "InteropAppCheckTokenProvider"))
 
   fun availableDeferredAppCheckProvider(
-    interopAppCheckTokenProvider: Arb<InteropAppCheckTokenProvider> = appCheckProvider(),
+    interopAppCheckTokenProvider: Arb<InteropAppCheckTokenProvider> = appCheckProvider()
   ): Arb<ImmediateDeferred<InteropAppCheckTokenProvider>> =
     interopAppCheckTokenProvider.map(::ImmediateDeferred)
 
   fun appCheckProvider(
-    token: Arb<String> = appCheckToken(),
+    token: Arb<String> = appCheckToken()
   ): Arb<TestInteropAppCheckTokenProvider> = token.map(::TestInteropAppCheckTokenProvider)
 
   fun appCheckMultiTokenProvider(
@@ -296,10 +294,14 @@ object DataConnectArb {
     arbitrary<SerializersModule> { mockk() }.orNull(nullProbability = 0.333)
 
   fun fieldPathSegment(string: Arb<String> = string()): Arb<DataConnectPathSegment.Field> =
-    string.map { DataConnectPathSegment.Field(it) }
+    string.map {
+      DataConnectPathSegment.Field(it)
+    }
 
   fun listIndexPathSegment(int: Arb<Int> = Arb.int()): Arb<DataConnectPathSegment.ListIndex> =
-    int.map { DataConnectPathSegment.ListIndex(it) }
+    int.map {
+      DataConnectPathSegment.ListIndex(it)
+    }
 
   fun pathSegment(
     field: Arb<DataConnectPathSegment.Field> = fieldPathSegment(),
@@ -475,5 +477,6 @@ fun <T> Arb<T>.next(rs: RandomSource, edgeCase: Boolean): T =
 
 class ProbabilityArb : Arb<Float>() {
   override fun edgecase(rs: RandomSource) = if (rs.random.nextBoolean()) 1.0f else 0.0f
+
   override fun sample(rs: RandomSource) = rs.random.nextFloat().asSample()
 }

@@ -101,7 +101,6 @@ public interface OperationRef<Data, Variables> {
    * ```
    *
    * could define its data class as follows:
-   *
    * ```
    * @Serializable
    * data class GetPersonByIdData(val person: Person?) {
@@ -112,7 +111,6 @@ public interface OperationRef<Data, Variables> {
    *
    * and the deserializer could be retrieved by calling [kotlinx.serialization.serializer] as
    * follows:
-   *
    * ```
    * serializer<GetPersonByIdData>()
    * ```
@@ -132,14 +130,12 @@ public interface OperationRef<Data, Variables> {
    * ```
    *
    * could define its variables class as follows:
-   *
    * ```
    * @Serializable
    * data class InsertPersonVariables(val name: String, val age: Int?)
    * ```
    *
    * and the serializer could be retrieved by calling [kotlinx.serialization.serializer] as follows:
-   *
    * ```
    * serializer<InsertPersonVariables>()
    * ```
@@ -229,8 +225,8 @@ public interface OperationRef<Data, Variables> {
    *
    * @param other The object to compare to this for equality.
    * @return true if, and only if, the other object is an instance of the same implementation of
-   * [OperationRef] whose public properties compare equal using the `==` operator to the
-   * corresponding properties of this object.
+   *   [OperationRef] whose public properties compare equal using the `==` operator to the
+   *   corresponding properties of this object.
    */
   override fun equals(other: Any?): Boolean
 
@@ -240,7 +236,7 @@ public interface OperationRef<Data, Variables> {
    * The hash code is _not_ guaranteed to be stable across application restarts.
    *
    * @return the hash code for this object, that incorporates the values of this object's public
-   * properties.
+   *   properties.
    */
   override fun hashCode(): Int
 
@@ -254,7 +250,7 @@ public interface OperationRef<Data, Variables> {
    * changes.
    *
    * @return a string representation of this object, which includes the class name and the values of
-   * all public properties.
+   *   all public properties.
    */
   override fun toString(): String
 }
@@ -290,8 +286,8 @@ public interface OperationResult<Data, Variables> {
    *
    * @param other The object to compare to this for equality.
    * @return true if, and only if, the other object is an instance of the same implementation of
-   * [OperationResult] whose public properties compare equal using the `==` operator to the
-   * corresponding properties of this object.
+   *   [OperationResult] whose public properties compare equal using the `==` operator to the
+   *   corresponding properties of this object.
    */
   override fun equals(other: Any?): Boolean
 
@@ -301,7 +297,7 @@ public interface OperationResult<Data, Variables> {
    * The hash code is _not_ guaranteed to be stable across application restarts.
    *
    * @return the hash code for this object, that incorporates the values of this object's public
-   * properties.
+   *   properties.
    */
   override fun hashCode(): Int
 
@@ -315,7 +311,7 @@ public interface OperationResult<Data, Variables> {
    * changes.
    *
    * @return a string representation of this object, which includes the class name and the values of
-   * all public properties.
+   *   all public properties.
    */
   override fun toString(): String
 }

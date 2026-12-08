@@ -100,7 +100,7 @@ class LocalDateIntegrationTest : DataConnectIntegrationTestBase() {
       checkAll(
         propTestConfig,
         Arb.dataConnect.tag(),
-        Arb.dataConnect.threeNonNullDatesTestData()
+        Arb.dataConnect.threeNonNullDatesTestData(),
       ) { tag, testDatas ->
         val insertResult = nonNullableDate.insert3(tag, testDatas)
         val queryResult = nonNullableDate.getAllByTagAndValue(tag, testDatas.selected!!.date)
@@ -140,7 +140,7 @@ class LocalDateIntegrationTest : DataConnectIntegrationTestBase() {
       .shouldContainExactlyInAnyOrder(
         insertResult.data.key1.id,
         insertResult.data.key2.id,
-        insertResult.data.key3.id
+        insertResult.data.key3.id,
       )
   }
 
@@ -175,7 +175,7 @@ class LocalDateIntegrationTest : DataConnectIntegrationTestBase() {
       checkAll(
         propTestConfig,
         Arb.dataConnect.tag(),
-        Arb.dataConnect.threePossiblyNullDatesTestData()
+        Arb.dataConnect.threePossiblyNullDatesTestData(),
       ) { tag, testDatas ->
         val insertResult = nullableDate.insert3(tag, testDatas)
         val queryResult = nullableDate.getAllByTagAndValue(tag, testDatas.selected?.date)
@@ -190,7 +190,7 @@ class LocalDateIntegrationTest : DataConnectIntegrationTestBase() {
       checkAll(
         propTestConfig,
         Arb.dataConnect.tag(),
-        Arb.dataConnect.threePossiblyNullDatesTestData()
+        Arb.dataConnect.threePossiblyNullDatesTestData(),
       ) { tag, testDatas ->
         val insertResult = nullableDate.insert3(tag, testDatas)
         val queryResult = nullableDate.getAllByTagAndMaybeValue(tag)
@@ -199,7 +199,7 @@ class LocalDateIntegrationTest : DataConnectIntegrationTestBase() {
           .shouldContainExactlyInAnyOrder(
             insertResult.data.key1.id,
             insertResult.data.key2.id,
-            insertResult.data.key3.id
+            insertResult.data.key3.id,
           )
       }
     }
@@ -245,7 +245,7 @@ class LocalDateIntegrationTest : DataConnectIntegrationTestBase() {
       checkAll(
         propTestConfig,
         Arb.dataConnect.threeNonNullDatesTestData(localDateArb),
-        Arb.dataConnect.tag()
+        Arb.dataConnect.tag(),
       ) { testDatas, tag ->
         val insertResult = nonNullableDate.insert3(tag, testDatas)
         val queryResult = nonNullableDate.getAllByTagAndDefaultValue(tag)
@@ -300,7 +300,7 @@ class LocalDateIntegrationTest : DataConnectIntegrationTestBase() {
       checkAll(
         propTestConfig,
         Arb.dataConnect.threePossiblyNullDatesTestData(dateTestDataArb),
-        Arb.dataConnect.tag()
+        Arb.dataConnect.tag(),
       ) { testDatas, tag ->
         val insertResult = nullableDate.insert3(tag, testDatas)
         val queryResult = nullableDate.getAllByTagAndDefaultValue(tag)
@@ -335,7 +335,7 @@ class LocalDateIntegrationTest : DataConnectIntegrationTestBase() {
       checkAll(
         propTestConfig.copy(iterations = 500),
         Arb.dataConnect.tag(),
-        Arb.dataConnect.invalidDateScalarString()
+        Arb.dataConnect.invalidDateScalarString(),
       ) { tag, testData ->
         val exception =
           shouldThrow<DataConnectException> {
@@ -368,7 +368,7 @@ class LocalDateIntegrationTest : DataConnectIntegrationTestBase() {
       checkAll(
         propTestConfig.copy(iterations = 500),
         Arb.dataConnect.tag(),
-        Arb.dataConnect.invalidDateScalarString()
+        Arb.dataConnect.invalidDateScalarString(),
       ) { tag, testData ->
         val exception =
           shouldThrow<DataConnectException> {
@@ -494,7 +494,7 @@ class LocalDateIntegrationTest : DataConnectIntegrationTestBase() {
         tag = tag,
         value1 = testDatas.testData1?.date,
         value2 = testDatas.testData2?.date,
-        value3 = testDatas.testData3?.date
+        value3 = testDatas.testData3?.date,
       )
 
     suspend fun insert3(
@@ -518,7 +518,7 @@ class LocalDateIntegrationTest : DataConnectIntegrationTestBase() {
 
     suspend fun getAllByTagAndValue(
       tag: String,
-      value: LocalDate?
+      value: LocalDate?,
     ): QueryResult<MultipleKeysData, TagAndValueVariables> =
       getAllByTagAndValue(TagAndValueVariables(tag, value))
 
@@ -529,7 +529,7 @@ class LocalDateIntegrationTest : DataConnectIntegrationTestBase() {
 
     suspend fun getAllByTagAndValue(
       tag: String,
-      value: String
+      value: String,
     ): QueryResult<MultipleKeysData, TagAndStringValueVariables> =
       getAllByTagAndValue(TagAndStringValueVariables(tag, value))
 
@@ -538,9 +538,8 @@ class LocalDateIntegrationTest : DataConnectIntegrationTestBase() {
     ): QueryResult<MultipleKeysData, TagAndStringValueVariables> =
       queries.getAllByTagAndValue(variables).execute()
 
-    suspend fun getAllByTagAndMaybeValue(
-      tag: String,
-    ): QueryResult<MultipleKeysData, TagVariables> = getAllByTagAndMaybeValue(TagVariables(tag))
+    suspend fun getAllByTagAndMaybeValue(tag: String): QueryResult<MultipleKeysData, TagVariables> =
+      getAllByTagAndMaybeValue(TagVariables(tag))
 
     suspend fun getAllByTagAndMaybeValue(
       variables: TagVariables

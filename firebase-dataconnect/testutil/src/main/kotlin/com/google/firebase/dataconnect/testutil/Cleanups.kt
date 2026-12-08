@@ -117,6 +117,7 @@ class Cleanups : AutoCloseable {
 
   interface Cleanup {
     val name: String?
+
     suspend fun cleanup()
   }
 

@@ -28,14 +28,14 @@ public class FunctionDeclaration
 constructor(
   public val name: String,
   public val description: String,
-  public val parameters: FunctionSchema? = null
+  public val parameters: FunctionSchema? = null,
 )
 
 /**
  * Schema defining the structure of function parameters for on-device function calling.
  *
  * @property type The data type of the schema (for example, OBJECT, STRING, INTEGER, BOOLEAN,
- * ARRAY).
+ *   ARRAY).
  * @property description An optional description of what the value represents.
  * @property properties The map of property names to schemas when type is OBJECT.
  * @property required The list of required property names when type is OBJECT.
@@ -52,5 +52,5 @@ constructor(
   public val required: List<String> = emptyList(),
   public val enum: List<String>? = null,
   public val nullable: Boolean? = null,
-  public val items: FunctionSchema? = null
+  public val items: FunctionSchema? = null,
 )

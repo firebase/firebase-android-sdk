@@ -92,7 +92,7 @@ internal class GenerativeModelTesting {
       respond(
         generateContentResponseAsJsonString("text response"),
         HttpStatusCode.OK,
-        headersOf(HttpHeaders.ContentType, "application/json")
+        headersOf(HttpHeaders.ContentType, "application/json"),
       )
     }
 
@@ -103,7 +103,7 @@ internal class GenerativeModelTesting {
         RequestOptions(
           timeout = 5.seconds,
           endpoint = "https://my.custom.endpoint",
-          autoFunctionCallingTurnLimit = 10
+          autoFunctionCallingTurnLimit = 10,
         ),
         mockEngine,
         TEST_CLIENT_ID,
@@ -119,9 +119,9 @@ internal class GenerativeModelTesting {
           CloudGenerativeModelProvider(
             TEST_MODEL_NAME,
             systemInstruction = content { text("system instruction") },
-            controller = apiController
+            controller = apiController,
           ),
-        requestOptions = RequestOptions()
+        requestOptions = RequestOptions(),
       )
 
     withTimeout(5.seconds) { generativeModel.generateContent("my test prompt") }
@@ -144,7 +144,7 @@ internal class GenerativeModelTesting {
       respond(
         generateContentResponseAsJsonString("text response"),
         HttpStatusCode.OK,
-        headersOf(HttpHeaders.ContentType, "application/json")
+        headersOf(HttpHeaders.ContentType, "application/json"),
       )
     }
     val generativeModel = generativeModelWithMockEngine(mockEngine)
@@ -163,7 +163,7 @@ internal class GenerativeModelTesting {
       respond(
         generateContentResponseAsJsonString("text response"),
         HttpStatusCode.OK,
-        headersOf(HttpHeaders.ContentType, "application/json")
+        headersOf(HttpHeaders.ContentType, "application/json"),
       )
     }
     val generativeModel = generativeModelWithMockEngine(mockEngine)
@@ -182,7 +182,7 @@ internal class GenerativeModelTesting {
       respond(
         JSON.encodeToString(CountTokensResponse.Internal(totalTokens = 10)),
         HttpStatusCode.OK,
-        headersOf(HttpHeaders.ContentType, "application/json")
+        headersOf(HttpHeaders.ContentType, "application/json"),
       )
     }
     val generativeModel = generativeModelWithMockEngine(mockEngine)
@@ -201,7 +201,7 @@ internal class GenerativeModelTesting {
       respond(
         generateContentResponseAsJsonString("text response"),
         HttpStatusCode.OK,
-        headersOf(HttpHeaders.ContentType, "application/json")
+        headersOf(HttpHeaders.ContentType, "application/json"),
       )
     }
 
@@ -229,7 +229,7 @@ internal class GenerativeModelTesting {
     val generativeModel =
       GenerativeModel(
         actualModel = CloudGenerativeModelProvider(TEST_MODEL_NAME, controller = apiController),
-        requestOptions = RequestOptions()
+        requestOptions = RequestOptions(),
       )
 
     withTimeout(5.seconds) { generativeModel.generateContent("my test prompt") }
@@ -244,13 +244,14 @@ internal class GenerativeModelTesting {
   fun `exception thrown when using invalid location`() = doBlocking {
     val mockEngine = MockEngine {
       respond(
-        """<!DOCTYPE html>
-           <html lang=en>
-            <title>Error 404 (Not Found)!!1</title>
+        """
+        <!DOCTYPE html>
+                   <html lang=en>
+                    <title>Error 404 (Not Found)!!1</title>
         """
           .trimIndent(),
         HttpStatusCode.NotFound,
-        headersOf(HttpHeaders.ContentType, "text/html; charset=utf-8")
+        headersOf(HttpHeaders.ContentType, "text/html; charset=utf-8"),
       )
     }
 
@@ -273,9 +274,9 @@ internal class GenerativeModelTesting {
         actualModel =
           CloudGenerativeModelProvider(
             "projects/PROJECTID/locations/INVALID_LOCATION/publishers/google/models/$TEST_MODEL_NAME",
-            controller = apiController
+            controller = apiController,
           ),
-        requestOptions = RequestOptions()
+        requestOptions = RequestOptions(),
       )
 
     val exception =
@@ -293,7 +294,7 @@ internal class GenerativeModelTesting {
       respond(
         generateContentResponseAsJsonString("text response"),
         HttpStatusCode.OK,
-        headersOf(HttpHeaders.ContentType, "application/json")
+        headersOf(HttpHeaders.ContentType, "application/json"),
       )
     }
 
@@ -315,7 +316,7 @@ internal class GenerativeModelTesting {
         SafetySetting(
           HarmCategory.HARASSMENT,
           HarmBlockThreshold.MEDIUM_AND_ABOVE,
-          HarmBlockMethod.SEVERITY
+          HarmBlockMethod.SEVERITY,
         )
       )
 
@@ -326,9 +327,9 @@ internal class GenerativeModelTesting {
             TEST_MODEL_NAME,
             safetySettings = safetySettings,
             generativeBackend = GenerativeBackend.googleAI(),
-            controller = apiController
+            controller = apiController,
           ),
-        requestOptions = RequestOptions()
+        requestOptions = RequestOptions(),
       )
 
     val exception =
@@ -343,7 +344,7 @@ internal class GenerativeModelTesting {
       respond(
         generateContentResponseAsJsonString("text response"),
         HttpStatusCode.OK,
-        headersOf(HttpHeaders.ContentType, "application/json")
+        headersOf(HttpHeaders.ContentType, "application/json"),
       )
     }
 
@@ -365,7 +366,7 @@ internal class GenerativeModelTesting {
         SafetySetting(
           HarmCategory.HARASSMENT,
           HarmBlockThreshold.MEDIUM_AND_ABOVE,
-          HarmBlockMethod.SEVERITY
+          HarmBlockMethod.SEVERITY,
         )
       )
 
@@ -376,9 +377,9 @@ internal class GenerativeModelTesting {
             TEST_MODEL_NAME,
             safetySettings = safetySettings,
             generativeBackend = GenerativeBackend.agentPlatform("us-central1"),
-            controller = apiController
+            controller = apiController,
           ),
-        requestOptions = RequestOptions()
+        requestOptions = RequestOptions(),
       )
 
     withTimeout(5.seconds) { generativeModel.generateContent("my test prompt") }
@@ -411,7 +412,7 @@ internal class GenerativeModelTesting {
       respond(
         generateContentResponseAsJsonString("text response"),
         HttpStatusCode.OK,
-        headersOf(HttpHeaders.ContentType, "application/json")
+        headersOf(HttpHeaders.ContentType, "application/json"),
       )
     }
 
@@ -437,9 +438,9 @@ internal class GenerativeModelTesting {
               generationConfig {
                 thinkingConfig = thinkingConfig { thinkingLevel = ThinkingLevel.MEDIUM }
               },
-            controller = apiController
+            controller = apiController,
           ),
-        requestOptions = RequestOptions()
+        requestOptions = RequestOptions(),
       )
 
     withTimeout(5.seconds) { generativeModel.generateContent("my test prompt") }
@@ -461,7 +462,7 @@ internal class GenerativeModelTesting {
       respond(
         generateContentResponseAsJsonString("text response"),
         HttpStatusCode.OK,
-        headersOf(HttpHeaders.ContentType, "application/json")
+        headersOf(HttpHeaders.ContentType, "application/json"),
       )
     }
 
@@ -487,9 +488,9 @@ internal class GenerativeModelTesting {
               generationConfig {
                 speechConfig = SpeechConfig(voice = Voice("Puck"), languageCode = "en-US")
               },
-            controller = apiController
+            controller = apiController,
           ),
-        requestOptions = RequestOptions()
+        requestOptions = RequestOptions(),
       )
 
     withTimeout(5.seconds) { generativeModel.generateContent("my test prompt") }
@@ -503,7 +504,7 @@ internal class GenerativeModelTesting {
       it shouldContainJsonKey "generationConfig"
       it.shouldContainJsonKeyValue(
         "$.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName",
-        "Puck"
+        "Puck",
       )
       it.shouldContainJsonKeyValue("$.generationConfig.speechConfig.languageCode", "en-US")
     }
@@ -515,7 +516,7 @@ internal class GenerativeModelTesting {
       respond(
         generateContentResponseAsJsonString("text response"),
         HttpStatusCode.OK,
-        headersOf(HttpHeaders.ContentType, "application/json")
+        headersOf(HttpHeaders.ContentType, "application/json"),
       )
     }
 
@@ -546,15 +547,15 @@ internal class GenerativeModelTesting {
                         speakerVoiceConfigs =
                           listOf(
                             SpeakerVoiceConfig(speaker = "Speaker1", voice = Voice("Puck")),
-                            SpeakerVoiceConfig(speaker = "Speaker2", voice = Voice("Charon"))
+                            SpeakerVoiceConfig(speaker = "Speaker2", voice = Voice("Charon")),
                           )
                       ),
-                    languageCode = "en-US"
+                    languageCode = "en-US",
                   )
               },
-            controller = apiController
+            controller = apiController,
           ),
-        requestOptions = RequestOptions()
+        requestOptions = RequestOptions(),
       )
 
     withTimeout(5.seconds) { generativeModel.generateContent("my test prompt") }
@@ -568,19 +569,19 @@ internal class GenerativeModelTesting {
       it shouldContainJsonKey "generationConfig"
       it.shouldContainJsonKeyValue(
         "$.generationConfig.speechConfig.multiSpeakerVoiceConfig.speakerVoiceConfigs[0].speaker",
-        "Speaker1"
+        "Speaker1",
       )
       it.shouldContainJsonKeyValue(
         "$.generationConfig.speechConfig.multiSpeakerVoiceConfig.speakerVoiceConfigs[0].voiceConfig.prebuiltVoiceConfig.voiceName",
-        "Puck"
+        "Puck",
       )
       it.shouldContainJsonKeyValue(
         "$.generationConfig.speechConfig.multiSpeakerVoiceConfig.speakerVoiceConfigs[1].speaker",
-        "Speaker2"
+        "Speaker2",
       )
       it.shouldContainJsonKeyValue(
         "$.generationConfig.speechConfig.multiSpeakerVoiceConfig.speakerVoiceConfigs[1].voiceConfig.prebuiltVoiceConfig.voiceName",
-        "Charon"
+        "Charon",
       )
       it.shouldContainJsonKeyValue("$.generationConfig.speechConfig.languageCode", "en-US")
     }
@@ -602,7 +603,7 @@ internal class GenerativeModelTesting {
 
     return GenerativeModel(
       actualModel = CloudGenerativeModelProvider(TEST_MODEL_NAME, controller = apiController),
-      requestOptions = RequestOptions()
+      requestOptions = RequestOptions(),
     )
   }
 }

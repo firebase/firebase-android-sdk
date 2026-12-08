@@ -31,5 +31,5 @@ public class Candidate
 constructor(
   public val text: String,
   public val finishReason: FinishReason,
-  public val functionCalls: List<FunctionCallPart> = emptyList()
+  public val functionCalls: List<FunctionCallPart> = emptyList(),
 )

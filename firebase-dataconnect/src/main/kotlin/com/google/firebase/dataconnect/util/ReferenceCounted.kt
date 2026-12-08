@@ -26,10 +26,9 @@ internal abstract class ReferenceCountedSet<K, V> {
   private val map = mutableMapOf<K, EntryImpl<K, V>>()
 
   suspend fun acquire(key: K): Entry<K, V> {
-    val entry =
-      mutex.withLock {
-        map.getOrPut(key) { EntryImpl(this, key, valueForKey(key)) }.apply { refCount++ }
-      }
+    val entry = mutex.withLock {
+      map.getOrPut(key) { EntryImpl(this, key, valueForKey(key)) }.apply { refCount++ }
+    }
 
     if (entry.refCount == 1) {
       onAllocate(entry)
@@ -48,26 +47,25 @@ internal abstract class ReferenceCountedSet<K, V> {
         "but was created by a different object (${entry.set})"
     }
 
-    val newRefCount =
-      mutex.withLock {
-        val entryFromMap = map[entry.key]
-        requireNotNull(entryFromMap) { "The given entry was not found in this set" }
-        require(entryFromMap === entry) {
-          "The key from the given entry was found in this set, but it was a different object"
-        }
-        require(entry.refCount > 0) {
-          "The refCount of the given entry was expected to be strictly greater than zero, " +
-            "but was ${entry.refCount}"
-        }
-
-        entry.refCount--
-
-        if (entry.refCount == 0) {
-          map.remove(entry.key)
-        }
-
-        entry.refCount
+    val newRefCount = mutex.withLock {
+      val entryFromMap = map[entry.key]
+      requireNotNull(entryFromMap) { "The given entry was not found in this set" }
+      require(entryFromMap === entry) {
+        "The key from the given entry was found in this set, but it was a different object"
       }
+      require(entry.refCount > 0) {
+        "The refCount of the given entry was expected to be strictly greater than zero, " +
+          "but was ${entry.refCount}"
+      }
+
+      entry.refCount--
+
+      if (entry.refCount == 0) {
+        map.remove(entry.key)
+      }
+
+      entry.refCount
+    }
 
     if (newRefCount == 0) {
       onFree(entry)
@@ -95,7 +93,7 @@ internal abstract class ReferenceCountedSet<K, V> {
   companion object {
     suspend fun <K, V, R> ReferenceCountedSet<K, V>.withAcquiredValue(
       key: K,
-      callback: suspend (V) -> R
+      callback: suspend (V) -> R,
     ): R {
       val entry = acquire(key)
       return try {

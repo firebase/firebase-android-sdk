@@ -225,9 +225,7 @@ class StubOperationRefImplUnitTest {
     val newDataDeserializer: DeserializationStrategy<StubData2> = mockk()
 
     val stubOperationRefImpl2 =
-      stubOperationRefImpl1.withDataDeserializer(
-        dataDeserializer = newDataDeserializer,
-      )
+      stubOperationRefImpl1.withDataDeserializer(dataDeserializer = newDataDeserializer)
 
     stubOperationRefImpl2.shouldHaveSamePropertyInstancesAs(
       stubOperationRefImpl1,

@@ -50,8 +50,8 @@ class ManifestElementHasNoExportedAttributeDetector : Detector(), XmlScanner {
         Severity.ERROR,
         Implementation(
           ManifestElementHasNoExportedAttributeDetector::class.java,
-          Scope.MANIFEST_SCOPE
-        )
+          Scope.MANIFEST_SCOPE,
+        ),
       )
   }
 
@@ -67,7 +67,7 @@ class ManifestElementHasNoExportedAttributeDetector : Detector(), XmlScanner {
           element,
           context.getLocation(element),
           "Set `android:exported` attribute explicitly. As the implicit default value " +
-            "is insecure."
+            "is insecure.",
         )
       }
   }

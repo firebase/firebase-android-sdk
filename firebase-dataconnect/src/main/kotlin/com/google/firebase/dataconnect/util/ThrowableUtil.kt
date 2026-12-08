@@ -29,12 +29,12 @@ import kotlin.concurrent.withLock
  *
  * This implementation guarantees that:
  * 1. No Self-Suppression: An exception is never added as a suppressed exception to itself, which
- * would otherwise throw an [IllegalArgumentException] on JVM platforms.
+ *    would otherwise throw an [IllegalArgumentException] on JVM platforms.
  * 2. No Duplicate Suppression: If the exact same (referentially identical `===`) exception instance
- * is encountered multiple times, it is only added to the suppressed list once.
+ *    is encountered multiple times, it is only added to the suppressed list once.
  *
  * @return the first exception in the receiver with all distinct subsequent exceptions added via
- * [Throwable.addSuppressed], or `null` if the receiver is empty.
+ *   [Throwable.addSuppressed], or `null` if the receiver is empty.
  */
 internal fun List<Throwable>.combine(): Throwable? {
   if (isEmpty()) {
@@ -68,14 +68,14 @@ internal fun List<Throwable>.combine(): Throwable? {
  * ### Error Aggregation Strategy:
  *
  * 1. **Accumulated Failures:** Any failures captured inside the [block] via the scope's custom
- * methods (such as [CombineFailureScope.runCatching]) are collected into a list.
+ *    methods (such as [CombineFailureScope.runCatching]) are collected into a list.
  * 2. **Direct Exceptions:** If an exception is thrown from the [block] itself, the exception is
- * captured and added to the same list as the other captured exceptions.
+ *    captured and added to the same list as the other captured exceptions.
  * 3. **Exception Combination:** If the block completed normally, then the first captured exception
- * becomes the "root" exception and any subsequent exceptions are attached to it via
- * [Throwable.addSuppressed]. If, however, the block itself threw an exception, then its exception
- * becomes the "root" exception to which all other captured exceptions are attached via
- * [Throwable.addSuppressed].
+ *    becomes the "root" exception and any subsequent exceptions are attached to it via
+ *    [Throwable.addSuppressed]. If, however, the block itself threw an exception, then its
+ *    exception becomes the "root" exception to which all other captured exceptions are attached via
+ *    [Throwable.addSuppressed].
  *
  * ### Thread Safety:
  *
@@ -87,7 +87,7 @@ internal fun List<Throwable>.combine(): Throwable? {
  * @param block The execution block to run, invoked with a [CombineFailureScope] receiver context.
  * @return the value returned from the given block.
  * @throws Throwable The "root" exception, as documented above, if an exception was thrown from or
- * captured during the execution of the given block.
+ *   captured during the execution of the given block.
  */
 internal inline fun <T> throwCombinedException(block: CombineFailureScope.() -> T): T {
   val lock = ReentrantLock()
@@ -96,13 +96,12 @@ internal inline fun <T> throwCombinedException(block: CombineFailureScope.() -> 
   val scope = CombineFailureScope { lock.withLock { failures?.add(it) } }
   val blockResult = runCatching { block(scope) }
 
-  val combinedException: Throwable? =
-    lock.withLock {
-      val capturedFailures = checkNotNull(failures) { "internal error tbyy5f2mc2: failures==null" }
-      failures = null
-      blockResult.onFailure { blockException -> capturedFailures.add(0, blockException) }
-      capturedFailures.combine()
-    }
+  val combinedException: Throwable? = lock.withLock {
+    val capturedFailures = checkNotNull(failures) { "internal error tbyy5f2mc2: failures==null" }
+    failures = null
+    blockResult.onFailure { blockException -> capturedFailures.add(0, blockException) }
+    capturedFailures.combine()
+  }
 
   if (combinedException != null) {
     throw combinedException
@@ -123,8 +122,8 @@ internal inline fun <T> throwCombinedException(block: CombineFailureScope.() -> 
  * aggregator.
  *
  * @property onFailure The callback invoked whenever a failure is successfully intercepted within
- * this scope. This function **must** be thread-safe, and support being called concurrently from
- * multiple threads and/or coroutines.
+ *   this scope. This function **must** be thread-safe, and support being called concurrently from
+ *   multiple threads and/or coroutines.
  */
 @JvmInline
 internal value class CombineFailureScope(val onFailure: (Throwable) -> Unit) {

@@ -46,5 +46,5 @@ public class CreatePost internal constructor(public val connector: PostsConnecto
 
 public suspend fun PostsConnector.createPost(
   id: String,
-  content: String
+  content: String,
 ): MutationResult<Unit, CreatePost.Variables> = createPost.ref(id = id, content = content).execute()

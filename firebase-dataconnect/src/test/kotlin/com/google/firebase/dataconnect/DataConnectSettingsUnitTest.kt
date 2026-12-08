@@ -176,7 +176,7 @@ class DataConnectSettingsUnitTest {
     checkAll(
       hashEqualityPropTestConfig,
       Arb.dataConnect.dataConnectSettings(),
-      Arb.dataConnect.string()
+      Arb.dataConnect.string(),
     ) { settings1, newHost ->
       assume { settings1.host.hashCode() != newHost.hashCode() }
       val settings2 = settings1.copy(host = newHost)

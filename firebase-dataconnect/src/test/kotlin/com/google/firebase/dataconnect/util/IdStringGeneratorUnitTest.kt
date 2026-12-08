@@ -74,7 +74,7 @@ class IdStringGeneratorUnitTest {
       propTestConfig,
       Arb.random(),
       Arb.string(0..10, Codepoint.nonHexLetters()),
-      Arb.int(2..500)
+      Arb.int(2..500),
     ) { random, prefix, count ->
       val idStringGenerator = IdStringGenerator(random)
       val hexSuffixes =

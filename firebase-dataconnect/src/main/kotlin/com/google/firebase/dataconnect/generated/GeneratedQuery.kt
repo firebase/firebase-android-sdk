@@ -59,11 +59,11 @@ public interface GeneratedQuery<Connector : GeneratedConnector<Connector>, Data,
 
   @ExperimentalFirebaseDataConnect
   override fun <NewVariables> withVariablesSerializer(
-    variablesSerializer: SerializationStrategy<NewVariables>,
+    variablesSerializer: SerializationStrategy<NewVariables>
   ): GeneratedQuery<Connector, Data, NewVariables>
 
   @ExperimentalFirebaseDataConnect
   override fun <NewData> withDataDeserializer(
-    dataDeserializer: DeserializationStrategy<NewData>,
+    dataDeserializer: DeserializationStrategy<NewData>
   ): GeneratedQuery<Connector, NewData, Variables>
 }

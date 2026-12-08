@@ -184,7 +184,7 @@ internal class VertexAIStreamingSnapshotTests {
   fun `http errors`() =
     goldenVertexStreamingFile(
       "streaming-failure-http-error.txt",
-      HttpStatusCode.PreconditionFailed
+      HttpStatusCode.PreconditionFailed,
     ) {
       val responses = model.generateContentStream("prompt")
 
@@ -279,17 +279,17 @@ internal class VertexAIStreamingSnapshotTests {
             JsonSchema.integer(
               title = "x",
               description = "The first number to sum",
-              nullable = false
+              nullable = false,
             ),
           "y" to
             JsonSchema.integer(
               title = "y",
               description = "The second number to sum",
-              nullable = false
+              nullable = false,
             ),
         ),
       description = "the request for summing",
-      nullable = false
+      nullable = false,
     )
 
   @Test
@@ -299,7 +299,7 @@ internal class VertexAIStreamingSnapshotTests {
       responses =
         listOf(
             "unary-success-function-call-with-arguments.json",
-            "unary-success-basic-reply-short.json"
+            "unary-success-basic-reply-short.json",
           )
           .map { ResponseInfo(it) },
       tools =
@@ -314,7 +314,7 @@ internal class VertexAIStreamingSnapshotTests {
                 }
               )
           )
-        )
+        ),
     ) {
       withTimeout(testTimeout) {
         val chat = model.startChat()

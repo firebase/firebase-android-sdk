@@ -41,7 +41,7 @@ internal class LiveGenerationConfigTest {
           }
         }
       }
-    """
+      """
         .trimIndent()
 
     JSON.encodeToString(config.toInternal()).shouldEqualJson(expectedJson)
@@ -65,7 +65,7 @@ internal class LiveGenerationConfigTest {
           }
         }
       }
-    """
+      """
         .trimIndent()
 
     JSON.encodeToString(config.toInternal()).shouldEqualJson(expectedJson)

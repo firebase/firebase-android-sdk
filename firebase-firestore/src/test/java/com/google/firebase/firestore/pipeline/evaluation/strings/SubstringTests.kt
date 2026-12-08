@@ -88,7 +88,7 @@ internal class SubstringTests {
     assertEvaluatesTo(
       evaluate(expr),
       encodeValue(com.google.firebase.firestore.Blob.fromBytes("ab".toByteArray())),
-      "substring(blob(abc), -Long.MAX_VALUE, 2)"
+      "substring(blob(abc), -Long.MAX_VALUE, 2)",
     )
   }
 
@@ -98,7 +98,7 @@ internal class SubstringTests {
     assertEvaluatesTo(
       evaluate(expr),
       encodeValue(com.google.firebase.firestore.Blob.fromBytes("ab".toByteArray())),
-      "substring(blob(abc), -4, 2)"
+      "substring(blob(abc), -4, 2)",
     )
   }
 
@@ -154,7 +154,7 @@ internal class SubstringTests {
     assertEvaluatesTo(
       evaluate(expr),
       encodeValue(com.google.firebase.firestore.Blob.fromBytes("bc".toByteArray())),
-      "substring(blob(abc), 1, 2)"
+      "substring(blob(abc), 1, 2)",
     )
   }
 
@@ -164,12 +164,12 @@ internal class SubstringTests {
       substring(
         constant(ByteString.fromHex("F9FAFB").toByteArray()),
         constant(1L),
-        constant(Long.MAX_VALUE)
+        constant(Long.MAX_VALUE),
       )
     assertEvaluatesTo(
       evaluate(expr),
       encodeValue(com.google.firebase.firestore.Blob.fromByteString(ByteString.fromHex("FAFB"))),
-      "substring invalid utf8"
+      "substring invalid utf8",
     )
   }
 
@@ -225,7 +225,7 @@ internal class SubstringTests {
     assertEvaluatesTo(
       evaluate(expr),
       encodeValue(com.google.firebase.firestore.Blob.fromByteString(ByteString.EMPTY)),
-      "substring(blob(abc), Long.MAX_VALUE, 3)"
+      "substring(blob(abc), Long.MAX_VALUE, 3)",
     )
   }
 
@@ -235,7 +235,7 @@ internal class SubstringTests {
     assertEvaluatesTo(
       evaluate(expr),
       encodeValue(com.google.firebase.firestore.Blob.fromBytes("c".toByteArray())),
-      "substring(blob(abc), 2, 2)"
+      "substring(blob(abc), 2, 2)",
     )
   }
 
@@ -245,7 +245,7 @@ internal class SubstringTests {
     assertEvaluatesTo(
       evaluate(expr),
       encodeValue(com.google.firebase.firestore.Blob.fromByteString(ByteString.EMPTY)),
-      "substring(blob(abc), 3, 2)"
+      "substring(blob(abc), 3, 2)",
     )
   }
 
@@ -255,7 +255,7 @@ internal class SubstringTests {
     assertEvaluatesTo(
       evaluate(expr),
       encodeValue(com.google.firebase.firestore.Blob.fromBytes("abc".toByteArray())),
-      "substring(blob(abc), 0, 6)"
+      "substring(blob(abc), 0, 6)",
     )
   }
 
@@ -265,7 +265,7 @@ internal class SubstringTests {
     assertEvaluatesTo(
       evaluate(expr),
       encodeValue(com.google.firebase.firestore.Blob.fromBytes("c".toByteArray())),
-      "substring(blob(abc), -1, 1)"
+      "substring(blob(abc), -1, 1)",
     )
   }
 
@@ -275,7 +275,7 @@ internal class SubstringTests {
     assertEvaluatesTo(
       evaluate(expr),
       encodeValue(com.google.firebase.firestore.Blob.fromBytes("abc".toByteArray())),
-      "substring(blob(abc), -Long.MAX_VALUE, 3)"
+      "substring(blob(abc), -Long.MAX_VALUE, 3)",
     )
   }
 
