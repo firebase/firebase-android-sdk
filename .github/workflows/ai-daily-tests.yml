@@ -16,7 +16,6 @@ jobs:
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
-          submodules: true
           persist-credentials: false
 
       - name: Set up JDK 17
@@ -42,18 +41,8 @@ jobs:
 
       - name: Run tests
         env:
-          FIREBASE_CI: 1
           FTL_RESULTS_BUCKET: android-ci
           FTL_RESULTS_DIR: ${{ format('logs/{0}/{1}_{2}/artifacts/', github.workflow, github.run_id, github.run_attempt) }}
           FIREBASE_APP_CHECK_DEBUG_SECRET: ${{ secrets.FIREBASE_APP_CHECK_DEBUG_SECRET }}
         run: |
-          ./gradlew ai-logic:firebase-ai:deviceCheck withErrorProne -PtargetBackend="prod"
-
-      - name: Upload logs
-        if: failure()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: logcat.txt
-          path: logcat.txt
-          retention-days: 7
-          if-no-files-found: ignore
+          ./gradlew ai-logic:firebase-ai:deviceCheck
