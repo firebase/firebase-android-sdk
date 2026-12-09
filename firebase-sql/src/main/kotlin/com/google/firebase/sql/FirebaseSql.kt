@@ -151,7 +151,8 @@ public interface FirebaseSql {
    * ignoring the whitespace at their start and end. A call with other headers throws a
    * [FirebaseSqlException] with the category `CLIENT` and the code `ALREADY_INITIALIZED`. To send
    * other headers, set a header for one request with `setHeader()`, or terminate this instance and
-   * set the headers on the new instance that [getInstance] returns.
+   * set the headers on the new instance that [getInstance] returns. On a terminated instance, every
+   * call throws a [FirebaseSqlException] with the code `TERMINATED`, whatever the headers.
    *
    * It can be called from any thread. It checks whether the settings are frozen and changes the
    * headers in one step, so when another thread calls [from] or [rpc] at the same time, the headers
@@ -187,11 +188,11 @@ public interface FirebaseSql {
    * `x-firebase-gmpid`), `X-Retry-Count`, the routing headers (`x-firebase-sqlconnect-affinity` and
    * `x-goog-request-params`), and the heartbeat headers (`x-firebase-client` and
    * `x-firebase-client-log-type`). Choose the schema with [ServiceConfig.schemaName].
-   * @throws FirebaseSqlException With the category `CLIENT` and the code `RESERVED_HEADER` if
-   * [headers] has a header that the SDK reserves, whether or not the settings are frozen; or with
-   * the code `ALREADY_INITIALIZED` if the settings are frozen, after the first call of [from],
-   * [rpc], [terminate], or [suspendingTerminate], and [headers] are not equal to the current
-   * headers.
+   * @throws FirebaseSqlException With the category `CLIENT` and the code `TERMINATED` if this
+   * instance is terminated; with the code `RESERVED_HEADER` if [headers] has a header that the SDK
+   * reserves, whether or not the settings are frozen; or with the code `ALREADY_INITIALIZED` if the
+   * settings are frozen, after the first call of [from] or [rpc], and [headers] are not equal to
+   * the current headers.
    * @throws IllegalArgumentException If [headers] has a name or a value that HTTP does not allow,
    * whether or not the settings are frozen: an empty name, a name with a space or a character
    * outside visible ASCII, or a value with a line break or a character outside ASCII, such as an
@@ -428,14 +429,12 @@ public interface FirebaseSql {
    * for them.
    *
    * After this call:
-   * - [from] and [rpc] throw a [FirebaseSqlException] with the category `CLIENT` and the code
-   * `TERMINATED`, and so does `execute()` on every builder of this instance, including the builders
-   * created earlier.
+   * - [from], [rpc], and [setHeaders] throw a [FirebaseSqlException] with the category `CLIENT` and
+   * the code `TERMINATED`, and so does `execute()` on every builder of this instance, including the
+   * builders created earlier.
    * - A request in flight stops, whether it is getting its tokens, waiting for the server, or
    * waiting before a retry. Its `execute()` throws a [FirebaseSqlException] with the code
    * `TERMINATED` too.
-   * - [setHeaders] throws a [FirebaseSqlException] with the code `ALREADY_INITIALIZED` for headers
-   * that differ from the headers of this instance.
    * - [getInstance] with the same config creates another instance, which works normally.
    *
    * Calling [terminate] again has no effect. Terminating an instance does not terminate the other

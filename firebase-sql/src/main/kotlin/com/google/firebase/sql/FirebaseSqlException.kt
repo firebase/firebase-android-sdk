@@ -19,10 +19,13 @@ package com.google.firebase.sql
 import com.google.firebase.FirebaseException
 
 /**
- * The error of a Firebase SQL request.
+ * The error of a Firebase SQL request, or of a call that the SDK refuses.
  *
- * `execute()` throws it for the errors of the service, and for the errors that the SDK finds in a
- * successful response. It is a [FirebaseException].
+ * `execute()` throws it for the errors of the service, for the errors that the SDK finds in a
+ * successful response, and for a request of a terminated instance. [FirebaseSql.setHeaders],
+ * `setHeader()`, [FirebaseSql.from], and [FirebaseSql.rpc] throw it right away, before any request,
+ * for the errors that the SDK finds itself: a header that the SDK reserves, a change to the headers
+ * of an instance that is in use, or a terminated instance. It is a [FirebaseException].
  *
  * [category] tells where the error comes from:
  * - [FirebaseSqlExceptionCategory.POSTGREST]: PostgREST or PostgreSQL rejected the request, for
@@ -38,11 +41,11 @@ import com.google.firebase.FirebaseException
  * - [FirebaseSqlExceptionCategory.CLIENT]: the SDK found the error itself. A header that the SDK
  * reserves, in `setHeader()` or [FirebaseSql.setHeaders], gives the code `RESERVED_HEADER`; a
  * change to the headers of an instance that is in use, in [FirebaseSql.setHeaders], gives the code
- * `ALREADY_INITIALIZED`; and a call on a terminated instance, in [FirebaseSql.from],
- * [FirebaseSql.rpc], or `execute()`, gives the code `TERMINATED`, and so does a request that
- * [FirebaseSql.terminate] stops while it runs. These errors have no [status]. A response that the
- * SDK could not read gives an error with the [status] of the response, no [code], and the error of
- * reading it as its cause.
+ * `ALREADY_INITIALIZED`; and a call on a terminated instance, in [FirebaseSql.setHeaders],
+ * [FirebaseSql.from], [FirebaseSql.rpc], or `execute()`, gives the code `TERMINATED`, and so does a
+ * request that [FirebaseSql.terminate] stops while it runs. These errors have no [status]. A
+ * response that the SDK could not read gives an error with the [status] of the response, no [code],
+ * and the error of reading it as its cause.
  *
  * Every HTTP error response gives an error with its [status]:
  * - PostgREST answers with a JSON object whose `message`, `code`, `details`, and `hint` fields give

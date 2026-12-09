@@ -51,6 +51,8 @@ internal class FirebaseSqlImpl(
 ) : FirebaseSql {
 
   override fun setHeaders(headers: Map<String, String>) {
+    // A terminated instance refuses every call, as from() and rpc() do, even with equal headers.
+    checkNotTerminated()
     // An invalid header is an invalid argument, whether or not the settings can still change.
     // Checking it here keeps OkHttp from rejecting it on every request once the settings freeze.
     for ((name, value) in headers) {

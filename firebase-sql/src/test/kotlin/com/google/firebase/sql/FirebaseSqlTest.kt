@@ -762,7 +762,7 @@ class FirebaseSqlTest {
   @Test
   fun anInvalidHeaderIsAnIllegalArgumentOnAnInstanceInUse() {
     val fsql = component.get(config())
-    fsql.terminate()
+    fsql.from("products")
 
     // Not the ALREADY_INITIALIZED error: the header is invalid whether or not the settings can
     // change.
@@ -788,7 +788,8 @@ class FirebaseSqlTest {
 
     fsql.from("products")
 
-    assertThrows(FirebaseSqlException::class.java) { fsql.setHeaders(CUSTOM) }
+    val error = assertThrows(FirebaseSqlException::class.java) { fsql.setHeaders(CUSTOM) }
+    assertThat(error.code).isEqualTo("ALREADY_INITIALIZED")
   }
 
   @Test
@@ -800,8 +801,10 @@ class FirebaseSqlTest {
     withMap.rpc("my_function")
     withObject.rpc("products_under", PriceLimit(maxPrice = 10.0))
 
-    assertThrows(FirebaseSqlException::class.java) { withMap.setHeaders(CUSTOM) }
-    assertThrows(FirebaseSqlException::class.java) { withObject.setHeaders(CUSTOM) }
+    for (instance in listOf(withMap, withObject)) {
+      val error = assertThrows(FirebaseSqlException::class.java) { instance.setHeaders(CUSTOM) }
+      assertThat(error.code).isEqualTo("ALREADY_INITIALIZED")
+    }
   }
 
   @Test
@@ -814,7 +817,7 @@ class FirebaseSqlTest {
   }
 
   @Test
-  fun terminateFreezesTheHeaders() =
+  fun setHeadersOnATerminatedInstanceThrowsTerminated() =
     runBlocking<Unit> {
       val terminated = component.get(config())
       val suspendingTerminated = component.get(config(schemaName = "inventory"))
@@ -822,8 +825,18 @@ class FirebaseSqlTest {
       terminated.terminate()
       suspendingTerminated.suspendingTerminate()
 
-      assertThrows(FirebaseSqlException::class.java) { terminated.setHeaders(CUSTOM) }
-      assertThrows(FirebaseSqlException::class.java) { suspendingTerminated.setHeaders(CUSTOM) }
+      // Whatever the headers: other headers, the headers of the instance, which are empty, and a
+      // reserved header, as from() and rpc() refuse a terminated instance before their arguments.
+      for (instance in listOf(terminated, suspendingTerminated)) {
+        for (headers in listOf(CUSTOM, emptyMap(), mapOf("Authorization" to "Bearer x"))) {
+          assertTerminatedError(
+            assertThrows("$headers", FirebaseSqlException::class.java) {
+              instance.setHeaders(headers)
+            },
+            "$headers"
+          )
+        }
+      }
     }
 
   @Test
@@ -911,7 +924,11 @@ class FirebaseSqlTest {
         fsql.from("products").select().execute()
 
         fsql.setHeaders(mapOf("X-Custom" to "2"))
-        assertThrows(FirebaseSqlException::class.java) { fsql.setHeaders(mapOf("X-Custom" to "1")) }
+        val error =
+          assertThrows(FirebaseSqlException::class.java) {
+            fsql.setHeaders(mapOf("X-Custom" to "1"))
+          }
+        assertThat(error.code).isEqualTo("ALREADY_INITIALIZED")
         assertThat(server.takeRequestOrFail().headers.values("X-Custom")).containsExactly("2")
       }
     }
