@@ -39,7 +39,6 @@ import com.google.firebase.sql.core.NetworkResponse
 import com.google.firebase.sql.core.OperationsExecutor
 import com.google.firebase.sql.core.QueryRequest
 import com.google.firebase.sql.core.defaultRetryDelayMillis
-import com.google.firebase.sql.core.retryAfterMillis
 import java.io.IOException
 import java.io.InterruptedIOException
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -1350,7 +1349,7 @@ class OperationsExecutorTest {
       val executor =
         executor(
           client = client,
-          retryDelayMillis = { attempt, _ ->
+          retryDelayMillis = { attempt ->
             attempts.add(attempt)
             0L
           }
@@ -1362,37 +1361,12 @@ class OperationsExecutorTest {
     }
 
   @Test
-  fun eachWaitGetsTheRetryAfterOfTheResponseBeforeIt() =
-    runBlocking<Unit> {
-      val retryAfters = mutableListOf<String?>()
-      val client =
-        ResponsesNetworkClient(
-          NetworkResponse(503, "", null, retryAfter = "3"),
-          networkError,
-          status(520),
-          status(200)
-        )
-      val executor =
-        executor(
-          client = client,
-          retryDelayMillis = { _, retryAfter ->
-            retryAfters.add(retryAfter)
-            0L
-          }
-        )
-
-      executor.execute(request("GET"))
-
-      assertThat(retryAfters).containsExactly("3", null, null).inOrder()
-    }
-
-  @Test
   fun theDefaultWaitBacksOffWithARandomPart() {
     // 1, 2, then 4 seconds, each up to 25% more or less, whatever the random numbers.
     val waits =
       (0 until 100).map { seed ->
         val random = Random(seed)
-        (0..2).map { attempt -> defaultRetryDelayMillis(attempt, random = random) }
+        (0..2).map { attempt -> defaultRetryDelayMillis(attempt, random) }
       }
     for ((seed, wait) in waits.withIndex()) {
       for ((attempt, millis) in wait.withIndex()) {
@@ -1405,36 +1379,7 @@ class OperationsExecutorTest {
     assertThat(waits.map { it[0] }.toSet().size).isGreaterThan(50)
     // The wait never exceeds the limit.
     for (seed in 0 until 100) {
-      assertThat(defaultRetryDelayMillis(40, random = Random(seed)))
-        .isAtMost(MAX_RETRY_DELAY_MILLIS)
-    }
-  }
-
-  @Test
-  fun theDefaultWaitFollowsTheRetryAfterOfTheResponse() {
-    assertThat(defaultRetryDelayMillis(0, retryAfter = "3")).isEqualTo(3_000L)
-    assertThat(defaultRetryDelayMillis(2, retryAfter = "0")).isEqualTo(0L)
-    // At most 30 seconds.
-    assertThat(defaultRetryDelayMillis(0, retryAfter = "120")).isEqualTo(MAX_RETRY_DELAY_MILLIS)
-    // A value that cannot be read gives the backoff.
-    for (retryAfter in listOf("soon", "-1", "")) {
-      assertWithMessage(retryAfter)
-        .that(defaultRetryDelayMillis(0, retryAfter = retryAfter))
-        .isIn(750L..1_250L)
-    }
-  }
-
-  @Test
-  fun aRetryAfterIsANumberOfSecondsOrAnHttpDate() {
-    // Fri, 15 Jan 2027 08:00:00 GMT.
-    val now = 1_800_000_000_000L
-
-    assertThat(retryAfterMillis("5", now)).isEqualTo(5_000L)
-    assertThat(retryAfterMillis(" 7 ", now)).isEqualTo(7_000L)
-    assertThat(retryAfterMillis("0", now)).isEqualTo(0L)
-    assertThat(retryAfterMillis("Fri, 15 Jan 2027 08:00:10 GMT", now)).isEqualTo(10_000L)
-    for (value in listOf("-1", "1.5", "soon", "Fri, 15 Jan 2027 07:59:50 GMT")) {
-      assertWithMessage(value).that(retryAfterMillis(value, now)).isNull()
+      assertThat(defaultRetryDelayMillis(40, Random(seed))).isAtMost(MAX_RETRY_DELAY_MILLIS)
     }
   }
 
@@ -1446,7 +1391,7 @@ class OperationsExecutorTest {
       val retrying =
         executor(
           client = client,
-          retryDelayMillis = { _, _ ->
+          retryDelayMillis = {
             waiting.complete(Unit)
             60_000L
           }
@@ -1465,7 +1410,7 @@ class OperationsExecutorTest {
   fun cancellingTheCoroutineCancelsTheWait() =
     runBlocking<Unit> {
       val client = ResponsesNetworkClient(status(503), status(200))
-      val slow = executor(client = client, retryDelayMillis = { _, _ -> 60_000L })
+      val slow = executor(client = client, retryDelayMillis = { 60_000L })
 
       val started = System.nanoTime()
       val response = withTimeoutOrNull(100) { slow.execute(request("GET")) }
@@ -1487,7 +1432,7 @@ class OperationsExecutorTest {
     timeoutMillis: Long = 30_000L,
     maxRetries: Int = MAX_RETRIES,
     // No wait between the retries, so that the tests stay fast.
-    retryDelayMillis: (Int, String?) -> Long = { _, _ -> 0L }
+    retryDelayMillis: (Int) -> Long = { 0L }
   ) =
     OperationsExecutor(
       schema,

@@ -236,34 +236,7 @@ class OkHttpNetworkClientTest {
 
         assertWithMessage(method).that(response.status).isEqualTo(503)
         assertWithMessage(method).that(server.requestCount - before).isEqualTo(1)
-        // The SDK still gets the header, to wait before its own retry.
-        assertWithMessage(method).that(response.retryAfter).isEqualTo("0")
       }
-    }
-
-  @Test
-  fun returnsTheRetryAfterHeaderOfAnErrorResponse() =
-    runBlocking<Unit> {
-      for ((status, retryAfter) in
-        listOf(503 to "4", 520 to "2", 429 to "Wed, 21 Oct 2026 07:28:00 GMT")) {
-        server.enqueue(MockResponse().setResponseCode(status).setHeader("Retry-After", retryAfter))
-
-        val response =
-          client.sendRequest(
-            server.url("/"),
-            QueryRequest("GET", listOf("products"), emptyList(), emptyMap())
-          )
-
-        assertWithMessage("$status").that(response.status).isEqualTo(status)
-        assertWithMessage("$status").that(response.retryAfter).isEqualTo(retryAfter)
-      }
-      server.enqueue(MockResponse().setResponseCode(503))
-      val withoutHeader =
-        client.sendRequest(
-          server.url("/"),
-          QueryRequest("GET", listOf("products"), emptyList(), emptyMap())
-        )
-      assertThat(withoutHeader.retryAfter).isNull()
     }
 
   @Test

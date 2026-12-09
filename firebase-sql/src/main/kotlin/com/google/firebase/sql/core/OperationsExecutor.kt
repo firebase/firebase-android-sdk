@@ -24,10 +24,7 @@ import com.google.firebase.sql.BuildConfig
 import com.google.firebase.sql.FirebaseSqlException
 import com.google.firebase.sql.FirebaseSqlExceptionCategory
 import java.io.InterruptedIOException
-import java.text.ParseException
-import java.text.SimpleDateFormat
 import java.util.Locale
-import java.util.TimeZone
 import java.util.TreeMap
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.random.Random
@@ -80,12 +77,12 @@ import okhttp3.HttpUrl
  * A GET or HEAD request is sent again, up to [maxRetries] times, when it fails with a network error
  * or a timeout, or the server answers 503 or 520, which are transient: for example, PostgREST
  * answers 503 while it loads its schema cache. Before each retry, the SDK waits for
- * [retryDelayMillis]: by default, the time that the `Retry-After` header of the response asks for,
- * up to 30 seconds, or else about 1, 2, 4 seconds, and so on, with a random part (see
- * [defaultRetryDelayMillis]). It sends the number of the retry in the `X-Retry-Count` header. The
- * SDK does not retry the other requests after these failures, because a request that changes data
- * may have run even though it failed. [QueryRequest.retryEnabled] turns the retries off for one
- * request. Cancelling the coroutine also cancels the wait.
+ * [retryDelayMillis], by default about 1, 2, 4 seconds, and so on, with a random part (see
+ * [defaultRetryDelayMillis]), and sends the number of the retry in the `X-Retry-Count` header. It
+ * ignores the `Retry-After` header, which the service does not pass on to clients. The SDK does not
+ * retry the other requests after these failures, because a request that changes data may have run
+ * even though it failed. [QueryRequest.retryEnabled] turns the retries off for one request.
+ * Cancelling the coroutine also cancels the wait.
  *
  * Each attempt that takes longer than [timeoutMillis] is cancelled. A GET or HEAD request is then
  * sent again, as after a network error.
@@ -116,8 +113,7 @@ import okhttp3.HttpUrl
  * @param maxRetries How many times a GET or HEAD request is sent again after a transient failure:
  * [MAX_RETRIES], which tests change.
  * @param retryDelayMillis Returns how long to wait before the retry after the attempt number
- * `attempt`, from 0, given the `Retry-After` header of its response, or `null` when it has none:
- * [defaultRetryDelayMillis], which tests replace.
+ * `attempt`, from 0: [defaultRetryDelayMillis], which tests replace.
  * @param blockingDispatcher Looks up the token providers, which can read the disk: the blocking
  * executor of Firebase in the app.
  * @param nonBlockingDispatcher Runs the requests and their token requests: the lightweight executor
@@ -133,8 +129,7 @@ internal open class OperationsExecutor(
   private val appId: String? = null,
   private val timeoutMillis: Long = ATTEMPT_TIMEOUT_MILLIS,
   private val maxRetries: Int = MAX_RETRIES,
-  private val retryDelayMillis: (attempt: Int, retryAfter: String?) -> Long =
-    ::defaultRetryDelayMillis,
+  private val retryDelayMillis: (attempt: Int) -> Long = ::defaultRetryDelayMillis,
   blockingDispatcher: CoroutineDispatcher = Dispatchers.IO,
   nonBlockingDispatcher: CoroutineDispatcher = Dispatchers.Default
 ) {
@@ -230,7 +225,7 @@ internal open class OperationsExecutor(
         else request.copy(headers = request.headers + (RETRY_COUNT_HEADER to attempt.toString()))
       val response = executeOnce(attemptRequest)
       if (!shouldRetry(request, response, attempt)) return response
-      delay(retryDelayMillis(attempt, response.retryAfter))
+      delay(retryDelayMillis(attempt))
       attempt++
     }
   }
@@ -433,8 +428,7 @@ internal open class OperationsExecutor(
 
 /**
  * How many times a GET or HEAD request is sent again after a transient failure, after waits of
- * about 1, 2, and 4 seconds by default, or of the time that the `Retry-After` header of the
- * response asks for. `noRetry()` turns the retries off for one request.
+ * about 1, 2, and 4 seconds by default. `noRetry()` turns the retries off for one request.
  */
 internal const val MAX_RETRIES = 3
 
@@ -456,54 +450,17 @@ internal const val ATTEMPT_TIMEOUT_MILLIS = 100_000L
 internal const val RETRY_COUNT_HEADER = "X-Retry-Count"
 
 /**
- * Returns the wait before the retry after the attempt number [attempt], from 0: the time that
- * [retryAfter], the `Retry-After` header of the response, asks for, when it can be read, up to
- * [MAX_RETRY_DELAY_MILLIS]; or else `2^attempt` seconds (1, 2, 4, and so on), up to 25% more or
- * less at random, and at most [MAX_RETRY_DELAY_MILLIS]. The random part spreads out the retries of
- * the clients that failed at the same time, for example while PostgREST loads its schema cache, so
- * that they do not all come back at once.
+ * Returns the wait before the retry after the attempt number [attempt], from 0: `2^attempt` seconds
+ * (1, 2, 4, and so on), up to 25% more or less at random, and at most [MAX_RETRY_DELAY_MILLIS]. The
+ * random part spreads out the retries of the clients that failed at the same time, for example
+ * while PostgREST loads its schema cache, so that they do not all come back at once.
  *
  * @param random The source of the random part, which tests replace.
- * @param nowMillis The current time, to which a date in [retryAfter] is compared, which tests
- * replace.
  */
-internal fun defaultRetryDelayMillis(
-  attempt: Int,
-  retryAfter: String? = null,
-  random: Random = Random.Default,
-  nowMillis: Long = System.currentTimeMillis()
-): Long {
-  retryAfter
-    ?.let { retryAfterMillis(it, nowMillis) }
-    ?.let {
-      return it.coerceAtMost(MAX_RETRY_DELAY_MILLIS)
-    }
+internal fun defaultRetryDelayMillis(attempt: Int, random: Random = Random.Default): Long {
   val backoff = (1000L shl attempt.coerceAtMost(5)).coerceAtMost(MAX_RETRY_DELAY_MILLIS)
   val jitter = random.nextDouble(1 - RETRY_JITTER, 1 + RETRY_JITTER)
   return (backoff * jitter).toLong().coerceAtMost(MAX_RETRY_DELAY_MILLIS)
-}
-
-/**
- * Returns the wait in milliseconds that the [value] of a `Retry-After` header asks for: a number of
- * seconds that is not negative, or an HTTP date after [nowMillis]. Returns `null` for any other
- * value, such as a date that has passed.
- */
-internal fun retryAfterMillis(value: String, nowMillis: Long): Long? {
-  val text = value.trim()
-  text.toLongOrNull()?.let { seconds ->
-    return if (seconds < 0) null else seconds.coerceAtMost(Long.MAX_VALUE / 1000) * 1000
-  }
-  val format = SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss zzz", Locale.US)
-  format.timeZone = TimeZone.getTimeZone("GMT")
-  format.isLenient = false
-  val date =
-    try {
-      format.parse(text)
-    } catch (e: ParseException) {
-      null
-    } ?: return null
-  val wait = date.time - nowMillis
-  return if (wait > 0) wait else null
 }
 
 /** The message of the error for a call on a terminated `FirebaseSql` instance. */

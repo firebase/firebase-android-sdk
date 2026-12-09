@@ -58,8 +58,6 @@ import okio.BufferedSink
  * `TERMINATED` for a request of a terminated instance; or the error of a request that got no HTTP
  * response, as it is: the [IOException] of the network, an `InterruptedIOException` for a timeout,
  * or the error of Firebase Authentication.
- * @property retryAfter The `Retry-After` response header, or `null` when the server did not send
- * one. [OperationsExecutor] waits for the time that it asks for before a retry.
  * @property isTransportError `true` when the request got no HTTP response because of a network
  * error or a timeout, and `false` for an HTTP response, a Firebase Authentication token error, or a
  * terminated instance.
@@ -71,7 +69,6 @@ internal data class NetworkResponse(
   val count: Long? = null,
   val range: LongRange? = null,
   val error: Exception? = null,
-  val retryAfter: String? = null,
   val isTransportError: Boolean = false
 )
 
@@ -141,9 +138,6 @@ internal class OkHttpNetworkClient(private val okHttpClient: OkHttpClient) : Net
       requestBuilder.addHeader(key, value)
     }
     requestBuilder.method(request.httpMethod, requestBody(request))
-    // The client of newOkHttpClient() keeps the Retry-After header of a 503 response here.
-    val retryAfterTag = RetryAfterTag()
-    requestBuilder.tag(RetryAfterTag::class.java, retryAfterTag)
     val call = okHttpClient.newCall(requestBuilder.build())
     return suspendCancellableCoroutine { continuation ->
       continuation.invokeOnCancellation { call.cancel() }
@@ -159,10 +153,7 @@ internal class OkHttpNetworkClient(private val okHttpClient: OkHttpClient) : Net
             // the call, so that exception is reported too.
             val result =
               try {
-                response.use {
-                  toNetworkResponse(it)
-                    .copy(retryAfter = retryAfterTag.value ?: it.header(RETRY_AFTER_HEADER))
-                }
+                response.use { toNetworkResponse(it) }
               } catch (e: IOException) {
                 networkFailure(e)
               } catch (e: Exception) {
@@ -414,40 +405,24 @@ private class OneShotRequestBody(private val bytes: ByteArray, private val media
  * deadline of the server, so that OkHttp does not fail a request that the server still runs, and
  * may commit. The timeout of each attempt is set by [OperationsExecutor].
  *
- * The client removes the `Retry-After` header of every 503 response, and keeps its value in the
- * [RetryAfterTag] of the request, from which [OkHttpNetworkClient] reads it. After a 503 with
- * `Retry-After: 0`, which PostgREST sends, OkHttp would send a GET or HEAD request again at once by
- * itself, without the `X-Retry-Count` header of the retries of [OperationsExecutor]: each attempt
- * would reach the server twice. A network interceptor sees the response before OkHttp decides
- * whether to send the request again.
+ * The client removes the `Retry-After` header of every 503 response, which the SDK ignores. After a
+ * 503 with `Retry-After: 0`, which PostgREST sends, OkHttp would send a GET or HEAD request again
+ * at once by itself, without the wait and the `X-Retry-Count` header of the retries of
+ * [OperationsExecutor]: each attempt would reach the server twice. A network interceptor sees the
+ * response before OkHttp decides whether to send the request again.
  */
 internal fun newOkHttpClient(): OkHttpClient =
   OkHttpClient.Builder()
     .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
     .addNetworkInterceptor { chain ->
       val response = chain.proceed(chain.request())
-      if (response.code != HTTP_UNAVAILABLE) {
-        response
-      } else {
-        chain.request().tag(RetryAfterTag::class.java)?.value = response.header(RETRY_AFTER_HEADER)
-        response.newBuilder().removeHeader(RETRY_AFTER_HEADER).build()
-      }
+      if (response.code != HTTP_UNAVAILABLE) response
+      else response.newBuilder().removeHeader("Retry-After").build()
     }
     .build()
-
-/**
- * The `Retry-After` header of the 503 response to a request, which the client of [newOkHttpClient]
- * removes from the response, so that OkHttp does not send the request again by itself.
- */
-internal class RetryAfterTag {
-  @Volatile var value: String? = null
-}
 
 /** Longer than the 90 seconds after which the server cancels a request. */
 private const val READ_TIMEOUT_SECONDS = 100L
 
 /** The status after which OkHttp would send a request again at once, given `Retry-After: 0`. */
 private const val HTTP_UNAVAILABLE = 503
-
-/** The header with which the server asks the client to wait before it sends a request again. */
-private const val RETRY_AFTER_HEADER = "Retry-After"
