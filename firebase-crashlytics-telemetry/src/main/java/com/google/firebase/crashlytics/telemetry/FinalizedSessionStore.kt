@@ -57,7 +57,7 @@ internal class FinalizedSessionStore(
       if (target.isDirectory) {
         target.deleteRecursively()
       }
-      val encoded = serializer.encode(session.spans)
+      val encoded = serializer.encode(session)
       FileOutputStream(temp).use { file ->
         file.write(encoded)
         file.fd.sync()
@@ -122,7 +122,7 @@ internal class FinalizedSessionStore(
       .sortedByDescending { it.first }
       .mapNotNull { (id, file) ->
         try {
-          TelemetrySession(id, serializer.decode(file.readBytes()))
+          serializer.decode(id, file.readBytes())
         } catch (e: Exception) {
           Log.d(LOG_TAG, "Skipping unreadable finalized session $id", e)
           null
@@ -139,7 +139,7 @@ internal class FinalizedSessionStore(
 
   private fun isReadable(file: File, sessionId: TelemetrySessionId): Boolean =
     try {
-      serializer.decode(file.readBytes())
+      serializer.decode(sessionId, file.readBytes())
       true
     } catch (e: Exception) {
       Log.d(LOG_TAG, "Unreadable finalized session $sessionId", e)

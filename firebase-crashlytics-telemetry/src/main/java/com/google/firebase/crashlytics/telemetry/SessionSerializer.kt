@@ -19,11 +19,13 @@ package com.google.firebase.crashlytics.telemetry
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** Serializes and validates crash [Span] lists stored by [FinalizedSessionStore]. */
+/**
+ * Serializes and validates finalized [TelemetrySession] payloads stored by [FinalizedSessionStore].
+ */
 internal interface SessionSerializer {
-  fun encode(spans: List<Span>): ByteArray
+  fun encode(session: TelemetrySession): ByteArray
 
-  fun decode(bytes: ByteArray): List<Span>
+  fun decode(id: TelemetrySessionId, bytes: ByteArray): TelemetrySession
 }
 
 /**
@@ -36,21 +38,22 @@ internal class JsonSessionSerializer(
   private val maxSpans: Int = MmapSize.LARGE.config.maxSpans,
   private val maxAttributes: Int = MmapSize.LARGE.config.maxAttributes,
 ) : SessionSerializer {
-  override fun encode(spans: List<Span>): ByteArray {
-    validate(spans)
+  override fun encode(session: TelemetrySession): ByteArray {
+    validate(session.spans)
     return json
-      .encodeToString(SerializedSession.serializer(), SerializedSession(spans))
+      .encodeToString(SerializedSession.serializer(), SerializedSession(session.spans))
       .encodeToByteArray()
   }
 
-  override fun decode(bytes: ByteArray): List<Span> {
+  override fun decode(id: TelemetrySessionId, bytes: ByteArray): TelemetrySession {
     require(bytes.isNotEmpty()) { "Empty finalized session payload" }
     val payload =
       json.decodeFromString(
         SerializedSession.serializer(),
         bytes.decodeToString(throwOnInvalidSequence = true),
       )
-    return payload.spans.also(::validate)
+    validate(payload.spans)
+    return TelemetrySession(id, payload.spans)
   }
 
   private fun validate(spans: List<Span>) {

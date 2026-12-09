@@ -44,9 +44,7 @@ private constructor(
 
   companion object {
     private const val MAX_TIMESTAMP_MILLIS = 0xFFFF_FFFF_FFFFL
-    private const val EXPECTED_LENGTH = 26
-    private const val FIRST_SEPARATOR_INDEX = 12
-    private const val SECOND_SEPARATOR_INDEX = 17
+    private val FORMAT = Regex("([0-9a-f]{12})_[0-9a-f]{4}_[0-9a-f]{8}")
     private val nextSequence = AtomicInteger(0)
 
     fun create(nowMillis: Long): TelemetrySessionId {
@@ -60,20 +58,8 @@ private constructor(
 
     /** Parses [raw] into a validated [TelemetrySessionId], or returns `null` if malformed. */
     fun parse(raw: String): TelemetrySessionId? {
-      if (
-        raw.length != EXPECTED_LENGTH ||
-          raw[FIRST_SEPARATOR_INDEX] != '_' ||
-          raw[SECOND_SEPARATOR_INDEX] != '_'
-      ) {
-        return null
-      }
-      for (index in raw.indices) {
-        if (index == FIRST_SEPARATOR_INDEX || index == SECOND_SEPARATOR_INDEX) continue
-        val ch = raw[index]
-        if (ch !in '0'..'9' && ch !in 'a'..'f') return null
-      }
-      val timestampMillis = raw.substring(0, FIRST_SEPARATOR_INDEX).toLongOrNull(16) ?: return null
-      return TelemetrySessionId(raw, timestampMillis)
+      val match = FORMAT.matchEntire(raw) ?: return null
+      return TelemetrySessionId(raw, match.groupValues[1].toLong(16))
     }
   }
 }

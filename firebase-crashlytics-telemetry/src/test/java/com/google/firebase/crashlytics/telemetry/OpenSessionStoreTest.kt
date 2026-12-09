@@ -71,6 +71,7 @@ class OpenSessionStoreTest {
         "019a9f4b8cfb-0001_a1b2c3d4", // wrong first separator
         "019a9f4b8cfb_0001-a1b2c3d4", // wrong second separator
         "019a9f4b8cfb_0001_a1b2/3d4", // path separator
+        "019a9f4b8cfb_0001_a1b2c3d4\n", // trailing newline
       )
     for (raw in malformed) {
       assertThat(TelemetrySessionId.parse(raw)).isNull()
