@@ -248,6 +248,7 @@ public class DebugAppCheckProvider implements AppCheckProvider {
   }
 
   private void logDebugTokenExchangeError(ResolvedSecret resolved, @Nullable Exception e) {
+    boolean loggedSecret = false;
     if (e != null && e.getMessage() != null && e.getMessage().contains("code: 403")) {
       switch (resolved.source) {
         case RESOURCE:
@@ -269,17 +270,25 @@ public class DebugAppCheckProvider implements AppCheckProvider {
                     "Debug token was rejected by server. Register it with: firebase"
                         + " appcheck:debugtokens:create %s --project %s --app %s",
                     resolved.secret, projectId, appId));
+            loggedSecret = true;
           }
           break;
       }
     }
     String consoleUrl = getConsoleUrl();
     if (consoleUrl != null) {
-      logger.w(
-          "Failed to exchange debug token ("
-              + resolved.secret
-              + "). If you haven't registered it, you can do so in the Firebase Console: "
-              + consoleUrl);
+      if (resolved.source == SecretSource.STORAGE && !loggedSecret) {
+        logger.w(
+            "Failed to exchange debug token ("
+                + resolved.secret
+                + "). If you haven't registered it, you can do so in the Firebase Console: "
+                + consoleUrl);
+      } else {
+        logger.w(
+            "Failed to exchange debug token. If you haven't registered it, you can do so in the"
+                + " Firebase Console: "
+                + consoleUrl);
+      }
     }
   }
 
