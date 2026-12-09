@@ -75,7 +75,7 @@ import okhttp3.HttpUrl
  * server rejected with the same token cause one refresh.
  *
  * A GET or HEAD request is sent again, up to [maxRetries] times, when it fails with a network error
- * or a timeout, or the server answers 503 or 520, which are transient: for example, PostgREST
+ * or a timeout, or the server answers 502, 503, or 520, which are transient: for example, PostgREST
  * answers 503 while it loads its schema cache. Before each retry, the SDK waits for
  * [retryDelayMillis], by default about 1, 2, 4 seconds, and so on, with a random part (see
  * [defaultRetryDelayMillis]), and sends the number of the retry in the `X-Retry-Count` header. It
@@ -385,6 +385,8 @@ internal open class OperationsExecutor(
 
     /**
      * The transient statuses, after which a read is worth a retry:
+     * - 502, which the Google front end answers when it gets no valid response from the service,
+     * for example while a server of the service restarts during a rollout.
      * - 503, which PostgREST answers when it cannot reach the database or while it loads its schema
      * cache, and which the service answers when a backend that it needs is unavailable.
      * - 520, which proxies such as Cloudflare answer for an unknown error of the server behind
@@ -394,7 +396,7 @@ internal open class OperationsExecutor(
      * database is free (`PGRST003`), so a retry would add load where there is too much already, and
      * 429 is a quota, of which a retry spends more.
      */
-    val RETRYABLE_STATUSES = setOf(503, 520)
+    val RETRYABLE_STATUSES = setOf(502, 503, 520)
 
     /** The status of a request whose token the server rejects. */
     const val HTTP_UNAUTHORIZED = 401

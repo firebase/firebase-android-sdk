@@ -535,15 +535,15 @@ public interface TransformBuilder {
    * Turns off the automatic retries of this request.
    *
    * By default, the SDK retries a GET or HEAD request, that is a read or a function call with `get`
-   * or `head`, when it fails with a network error or a timeout, or when the server answers `503` or
-   * `520`, which are usually transient: for example, the server answers `503` while it loads its
-   * schema cache. It retries up to 3 times within the same call to [execute], whose result is the
-   * result of the last attempt. Before each retry, it waits about 1, 2, then 4 seconds, up to 25%
-   * more or less at random, so that the apps that failed at the same time do not all retry at the
-   * same time. It does not use the `Retry-After` header of the response. The first attempt has no
-   * `X-Retry-Count` header; each retry sends its number in it, from 1. Only GET and HEAD requests
-   * are retried; other requests can change data, so they are not retried. The other errors, such as
-   * `429` or `504`, are not retried either.
+   * or `head`, when it fails with a network error or a timeout, or when the server answers `502`,
+   * `503`, or `520`, which are usually transient: for example, the server answers `503` while it
+   * loads its schema cache. It retries up to 3 times within the same call to [execute], whose
+   * result is the result of the last attempt. Before each retry, it waits about 1, 2, then 4
+   * seconds, up to 25% more or less at random, so that the apps that failed at the same time do not
+   * all retry at the same time. It does not use the `Retry-After` header of the response. The first
+   * attempt has no `X-Retry-Count` header; each retry sends its number in it, from 1. Only GET and
+   * HEAD requests are retried; other requests can change data, so they are not retried. The other
+   * errors, such as `429` or `504`, are not retried either.
    *
    * With [noRetry], the result of the first attempt is the result of [execute].
    *

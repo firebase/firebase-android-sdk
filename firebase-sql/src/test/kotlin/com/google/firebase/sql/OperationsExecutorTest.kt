@@ -1143,6 +1143,15 @@ class OperationsExecutorTest {
   fun readsAreRetriedAfterTransientStatusesAndNetworkErrors() =
     runBlocking<Unit> {
       for (method in listOf("GET", "HEAD")) {
+        for (failure in listOf(status(502), status(503), status(520), networkError)) {
+          val client = ResponsesNetworkClient(failure, status(200))
+
+          val response = executor(client = client).execute(request(method))
+
+          assertWithMessage("$method $failure").that(response.status).isEqualTo(200)
+          assertWithMessage("$method $failure").that(client.requests).hasSize(2)
+        }
+
         val client = ResponsesNetworkClient(status(503), networkError, status(520), status(200))
 
         val response = executor(client = client).execute(request(method))
@@ -1161,7 +1170,7 @@ class OperationsExecutorTest {
     runBlocking<Unit> {
       // A write that failed may still have run, so sending it twice could apply it twice.
       for (method in listOf("POST", "PUT", "PATCH", "DELETE")) {
-        for (failure in listOf(status(503), status(520), networkError)) {
+        for (failure in listOf(status(502), status(503), status(520), networkError)) {
           val client = ResponsesNetworkClient(failure)
 
           val response = executor(client = client).execute(request(method))
@@ -1177,7 +1186,7 @@ class OperationsExecutorTest {
     runBlocking<Unit> {
       // 504 is a timeout, for example when no connection to the database is free, so a retry would
       // add load. 429 is a quota, of which a retry spends more.
-      for (code in listOf(400, 404, 406, 408, 429, 500, 502, 504)) {
+      for (code in listOf(400, 404, 406, 408, 429, 500, 504)) {
         val client = ResponsesNetworkClient(status(code))
 
         val response = executor(client = client).execute(request("GET"))
