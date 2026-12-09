@@ -218,7 +218,7 @@ class FinalizedSessionStoreTest {
         byteArrayOf(0xFF.toByte(), 0xFE.toByte(), 0xFD.toByte()), // invalid UTF-8
         "{truncated".toByteArray(Charsets.UTF_8),
         """{"spans":[]}""".toByteArray(Charsets.UTF_8), // 0 spans
-        """{"spans":[{"traceId":"bad","spanId":"fedcba9876543210","parentSpanId":"0011223344556677","startTime":1,"name":"x"}]}""".toByteArray(
+        """{"spans":[{"traceId":"bad","spanId":"fedcba9876543210","parentSpanId":"0011223344556677","startTime":1,"name":"x","attributes":{}}]}""".toByteArray(
           Charsets.UTF_8
         ), // invalid hex ID
         """{"spans":[{"traceId":"0123456789abcdef0123456789abcdef","spanId":"fedcba9876543210","parentSpanId":"0011223344556677","startTime":1,"name":"x","attributes":{$tooManyAttrs}}]}""".toByteArray(

@@ -35,7 +35,6 @@ import io.opentelemetry.sdk.logs.export.BatchLogRecordProcessor
 import io.opentelemetry.sdk.resources.Resource
 import io.opentelemetry.sdk.trace.SdkTracerProvider
 import io.opentelemetry.sdk.trace.export.BatchSpanProcessor
-import io.opentelemetry.sdk.trace.export.SpanExporter
 import java.io.File
 import java.security.MessageDigest
 import java.util.Locale
@@ -113,7 +112,7 @@ internal object OpenTelemetryManager {
 
   private fun createOpenTelemetrySdk(
     resource: Resource,
-    spanExporter: SpanExporter,
+    spanExporter: OtlpHttpSpanExporter,
     logExporter: OtlpHttpLogRecordExporter,
     crashlyticsSpanProcessor: CrashlyticsSpanProcessor,
   ): OpenTelemetrySdk {

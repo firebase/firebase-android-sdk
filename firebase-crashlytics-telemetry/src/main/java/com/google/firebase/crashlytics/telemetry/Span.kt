@@ -43,7 +43,7 @@ internal data class Span(
   val parentSpanId: String,
   val startTime: Long,
   val name: String,
-  val attributes: Map<String, String> = emptyMap(),
+  val attributes: Map<String, String>,
 ) {
 
   constructor(

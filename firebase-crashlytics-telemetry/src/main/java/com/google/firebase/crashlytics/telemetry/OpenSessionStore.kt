@@ -46,7 +46,7 @@ internal class OpenSessionStore(
   private val currentDir = File(openSessionsDir, currentSessionId.value)
   private val latestSessionFile = File(openSessionsDir, LATEST_SESSION_FILE_NAME)
 
-  @Volatile private var previousSessionId: TelemetrySessionId? = null
+  private var previousSessionId: TelemetrySessionId? = null
 
   /**
    * Creates the current launch's folder, opens its `spans.mmap` file via [openSession], and
@@ -62,7 +62,7 @@ internal class OpenSessionStore(
   }
 
   /** Returns the `spans.mmap` path for the current launch without modifying disk state. */
-  @VisibleForTesting internal fun currentSpanFile(): File = File(currentDir, SPAN_FILE_NAME)
+  @VisibleForTesting fun currentSpanFile(): File = File(currentDir, SPAN_FILE_NAME)
 
   /**
    * Marks the previous launch's folder as crashed so [prune] retains it and [readCrashedSessions]
@@ -161,7 +161,6 @@ internal class OpenSessionStore(
   private fun writeLatestSessionId(sessionId: TelemetrySessionId) {
     val temp = File(openSessionsDir, LATEST_SESSION_TEMP_FILE_NAME)
     try {
-      openSessionsDir.mkdirs()
       if (latestSessionFile.isDirectory) {
         latestSessionFile.deleteRecursively()
       }
