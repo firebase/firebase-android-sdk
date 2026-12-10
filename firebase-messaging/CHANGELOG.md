@@ -1,5 +1,7 @@
 # Unreleased
 
+# 26.0.3
+
 - [changed] Added support for setting notification ID from the notification payload. (#8737)
 - [fixed] Fixed a crash when a notification message contained an empty light
   settings color. The invalid light settings are now ignored. (#8756)

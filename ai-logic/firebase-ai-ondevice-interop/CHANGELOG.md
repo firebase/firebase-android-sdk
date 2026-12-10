@@ -1,5 +1,7 @@
 # Unreleased
 
+# 16.0.0-beta09
+
 - [changed] **Breaking change:** Added `Content` and `Content.Role` and
   updated `GenerateContentRequest` to accept `List<Content>` instead of
   `List<Part>` to support multi-turn prompts with roles. (#8856)

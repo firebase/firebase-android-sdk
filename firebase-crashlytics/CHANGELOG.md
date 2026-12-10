@@ -1,5 +1,7 @@
 # Unreleased
 
+# 21.1.1
+
 - [fixed] Fixed crashes and silently disabled crash reporting caused by
   out-of-range on-demand upload settings from the server, including settings
   already cached on the device. (#8761)
