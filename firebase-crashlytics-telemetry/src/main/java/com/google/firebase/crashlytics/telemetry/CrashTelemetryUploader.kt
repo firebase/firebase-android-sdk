@@ -24,6 +24,7 @@ internal class CrashTelemetryUploader(
   private val openSessionStore: OpenSessionStore,
   private val finalizedSessionStore: FinalizedSessionStore,
   private val sessionExporter: SessionExporter,
+  private val isCollectionEnabled: () -> Boolean,
 ) {
   /**
    * Moves crash-marked open sessions into finalized storage and uploads pending finalized sessions
@@ -44,8 +45,12 @@ internal class CrashTelemetryUploader(
   }
 
   private suspend fun exportFinalizedSessions() {
-    finalizedSessionStore.prune()
-    for (session in finalizedSessionStore.readSessions()) {
+    val sessions = finalizedSessionStore.pruneAndReadSessions()
+    // TODO: Consider purging finalized snapshots at rest when collection is disabled.
+    if (!isCollectionEnabled()) {
+      return
+    }
+    for (session in sessions) {
       if (sessionExporter.export(session)) {
         finalizedSessionStore.delete(session.id)
       }

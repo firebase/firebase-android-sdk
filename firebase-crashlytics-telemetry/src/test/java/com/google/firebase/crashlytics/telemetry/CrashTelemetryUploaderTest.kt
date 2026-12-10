@@ -42,12 +42,12 @@ class CrashTelemetryUploaderTest {
     savedSpans[launch1.currentSessionId] = listOf(testSpan("checkout"))
 
     nowMillis += 1_000L
-    val launch2 = launchOpenStore()
-    launch2.markPreviousSessionCrashed()
+    val launch2 = launchOpenStore(previousCrashed = true)
     val finalizedStore = FinalizedSessionStore(storageRoot, clockMillis = { nowMillis })
     val exporter = RecordingSessionExporter(shouldSucceed = true)
 
-    CrashTelemetryUploader(launch2, finalizedStore, exporter).uploadPendingSessions()
+    CrashTelemetryUploader(launch2, finalizedStore, exporter, isCollectionEnabled = { true })
+      .uploadPendingSessions()
 
     assertThat(exporter.exported.map { it.id }).containsExactly(launch1.currentSessionId)
     assertThat(exporter.exported.single().spans.map { it.name }).containsExactly("checkout")
@@ -62,14 +62,14 @@ class CrashTelemetryUploaderTest {
       savedSpans[launch1.currentSessionId] = listOf(testSpan("checkout"))
 
       nowMillis += 1_000L
-      val launch2 = launchOpenStore()
-      launch2.markPreviousSessionCrashed()
+      val launch2 = launchOpenStore(previousCrashed = true)
       // Block finalized-sessions directory creation so FinalizedSessionStore.save returns false.
       val blocker = File(storageRoot, "finalized-sessions").apply { createNewFile() }
       val finalizedStore = FinalizedSessionStore(storageRoot, clockMillis = { nowMillis })
       val exporter = RecordingSessionExporter(shouldSucceed = true)
 
-      CrashTelemetryUploader(launch2, finalizedStore, exporter).uploadPendingSessions()
+      CrashTelemetryUploader(launch2, finalizedStore, exporter, isCollectionEnabled = { true })
+        .uploadPendingSessions()
 
       assertThat(exporter.exported).isEmpty()
       assertThat(openSessionDirNames())
@@ -77,7 +77,8 @@ class CrashTelemetryUploaderTest {
 
       // Once storage recovers, the next run finalizes, exports, and deletes the open folder.
       blocker.delete()
-      CrashTelemetryUploader(launch2, finalizedStore, exporter).uploadPendingSessions()
+      CrashTelemetryUploader(launch2, finalizedStore, exporter, isCollectionEnabled = { true })
+        .uploadPendingSessions()
 
       assertThat(exporter.exported.map { it.id }).containsExactly(launch1.currentSessionId)
       assertThat(openSessionDirNames()).containsExactly(launch2.currentSessionId.value)
@@ -89,12 +90,12 @@ class CrashTelemetryUploaderTest {
     Unit = runBlocking {
     launchOpenStore()
     nowMillis += 1_000L
-    val launch2 = launchOpenStore()
-    launch2.markPreviousSessionCrashed()
+    val launch2 = launchOpenStore(previousCrashed = true)
     val finalizedStore = FinalizedSessionStore(storageRoot, clockMillis = { nowMillis })
     val exporter = RecordingSessionExporter(shouldSucceed = true)
 
-    CrashTelemetryUploader(launch2, finalizedStore, exporter).uploadPendingSessions()
+    CrashTelemetryUploader(launch2, finalizedStore, exporter, isCollectionEnabled = { true })
+      .uploadPendingSessions()
 
     assertThat(exporter.exported).isEmpty()
     assertThat(openSessionDirNames()).containsExactly(launch2.currentSessionId.value)
@@ -108,19 +109,20 @@ class CrashTelemetryUploaderTest {
       savedSpans[launch1.currentSessionId] = listOf(testSpan("checkout"))
 
       nowMillis += 1_000L
-      val launch2 = launchOpenStore()
-      launch2.markPreviousSessionCrashed()
+      val launch2 = launchOpenStore(previousCrashed = true)
       val finalizedStore = FinalizedSessionStore(storageRoot, clockMillis = { nowMillis })
       val exporter = RecordingSessionExporter(shouldSucceed = false)
 
-      CrashTelemetryUploader(launch2, finalizedStore, exporter).uploadPendingSessions()
+      CrashTelemetryUploader(launch2, finalizedStore, exporter, isCollectionEnabled = { true })
+        .uploadPendingSessions()
 
       assertThat(openSessionDirNames()).containsExactly(launch2.currentSessionId.value)
       assertThat(exporter.exported.map { it.id }).containsExactly(launch1.currentSessionId)
       assertThat(finalizedFiles()).containsExactly("${launch1.currentSessionId.value}.spans")
 
       exporter.shouldSucceed = true
-      CrashTelemetryUploader(launch2, finalizedStore, exporter).uploadPendingSessions()
+      CrashTelemetryUploader(launch2, finalizedStore, exporter, isCollectionEnabled = { true })
+        .uploadPendingSessions()
 
       assertThat(exporter.exported.map { it.id })
         .containsExactly(launch1.currentSessionId, launch1.currentSessionId)
@@ -145,7 +147,8 @@ class CrashTelemetryUploaderTest {
         session.id != ids[1]
       }
 
-      CrashTelemetryUploader(openStore, finalizedStore, exporter).uploadPendingSessions()
+      CrashTelemetryUploader(openStore, finalizedStore, exporter, isCollectionEnabled = { true })
+        .uploadPendingSessions()
 
       assertThat(attempted).containsExactly(ids[2], ids[1], ids[0]).inOrder()
       assertThat(finalizedFiles()).containsExactly("${ids[1].value}.spans")
@@ -164,9 +167,36 @@ class CrashTelemetryUploaderTest {
     val openStore = launchOpenStore()
     val exporter = RecordingSessionExporter(shouldSucceed = true)
 
-    CrashTelemetryUploader(openStore, finalizedStore, exporter).uploadPendingSessions()
+    CrashTelemetryUploader(openStore, finalizedStore, exporter, isCollectionEnabled = { true })
+      .uploadPendingSessions()
 
     assertThat(exporter.exported.map { it.id }).containsExactly(ids[2], ids[1], ids[0]).inOrder()
+    assertThat(finalizedFiles()).isEmpty()
+  }
+
+  @Test
+  fun uploadPendingSessions_whenCollectionDisabled_retainsValidFinalizedFileAndUploadsOnceEnabled():
+    Unit = runBlocking {
+    val launch1 = launchOpenStore()
+    savedSpans[launch1.currentSessionId] = listOf(testSpan("checkout"))
+    nowMillis += 1_000L
+    val launch2 = launchOpenStore(previousCrashed = true)
+    val finalizedStore = FinalizedSessionStore(storageRoot, clockMillis = { nowMillis })
+    File(storageRoot, "finalized-sessions").apply {
+      mkdirs()
+      File(this, "${TelemetrySessionId.create(nowMillis).value}.spans").writeText("{corrupt")
+    }
+    var collectionEnabled = false
+    val exporter = RecordingSessionExporter(shouldSucceed = true)
+    val uploader = CrashTelemetryUploader(launch2, finalizedStore, exporter) { collectionEnabled }
+
+    uploader.uploadPendingSessions()
+    assertThat(exporter.exported).isEmpty()
+    assertThat(finalizedFiles()).containsExactly("${launch1.currentSessionId.value}.spans")
+
+    collectionEnabled = true
+    uploader.uploadPendingSessions()
+    assertThat(exporter.exported.map { it.id }).containsExactly(launch1.currentSessionId)
     assertThat(finalizedFiles()).isEmpty()
   }
 
@@ -295,7 +325,7 @@ class CrashTelemetryUploaderTest {
       override fun shutdown(): CompletableResultCode = CompletableResultCode.ofSuccess()
     }
 
-  private fun launchOpenStore(): OpenSessionStore =
+  private fun launchOpenStore(previousCrashed: Boolean = false): OpenSessionStore =
     OpenSessionStore(
         storageRoot,
         openSession = { path ->
@@ -308,7 +338,12 @@ class CrashTelemetryUploaderTest {
           savedSpans[sessionId].orEmpty()
         },
       )
-      .also { it.openCurrentSession() }
+      .also { store ->
+        if (previousCrashed) {
+          store.markPreviousSessionCrashed()
+        }
+        store.openCurrentSession()
+      }
 
   private fun openSessionDirNames(): List<String> =
     File(storageRoot, "open-sessions")

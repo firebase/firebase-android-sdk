@@ -18,8 +18,16 @@ package com.google.firebase.crashlytics.telemetry
 
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 
 /** Telemetry data recovered from a crashed launch, identified by its [id]. */
+@Serializable
 internal data class TelemetrySession(val id: TelemetrySessionId, val spans: List<Span>)
 
 /**
@@ -29,6 +37,7 @@ internal data class TelemetrySession(val id: TelemetrySessionId, val spans: List
  * matches launch creation order. This is a local Telemetry storage ID, distinct from the Firebase
  * Sessions App Quality Session ID and the Crashlytics session ID.
  */
+@Serializable(with = TelemetrySessionIdSerializer::class)
 internal class TelemetrySessionId
 private constructor(
   val value: String,
@@ -61,5 +70,19 @@ private constructor(
       val match = FORMAT.matchEntire(raw) ?: return null
       return TelemetrySessionId(raw, match.groupValues[1].toLong(16))
     }
+  }
+}
+
+internal object TelemetrySessionIdSerializer : KSerializer<TelemetrySessionId> {
+  override val descriptor: SerialDescriptor =
+    PrimitiveSerialDescriptor("TelemetrySessionId", PrimitiveKind.STRING)
+
+  override fun serialize(encoder: Encoder, value: TelemetrySessionId) {
+    encoder.encodeString(value.value)
+  }
+
+  override fun deserialize(decoder: Decoder): TelemetrySessionId {
+    val raw = decoder.decodeString()
+    return requireNotNull(TelemetrySessionId.parse(raw)) { "Invalid telemetry session ID: $raw" }
   }
 }

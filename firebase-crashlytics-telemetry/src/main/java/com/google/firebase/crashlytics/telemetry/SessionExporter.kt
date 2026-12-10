@@ -30,7 +30,9 @@ internal fun interface SessionExporter {
 /** Adapts OpenTelemetry's [SpanExporter] to export crash [TelemetrySession] snapshots. */
 internal class OtlpSessionExporter(private val spanExporter: SpanExporter) : SessionExporter {
   override suspend fun export(session: TelemetrySession): Boolean {
-    if (session.spans.isEmpty()) return true
+    if (session.spans.isEmpty()) {
+      return true
+    }
     Log.d(
       LOG_TAG,
       "Exporting ${session.spans.size} spans from finalized session ${session.id}.",

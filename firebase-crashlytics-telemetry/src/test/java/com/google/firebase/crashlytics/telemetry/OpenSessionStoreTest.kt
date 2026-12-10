@@ -212,8 +212,7 @@ class OpenSessionStoreTest {
     savedSpans[first.currentSessionId] = listOf(testSpan("crash-1"))
 
     nowMillis += 1_000L
-    val second = launch()
-    second.markPreviousSessionCrashed()
+    launch(previousCrashed = true)
 
     nowMillis += 1_000L
     val third = launch()
@@ -229,9 +228,8 @@ class OpenSessionStoreTest {
   fun readCrashedSessions_doesNotDeleteFolder_andDeleteRemovesOnlyTargetFolder() {
     val first = launch()
     savedSpans[first.currentSessionId] = listOf(testSpan("checkout"))
-    val second = launch()
+    val second = launch(previousCrashed = true)
 
-    second.markPreviousSessionCrashed()
     second.prune()
 
     val firstRead = second.readCrashedSessions()
@@ -280,18 +278,16 @@ class OpenSessionStoreTest {
     val crashes = mutableListOf<TelemetrySessionId>()
     repeat(6) { index ->
       nowMillis += 1_000L
-      val store = launch()
+      val store = launch(previousCrashed = index > 0)
       savedSpans[store.currentSessionId] = listOf(testSpan("crash-$index"))
       crashes += store.currentSessionId
       if (index > 0) {
-        store.markPreviousSessionCrashed()
         store.prune()
       }
     }
 
     nowMillis += 1_000L
-    val current = launch()
-    current.markPreviousSessionCrashed()
+    val current = launch(previousCrashed = true)
     current.prune()
 
     assertThat(current.readCrashedSessions().map { it.id })
@@ -310,9 +306,8 @@ class OpenSessionStoreTest {
   @Test
   fun readCrashedSessions_crashedSessionWithNoSpans_returnsEmptySpanList() {
     val first = launch()
-    val second = launch()
+    val second = launch(previousCrashed = true)
 
-    second.markPreviousSessionCrashed()
     second.prune()
 
     val recovered = second.readCrashedSessions()
@@ -327,8 +322,7 @@ class OpenSessionStoreTest {
     savedSpans[crashedLaunch.currentSessionId] = listOf(testSpan("checkout"))
 
     nowMillis += TimeUnit.DAYS.toMillis(5)
-    val day5Store = launch()
-    day5Store.markPreviousSessionCrashed()
+    val day5Store = launch(previousCrashed = true)
     day5Store.prune()
     assertThat(day5Store.readCrashedSessions().map { it.id })
       .containsExactly(crashedLaunch.currentSessionId)
@@ -342,7 +336,13 @@ class OpenSessionStoreTest {
     assertThat(openSessionDirNames()).containsExactly(day8Store.currentSessionId.value)
   }
 
-  private fun launch(): OpenSessionStore = createStore().also { it.openCurrentSession() }
+  private fun launch(previousCrashed: Boolean = false): OpenSessionStore =
+    createStore().also { store ->
+      if (previousCrashed) {
+        store.markPreviousSessionCrashed()
+      }
+      store.openCurrentSession()
+    }
 
   private fun createStore(): OpenSessionStore =
     OpenSessionStore(

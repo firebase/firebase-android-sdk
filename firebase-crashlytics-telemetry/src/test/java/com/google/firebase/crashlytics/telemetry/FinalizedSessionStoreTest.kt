@@ -30,7 +30,7 @@ class FinalizedSessionStoreTest {
   private val store by lazy { FinalizedSessionStore(storageRoot, clockMillis = { nowMillis }) }
 
   @Test
-  fun save_readSessions_andDelete_roundTripsSpansWithoutDeletingOnRead() {
+  fun save_pruneAndReadSessions_andDelete_roundTripsSpansWithoutDeletingValidFiles() {
     val checkout =
       Span(
         traceId = "0123456789abcdef0123456789abcdef",
@@ -44,15 +44,15 @@ class FinalizedSessionStoreTest {
 
     assertThat(store.save(TelemetrySession(sessionId, listOf(checkout, testSpan("tap"))))).isTrue()
 
-    val loaded = store.readSessions()
+    val loaded = store.pruneAndReadSessions()
     assertThat(loaded.single().id).isEqualTo(sessionId)
     assertThat(loaded.single().spans).containsExactly(checkout, testSpan("tap")).inOrder()
     assertThat(finalizedFiles()).containsExactly("${sessionId.value}.spans")
-    assertThat(store.readSessions()).isEqualTo(loaded)
+    assertThat(store.pruneAndReadSessions()).isEqualTo(loaded)
 
     store.delete(sessionId)
     assertThat(finalizedFiles()).isEmpty()
-    assertThat(store.readSessions()).isEmpty()
+    assertThat(store.pruneAndReadSessions()).isEmpty()
   }
 
   @Test
@@ -61,7 +61,7 @@ class FinalizedSessionStoreTest {
     assertThat(store.save(TelemetrySession(sessionId, listOf(testSpan("first"))))).isTrue()
     assertThat(store.save(TelemetrySession(sessionId, listOf(testSpan("second"))))).isTrue()
 
-    val loaded = store.readSessions()
+    val loaded = store.pruneAndReadSessions()
     assertThat(loaded.map { it.id }).containsExactly(sessionId)
     assertThat(loaded.single().spans.map { it.name }).containsExactly("first")
     assertThat(finalizedFiles()).containsExactly("${sessionId.value}.spans")
@@ -74,7 +74,8 @@ class FinalizedSessionStoreTest {
     File(finalizedDir, "${corruptId.value}.spans").writeBytes(ByteArray(16))
 
     assertThat(store.save(TelemetrySession(corruptId, listOf(testSpan("recovered"))))).isTrue()
-    assertThat(store.readSessions().single().spans.map { it.name }).containsExactly("recovered")
+    assertThat(store.pruneAndReadSessions().single().spans.map { it.name })
+      .containsExactly("recovered")
 
     nowMillis += 1_000L
     val dirId = newSessionId()
@@ -82,7 +83,8 @@ class FinalizedSessionStoreTest {
     File(strayDir, "nested").writeText("stray")
 
     assertThat(store.save(TelemetrySession(dirId, listOf(testSpan("replaced-dir"))))).isTrue()
-    assertThat(store.readSessions().first().spans.map { it.name }).containsExactly("replaced-dir")
+    assertThat(store.pruneAndReadSessions().first().spans.map { it.name })
+      .containsExactly("replaced-dir")
   }
 
   @Test
@@ -99,13 +101,14 @@ class FinalizedSessionStoreTest {
   }
 
   @Test
-  fun readSessions_ignoresUnknownJsonFieldsForForwardCompatibility() {
+  fun pruneAndReadSessions_ignoresUnknownJsonFieldsForForwardCompatibility() {
     val finalizedDir = File(storageRoot, "finalized-sessions").apply { mkdirs() }
     val sessionId = newSessionId()
     File(finalizedDir, "${sessionId.value}.spans")
       .writeText(
         """
         {
+          "id": "${sessionId.value}",
           "version": 2,
           "spans": [
             {
@@ -123,43 +126,72 @@ class FinalizedSessionStoreTest {
           .trimIndent()
       )
 
-    val loaded = store.readSessions().single()
+    val loaded = store.pruneAndReadSessions().single()
     assertThat(loaded.id).isEqualTo(sessionId)
     assertThat(loaded.spans.single().name).isEqualTo("future-span")
     assertThat(loaded.spans.single().attributes).containsExactly("k", "v")
   }
 
   @Test
-  fun readSessions_skipsCorruptFilesWithoutDeletingThem() {
+  fun pruneAndReadSessions_deletesCorruptFilesAndDecodesEachKeptFileOnce() {
+    var decodeCount = 0
+    val delegate = JsonSessionSerializer()
+    val countingSerializer =
+      object : SessionSerializer {
+        override fun encode(session: TelemetrySession): ByteArray = delegate.encode(session)
+
+        override fun decode(bytes: ByteArray): TelemetrySession {
+          decodeCount++
+          return delegate.decode(bytes)
+        }
+      }
+    val countingStore =
+      FinalizedSessionStore(
+        storageRoot,
+        clockMillis = { nowMillis },
+        serializer = countingSerializer
+      )
     val good = newSessionId()
-    store.save(TelemetrySession(good, listOf(testSpan("good"))))
+    countingStore.save(TelemetrySession(good, listOf(testSpan("good"))))
     nowMillis += 1_000L
     val corruptId = newSessionId()
     File(storageRoot, "finalized-sessions/${corruptId.value}.spans").writeText("{truncated")
 
-    val loaded = store.readSessions()
+    val loaded = countingStore.pruneAndReadSessions()
 
     assertThat(loaded.map { it.id }).containsExactly(good)
-    assertThat(finalizedFiles()).containsExactly("${good.value}.spans", "${corruptId.value}.spans")
+    assertThat(finalizedFiles()).containsExactly("${good.value}.spans")
+    assertThat(decodeCount).isEqualTo(2)
   }
 
   @Test
-  fun prune_keepsNewestFourSessionsNewestFirst() {
+  fun pruneAndReadSessions_deletesFileWhenPayloadIdDoesNotMatchFilename() {
+    val fileId = newSessionId()
+    nowMillis += 1_000L
+    val otherId = newSessionId()
+    val finalizedDir = File(storageRoot, "finalized-sessions").apply { mkdirs() }
+    val encoded = JsonSessionSerializer().encode(TelemetrySession(otherId, listOf(testSpan("tap"))))
+    File(finalizedDir, "${fileId.value}.spans").writeBytes(encoded)
+
+    assertThat(store.pruneAndReadSessions()).isEmpty()
+    assertThat(finalizedFiles()).isEmpty()
+  }
+
+  @Test
+  fun pruneAndReadSessions_keepsNewestFourSessionsNewestFirst() {
     val ids =
       List(6) {
         nowMillis += 1_000L
         newSessionId().also { id -> store.save(TelemetrySession(id, listOf(testSpan("tap")))) }
       }
 
-    store.prune()
-
-    val remainingIds = store.readSessions().map { it.id }
+    val remainingIds = store.pruneAndReadSessions().map { it.id }
     assertThat(remainingIds).containsExactly(ids[5], ids[4], ids[3], ids[2]).inOrder()
     assertThat(finalizedFiles()).containsExactlyElementsIn(remainingIds.map { "${it.value}.spans" })
   }
 
   @Test
-  fun prune_keepsFourValidSessionsEvenWithNewerCorruptOrStraySpansFiles() {
+  fun pruneAndReadSessions_keepsFourValidSessionsEvenWithNewerCorruptOrStraySpansFiles() {
     val validIds =
       List(4) { index ->
         nowMillis += 1_000L
@@ -175,9 +207,7 @@ class FinalizedSessionStoreTest {
     File(finalizedDir, "${newerCorruptId.value}.spans").writeText("not-json")
     File(finalizedDir, "z-stray.spans").writeText("{}")
 
-    store.prune()
-
-    val remainingIds = store.readSessions().map { it.id }
+    val remainingIds = store.pruneAndReadSessions().map { it.id }
     assertThat(remainingIds)
       .containsExactly(validIds[3], validIds[2], validIds[1], validIds[0])
       .inOrder()
@@ -185,21 +215,19 @@ class FinalizedSessionStoreTest {
   }
 
   @Test
-  fun prune_deletesSessionsOlderThanFourteenDays() {
+  fun pruneAndReadSessions_deletesSessionsOlderThanFourteenDays() {
     val old = newSessionId()
     store.save(TelemetrySession(old, listOf(testSpan("tap"))))
     nowMillis += TimeUnit.DAYS.toMillis(15)
     val recent = newSessionId()
     store.save(TelemetrySession(recent, listOf(testSpan("tap"))))
 
-    store.prune()
-
-    assertThat(store.readSessions().map { it.id }).containsExactly(recent)
+    assertThat(store.pruneAndReadSessions().map { it.id }).containsExactly(recent)
     assertThat(finalizedFiles()).containsExactly("${recent.value}.spans")
   }
 
   @Test
-  fun prune_deletesTemporarySubdirectoriesAndMalformedCorpusFiles() {
+  fun pruneAndReadSessions_deletesTemporarySubdirectoriesAndMalformedCorpusFiles() {
     val good = newSessionId()
     store.save(TelemetrySession(good, listOf(testSpan("good"))))
     val finalizedDir = File(storageRoot, "finalized-sessions")
@@ -211,28 +239,36 @@ class FinalizedSessionStoreTest {
 
     val tooManyAttrs =
       (1..(MmapSize.LARGE.config.maxAttributes + 1)).joinToString(",") { "\"k$it\":\"v$it\"" }
-    val malformedPayloads =
+    val malformedPayloadBuilders: List<(TelemetrySessionId) -> ByteArray> =
       listOf(
-        ByteArray(0), // 0-byte file
-        ByteArray(16), // all-zero bytes
-        byteArrayOf(0xFF.toByte(), 0xFE.toByte(), 0xFD.toByte()), // invalid UTF-8
-        "{truncated".toByteArray(Charsets.UTF_8),
-        """{"spans":[]}""".toByteArray(Charsets.UTF_8), // 0 spans
-        """{"spans":[{"traceId":"bad","spanId":"fedcba9876543210","parentSpanId":"0011223344556677","startTime":1,"name":"x","attributes":{}}]}""".toByteArray(
-          Charsets.UTF_8
-        ), // invalid hex ID
-        """{"spans":[{"traceId":"0123456789abcdef0123456789abcdef","spanId":"fedcba9876543210","parentSpanId":"0011223344556677","startTime":1,"name":"x","attributes":{$tooManyAttrs}}]}""".toByteArray(
-          Charsets.UTF_8
-        ), // attribute count overflow
+        { ByteArray(0) }, // 0-byte file
+        { ByteArray(16) }, // all-zero bytes
+        { byteArrayOf(0xFF.toByte(), 0xFE.toByte(), 0xFD.toByte()) }, // invalid UTF-8
+        { "{truncated".toByteArray(Charsets.UTF_8) },
+        { id -> """{"id":"${id.value}","spans":[]}""".toByteArray(Charsets.UTF_8) }, // 0 spans
+        { id ->
+          """{"id":"${id.value}","spans":[{"traceId":"bad","spanId":"fedcba9876543210","parentSpanId":"0011223344556677","startTime":1,"name":"x","attributes":{}}]}""".toByteArray(
+            Charsets.UTF_8
+          )
+        }, // invalid hex ID
+        { id ->
+          """{"id":"${id.value}","spans":[{"traceId":"0123456789abcdef0123456789abcdef","spanId":"fedcba9876543210","parentSpanId":"0011223344556677","startTime":1,"name":"x","attributes":{$tooManyAttrs}}]}""".toByteArray(
+            Charsets.UTF_8
+          )
+        }, // attribute count overflow
+        {
+          """{"id":"invalid-session-id","spans":[{"traceId":"0123456789abcdef0123456789abcdef","spanId":"fedcba9876543210","parentSpanId":"0011223344556677","startTime":1,"name":"x","attributes":{}}]}""".toByteArray(
+            Charsets.UTF_8
+          )
+        }, // malformed session ID
       )
-    for (payload in malformedPayloads) {
+    for (buildPayload in malformedPayloadBuilders) {
       nowMillis += 1_000L
-      File(finalizedDir, "${newSessionId().value}.spans").writeBytes(payload)
+      val id = newSessionId()
+      File(finalizedDir, "${id.value}.spans").writeBytes(buildPayload(id))
     }
 
-    store.prune()
-
-    assertThat(store.readSessions().map { it.id }).containsExactly(good)
+    assertThat(store.pruneAndReadSessions().map { it.id }).containsExactly(good)
     assertThat(finalizedFiles()).containsExactly("${good.value}.spans")
   }
 

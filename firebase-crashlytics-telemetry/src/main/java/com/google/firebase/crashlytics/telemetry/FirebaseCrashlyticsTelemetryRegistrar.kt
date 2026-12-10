@@ -16,6 +16,7 @@
 
 package com.google.firebase.crashlytics.telemetry
 
+import android.util.Log
 import androidx.annotation.Keep
 import com.google.firebase.FirebaseApp
 import com.google.firebase.components.Component
@@ -23,6 +24,7 @@ import com.google.firebase.components.ComponentRegistrar
 import com.google.firebase.components.Dependency
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.google.firebase.platforminfo.LibraryVersionComponent
+import io.opentelemetry.api.OpenTelemetry
 
 /**
  * [ComponentRegistrar] for setting up [FirebaseCrashlyticsTelemetry] and its internal dependencies.
@@ -38,12 +40,19 @@ internal class FirebaseCrashlyticsTelemetryRegistrar : ComponentRegistrar {
         .add(Dependency.required(FirebaseApp::class.java))
         .add(Dependency.required(FirebaseCrashlytics::class.java))
         .factory { container ->
-          FirebaseCrashlyticsTelemetry(
-            OpenTelemetryManager.create(
-              container.get(FirebaseApp::class.java),
-              container.get(FirebaseCrashlytics::class.java),
-            )
-          )
+          // FirebaseCrashlytics.init returns null when app package metadata lookup fails.
+          val crashlytics: FirebaseCrashlytics? = container.get(FirebaseCrashlytics::class.java)
+          val openTelemetry =
+            if (crashlytics == null) {
+              Log.w(
+                LOG_TAG,
+                "FirebaseCrashlytics is unavailable; disabling Crashlytics Telemetry.",
+              )
+              OpenTelemetry.noop()
+            } else {
+              OpenTelemetryManager.create(container.get(FirebaseApp::class.java), crashlytics)
+            }
+          FirebaseCrashlyticsTelemetry(openTelemetry)
         }
         .eagerInDefaultApp()
         .build(),
@@ -51,6 +60,7 @@ internal class FirebaseCrashlyticsTelemetryRegistrar : ComponentRegistrar {
     )
 
   private companion object {
+    const val LOG_TAG = "CrashlyticsTelemetry"
     const val LIBRARY_NAME = "firebase-crashlytics-telemetry"
   }
 }

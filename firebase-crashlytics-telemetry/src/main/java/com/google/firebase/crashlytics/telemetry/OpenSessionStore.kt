@@ -46,15 +46,12 @@ internal class OpenSessionStore(
   private val currentDir = File(openSessionsDir, currentSessionId.value)
   private val latestSessionFile = File(openSessionsDir, LATEST_SESSION_FILE_NAME)
 
-  private var previousSessionId: TelemetrySessionId? = null
-
   /**
    * Creates the current launch's folder, opens its `spans.mmap` file via [openSession], and
    * atomically records [currentSessionId] as the latest launch so the next launch can mark it even
    * if the wall clock moves backward or forward.
    */
   fun openCurrentSession(): MutationContext {
-    previousSessionId = readLatestSessionId()
     currentDir.mkdirs()
     val mutationContext = openSession(currentSpanFile().absolutePath)
     writeLatestSessionId(currentSessionId)
@@ -66,7 +63,8 @@ internal class OpenSessionStore(
 
   /**
    * Marks the previous launch's folder as crashed so [prune] retains it and [readCrashedSessions]
-   * recovers it across retries until [delete] removes it. Safe to call before [openCurrentSession].
+   * recovers it across retries until [delete] removes it. Must be called before
+   * [openCurrentSession], which overwrites `latest-session` with [currentSessionId].
    */
   fun markPreviousSessionCrashed() {
     val previousLaunch = resolvePreviousSessionDir() ?: return
@@ -131,15 +129,19 @@ internal class OpenSessionStore(
 
   /** Deletes the open session folder for [sessionId], ignoring the current launch. */
   fun delete(sessionId: TelemetrySessionId) {
-    if (sessionId == currentSessionId) return
+    if (sessionId == currentSessionId) {
+      return
+    }
     File(openSessionsDir, sessionId.value).deleteRecursively()
   }
 
   private fun resolvePreviousSessionDir(): File? {
-    val pointerId = previousSessionId ?: readLatestSessionId()
+    val pointerId = readLatestSessionId()
     if (pointerId != null && pointerId != currentSessionId) {
       val pointerDir = File(openSessionsDir, pointerId.value)
-      if (pointerDir.isDirectory) return pointerDir
+      if (pointerDir.isDirectory) {
+        return pointerDir
+      }
     }
     // Fallback if latest-session is missing or corrupt: pick the newest unmarked earlier folder so
     // an already-marked crash cannot shadow a newer unmarked crash.
@@ -149,7 +151,9 @@ internal class OpenSessionStore(
   }
 
   private fun readLatestSessionId(): TelemetrySessionId? {
-    if (!latestSessionFile.isFile) return null
+    if (!latestSessionFile.isFile) {
+      return null
+    }
     return try {
       TelemetrySessionId.parse(latestSessionFile.readText(Charsets.UTF_8).trim())
     } catch (e: IOException) {

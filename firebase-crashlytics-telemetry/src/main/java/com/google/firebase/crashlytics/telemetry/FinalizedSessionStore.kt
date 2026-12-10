@@ -43,13 +43,17 @@ internal class FinalizedSessionStore(
    * Returns `true` right away if `<telemetrySessionId>.spans` already exists and is readable, such
    * as when a prior launch died after saving the file and before deleting the folder in
    * [OpenSessionStore]. Otherwise the store writes to a temporary file, calls `sync`, and renames
-   * it so a process death partway through never leaves a partial `.spans` file that [readSessions]
-   * would read.
+   * it so a process death partway through never leaves a partial `.spans` file that
+   * [pruneAndReadSessions] would read.
    */
   fun save(session: TelemetrySession): Boolean {
-    if (session.spans.isEmpty()) return false
+    if (session.spans.isEmpty()) {
+      return false
+    }
     val target = sessionFile(session.id)
-    if (target.isFile && isReadable(target, session.id)) return true
+    if (target.isFile && readSession(target, session.id) != null) {
+      return true
+    }
 
     val temp = File(finalizedSessionsDir, "${session.id.value}$TEMP_SUFFIX")
     try {
@@ -62,7 +66,9 @@ internal class FinalizedSessionStore(
         file.write(encoded)
         file.fd.sync()
       }
-      if (temp.renameTo(target)) return true
+      if (temp.renameTo(target)) {
+        return true
+      }
     } catch (e: Exception) {
       Log.d(LOG_TAG, "Could not save finalized session ${session.id}", e)
     }
@@ -72,9 +78,10 @@ internal class FinalizedSessionStore(
 
   /**
    * Deletes leftover entries, invalid filenames, expired sessions, unreadable finalized files, and
-   * overflow sessions beyond the newest [MAX_FINALIZED_SESSIONS] valid readable files.
+   * overflow sessions beyond the newest [MAX_FINALIZED_SESSIONS] valid readable files, returning
+   * the retained sessions newest first in a single pass.
    */
-  fun prune() {
+  fun pruneAndReadSessions(): List<TelemetrySession> {
     val (saved, leftovers) =
       finalizedSessionsDir.listFiles().orEmpty().partition {
         it.isFile && it.name.endsWith(SPANS_SUFFIX)
@@ -93,41 +100,21 @@ internal class FinalizedSessionStore(
     }
     validCandidates.sortByDescending { it.first }
 
-    var keptCount = 0
+    val keptSessions = mutableListOf<TelemetrySession>()
     for ((id, file) in validCandidates) {
-      if (keptCount >= MAX_FINALIZED_SESSIONS) {
+      if (keptSessions.size >= MAX_FINALIZED_SESSIONS) {
         file.delete()
         continue
       }
-      if (isReadable(file, id)) {
-        keptCount++
+      val session = readSession(file, id)
+      if (session != null) {
+        keptSessions += session
       } else {
         file.delete()
       }
     }
+    return keptSessions
   }
-
-  /**
-   * Reads all readable finalized sessions newest first without modifying disk state.
-   *
-   * Call [prune] beforehand to remove leftover, expired, overflow, and unreadable files.
-   */
-  fun readSessions(): List<TelemetrySession> =
-    finalizedSessionsDir
-      .listFiles { file -> file.isFile && file.name.endsWith(SPANS_SUFFIX) }
-      .orEmpty()
-      .mapNotNull { file ->
-        TelemetrySessionId.parse(file.name.removeSuffix(SPANS_SUFFIX))?.let { it to file }
-      }
-      .sortedByDescending { it.first }
-      .mapNotNull { (id, file) ->
-        try {
-          serializer.decode(id, file.readBytes())
-        } catch (e: Exception) {
-          Log.d(LOG_TAG, "Skipping unreadable finalized session $id", e)
-          null
-        }
-      }
 
   /** Deletes the finalized snapshot file for [sessionId]. */
   fun delete(sessionId: TelemetrySessionId) {
@@ -137,14 +124,14 @@ internal class FinalizedSessionStore(
   private fun sessionFile(sessionId: TelemetrySessionId): File =
     File(finalizedSessionsDir, "${sessionId.value}$SPANS_SUFFIX")
 
-  private fun isReadable(file: File, sessionId: TelemetrySessionId): Boolean =
-    try {
-      serializer.decode(sessionId, file.readBytes())
-      true
+  private fun readSession(file: File, expectedId: TelemetrySessionId): TelemetrySession? {
+    return try {
+      serializer.decode(file.readBytes()).takeIf { it.id == expectedId }
     } catch (e: Exception) {
-      Log.d(LOG_TAG, "Unreadable finalized session $sessionId", e)
-      false
+      Log.d(LOG_TAG, "Unreadable finalized session $expectedId", e)
+      null
     }
+  }
 
   private companion object {
     const val LOG_TAG = "FinalizedSessionStore"

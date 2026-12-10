@@ -76,11 +76,16 @@ class CrashTelemetryPersistenceTest {
 
     val finalizedStore = newFinalizedStore()
     val spanExporter = InMemorySpanExporter.create()
-    CrashTelemetryUploader(launch2Store, finalizedStore, OtlpSessionExporter(spanExporter))
+    CrashTelemetryUploader(
+        launch2Store,
+        finalizedStore,
+        OtlpSessionExporter(spanExporter),
+        isCollectionEnabled = { true },
+      )
       .uploadPendingSessions()
 
     assertThat(openSessionDirNames()).containsExactly(launch2Store.currentSessionId.value)
-    assertThat(finalizedStore.readSessions()).isEmpty()
+    assertThat(finalizedStore.pruneAndReadSessions()).isEmpty()
     val exportedSpans = spanExporter.finishedSpanItems.associateBy { it.name }
     assertThat(exportedSpans.keys).containsExactly("checkout", "payment")
     assertThat(exportedSpans.getValue("checkout").attributes.get(stringKey("cart.items")))
@@ -175,11 +180,16 @@ class CrashTelemetryPersistenceTest {
     nowMillis += 1_000L
     val launch3Store = newOpenStore()
     launch3Store.openCurrentSession()
-    CrashTelemetryUploader(launch3Store, finalizedStore, SessionExporter { false })
+    CrashTelemetryUploader(
+        launch3Store,
+        finalizedStore,
+        SessionExporter { false },
+        isCollectionEnabled = { true },
+      )
       .uploadPendingSessions()
 
     assertThat(openSessionDirNames()).containsExactly(launch3Store.currentSessionId.value)
-    val pending = finalizedStore.readSessions()
+    val pending = finalizedStore.pruneAndReadSessions()
     assertThat(pending.map { it.id }).containsExactly(launch1Store.currentSessionId)
     assertThat(pending.single().spans.map { it.name }).containsExactly("crash-1")
   }
@@ -197,7 +207,13 @@ class CrashTelemetryPersistenceTest {
       }
       val context = store.openCurrentSession()
       if (crashNumber > 1) {
-        CrashTelemetryUploader(store, finalizedStore, neverExport).uploadPendingSessions()
+        CrashTelemetryUploader(
+            store,
+            finalizedStore,
+            neverExport,
+            isCollectionEnabled = { true },
+          )
+          .uploadPendingSessions()
       }
       context.addSpan(testSpan("crash-$crashNumber"))
       PersistenceContext.shutdown()
@@ -207,9 +223,15 @@ class CrashTelemetryPersistenceTest {
     val recoveryStore = newOpenStore()
     recoveryStore.markPreviousSessionCrashed()
     recoveryStore.openCurrentSession()
-    CrashTelemetryUploader(recoveryStore, finalizedStore, neverExport).uploadPendingSessions()
+    CrashTelemetryUploader(
+        recoveryStore,
+        finalizedStore,
+        neverExport,
+        isCollectionEnabled = { true },
+      )
+      .uploadPendingSessions()
 
-    assertThat(finalizedStore.readSessions().map { it.spans.single().name })
+    assertThat(finalizedStore.pruneAndReadSessions().map { it.spans.single().name })
       .containsExactly("crash-5", "crash-4", "crash-3", "crash-2")
       .inOrder()
   }
@@ -230,12 +252,17 @@ class CrashTelemetryPersistenceTest {
 
     val finalizedStore = newFinalizedStore()
     val spanExporter = InMemorySpanExporter.create()
-    CrashTelemetryUploader(launch2Store, finalizedStore, OtlpSessionExporter(spanExporter))
+    CrashTelemetryUploader(
+        launch2Store,
+        finalizedStore,
+        OtlpSessionExporter(spanExporter),
+        isCollectionEnabled = { true },
+      )
       .uploadPendingSessions()
 
     assertThat(spanExporter.finishedSpanItems).isEmpty()
     assertThat(openSessionDirNames()).containsExactly(launch2Store.currentSessionId.value)
-    assertThat(finalizedStore.readSessions()).isEmpty()
+    assertThat(finalizedStore.pruneAndReadSessions()).isEmpty()
 
     PersistenceContext.shutdown()
     val launch2Mmap = launch2Store.currentSpanFile()

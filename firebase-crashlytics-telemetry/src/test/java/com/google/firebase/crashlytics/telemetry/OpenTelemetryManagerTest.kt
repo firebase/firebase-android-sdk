@@ -18,10 +18,14 @@ package com.google.firebase.crashlytics.telemetry
 
 import com.google.common.truth.Truth.assertThat
 import com.google.firebase.FirebaseApp
+import com.google.firebase.components.ComponentContainer
 import com.google.firebase.components.Dependency
 import com.google.firebase.components.Qualified
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.google.firebase.crashlytics.internal.common.CommonUtils
+import com.google.firebase.inject.Deferred
+import com.google.firebase.inject.Provider
+import io.opentelemetry.api.OpenTelemetry
 import java.io.File
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -57,6 +61,37 @@ class OpenTelemetryManagerTest {
     assertThat(sanitizeProcessName(longName)).isEqualTo(CommonUtils.sha1(longName))
     assertThat(sanitizeProcessName(".")).isEqualTo(CommonUtils.sha1("."))
     assertThat(sanitizeProcessName("..")).isEqualTo(CommonUtils.sha1(".."))
+  }
+
+  @Test
+  fun registrar_whenFirebaseCrashlyticsIsNull_returnsNoopTelemetryWithoutCreatingManager() {
+    val component =
+      FirebaseCrashlyticsTelemetryRegistrar().getComponents().single {
+        it.providedInterfaces.contains(
+          Qualified.unqualified(FirebaseCrashlyticsTelemetry::class.java)
+        )
+      }
+    val container =
+      object : ComponentContainer {
+        override fun <T> getProvider(anInterface: Qualified<T>): Provider<T>? {
+          if (anInterface == Qualified.unqualified(FirebaseCrashlytics::class.java)) {
+            return null
+          }
+          throw AssertionError("Unexpected lookup: $anInterface")
+        }
+
+        override fun <T> getDeferred(anInterface: Qualified<T>): Deferred<T> {
+          throw AssertionError("Unexpected lookup: $anInterface")
+        }
+
+        override fun <T> setOfProvider(anInterface: Qualified<T>): Provider<MutableSet<T>> {
+          throw AssertionError("Unexpected lookup: $anInterface")
+        }
+      }
+
+    val telemetry = component.factory.create(container) as FirebaseCrashlyticsTelemetry
+
+    assertThat(telemetry.getTracer("test")).isEqualTo(OpenTelemetry.noop().getTracer("test"))
   }
 
   @Test

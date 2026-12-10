@@ -53,10 +53,7 @@ internal object OpenTelemetryManager {
   private const val LOG_TAG = "OpenTelemetryManager"
 
   // Called eagerly on startup to initialize persistence and upload previous crashes ASAP.
-  fun create(
-    firebaseApp: FirebaseApp,
-    firebaseCrashlytics: FirebaseCrashlytics?,
-  ): OpenTelemetry {
+  fun create(firebaseApp: FirebaseApp, firebaseCrashlytics: FirebaseCrashlytics): OpenTelemetry {
     val options = firebaseApp.options
     val projectId =
       requireNotNull(options.projectId) {
@@ -69,6 +66,7 @@ internal object OpenTelemetryManager {
 
     val resource = Resource.create(Attributes.of(stringKey("gcp.project_id"), projectId))
 
+    // TODO: Gate live span/log export and local mmap recording on isCrashlyticsCollectionEnabled().
     val spanExporter = createSpanExporter(projectId, googleAppId, apiKey)
     val logExporter = createLogExporter(projectId, googleAppId, apiKey)
 
@@ -83,8 +81,10 @@ internal object OpenTelemetryManager {
         openSessionStore,
         finalizedSessionStore,
         OtlpSessionExporter(spanExporter),
+        firebaseCrashlytics::isCrashlyticsCollectionEnabled,
       )
-    if (firebaseCrashlytics?.didCrashOnPreviousExecution() == true) {
+    // TODO: Move startup disk I/O off the main thread in a follow-up PR.
+    if (firebaseCrashlytics.didCrashOnPreviousExecution()) {
       // Mark the previous launch's folder before opening the new session so a crash during
       // startup cannot cause the next launch to prune it as unmarked.
       openSessionStore.markPreviousSessionCrashed()

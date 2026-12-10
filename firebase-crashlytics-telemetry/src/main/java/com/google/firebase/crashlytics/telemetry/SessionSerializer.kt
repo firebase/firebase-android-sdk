@@ -16,7 +16,6 @@
 
 package com.google.firebase.crashlytics.telemetry
 
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /**
@@ -25,7 +24,7 @@ import kotlinx.serialization.json.Json
 internal interface SessionSerializer {
   fun encode(session: TelemetrySession): ByteArray
 
-  fun decode(id: TelemetrySessionId, bytes: ByteArray): TelemetrySession
+  fun decode(bytes: ByteArray): TelemetrySession
 }
 
 /**
@@ -40,20 +39,18 @@ internal class JsonSessionSerializer(
 ) : SessionSerializer {
   override fun encode(session: TelemetrySession): ByteArray {
     validate(session.spans)
-    return json
-      .encodeToString(SerializedSession.serializer(), SerializedSession(session.spans))
-      .encodeToByteArray()
+    return json.encodeToString(TelemetrySession.serializer(), session).encodeToByteArray()
   }
 
-  override fun decode(id: TelemetrySessionId, bytes: ByteArray): TelemetrySession {
+  override fun decode(bytes: ByteArray): TelemetrySession {
     require(bytes.isNotEmpty()) { "Empty finalized session payload" }
-    val payload =
+    val session =
       json.decodeFromString(
-        SerializedSession.serializer(),
+        TelemetrySession.serializer(),
         bytes.decodeToString(throwOnInvalidSequence = true),
       )
-    validate(payload.spans)
-    return TelemetrySession(id, payload.spans)
+    validate(session.spans)
+    return session
   }
 
   private fun validate(spans: List<Span>) {
@@ -64,8 +61,6 @@ internal class JsonSessionSerializer(
       }
     }
   }
-
-  @Serializable private data class SerializedSession(val spans: List<Span>)
 
   private companion object {
     val json = Json { ignoreUnknownKeys = true }
