@@ -277,11 +277,12 @@ jobs:
           heap-size: 4096M
           script: |
             adb logcat -v time > logcat.txt &
-            AUTH_ARGS=()
             if [ -n "${FIRESTORE_ACCESS_TOKEN:-}" ]; then
-              AUTH_ARGS+=("-Pandroid.testInstrumentationRunnerArguments.firestoreAccessToken=${FIRESTORE_ACCESS_TOKEN}")
+              set -- "-Pandroid.testInstrumentationRunnerArguments.firestoreAccessToken=${FIRESTORE_ACCESS_TOKEN}"
+            else
+              set --
             fi
-            ./gradlew firebase-firestore:connectedCheck withErrorProne -PtargetBackend="nightly" -PbackendEdition="enterprise" -PtargetDatabaseId="enterprise" "${AUTH_ARGS[@]}"
+            ./gradlew firebase-firestore:connectedCheck withErrorProne -PtargetBackend="nightly" -PbackendEdition="enterprise" -PtargetDatabaseId="enterprise" "$@"
 
       - name: Revoke Firestore Nightly OAuth2 Token
         if: always() && steps.nightly-auth.outputs.access_token != ''
