@@ -16,12 +16,14 @@ package com.google.firebase.crashlytics.internal.common;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.AdditionalMatchers.not;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.anyLong;
 import static org.mockito.Mockito.anyString;
 import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -68,6 +70,7 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 
 public class CrashlyticsControllerTest extends CrashlyticsTestCase {
   private static final String GOOGLE_APP_ID = "google:app:id";
@@ -495,6 +498,81 @@ public class CrashlyticsControllerTest extends CrashlyticsTestCase {
 
     verify(mockSessionReportingCoordinator).sendReports(any(Executor.class));
     verifyNoMoreInteractions(mockSessionReportingCoordinator);
+  }
+
+  @SdkSuppress(minSdkVersion = 30) // ApplicationExitInfo
+  @Test
+  public void testCheckAndUpdateUnsentReports_updatesReportBeforeSending() throws Exception {
+    final CrashlyticsReport mockReport = mock(CrashlyticsReport.class);
+    final CrashlyticsReport.Session mockSession = mock(CrashlyticsReport.Session.class);
+    when(mockReport.getSession()).thenReturn(mockSession);
+    when(mockSession.getStartedAt()).thenReturn(1234L);
+    when(mockSession.isCrashed()).thenReturn(true);
+    when(mockSessionReportingCoordinator.hasReportsToSend()).thenReturn(true);
+    when(mockSessionReportingCoordinator.getNewestUnsentReport())
+        .thenReturn(
+            CrashlyticsReportWithSessionId.create(mockReport, "sessionId", new File("report")));
+    when(mockSessionReportingCoordinator.sendReports(any(Executor.class)))
+        .thenReturn(Tasks.forResult(null));
+
+    final DataCollectionArbiter arbiter = mock(DataCollectionArbiter.class);
+    when(arbiter.isAutomaticDataCollectionEnabled()).thenReturn(false);
+    when(arbiter.waitForDataCollectionPermission())
+        .thenReturn(new TaskCompletionSource<Void>().getTask());
+    when(arbiter.waitForAutomaticDataCollectionEnabled())
+        .thenReturn(new TaskCompletionSource<Void>().getTask());
+
+    final ControllerBuilder builder = builder();
+    builder.setDataCollectionArbiter(arbiter);
+    final CrashlyticsController controller = builder.build();
+    controller.submitAllReports(testSettingsProvider.getSettingsAsync());
+
+    final UnsentReportEditor editor = await(controller.checkAndUpdateUnsentReports());
+    assertEquals("sessionId", editor.getSessionId());
+    assertEquals(1234L, editor.getStartedAtSeconds());
+    assertTrue(editor.hasCrash());
+
+    final Map<String, String> customKeys = Collections.singletonMap("key", "value");
+    editor.update(customKeys, "userId");
+    await(controller.sendUnsentReports());
+    crashlyticsWorkers.common.await();
+
+    final InOrder inOrder = inOrder(mockSessionReportingCoordinator);
+    inOrder
+        .verify(mockSessionReportingCoordinator)
+        .updateUnsentReport("sessionId", customKeys, "userId");
+    inOrder.verify(mockSessionReportingCoordinator).sendReports(any(Executor.class));
+
+    // Updates made after the report was queued to send are dropped.
+    await(editor.update(Collections.singletonMap("late", "value"), null));
+    verify(mockSessionReportingCoordinator, times(1)).updateUnsentReport(anyString(), any(), any());
+  }
+
+  @SdkSuppress(minSdkVersion = 30) // ApplicationExitInfo
+  @Test
+  public void testCheckAndUpdateUnsentReports_withAutomaticCollection_returnsNull()
+      throws Exception {
+    when(mockSessionReportingCoordinator.hasReportsToSend()).thenReturn(true);
+    when(mockSessionReportingCoordinator.sendReports(any(Executor.class)))
+        .thenReturn(Tasks.forResult(null));
+    when(mockDataCollectionArbiter.isAutomaticDataCollectionEnabled()).thenReturn(true);
+
+    final CrashlyticsController controller = createController();
+    controller.submitAllReports(testSettingsProvider.getSettingsAsync());
+
+    assertNull(await(controller.checkAndUpdateUnsentReports()));
+    verify(mockSessionReportingCoordinator, never()).getNewestUnsentReport();
+  }
+
+  @SdkSuppress(minSdkVersion = 30) // ApplicationExitInfo
+  @Test
+  public void testCheckAndUpdateUnsentReports_afterCheckForUnsentReports_returnsNull()
+      throws Exception {
+    final CrashlyticsController controller = createController();
+
+    controller.checkForUnsentReports();
+
+    assertNull(await(controller.checkAndUpdateUnsentReports()));
   }
 
   @SdkSuppress(minSdkVersion = 30) // ApplicationExitInfo

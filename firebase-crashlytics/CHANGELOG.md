@@ -1,5 +1,9 @@
 # Unreleased
 
+- [feature] Added `checkAndUpdateUnsentReports()`, which provides the most recent
+  unsent report as an `UnsentReport` so that custom keys and the user ID can be
+  updated before the report is sent. Reports of native (NDK) crashes are not
+  supported. (#8903)
 - [fixed] Fixed crashes and silently disabled crash reporting caused by
   out-of-range on-demand upload settings from the server, including settings
   already cached on the device. (#8761)
