@@ -1,5 +1,8 @@
 # Unreleased
 
+- [feature] Added `usageMetadata` (`UsageMetadata`) to `LiveServerMessage`
+  and its subtypes to report token usage in the Live API. (#8918)
+
 - [feature] Added `thinkingConfig` (`ThinkingConfig`) to
   `LiveGenerationConfig.Builder` and the `liveGenerationConfig` DSL to
   configure model thinking behavior in the Live API. (#8890)

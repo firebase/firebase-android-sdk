@@ -316,7 +316,7 @@ internal class LiveServerMessageTests {
           ]
         }
       }
-    """
+      """
         .trimIndent()
 
     val message = JSON.decodeFromString<InternalLiveServerMessage>(json).toPublic()
@@ -357,7 +357,7 @@ internal class LiveServerMessageTests {
           ]
         }
       }
-    """
+      """
         .trimIndent()
 
     val message = JSON.decodeFromString<InternalLiveServerMessage>(json).toPublic()
@@ -384,7 +384,7 @@ internal class LiveServerMessageTests {
           "totalTokenCount": 215
         }
       }
-    """
+      """
         .trimIndent()
 
     val message = JSON.decodeFromString<InternalLiveServerMessage>(json).toPublic()
@@ -420,7 +420,7 @@ internal class LiveServerMessageTests {
         "voiceActivity": {"type": "ACTIVITY_END", "audioOffset": "1.25s"},
         "usageMetadata": {"promptTokenCount": 10, "totalTokenCount": 10}
       }
-    """
+      """
         .trimIndent()
 
     val message = JSON.decodeFromString<InternalLiveServerMessage>(voiceJson).toPublic()
@@ -437,7 +437,7 @@ internal class LiveServerMessageTests {
         },
         "usageMetadata": {"promptTokenCount": 14, "responseTokenCount": 8, "totalTokenCount": 22}
       }
-    """
+      """
         .trimIndent()
 
     val toolCallMessage = JSON.decodeFromString<InternalLiveServerMessage>(toolCallJson).toPublic()
@@ -463,7 +463,7 @@ internal class LiveServerMessageTests {
           "totalTokenCount": 41
         }
       }
-    """
+      """
         .trimIndent()
 
     val nullFallback =
@@ -486,7 +486,7 @@ internal class LiveServerMessageTests {
           "totalTokenCount": 10
         }
       }
-    """
+      """
         .trimIndent()
 
     val zeroPreserved =

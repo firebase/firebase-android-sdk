@@ -43,6 +43,7 @@ import kotlinx.serialization.json.jsonObject
 public interface LiveServerMessage {
   /** Token usage metadata reported by the server for this message, or `null` if omitted. */
   public val usageMetadata: UsageMetadata?
+    get() = null
 }
 
 /**
