@@ -194,9 +194,9 @@ public interface FirebaseSql {
    * settings are frozen, after the first call of [from] or [rpc], and [headers] are not equal to
    * the current headers.
    * @throws IllegalArgumentException If [headers] has a name or a value that HTTP does not allow,
-   * whether or not the settings are frozen: an empty name, a name with a space or a character
-   * outside visible ASCII, or a value with a line break or a character outside ASCII, such as an
-   * accented letter.
+   * whether or not the settings are frozen, unless this instance is terminated: an empty name, a
+   * name with a space or a character outside visible ASCII, or a value with a line break or a
+   * character outside ASCII, such as an accented letter.
    */
   public fun setHeaders(headers: Map<String, String>)
 

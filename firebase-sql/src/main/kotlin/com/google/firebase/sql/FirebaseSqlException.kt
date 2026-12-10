@@ -154,8 +154,8 @@ import com.google.firebase.FirebaseException
  * the SDK could not read.
  * @property status The HTTP status of the response, for example `400`, `404`, `406`, or `409`, or
  * `null`, the default, for an error without a response. The errors that `execute()` throws have
- * one, except the `TERMINATED` error of a terminated instance; the errors that `setHeader()` and
- * [FirebaseSql.setHeaders] throw have none.
+ * one, except the `TERMINATED` error of a terminated instance; the errors that `setHeader()`,
+ * [FirebaseSql.setHeaders], [FirebaseSql.from], and [FirebaseSql.rpc] throw have none.
  * @property details More information about the error, or `null`, the default. For a PostgREST
  * error, its `details` field, for example `The result contains 0 rows`. For an error of the
  * platform, its `details` array as JSON text, for example

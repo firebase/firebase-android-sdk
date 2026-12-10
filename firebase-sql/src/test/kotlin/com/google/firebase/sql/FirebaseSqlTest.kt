@@ -731,9 +731,11 @@ class FirebaseSqlTest {
         val fsql = component.get(config(host = host))
         fsql.setHeaders(mapOf("X-Custom" to "1"))
 
-        assertThrows(FirebaseSqlException::class.java) {
-          fsql.setHeaders(mapOf("X-Custom" to "2", "Authorization" to "Bearer token"))
-        }
+        val error =
+          assertThrows(FirebaseSqlException::class.java) {
+            fsql.setHeaders(mapOf("X-Custom" to "2", "Authorization" to "Bearer token"))
+          }
+        assertThat(error.code).isEqualTo("RESERVED_HEADER")
         fsql.from("products").select().execute()
 
         assertThat(server.takeRequestOrFail().getHeader("X-Custom")).isEqualTo("1")

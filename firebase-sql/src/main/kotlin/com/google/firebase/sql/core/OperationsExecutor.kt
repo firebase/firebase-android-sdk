@@ -385,16 +385,16 @@ internal open class OperationsExecutor(
 
     /**
      * The transient statuses, after which a read is worth a retry:
-     * - 502, which the Google front end answers when it gets no valid response from the service,
-     * for example while a server of the service restarts during a rollout.
+     * - 502, which the Google API layer in front of PostgREST answers when it gets no valid
+     * response from PostgREST, for example while a server restarts during a rollout.
      * - 503, which PostgREST answers when it cannot reach the database or while it loads its schema
      * cache, and which the service answers when a backend that it needs is unavailable.
      * - 520, which proxies such as Cloudflare answer for an unknown error of the server behind
      * them.
      *
-     * Not the other errors. For example, 504 is a timeout, such as when no connection to the
-     * database is free (`PGRST003`), so a retry would add load where there is too much already, and
-     * 429 is a quota, of which a retry spends more.
+     * Not the other errors. 504 is a timeout, for example when no connection to the database is
+     * free (`PGRST003`), so a retry would add load where there is too much already. 429 is a quota,
+     * of which a retry spends more.
      */
     val RETRYABLE_STATUSES = setOf(502, 503, 520)
 

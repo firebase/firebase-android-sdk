@@ -98,8 +98,8 @@ internal class InstanceSettings {
       } else if (!isEqualToCurrent()) {
         throw FirebaseSqlException(
           "$setter can no longer change the settings of this FirebaseSql instance, because the " +
-            "instance was already used by from() or rpc(), or was terminated. Call $setter " +
-            "before the first call of from() or rpc(), or set the same value again. $hint",
+            "instance was already used by from() or rpc(). Call $setter before the first call " +
+            "of from() or rpc(), or set the same value again. $hint",
           FirebaseSqlExceptionCategory.CLIENT,
           code = ALREADY_INITIALIZED_CODE
         )

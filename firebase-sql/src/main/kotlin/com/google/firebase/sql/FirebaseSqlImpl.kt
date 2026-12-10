@@ -34,7 +34,7 @@ import kotlinx.serialization.json.JsonNull
  *
  * `from()` and `rpc()` return a new [OperationBuilderImpl] that sends its request with the shared
  * [OperationsExecutor], which keeps the state of the instance. After [terminate], `from()`,
- * `rpc()`, and the `execute()` of every builder that this instance created throw a
+ * `rpc()`, [setHeaders], and the `execute()` of every builder that this instance created throw a
  * [FirebaseSqlException] with the code `TERMINATED`, and the requests in flight are cancelled.
  *
  * The setters, such as [setHeaders], change the [settings], which the executor reads when it sends
