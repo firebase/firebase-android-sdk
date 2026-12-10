@@ -24,8 +24,12 @@ import com.google.firebase.sql.BuildConfig
 import com.google.firebase.sql.FirebaseSqlException
 import com.google.firebase.sql.FirebaseSqlExceptionCategory
 import java.io.InterruptedIOException
+import java.net.UnknownServiceException
+import java.security.cert.CertificateException
 import java.util.Locale
 import java.util.TreeMap
+import javax.net.ssl.SSLHandshakeException
+import javax.net.ssl.SSLPeerUnverifiedException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.random.Random
 import kotlinx.coroutines.CoroutineDispatcher
@@ -76,7 +80,8 @@ import okhttp3.HttpUrl
  *
  * A GET or HEAD request is sent again, up to [maxRetries] times, when it fails with a network error
  * or a timeout, or the server answers 502, 503, or 520, which are transient: for example, PostgREST
- * answers 503 while it loads its schema cache. Before each retry, the SDK waits for
+ * answers 503 while it loads its schema cache. A network error that a retry cannot fix, such as a
+ * certificate that the device does not trust, is not retried. Before each retry, the SDK waits for
  * [retryDelayMillis], by default about 1, 2, 4 seconds, and so on, with a random part (see
  * [defaultRetryDelayMillis]), and sends the number of the retry in the `X-Retry-Count` header. It
  * ignores the `Retry-After` header, which the service does not pass on to clients. The SDK does not
@@ -269,7 +274,8 @@ internal open class OperationsExecutor(
     request.retryEnabled &&
       attempt < maxRetries &&
       request.httpMethod in RETRYABLE_METHODS &&
-      (response.isTransportError || response.status in RETRYABLE_STATUSES)
+      (response.status in RETRYABLE_STATUSES ||
+        (response.isTransportError && !isPermanentNetworkError(response.error)))
 
   /**
    * Sends the [request] once, and returns the response together with the tokens that it carried.
@@ -397,6 +403,30 @@ internal open class OperationsExecutor(
      * of which a retry spends more.
      */
     val RETRYABLE_STATUSES = setOf(502, 503, 520)
+
+    /**
+     * Whether the [error] of a request that got no HTTP response is one that a retry cannot fix,
+     * because every attempt would fail the same way:
+     * - An [UnknownServiceException], which OkHttp throws when the network security configuration
+     * of the app does not allow plain HTTP to the host, or when the device enables none of the TLS
+     * versions or cipher suites that OkHttp allows.
+     * - An [SSLPeerUnverifiedException], which OkHttp throws when the certificate of the server
+     * does not match its host name.
+     * - An [SSLHandshakeException] with a [CertificateException] among its causes, which the TLS
+     * handshake throws when the device does not trust the certificate of the server: for example a
+     * self-signed or an expired certificate, or one that a certificate pin of the network security
+     * configuration of the app rejects.
+     *
+     * The other network errors can pass, so a read is worth a retry after them: no network, a
+     * connection that the server refuses or that the network resets, or a TLS handshake that fails
+     * without a certificate error, for example because the network closed the connection.
+     */
+    fun isPermanentNetworkError(error: Exception?): Boolean =
+      error is UnknownServiceException ||
+        error is SSLPeerUnverifiedException ||
+        (error is SSLHandshakeException &&
+          // The causes can form a loop, so only the first ones are checked.
+          generateSequence(error.cause) { it.cause }.take(10).any { it is CertificateException })
 
     /** The status of a request whose token the server rejects. */
     const val HTTP_UNAUTHORIZED = 401

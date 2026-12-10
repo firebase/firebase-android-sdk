@@ -827,10 +827,18 @@ class FirebaseSqlTest {
       terminated.terminate()
       suspendingTerminated.suspendingTerminate()
 
-      // Whatever the headers: other headers, the headers of the instance, which are empty, and a
-      // reserved header, as from() and rpc() refuse a terminated instance before their arguments.
+      // Whatever the headers: other headers, the headers of the instance, which are empty, a
+      // reserved header, and a header that HTTP does not allow, as from() and rpc() refuse a
+      // terminated instance before their arguments.
+      val allHeaders =
+        listOf(
+          CUSTOM,
+          emptyMap(),
+          mapOf("Authorization" to "Bearer x"),
+          mapOf("X Custom" to "value")
+        )
       for (instance in listOf(terminated, suspendingTerminated)) {
-        for (headers in listOf(CUSTOM, emptyMap(), mapOf("Authorization" to "Bearer x"))) {
+        for (headers in allHeaders) {
           assertTerminatedError(
             assertThrows("$headers", FirebaseSqlException::class.java) {
               instance.setHeaders(headers)

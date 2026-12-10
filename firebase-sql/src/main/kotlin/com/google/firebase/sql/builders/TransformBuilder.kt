@@ -543,7 +543,9 @@ public interface TransformBuilder {
    * all retry at the same time. It does not use the `Retry-After` header of the response. The first
    * attempt has no `X-Retry-Count` header; each retry sends its number in it, from 1. Only GET and
    * HEAD requests are retried; other requests can change data, so they are not retried. The other
-   * errors, such as `429` or `504`, are not retried either.
+   * errors, such as `429` or `504`, are not retried either, nor are the network errors that a retry
+   * cannot fix, such as a certificate that the device does not trust, or plain HTTP that the
+   * network security configuration of the app does not allow.
    *
    * With [noRetry], the result of the first attempt is the result of [execute].
    *
@@ -701,7 +703,7 @@ public interface TransformBuilder {
    *
    * **Timeouts and retries.** Each attempt of the request can take at most 100 seconds, longer than
    * the 90 seconds after which the server cancels a request. An attempt that takes longer is
-   * cancelled. A GET or HEAD request that fails because of the network, a timeout, or a transient
+   * cancelled. A GET or HEAD request that fails because of a timeout or a transient network or
    * server error is retried within the same call, and [execute] throws an `InterruptedIOException`
    * when its last attempt times out; see [noRetry].
    *

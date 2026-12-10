@@ -370,7 +370,7 @@ internal class OkHttpNetworkClient(private val okHttpClient: OkHttpClient) : Net
      * Returns the response of a call that failed with [e] before or while reading the HTTP
      * response. A timeout ([InterruptedIOException], including `SocketTimeoutException`) is a
      * transport error too, so [OperationsExecutor] sends a GET or HEAD request again after it, as
-     * after any other network error.
+     * after the other network errors that a retry can fix.
      */
     fun networkFailure(e: IOException) =
       NetworkResponse(

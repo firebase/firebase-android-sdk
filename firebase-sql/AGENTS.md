@@ -57,9 +57,11 @@ Run these commands from the root of the repository after a change:
   of the config: setters on `FirebaseSql`, such as `setHeaders()`, change them on the instance,
   until the first call of `from()`, `rpc()`, `terminate()`, or `suspendingTerminate()` freezes
   them. After that, a setter accepts only a value equal to the current one, and throws a
-  `FirebaseSqlException` with the code `ALREADY_INITIALIZED` for another value. A new setting goes
-  in `InstanceSettings`, behind the same lock and frozen flag as the others, with a setter on
-  `FirebaseSql` that follows the same rules, so that it freezes with the others.
+  `FirebaseSqlException` with the code `ALREADY_INITIALIZED` for another value. On a terminated
+  instance, a setter throws a `FirebaseSqlException` with the code `TERMINATED` instead, whatever
+  the value, even an invalid one. A new setting goes in `InstanceSettings`, behind the same lock
+  and frozen flag as the others, with a setter on `FirebaseSql` that follows the same rules, so
+  that it freezes with the others.
 - **Kotlin only:** the API is built on coroutines and kotlinx.serialization, and is not designed to
   be called from Java. `execute()` is a suspend function.
 - **Public interfaces:** `FirebaseSql` and the three builders are marked
