@@ -19,6 +19,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
   id("firebase-library")
   id("kotlin-android")
+  id("kotlinx-serialization")
 }
 
 firebaseLibrary {
@@ -64,6 +65,7 @@ kotlin {
 dependencies {
   api(project(":firebase-crashlytics"))
 
+  implementation(libs.kotlinx.serialization.json)
   implementation(platform(libs.opentelemetry.bom))
   implementation(libs.opentelemetry.sdk)
   implementation(libs.opentelemetry.api)
