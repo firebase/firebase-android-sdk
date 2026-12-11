@@ -67,7 +67,8 @@ public class GaugeManager {
 
   @Nullable private GaugeMetadataManager gaugeMetadataManager;
   @Nullable private ScheduledFuture gaugeManagerDataCollectionJob = null;
-  @Nullable private String sessionId = null;
+  // Metric callbacks can read the active session from threads other than the lifecycle thread.
+  @Nullable private volatile String sessionId = null;
   private ApplicationProcessState applicationProcessState =
       ApplicationProcessState.APPLICATION_PROCESS_STATE_UNKNOWN;
 
@@ -336,9 +337,13 @@ public class GaugeManager {
    * @param referenceTime The reference timestamp from which current system time is calculated when
    *     collecting gauges. See go/fireperf-sessions-timestamps.
    *     <p>Note: Gauge Metrics will only be collected if the respective metric collection is
-   *     enabled.
+   *     enabled and a gauge collection session is active.
    */
   public void collectGaugeMetricOnce(Timer referenceTime) {
+    if (sessionId == null) {
+      return;
+    }
+
     collectGaugeMetricOnce(cpuGaugeCollector.get(), memoryGaugeCollector.get(), referenceTime);
   }
 

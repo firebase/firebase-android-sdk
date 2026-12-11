@@ -16,6 +16,7 @@ package com.google.firebase.perf.session.gauges;
 
 import static com.google.common.truth.Truth.assertThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
@@ -786,7 +787,84 @@ public final class GaugeManagerTest extends FirebasePerformanceTestBase {
   }
 
   @Test
+  public void collectGaugeMetricOnce_beforeCollectionStarts_doesNotCollect() {
+    testGaugeManager.collectGaugeMetricOnce(new Timer());
+
+    verify(fakeCpuGaugeCollector, never()).collectOnce(ArgumentMatchers.any(Timer.class));
+    verify(fakeMemoryGaugeCollector, never()).collectOnce(ArgumentMatchers.any(Timer.class));
+  }
+
+  @Test
+  public void collectGaugeMetricOnce_afterFinalFlush_doesNotAccumulateReadings() {
+    doAnswer(
+            invocation -> {
+              fakeCpuGaugeCollector.cpuMetricReadings.add(createFakeCpuMetricReading(200, 100));
+              return null;
+            })
+        .when(fakeCpuGaugeCollector)
+        .collectOnce(ArgumentMatchers.any(Timer.class));
+    doAnswer(
+            invocation -> {
+              fakeMemoryGaugeCollector.memoryMetricReadings.add(
+                  createFakeAndroidMetricReading(1234));
+              return null;
+            })
+        .when(fakeMemoryGaugeCollector)
+        .collectOnce(ArgumentMatchers.any(Timer.class));
+    testGaugeManager.startCollectingGauges(
+        new PerfSession("sessionId", new Clock()), ApplicationProcessState.FOREGROUND);
+    testGaugeManager.collectGaugeMetricOnce(new Timer());
+    assertThat(fakeCpuGaugeCollector.cpuMetricReadings).hasSize(1);
+    assertThat(fakeMemoryGaugeCollector.memoryMetricReadings).hasSize(1);
+
+    testGaugeManager.stopCollectingGauges();
+    fakeScheduledExecutorService.simulateSleepExecutingAtMostOneTask();
+    GaugeMetric flushed = getLastRecordedGaugeMetric(ApplicationProcessState.FOREGROUND, 1);
+    assertThat(flushed.getSessionId()).isEqualTo("sessionId");
+    assertThat(flushed.getCpuMetricReadingsCount()).isEqualTo(1);
+    assertThat(flushed.getAndroidMemoryReadingsCount()).isEqualTo(1);
+    for (int request = 0; request < 1000; request++) {
+      testGaugeManager.collectGaugeMetricOnce(new Timer());
+    }
+
+    assertThat(fakeCpuGaugeCollector.cpuMetricReadings).isEmpty();
+    assertThat(fakeMemoryGaugeCollector.memoryMetricReadings).isEmpty();
+    verify(fakeCpuGaugeCollector).collectOnce(ArgumentMatchers.any(Timer.class));
+    verify(fakeMemoryGaugeCollector).collectOnce(ArgumentMatchers.any(Timer.class));
+  }
+
+  @Test
+  public void collectGaugeMetricOnce_invalidCollectionFrequency_doesNotCollect() {
+    doReturn(0L).when(mockConfigResolver).getSessionsCpuCaptureFrequencyForegroundMs();
+    doReturn(0L).when(mockConfigResolver).getSessionsMemoryCaptureFrequencyForegroundMs();
+    testGaugeManager.startCollectingGauges(
+        new PerfSession("sessionId", new Clock()), ApplicationProcessState.FOREGROUND);
+
+    testGaugeManager.collectGaugeMetricOnce(new Timer());
+
+    verify(fakeCpuGaugeCollector, never()).collectOnce(ArgumentMatchers.any(Timer.class));
+    verify(fakeMemoryGaugeCollector, never()).collectOnce(ArgumentMatchers.any(Timer.class));
+  }
+
+  @Test
+  public void collectGaugeMetricOnce_collectionRestarts_collectsAgain() {
+    testGaugeManager.startCollectingGauges(
+        new PerfSession("first", new Clock()), ApplicationProcessState.FOREGROUND);
+    testGaugeManager.collectGaugeMetricOnce(new Timer());
+    testGaugeManager.stopCollectingGauges();
+    testGaugeManager.collectGaugeMetricOnce(new Timer());
+    testGaugeManager.startCollectingGauges(
+        new PerfSession("second", new Clock()), ApplicationProcessState.FOREGROUND);
+    testGaugeManager.collectGaugeMetricOnce(new Timer());
+
+    verify(fakeCpuGaugeCollector, times(2)).collectOnce(ArgumentMatchers.any(Timer.class));
+    verify(fakeMemoryGaugeCollector, times(2)).collectOnce(ArgumentMatchers.any(Timer.class));
+  }
+
+  @Test
   public void testCollectGaugeMetricOnceCollectAllMetricsWhenCollectionIsEnabled() {
+    testGaugeManager.startCollectingGauges(
+        new PerfSession("sessionId", new Clock()), ApplicationProcessState.FOREGROUND);
     // Default Cpu and Memory metrics collection is enabled
     testGaugeManager.collectGaugeMetricOnce(new Timer());
 
