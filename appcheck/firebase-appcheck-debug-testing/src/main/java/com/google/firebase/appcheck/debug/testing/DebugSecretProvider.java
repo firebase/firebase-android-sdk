@@ -14,6 +14,7 @@
 
 package com.google.firebase.appcheck.debug.testing;
 
+import androidx.annotation.Nullable;
 import androidx.test.platform.app.InstrumentationRegistry;
 import com.google.firebase.appcheck.debug.InternalDebugSecretProvider;
 
@@ -28,6 +29,7 @@ public class DebugSecretProvider implements InternalDebugSecretProvider {
    * {@link com.google.firebase.appcheck.debug.internal.DebugAppCheckProvider} in continuous
    * integration testing flows.
    */
+  @Nullable
   @Override
   public String getDebugSecret() {
     return InstrumentationRegistry.getArguments().getString(DEBUG_SECRET_KEY);
