@@ -122,13 +122,22 @@ public class PlayIntegrityAppCheckProvider implements AppCheckProvider {
             liteExecutor,
             generatePlayIntegrityChallengeResponse -> {
               String projectNumber = firebaseApp.getOptions().getGcmSenderId();
-              if (projectNumber == null) {
+              if (projectNumber == null || projectNumber.isEmpty()) {
                 return Tasks.forException(
-                    new IllegalArgumentException("Firebase project number cannot be null."));
+                    new IllegalArgumentException(
+                        "Firebase project number cannot be null or empty."));
+              }
+              long cloudProjectNumber;
+              try {
+                cloudProjectNumber = Long.parseLong(projectNumber);
+              } catch (NumberFormatException e) {
+                return Tasks.forException(
+                    new IllegalArgumentException(
+                        "Firebase project number must be a valid number.", e));
               }
               return integrityManager.requestIntegrityToken(
                   IntegrityTokenRequest.builder()
-                      .setCloudProjectNumber(Long.parseLong(projectNumber))
+                      .setCloudProjectNumber(cloudProjectNumber)
                       .setNonce(generatePlayIntegrityChallengeResponse.getChallenge())
                       .build());
             });

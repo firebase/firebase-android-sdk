@@ -308,6 +308,69 @@ public class PlayIntegrityAppCheckProviderTest {
     verify(mockNetworkClient, never()).exchangeAttestationForAppCheckToken(any(), anyInt(), any());
   }
 
+  @Test
+  public void getToken_emptyProjectNumber_setsTaskException() throws Exception {
+    when(mockFirebaseApp.getOptions())
+        .thenReturn(
+            new FirebaseOptions.Builder()
+                .setApiKey(API_KEY)
+                .setApplicationId(APP_ID)
+                .setGcmSenderId("")
+                .build());
+    when(mockNetworkClient.generatePlayIntegrityChallenge(any(), eq(mockRetryManager)))
+        .thenReturn(createGeneratePlayIntegrityChallengeResponse());
+
+    PlayIntegrityAppCheckProvider provider =
+        new PlayIntegrityAppCheckProvider(
+            mockFirebaseApp,
+            mockIntegrityManager,
+            mockNetworkClient,
+            liteExecutor,
+            blockingExecutor,
+            mockRetryManager);
+    Task<AppCheckToken> task = provider.getToken();
+
+    assertThat(task.isSuccessful()).isFalse();
+    assertThat(task.getException()).isInstanceOf(IllegalArgumentException.class);
+    assertThat(task.getException())
+        .hasMessageThat()
+        .isEqualTo("Firebase project number cannot be null or empty.");
+    verify(mockIntegrityManager, never()).requestIntegrityToken(any());
+    verify(mockNetworkClient, never()).exchangeAttestationForAppCheckToken(any(), anyInt(), any());
+  }
+
+  @Test
+  public void getToken_nonNumericProjectNumber_setsTaskException() throws Exception {
+    when(mockFirebaseApp.getOptions())
+        .thenReturn(
+            new FirebaseOptions.Builder()
+                .setApiKey(API_KEY)
+                .setApplicationId(APP_ID)
+                .setGcmSenderId("not-a-number")
+                .build());
+    when(mockNetworkClient.generatePlayIntegrityChallenge(any(), eq(mockRetryManager)))
+        .thenReturn(createGeneratePlayIntegrityChallengeResponse());
+
+    PlayIntegrityAppCheckProvider provider =
+        new PlayIntegrityAppCheckProvider(
+            mockFirebaseApp,
+            mockIntegrityManager,
+            mockNetworkClient,
+            liteExecutor,
+            blockingExecutor,
+            mockRetryManager);
+    Task<AppCheckToken> task = provider.getToken();
+
+    assertThat(task.isSuccessful()).isFalse();
+    assertThat(task.getException()).isInstanceOf(IllegalArgumentException.class);
+    assertThat(task.getException())
+        .hasMessageThat()
+        .isEqualTo("Firebase project number must be a valid number.");
+    assertThat(task.getException()).hasCauseThat().isInstanceOf(NumberFormatException.class);
+    verify(mockIntegrityManager, never()).requestIntegrityToken(any());
+    verify(mockNetworkClient, never()).exchangeAttestationForAppCheckToken(any(), anyInt(), any());
+  }
+
   private static String createGeneratePlayIntegrityChallengeResponse() throws Exception {
     JSONObject responseBodyJson = new JSONObject();
     responseBodyJson.put(GeneratePlayIntegrityChallengeResponse.CHALLENGE_KEY, CHALLENGE);
