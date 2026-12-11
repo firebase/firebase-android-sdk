@@ -84,7 +84,7 @@ public class Util {
             + "obtain a URL using the Firebase Console or getDownloadUrl().";
 
     Uri baseUrl = NetworkRequest.PROD_BASE_URL;
-    String trimmedInput = s.toLowerCase();
+    String trimmedInput = s.toLowerCase(Locale.ROOT);
     String bucket;
     String encodedPath;
     if (trimmedInput.startsWith("gs://")) {
@@ -95,9 +95,9 @@ public class Util {
       String scheme = uri.getScheme();
 
       if (scheme != null
-          && (Objects.equals(scheme.toLowerCase(), "http")
-              || Objects.equals(scheme.toLowerCase(), "https"))) {
-        String lowerAuthority = uri.getAuthority().toLowerCase();
+          && (Objects.equals(scheme.toLowerCase(Locale.ROOT), "http")
+              || Objects.equals(scheme.toLowerCase(Locale.ROOT), "https"))) {
+        String lowerAuthority = uri.getAuthority().toLowerCase(Locale.ROOT);
         int indexOfAuth = lowerAuthority.indexOf(baseUrl.getAuthority());
         encodedPath = Slashes.slashize(uri.getEncodedPath());
         if (indexOfAuth == 0 && encodedPath.startsWith("/")) {
