@@ -34,8 +34,8 @@ import com.google.firebase.firestore.model.SnapshotVersion;
 import com.google.firebase.firestore.model.mutation.Mutation;
 import com.google.firebase.firestore.model.mutation.MutationResult;
 import com.google.firebase.firestore.testutil.EmptyAppCheckTokenProvider;
-import com.google.firebase.firestore.testutil.EmptyCredentialsProvider;
 import com.google.firebase.firestore.testutil.IntegrationTestUtil;
+import com.google.firebase.firestore.testutil.TestCredentialsProvider;
 import com.google.firebase.firestore.util.AsyncQueue;
 import com.google.firebase.firestore.util.AsyncQueue.TimerId;
 import io.grpc.Status;
@@ -46,7 +46,7 @@ import java.util.concurrent.Semaphore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-class MockCredentialsProvider extends EmptyCredentialsProvider {
+class MockCredentialsProvider extends TestCredentialsProvider {
   @Override
   public Task<String> getToken() {
     states.add("getToken");
@@ -116,7 +116,7 @@ public class StreamTest {
         new FirestoreChannel(
             testQueue,
             ApplicationProvider.getApplicationContext(),
-            null == null ? new EmptyCredentialsProvider() : null,
+            null == null ? new TestCredentialsProvider() : null,
             new EmptyAppCheckTokenProvider(),
             databaseInfo,
             (GrpcMetadataProvider) null);
@@ -145,7 +145,7 @@ public class StreamTest {
         new FirestoreChannel(
             testQueue,
             ApplicationProvider.getApplicationContext(),
-            new EmptyCredentialsProvider(),
+            new TestCredentialsProvider(),
             new EmptyAppCheckTokenProvider(),
             databaseInfo,
             mockGrpcProvider);
@@ -171,7 +171,7 @@ public class StreamTest {
         new FirestoreChannel(
             testQueue,
             ApplicationProvider.getApplicationContext(),
-            new EmptyCredentialsProvider(),
+            new TestCredentialsProvider(),
             new EmptyAppCheckTokenProvider(),
             databaseInfo,
             (GrpcMetadataProvider) null);
@@ -222,7 +222,7 @@ public class StreamTest {
         new FirestoreChannel(
             testQueue,
             ApplicationProvider.getApplicationContext(),
-            new EmptyCredentialsProvider(),
+            new TestCredentialsProvider(),
             new EmptyAppCheckTokenProvider(),
             databaseInfo,
             (GrpcMetadataProvider) null);
