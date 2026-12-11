@@ -1,5 +1,9 @@
 # Unreleased
 
+- [feature] Added an option to merge local defaults with
+  `FirebaseRemoteConfig.setDefaultsAsync()` while preserving defaults for
+  unrelated keys. (#7249)
+
 - [fixed] Fixed an issue where the real-time listener stopped receiving
   updates if the stream connection was started during an active backoff
   period. (#8827)

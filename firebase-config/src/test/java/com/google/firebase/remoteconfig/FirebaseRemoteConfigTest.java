@@ -1100,6 +1100,29 @@ public final class FirebaseRemoteConfigTest {
   }
 
   @Test
+  public void setDefaultsAsync_withMergeOption_mergesConvertedDefaults() throws Exception {
+    ConfigContainer defaultsContainer = newDefaultsContainer(DEFAULTS_STRING_MAP);
+    when(mockDefaultsCache.putMerged(any(ConfigContainer.class)))
+        .thenReturn(Tasks.forResult(defaultsContainer));
+    ArgumentCaptor<ConfigContainer> captor = ArgumentCaptor.forClass(ConfigContainer.class);
+
+    Task<Void> result = frc.setDefaultsAsync(DEFAULTS_MAP, /* replace= */ false);
+
+    assertThat(result.isSuccessful()).isTrue();
+    verify(mockDefaultsCache).putMerged(captor.capture());
+    JSONAssert.assertEquals(defaultsContainer.toString(), captor.getValue().toString(), false);
+  }
+
+  @Test
+  public void setDefaultsAsync_withEmptyMerge_skipsWritingDefaults() {
+    Task<Void> result = frc.setDefaultsAsync(Collections.emptyMap(), /* replace= */ false);
+
+    assertThat(result.isSuccessful()).isTrue();
+    verify(mockDefaultsCache, never()).put(any(ConfigContainer.class));
+    verify(mockDefaultsCache, never()).putMerged(any(ConfigContainer.class));
+  }
+
+  @Test
   public void clear_hasSettings_clearsEverything() {
     frc.reset();
 

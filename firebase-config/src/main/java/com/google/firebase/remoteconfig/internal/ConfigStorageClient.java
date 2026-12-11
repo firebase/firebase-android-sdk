@@ -93,7 +93,17 @@ public class ConfigStorageClient {
    */
   @Nullable
   public synchronized ConfigContainer read() throws IOException {
+    return read(/* readingForUpdate= */ false);
+  }
 
+  /** Reads the container before an update, failing if an existing file cannot be read. */
+  @Nullable
+  synchronized ConfigContainer readForUpdate() throws IOException {
+    return read(/* readingForUpdate= */ true);
+  }
+
+  @Nullable
+  private ConfigContainer read(boolean readingForUpdate) throws IOException {
     FileInputStream fileInputStream = null;
     try {
       fileInputStream = context.openFileInput(fileName);
@@ -103,8 +113,15 @@ public class ConfigStorageClient {
 
       JSONObject containerJson = new JSONObject(containerJsonString);
       return ConfigContainer.copyOf(containerJson);
-    } catch (JSONException | FileNotFoundException e) {
-      // File might not have been written to yet, so this not an irrecoverable error.
+    } catch (FileNotFoundException e) {
+      if (readingForUpdate && context.getFileStreamPath(fileName).exists()) {
+        throw e;
+      }
+      return null;
+    } catch (JSONException e) {
+      if (readingForUpdate) {
+        throw new IOException("Unable to read the stored config.", e);
+      }
       return null;
     } finally {
       if (fileInputStream != null) fileInputStream.close();
