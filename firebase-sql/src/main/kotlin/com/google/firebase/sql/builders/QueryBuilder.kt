@@ -461,7 +461,8 @@ public interface QueryBuilder {
    * [QueryBuilder] for the values that it can hold.
    * @param onConflict The columns that identify an existing row, separated by commas, for example
    * `"name"` or `"order_id,product_id"`. They must be the primary key or have a unique constraint.
-   * `null` (the default) uses the primary key. It must not be blank.
+   * `null` (the default) uses the primary key. PostgREST rejects a blank value with the code
+   * `PGRST100`.
    * @param ignoreDuplicates `false` (the default) to update the existing rows (`ON CONFLICT ... DO
    * UPDATE`), or `true` to leave them as they are (`ON CONFLICT ... DO NOTHING`).
    * @param count The algorithm to count the rows that the upsert inserts or updates. The number is
@@ -471,8 +472,7 @@ public interface QueryBuilder {
    * @return A new builder. Call [TransformBuilder.select] on it to get the inserted and updated
    * rows, or [TransformBuilder.execute] to send the upsert.
    * @throws IllegalArgumentException If [data] contains a value that the SDK cannot encode to JSON,
-   * such as `Double.NaN` or an object of an unsupported class. See [QueryBuilder]. Also if
-   * [onConflict] is blank.
+   * such as `Double.NaN` or an object of an unsupported class. See [QueryBuilder].
    */
   public fun upsert(
     data: Map<String, Any?>,
@@ -499,8 +499,7 @@ public interface QueryBuilder {
    * @return A new builder. Call [TransformBuilder.select] on it to get the inserted and updated
    * rows, or [TransformBuilder.execute] to send the upsert.
    * @throws IllegalArgumentException If [data] contains a value that the SDK cannot encode to JSON,
-   * such as `Double.NaN` or an object of an unsupported class. See [QueryBuilder]. Also if
-   * [onConflict] is blank.
+   * such as `Double.NaN` or an object of an unsupported class. See [QueryBuilder].
    */
   public fun upsert(
     data: List<Map<String, Any?>>,

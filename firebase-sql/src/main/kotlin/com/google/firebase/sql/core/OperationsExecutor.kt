@@ -23,10 +23,13 @@ import com.google.firebase.inject.Deferred
 import com.google.firebase.sql.BuildConfig
 import com.google.firebase.sql.FirebaseSqlException
 import com.google.firebase.sql.FirebaseSqlExceptionCategory
-import com.google.firebase.sql.ReservedHeaderException
 import java.io.InterruptedIOException
+import java.net.UnknownServiceException
+import java.security.cert.CertificateException
 import java.util.Locale
 import java.util.TreeMap
+import javax.net.ssl.SSLHandshakeException
+import javax.net.ssl.SSLPeerUnverifiedException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.random.Random
 import kotlinx.coroutines.CoroutineDispatcher
@@ -76,21 +79,22 @@ import okhttp3.HttpUrl
  * server rejected with the same token cause one refresh.
  *
  * A GET or HEAD request is sent again, up to [maxRetries] times, when it fails with a network error
- * or the server answers 502 or 503, which are transient: for example, PostgREST answers 503 while
- * it loads its schema cache. Before each retry, the SDK waits for [retryDelayMillis], by default
- * about 1, 2, 4 seconds, and so on, with a random part (see [defaultRetryDelayMillis]), and sends
- * the number of the retry in the `X-Retry-Count` header. It ignores the `Retry-After` header, which
- * PostgREST sets to 0 on every 503. The SDK does not retry the other requests after these failures,
- * because a request that changes data may have run even though it failed.
- * [QueryRequest.retryEnabled] turns the retries off for one request. Cancelling the coroutine also
- * cancels the wait.
+ * or a timeout, or the server answers 502 or 503, which are transient: for example, PostgREST
+ * answers 503 while it loads its schema cache. A network error that a retry cannot fix, such as a
+ * certificate that the device does not trust, is not retried. Before each retry, the SDK waits for
+ * [retryDelayMillis], by default about 1, 2, 4 seconds, and so on, with a random part (see
+ * [defaultRetryDelayMillis]), and sends the number of the retry in the `X-Retry-Count` header. It
+ * ignores the `Retry-After` header: the backend does not respect it, and the service does not pass
+ * it on to clients. The SDK does not retry the other requests after these failures, because a
+ * request that changes data may have run even though it failed. [QueryRequest.retryEnabled] turns
+ * the retries off for one request. Cancelling the coroutine also cancels the wait.
  *
- * Each attempt that takes longer than [timeoutMillis] is cancelled, and is not sent again.
+ * Each attempt that takes longer than [timeoutMillis] is cancelled. A GET or HEAD request is then
+ * sent again, as after a network error.
  *
  * [close] stops the requests in flight at once, whether they are getting their tokens, waiting for
  * the server, or waiting before a retry: their [execute] returns a response with a status of 0 and
- * the error [CLOSED_MESSAGE]. A request that starts after [close] throws an [IllegalStateException]
- * .
+ * the error that [terminatedError] returns. A request that starts after [close] throws that error.
  *
  * @param schemaName The schema of the requests. PostgREST reads the schema from the
  * `Content-Profile` header of POST, PUT, PATCH, and DELETE requests, and from the `Accept-Profile`
@@ -159,7 +163,8 @@ internal open class OperationsExecutor(
 
   /**
    * Closes the executor, and returns without waiting: no request can start, and the requests in
-   * flight end with a response whose error is [CLOSED_MESSAGE]. Calling it again has no effect.
+   * flight end with a response whose error is the one that [terminatedError] returns. Calling it
+   * again has no effect.
    */
   fun close() {
     // Cancelling the scope also makes isClosed true, so a request that it stops always sees a
@@ -192,13 +197,14 @@ internal open class OperationsExecutor(
    * returned as it is, because new tokens cannot change it.
    *
    * When [close] is called before the response arrives, the request stops, and the response has a
-   * status of 0 and an [IllegalStateException] with the message [CLOSED_MESSAGE] as its error.
+   * status of 0 and the error that [terminatedError] returns.
    *
    * @throws CancellationException When the coroutine is cancelled.
-   * @throws IllegalStateException When the executor was closed before the call.
+   * @throws FirebaseSqlException The error that [terminatedError] returns, when the executor was
+   * closed before the call.
    */
   open suspend fun execute(request: QueryRequest): NetworkResponse {
-    check(!isClosed) { CLOSED_MESSAGE }
+    if (isClosed) throw terminatedError()
     // The attempts run in the scope that close() cancels, on the non-blocking dispatcher, so that
     // their work never runs on the thread of the caller, which can be the main thread.
     val attempts = requestScope.async { executeWithRetries(request) }
@@ -268,7 +274,8 @@ internal open class OperationsExecutor(
     request.retryEnabled &&
       attempt < maxRetries &&
       request.httpMethod in RETRYABLE_METHODS &&
-      (response.isTransportError || response.status in RETRYABLE_STATUSES)
+      (response.status in RETRYABLE_STATUSES ||
+        (response.isTransportError && !isPermanentNetworkError(response.error)))
 
   /**
    * Sends the [request] once, and returns the response together with the tokens that it carried.
@@ -343,25 +350,21 @@ internal open class OperationsExecutor(
   }
 
   /**
-   * The response of an attempt that did not complete within [timeoutMillis]. It is not a transport
-   * error, so it is not sent again.
+   * The response of an attempt that did not complete within [timeoutMillis]. It is a transport
+   * error, so a GET or HEAD request is sent again.
    */
   private fun timedOut() =
     NetworkResponse(
       status = 0,
       statusText = "Timeout",
       body = null,
-      error = InterruptedIOException("The request did not complete within $timeoutMillis ms.")
+      error = InterruptedIOException("The request did not complete within $timeoutMillis ms."),
+      isTransportError = true
     )
 
   /** The response of a request that [close] stopped. */
   private fun closedResponse() =
-    NetworkResponse(
-      status = 0,
-      statusText = "Closed",
-      body = null,
-      error = IllegalStateException(CLOSED_MESSAGE)
-    )
+    NetworkResponse(status = 0, statusText = "Closed", body = null, error = terminatedError())
 
   /**
    * Returns the Firebase App Check token: the placeholder token when App Check fails with an error,
@@ -399,6 +402,30 @@ internal open class OperationsExecutor(
      * Firebase SQL service does not return.
      */
     val RETRYABLE_STATUSES = setOf(502, 503)
+
+    /**
+     * Whether the [error] of a request that got no HTTP response is one that a retry cannot fix,
+     * because every attempt would fail the same way:
+     * - An [UnknownServiceException], which OkHttp throws when the network security configuration
+     * of the app does not allow plain HTTP to the host, or when the device enables none of the TLS
+     * versions or cipher suites that OkHttp allows.
+     * - An [SSLPeerUnverifiedException], which OkHttp throws when the certificate of the server
+     * does not match its host name.
+     * - An [SSLHandshakeException] with a [CertificateException] among its causes, which the TLS
+     * handshake throws when the device does not trust the certificate of the server: for example a
+     * self-signed or an expired certificate, or one that a certificate pin of the network security
+     * configuration of the app rejects.
+     *
+     * The other network errors can pass, so a read is worth a retry after them: no network, a
+     * connection that the server refuses or that the network resets, or a TLS handshake that fails
+     * without a certificate error, for example because the network closed the connection.
+     */
+    fun isPermanentNetworkError(error: Exception?): Boolean =
+      error is UnknownServiceException ||
+        error is SSLPeerUnverifiedException ||
+        (error is SSLHandshakeException &&
+          // The causes can form a loop, so only the first ones are checked.
+          generateSequence(error.cause) { it.cause }.take(10).any { it is CertificateException })
 
     /** The status of a request whose token the server rejects. */
     const val HTTP_UNAUTHORIZED = 401
@@ -473,6 +500,14 @@ internal const val CLOSED_MESSAGE =
     "to get a new instance."
 
 /**
+ * Returns the error of a call on a terminated `FirebaseSql` instance: a [FirebaseSqlException] with
+ * the category [FirebaseSqlExceptionCategory.CLIENT], the code [TERMINATED_CODE], the message
+ * [CLOSED_MESSAGE], and no status. Each call returns a new exception, with its own stack trace.
+ */
+internal fun terminatedError(): FirebaseSqlException =
+  FirebaseSqlException(CLOSED_MESSAGE, FirebaseSqlExceptionCategory.CLIENT, code = TERMINATED_CODE)
+
+/**
  * The headers that the SDK reserves, in lowercase: the headers that it sets itself,
  * `Authorization`, which the server also reads as a credential, and the routing and heartbeat
  * headers that Firebase reserves. A developer cannot set them, so that the tokens and the schema of
@@ -505,13 +540,15 @@ internal val RESERVED_HEADERS: Set<String> =
  * Checks that [name] is not one of the [RESERVED_HEADERS], ignoring case.
  *
  * @param source Where the header comes from, for the error message, for example `setHeader()`.
- * @throws ReservedHeaderException If the header is reserved.
+ * @throws FirebaseSqlException With the category [FirebaseSqlExceptionCategory.CLIENT] and the code
+ * [RESERVED_HEADER_CODE] if the header is reserved.
  */
 internal fun requireNotReservedHeader(name: String, source: String) {
   if (name.lowercase(Locale.ROOT) in RESERVED_HEADERS) {
-    throw ReservedHeaderException(
-      name,
-      "The header '$name' is reserved by the SDK and cannot be set with $source."
+    throw FirebaseSqlException(
+      "The header '$name' is reserved by the SDK and cannot be set with $source.",
+      FirebaseSqlExceptionCategory.CLIENT,
+      code = RESERVED_HEADER_CODE
     )
   }
 }

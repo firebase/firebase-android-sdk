@@ -41,11 +41,21 @@ import com.google.firebase.sql.core.QueryRequest
 import com.google.firebase.sql.core.defaultRetryDelayMillis
 import java.io.IOException
 import java.io.InterruptedIOException
+import java.net.ConnectException
+import java.net.SocketException
+import java.net.UnknownHostException
+import java.net.UnknownServiceException
+import java.security.cert.CertPathValidatorException
+import java.security.cert.CertificateException
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import javax.net.ssl.SSLException
+import javax.net.ssl.SSLHandshakeException
+import javax.net.ssl.SSLPeerUnverifiedException
+import javax.net.ssl.SSLProtocolException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.random.Random
 import kotlinx.coroutines.CompletableDeferred
@@ -517,10 +527,10 @@ class OperationsExecutorTest {
     executor.close()
 
     val error =
-      assertThrows(IllegalStateException::class.java) {
+      assertThrows(FirebaseSqlException::class.java) {
         runBlocking { executor.execute(request("GET")) }
       }
-    assertThat(error).hasMessageThat().contains("terminated")
+    assertTerminatedError(error)
     assertThat(executor.isClosed).isTrue()
     assertThat(client.lastRequest).isNull()
   }
@@ -654,8 +664,7 @@ class OperationsExecutorTest {
     assertThat(response.status).isEqualTo(0)
     assertThat(response.statusText).isEqualTo("Closed")
     // The same error as a call on a closed instance.
-    assertThat(response.error).isInstanceOf(IllegalStateException::class.java)
-    assertThat(response.error).hasMessageThat().contains("terminated")
+    assertTerminatedError(response.error)
   }
 
   // --- 401 and token refresh ---
@@ -1144,6 +1153,15 @@ class OperationsExecutorTest {
   fun readsAreRetriedAfterTransientStatusesAndNetworkErrors() =
     runBlocking<Unit> {
       for (method in listOf("GET", "HEAD")) {
+        for (failure in listOf(status(502), status(503), networkError)) {
+          val client = ResponsesNetworkClient(failure, status(200))
+
+          val response = executor(client = client).execute(request(method))
+
+          assertWithMessage("$method $failure").that(response.status).isEqualTo(200)
+          assertWithMessage("$method $failure").that(client.requests).hasSize(2)
+        }
+
         val client = ResponsesNetworkClient(status(503), networkError, status(502), status(200))
 
         val response = executor(client = client).execute(request(method))
@@ -1186,6 +1204,76 @@ class OperationsExecutorTest {
 
         assertWithMessage("$code").that(response.status).isEqualTo(code)
         assertWithMessage("$code").that(client.requests).hasSize(1)
+      }
+    }
+
+  /** The response of a request that got no HTTP response because of the network [error]. */
+  private fun transportError(error: IOException) =
+    NetworkResponse(0, "Transport Error", null, error = error, isTransportError = true)
+
+  @Test
+  fun networkErrorsThatARetryCannotFixAreNotRetried() =
+    runBlocking<Unit> {
+      // Every attempt would fail the same way.
+      val untrustedCertificate =
+        SSLHandshakeException("Trust anchor for certification path not found.").apply {
+          initCause(
+            CertificateException(
+              CertPathValidatorException("Trust anchor for certification path not found.")
+            )
+          )
+        }
+      val rejectedPin =
+        SSLHandshakeException("Handshake failed").apply {
+          initCause(SSLException(CertificateException("Pin verification failed")))
+        }
+      val errors =
+        listOf(
+          untrustedCertificate,
+          rejectedPin,
+          SSLPeerUnverifiedException("Hostname example.com not verified"),
+          UnknownServiceException(
+            "CLEARTEXT communication to example.com not permitted by network security policy"
+          ),
+          UnknownServiceException("Unable to find acceptable protocols")
+        )
+      for (error in errors) {
+        val failure = transportError(error)
+        val client = ResponsesNetworkClient(failure, status(200))
+
+        val response = executor(client = client).execute(request("GET"))
+
+        assertWithMessage("$error").that(response).isSameInstanceAs(failure)
+        assertWithMessage("$error").that(client.requests).hasSize(1)
+      }
+    }
+
+  @Test
+  fun otherNetworkErrorsAreRetried() =
+    runBlocking<Unit> {
+      // These can pass: the device can get back online, and the next connection can work. A TLS
+      // handshake that fails without a certificate error was cut off, for example.
+      val first = SSLException("first")
+      first.initCause(SSLException("second", first))
+      val errors =
+        listOf(
+          UnknownHostException("Unable to resolve host \"example.com\""),
+          ConnectException("Failed to connect to example.com/192.0.2.1:443"),
+          SocketException("Connection reset"),
+          SSLHandshakeException("Connection closed by peer"),
+          SSLHandshakeException("Handshake failed").apply {
+            initCause(SSLProtocolException("SSL handshake aborted"))
+          },
+          // Causes that form a loop do not stop the check.
+          SSLHandshakeException("Handshake failed").apply { initCause(first) }
+        )
+      for (error in errors) {
+        val client = ResponsesNetworkClient(transportError(error), status(200))
+
+        val response = executor(client = client).execute(request("GET"))
+
+        assertWithMessage("$error").that(response.status).isEqualTo(200)
+        assertWithMessage("$error").that(client.requests).hasSize(2)
       }
     }
 
@@ -1280,20 +1368,43 @@ class OperationsExecutorTest {
   }
 
   @Test
-  fun anAttemptThatTakesTooLongFailsWithAnInterruptedIOExceptionAndIsNotRetried() =
+  fun anAttemptThatTakesTooLongIsCancelledAndRetried() =
     runBlocking<Unit> {
-      val client = SlowNetworkClient(listOf(60_000L), listOf(status(200)))
+      val client = SlowNetworkClient(listOf(60_000L, 0L), listOf(status(200), status(200)))
 
       val started = System.nanoTime()
       val response = executor(client = client, timeoutMillis = 50).execute(request("GET"))
 
       assertThat((System.nanoTime() - started) / 1_000_000).isLessThan(10_000L)
+      assertThat(response.status).isEqualTo(200)
+      assertThat(client.requests).hasSize(2)
+    }
+
+  @Test
+  fun aReadWhoseAttemptsAllTakeTooLongFailsWithAnInterruptedIOException() =
+    runBlocking<Unit> {
+      val client = SlowNetworkClient(listOf(60_000L, 60_000L), listOf(status(200), status(200)))
+
+      val response =
+        executor(client = client, timeoutMillis = 50, maxRetries = 1).execute(request("GET"))
+
       assertThat(response.status).isEqualTo(0)
       assertThat(response.statusText).isEqualTo("Timeout")
-      assertThat(response.isTransportError).isFalse()
+      assertThat(response.isTransportError).isTrue()
       assertThat(response.error).isInstanceOf(InterruptedIOException::class.java)
       assertThat(response.error).hasMessageThat().contains("50 ms")
-      // A timed-out attempt is not sent again, because the server may still run it.
+      assertThat(client.requests).hasSize(2)
+    }
+
+  @Test
+  fun aWriteThatTakesTooLongIsNotRetried() =
+    runBlocking<Unit> {
+      // The server may still run it, so sending it again could apply it twice.
+      val client = SlowNetworkClient(listOf(60_000L, 0L), listOf(status(200), status(200)))
+
+      val response = executor(client = client, timeoutMillis = 50).execute(request("POST"))
+
+      assertThat(response.statusText).isEqualTo("Timeout")
       assertThat(client.requests).hasSize(1)
     }
 

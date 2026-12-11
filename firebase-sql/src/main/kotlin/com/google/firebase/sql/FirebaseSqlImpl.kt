@@ -20,12 +20,12 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.sql.builders.FilterBuilder
 import com.google.firebase.sql.builders.OperationBuilderImpl
 import com.google.firebase.sql.builders.QueryBuilder
-import com.google.firebase.sql.core.CLOSED_MESSAGE
 import com.google.firebase.sql.core.InstanceSettings
 import com.google.firebase.sql.core.OperationsExecutor
 import com.google.firebase.sql.core.defaultJson
 import com.google.firebase.sql.core.requireNotReservedHeader
 import com.google.firebase.sql.core.requireValidHeader
+import com.google.firebase.sql.core.terminatedError
 import kotlinx.serialization.SerializationStrategy
 import kotlinx.serialization.json.JsonNull
 
@@ -34,8 +34,8 @@ import kotlinx.serialization.json.JsonNull
  *
  * `from()` and `rpc()` return a new [OperationBuilderImpl] that sends its request with the shared
  * [OperationsExecutor], which keeps the state of the instance. After [terminate], `from()`,
- * `rpc()`, and the `execute()` of every builder that this instance created throw an
- * [IllegalStateException], and the requests in flight are cancelled.
+ * `rpc()`, [setHeaders], and the `execute()` of every builder that this instance created throw a
+ * [FirebaseSqlException] with the code `TERMINATED`, and the requests in flight are cancelled.
  *
  * The setters, such as [setHeaders], change the [settings], which the executor reads when it sends
  * a request, until the first call of `from()`, `rpc()`, [terminate], or [suspendingTerminate]
@@ -51,6 +51,8 @@ internal class FirebaseSqlImpl(
 ) : FirebaseSql {
 
   override fun setHeaders(headers: Map<String, String>) {
+    // A terminated instance refuses every call, as from() and rpc() do, even with equal headers.
+    checkNotTerminated()
     // An invalid header is an invalid argument, whether or not the settings can still change.
     // Checking it here keeps OkHttp from rejecting it on every request once the settings freeze.
     for ((name, value) in headers) {
@@ -114,6 +116,6 @@ internal class FirebaseSqlImpl(
   }
 
   private fun checkNotTerminated() {
-    check(!executor.isClosed) { CLOSED_MESSAGE }
+    if (executor.isClosed) throw terminatedError()
   }
 }

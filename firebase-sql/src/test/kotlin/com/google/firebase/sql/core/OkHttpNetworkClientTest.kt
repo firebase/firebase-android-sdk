@@ -349,23 +349,6 @@ class OkHttpNetworkClientTest {
   }
 
   @Test
-  fun readsThePreferenceAppliedHeader() {
-    val (response, _) =
-      send(
-        method = "POST",
-        headers = mapOf("Prefer" to "return=representation,tx=rollback"),
-        body = """{"id":1}""",
-        response =
-          MockResponse()
-            .setStatus("HTTP/1.1 201 Created")
-            .setHeader("Preference-Applied", "return=representation, tx=rollback")
-            .setBody("""[{"id":1}]""")
-      )
-
-    assertThat(response.preferenceApplied).isEqualTo("return=representation, tx=rollback")
-  }
-
-  @Test
   fun readsAPostgrestErrorBody() {
     val (response, _) =
       send(
@@ -634,7 +617,7 @@ class OkHttpNetworkClientTest {
     }
 
   @Test
-  fun returnsATimeoutThatIsNotATransportErrorWhenTheReadTimesOut() =
+  fun returnsATimeoutThatIsATransportErrorWhenTheReadTimesOut() =
     runBlocking<Unit> {
       val shortReadTimeout =
         OkHttpNetworkClient(OkHttpClient.Builder().readTimeout(100, TimeUnit.MILLISECONDS).build())
@@ -658,7 +641,8 @@ class OkHttpNetworkClientTest {
         assertThat(response.statusText).isEqualTo("Timeout")
         assertThat(response.body).isNull()
         assertThat(response.error).isInstanceOf(InterruptedIOException::class.java)
-        assertThat(response.isTransportError).isFalse()
+        // So that the SDK sends a GET or HEAD request again, as after another network error.
+        assertThat(response.isTransportError).isTrue()
       }
     }
 

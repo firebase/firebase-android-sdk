@@ -54,14 +54,12 @@ import okio.BufferedSink
  * @property range The positions of the returned rows, read from the `Content-Range` header, for
  * example `0..19` for `0-19/250`. It is `null` when the header has no positions, for example `*`.
  * @property error The error to throw for a request that failed: a [FirebaseSqlException] with the
- * HTTP status for an error response or for a response that could not be read, or the error of a
- * request that got no HTTP response, as it is: the [IOException] of the network, an
- * `InterruptedIOException` for a timeout, the error of Firebase Authentication, or an
- * [IllegalStateException] for a terminated instance.
- * @property preferenceApplied The `Preference-Applied` response header, or `null` when the server
- * did not send one.
+ * HTTP status for an error response or for a response that could not be read, or with the code
+ * `TERMINATED` for a request of a terminated instance; or the error of a request that got no HTTP
+ * response, as it is: the [IOException] of the network, an `InterruptedIOException` for a timeout,
+ * or the error of Firebase Authentication.
  * @property isTransportError `true` when the request got no HTTP response because of a network
- * error, and `false` for an HTTP response, a timeout, a Firebase Authentication token error, or a
+ * error or a timeout, and `false` for an HTTP response, a Firebase Authentication token error, or a
  * terminated instance.
  */
 internal data class NetworkResponse(
@@ -71,7 +69,6 @@ internal data class NetworkResponse(
   val count: Long? = null,
   val range: LongRange? = null,
   val error: Exception? = null,
-  val preferenceApplied: String? = null,
   val isTransportError: Boolean = false
 )
 
@@ -259,17 +256,14 @@ internal class OkHttpNetworkClient(private val okHttpClient: OkHttpClient) : Net
           statusText = response.message,
           body = body,
           count = response.header("Content-Range")?.substringAfterLast('/', "")?.toLongOrNull(),
-          range = rangeOf(response.header("Content-Range")),
-          preferenceApplied = response.header("Preference-Applied")
+          range = rangeOf(response.header("Content-Range"))
         )
       } else {
         NetworkResponse(
           status = response.code,
           statusText = response.message,
           body = null,
-          error =
-            parseError(response.code, body, response.header("Proxy-Status"), response.message),
-          preferenceApplied = response.header("Preference-Applied")
+          error = parseError(response.code, body, response.header("Proxy-Status"), response.message)
         )
       }
     }
@@ -374,30 +368,18 @@ internal class OkHttpNetworkClient(private val okHttpClient: OkHttpClient) : Net
 
     /**
      * Returns the response of a call that failed with [e] before or while reading the HTTP
-     * response. A timeout ([InterruptedIOException], including `SocketTimeoutException`) is not a
-     * transport error, so [OperationsExecutor] does not retry it: after a read timeout, the server
-     * may still be running, and may commit, the request. OkHttp also throws a
-     * `SocketTimeoutException` when it cannot connect in time, before the request is sent, and that
-     * timeout is not retried either.
+     * response. A timeout ([InterruptedIOException], including `SocketTimeoutException`) is a
+     * transport error too, so [OperationsExecutor] sends a GET or HEAD request again after it, as
+     * after the other network errors that a retry can fix.
      */
     fun networkFailure(e: IOException) =
-      if (e is InterruptedIOException) {
-        NetworkResponse(
-          status = 0,
-          statusText = "Timeout",
-          body = null,
-          error = e,
-          isTransportError = false
-        )
-      } else {
-        NetworkResponse(
-          status = 0,
-          statusText = "Transport Error",
-          body = null,
-          error = e,
-          isTransportError = true
-        )
-      }
+      NetworkResponse(
+        status = 0,
+        statusText = if (e is InterruptedIOException) "Timeout" else "Transport Error",
+        body = null,
+        error = e,
+        isTransportError = true
+      )
   }
 }
 
@@ -423,11 +405,13 @@ private class OneShotRequestBody(private val bytes: ByteArray, private val media
  * deadline of the server, so that OkHttp does not fail a request that the server still runs, and
  * may commit. The timeout of each attempt is set by [OperationsExecutor].
  *
- * The client removes the `Retry-After` header of every 503 response, which PostgREST sets to 0.
- * After a 503 with `Retry-After: 0`, OkHttp would send a GET or HEAD request again at once by
- * itself, without the wait and the `X-Retry-Count` header of the retries of [OperationsExecutor]:
- * each attempt would reach the server twice. A network interceptor sees the response before OkHttp
- * decides whether to send the request again.
+ * The client removes the `Retry-After` header of every 503 response, which the SDK ignores. The
+ * service does not pass the header on to clients, but PostgREST sends `Retry-After: 0` with a 503,
+ * so the client removes it in case a response still carries it, for example from a PostgREST server
+ * that the app reaches directly. After a 503 with `Retry-After: 0`, OkHttp would send a GET or HEAD
+ * request again at once by itself, without the wait and the `X-Retry-Count` header of the retries
+ * of [OperationsExecutor]: each attempt would reach the server twice. A network interceptor sees
+ * the response before OkHttp decides whether to send the request again.
  */
 internal fun newOkHttpClient(): OkHttpClient =
   OkHttpClient.Builder()
