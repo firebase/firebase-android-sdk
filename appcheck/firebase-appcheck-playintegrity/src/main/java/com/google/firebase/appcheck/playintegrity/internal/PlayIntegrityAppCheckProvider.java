@@ -36,7 +36,7 @@ public class PlayIntegrityAppCheckProvider implements AppCheckProvider {
 
   private static final String UTF_8 = "UTF-8";
 
-  private final String projectNumber;
+  private final FirebaseApp firebaseApp;
   private final IntegrityManager integrityManager;
   private final NetworkClient networkClient;
   private final Executor liteExecutor;
@@ -48,7 +48,7 @@ public class PlayIntegrityAppCheckProvider implements AppCheckProvider {
       @Lightweight Executor liteExecutor,
       @Blocking Executor blockingExecutor) {
     this(
-        firebaseApp.getOptions().getGcmSenderId(),
+        firebaseApp,
         IntegrityManagerFactory.create(firebaseApp.getApplicationContext()),
         new NetworkClient(firebaseApp),
         liteExecutor,
@@ -58,13 +58,13 @@ public class PlayIntegrityAppCheckProvider implements AppCheckProvider {
 
   @VisibleForTesting
   PlayIntegrityAppCheckProvider(
-      @NonNull String projectNumber,
+      @NonNull FirebaseApp firebaseApp,
       @NonNull IntegrityManager integrityManager,
       @NonNull NetworkClient networkClient,
       @NonNull Executor liteExecutor,
       @NonNull Executor blockingExecutor,
       @NonNull RetryManager retryManager) {
-    this.projectNumber = projectNumber;
+    this.firebaseApp = firebaseApp;
     this.integrityManager = integrityManager;
     this.networkClient = networkClient;
     this.liteExecutor = liteExecutor;
@@ -120,11 +120,17 @@ public class PlayIntegrityAppCheckProvider implements AppCheckProvider {
                         generateChallengeRequest.toJsonString().getBytes(UTF_8), retryManager)))
         .onSuccessTask(
             liteExecutor,
-            generatePlayIntegrityChallengeResponse ->
-                integrityManager.requestIntegrityToken(
-                    IntegrityTokenRequest.builder()
-                        .setCloudProjectNumber(Long.parseLong(projectNumber))
-                        .setNonce(generatePlayIntegrityChallengeResponse.getChallenge())
-                        .build()));
+            generatePlayIntegrityChallengeResponse -> {
+              String projectNumber = firebaseApp.getOptions().getGcmSenderId();
+              if (projectNumber == null) {
+                return Tasks.forException(
+                    new IllegalArgumentException("Firebase project number cannot be null."));
+              }
+              return integrityManager.requestIntegrityToken(
+                  IntegrityTokenRequest.builder()
+                      .setCloudProjectNumber(Long.parseLong(projectNumber))
+                      .setNonce(generatePlayIntegrityChallengeResponse.getChallenge())
+                      .build());
+            });
   }
 }

@@ -78,18 +78,19 @@ public class DebugAppCheckProvider implements AppCheckProvider {
       @Background Executor backgroundExecutor,
       @Blocking Executor blockingExecutor) {
     checkNotNull(firebaseApp);
-    this.networkClient = new NetworkClient(firebaseApp);
+    NetworkClient networkClient = new NetworkClient(firebaseApp);
+    this.networkClient = networkClient;
     this.liteExecutor = liteExecutor;
     this.blockingExecutor = blockingExecutor;
     this.retryManager = new RetryManager();
 
     this.debugSecretTask = resolveDebugSecret(firebaseApp, debugSecretProvider, backgroundExecutor);
     this.debugSecretTask.addOnSuccessListener(
-        liteExecutor, resolved -> logDebugSecret(resolved.secret));
+        liteExecutor, resolved -> logDebugSecret(networkClient, resolved.secret));
   }
 
-  private void logDebugSecret(String secret) {
-    String consoleUrl = getConsoleUrl();
+  private static void logDebugSecret(NetworkClient networkClient, String secret) {
+    String consoleUrl = getConsoleUrl(networkClient);
     String appId = networkClient.getAppId();
     String projectId = networkClient.getProjectId();
     String message =
@@ -162,11 +163,14 @@ public class DebugAppCheckProvider implements AppCheckProvider {
       @NonNull FirebaseApp firebaseApp,
       @Nullable Provider<InternalDebugSecretProvider> debugSecretProvider,
       @NonNull Executor executor) {
-    if (debugSecretProvider != null && debugSecretProvider.get() != null) {
-      String providerSecret = debugSecretProvider.get().getDebugSecret();
-      if (!isNullOrEmpty(providerSecret)) {
-        logger.i("Debug token loaded from InternalDebugSecretProvider.");
-        return Tasks.forResult(new ResolvedSecret(providerSecret, SecretSource.PROVIDER));
+    if (debugSecretProvider != null) {
+      InternalDebugSecretProvider provider = debugSecretProvider.get();
+      if (provider != null) {
+        String providerSecret = provider.getDebugSecret();
+        if (providerSecret != null && !providerSecret.isEmpty()) {
+          logger.i("Debug token loaded from InternalDebugSecretProvider.");
+          return Tasks.forResult(new ResolvedSecret(providerSecret, SecretSource.PROVIDER));
+        }
       }
     }
 
@@ -181,7 +185,7 @@ public class DebugAppCheckProvider implements AppCheckProvider {
             } catch (Resources.NotFoundException ignored) {
               // Treat missing resource as unconfigured.
             }
-            if (!isNullOrEmpty(resourceToken)) {
+            if (resourceToken != null && !resourceToken.isEmpty()) {
               ApplicationInfo appInfo = context.getApplicationInfo();
               boolean isDebuggable =
                   (appInfo != null) && ((appInfo.flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0);
@@ -201,7 +205,7 @@ public class DebugAppCheckProvider implements AppCheckProvider {
               new StorageHelper(
                   firebaseApp.getApplicationContext(), firebaseApp.getPersistenceKey());
           String debugSecret = storageHelper.retrieveDebugSecret();
-          if (!isNullOrEmpty(debugSecret)) {
+          if (debugSecret != null && !debugSecret.isEmpty()) {
             logger.i("Debug token loaded from SharedPreferences.");
           } else {
             debugSecret = UUID.randomUUID().toString();
@@ -273,7 +277,7 @@ public class DebugAppCheckProvider implements AppCheckProvider {
           break;
       }
     }
-    String consoleUrl = getConsoleUrl();
+    String consoleUrl = getConsoleUrl(networkClient);
     if (consoleUrl != null) {
       logger.w(
           "Failed to exchange debug token ("
@@ -284,7 +288,7 @@ public class DebugAppCheckProvider implements AppCheckProvider {
   }
 
   @Nullable
-  private String getConsoleUrl() {
+  private static String getConsoleUrl(NetworkClient networkClient) {
     String projectId = networkClient.getProjectId();
     String appId = networkClient.getAppId();
     if (isNullOrEmpty(projectId) || isNullOrEmpty(appId)) {
