@@ -405,11 +405,13 @@ private class OneShotRequestBody(private val bytes: ByteArray, private val media
  * deadline of the server, so that OkHttp does not fail a request that the server still runs, and
  * may commit. The timeout of each attempt is set by [OperationsExecutor].
  *
- * The client removes the `Retry-After` header of every 503 response, which the SDK ignores. After a
- * 503 with `Retry-After: 0`, which PostgREST sends, OkHttp would send a GET or HEAD request again
- * at once by itself, without the wait and the `X-Retry-Count` header of the retries of
- * [OperationsExecutor]: each attempt would reach the server twice. A network interceptor sees the
- * response before OkHttp decides whether to send the request again.
+ * The client removes the `Retry-After` header of every 503 response, which the SDK ignores. The
+ * service does not pass the header on to clients, but PostgREST sends `Retry-After: 0` with a 503,
+ * so the client removes it in case a response still carries it, for example from a PostgREST server
+ * that the app reaches directly. After a 503 with `Retry-After: 0`, OkHttp would send a GET or HEAD
+ * request again at once by itself, without the wait and the `X-Retry-Count` header of the retries
+ * of [OperationsExecutor]: each attempt would reach the server twice. A network interceptor sees
+ * the response before OkHttp decides whether to send the request again.
  */
 internal fun newOkHttpClient(): OkHttpClient =
   OkHttpClient.Builder()

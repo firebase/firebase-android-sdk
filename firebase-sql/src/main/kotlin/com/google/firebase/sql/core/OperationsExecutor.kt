@@ -79,15 +79,15 @@ import okhttp3.HttpUrl
  * server rejected with the same token cause one refresh.
  *
  * A GET or HEAD request is sent again, up to [maxRetries] times, when it fails with a network error
- * or a timeout, or the server answers 502, 503, or 520, which are transient: for example, PostgREST
+ * or a timeout, or the server answers 502 or 503, which are transient: for example, PostgREST
  * answers 503 while it loads its schema cache. A network error that a retry cannot fix, such as a
  * certificate that the device does not trust, is not retried. Before each retry, the SDK waits for
  * [retryDelayMillis], by default about 1, 2, 4 seconds, and so on, with a random part (see
  * [defaultRetryDelayMillis]), and sends the number of the retry in the `X-Retry-Count` header. It
- * ignores the `Retry-After` header, which the service does not pass on to clients. The SDK does not
- * retry the other requests after these failures, because a request that changes data may have run
- * even though it failed. [QueryRequest.retryEnabled] turns the retries off for one request.
- * Cancelling the coroutine also cancels the wait.
+ * ignores the `Retry-After` header: the backend does not respect it, and the service does not pass
+ * it on to clients. The SDK does not retry the other requests after these failures, because a
+ * request that changes data may have run even though it failed. [QueryRequest.retryEnabled] turns
+ * the retries off for one request. Cancelling the coroutine also cancels the wait.
  *
  * Each attempt that takes longer than [timeoutMillis] is cancelled. A GET or HEAD request is then
  * sent again, as after a network error.
@@ -395,14 +395,13 @@ internal open class OperationsExecutor(
      * response from PostgREST, for example while a server restarts during a rollout.
      * - 503, which PostgREST answers when it cannot reach the database or while it loads its schema
      * cache, and which the service answers when a backend that it needs is unavailable.
-     * - 520, which proxies such as Cloudflare answer for an unknown error of the server behind
-     * them.
      *
      * Not the other errors. 504 is a timeout, for example when no connection to the database is
      * free (`PGRST003`), so a retry would add load where there is too much already. 429 is a quota,
-     * of which a retry spends more.
+     * of which a retry spends more. 520 is a status of proxies such as Cloudflare, which the
+     * Firebase SQL service does not return.
      */
-    val RETRYABLE_STATUSES = setOf(502, 503, 520)
+    val RETRYABLE_STATUSES = setOf(502, 503)
 
     /**
      * Whether the [error] of a request that got no HTTP response is one that a retry cannot fix,
@@ -500,9 +499,6 @@ internal const val CLOSED_MESSAGE =
   "The FirebaseSql instance has been terminated; call Firebase.sql() or FirebaseSql.getInstance() " +
     "to get a new instance."
 
-/** The code of the [FirebaseSqlException] for a call on a terminated `FirebaseSql` instance. */
-internal const val TERMINATED_CODE = "TERMINATED"
-
 /**
  * Returns the error of a call on a terminated `FirebaseSql` instance: a [FirebaseSqlException] with
  * the category [FirebaseSqlExceptionCategory.CLIENT], the code [TERMINATED_CODE], the message
@@ -556,9 +552,6 @@ internal fun requireNotReservedHeader(name: String, source: String) {
     )
   }
 }
-
-/** The code of the [FirebaseSqlException] for a header that the SDK reserves. */
-internal const val RESERVED_HEADER_CODE = "RESERVED_HEADER"
 
 /**
  * Checks that HTTP allows a header with this [name] and [value], with the check that OkHttp makes

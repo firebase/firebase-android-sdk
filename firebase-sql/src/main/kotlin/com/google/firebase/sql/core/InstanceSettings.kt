@@ -113,9 +113,3 @@ internal class InstanceSettings {
       headers.entries.associate { (name, value) -> name.lowercase(Locale.ROOT) to value.trim() }
   }
 }
-
-/**
- * The code of the [FirebaseSqlException] for a setter that would change a setting of a
- * `FirebaseSql` instance that is in use.
- */
-internal const val ALREADY_INITIALIZED_CODE = "ALREADY_INITIALIZED"

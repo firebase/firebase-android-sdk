@@ -1153,7 +1153,7 @@ class OperationsExecutorTest {
   fun readsAreRetriedAfterTransientStatusesAndNetworkErrors() =
     runBlocking<Unit> {
       for (method in listOf("GET", "HEAD")) {
-        for (failure in listOf(status(502), status(503), status(520), networkError)) {
+        for (failure in listOf(status(502), status(503), networkError)) {
           val client = ResponsesNetworkClient(failure, status(200))
 
           val response = executor(client = client).execute(request(method))
@@ -1162,7 +1162,7 @@ class OperationsExecutorTest {
           assertWithMessage("$method $failure").that(client.requests).hasSize(2)
         }
 
-        val client = ResponsesNetworkClient(status(503), networkError, status(520), status(200))
+        val client = ResponsesNetworkClient(status(503), networkError, status(502), status(200))
 
         val response = executor(client = client).execute(request(method))
 
@@ -1180,7 +1180,7 @@ class OperationsExecutorTest {
     runBlocking<Unit> {
       // A write that failed may still have run, so sending it twice could apply it twice.
       for (method in listOf("POST", "PUT", "PATCH", "DELETE")) {
-        for (failure in listOf(status(502), status(503), status(520), networkError)) {
+        for (failure in listOf(status(502), status(503), networkError)) {
           val client = ResponsesNetworkClient(failure)
 
           val response = executor(client = client).execute(request(method))
@@ -1195,8 +1195,9 @@ class OperationsExecutorTest {
   fun otherErrorsAreNotRetried() =
     runBlocking<Unit> {
       // 504 is a timeout, for example when no connection to the database is free, so a retry would
-      // add load. 429 is a quota, of which a retry spends more.
-      for (code in listOf(400, 404, 406, 408, 429, 500, 504)) {
+      // add load. 429 is a quota, of which a retry spends more. 520 is a status of proxies such as
+      // Cloudflare, which the Firebase SQL service does not return.
+      for (code in listOf(400, 404, 406, 408, 429, 500, 504, 520)) {
         val client = ResponsesNetworkClient(status(code))
 
         val response = executor(client = client).execute(request("GET"))
@@ -1434,7 +1435,7 @@ class OperationsExecutorTest {
   fun eachWaitGetsTheNumberOfTheAttemptBeforeIt() =
     runBlocking<Unit> {
       val attempts = mutableListOf<Int>()
-      val client = ResponsesNetworkClient(status(503), status(520), status(200))
+      val client = ResponsesNetworkClient(status(503), status(502), status(200))
       val executor =
         executor(
           client = client,
