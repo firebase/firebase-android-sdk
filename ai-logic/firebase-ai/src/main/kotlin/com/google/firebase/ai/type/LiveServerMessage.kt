@@ -367,7 +367,7 @@ internal object LiveServerMessageSerializer :
         LiveSessionResumptionUpdate.InternalWrapper.serializer()
       "voiceActivity" in jsonObject -> LiveServerVoiceActivity.InternalWrapper.serializer()
       else -> {
-        if (jsonObject.keys != setOf("usageMetadata")) {
+        if (jsonObject.size != 1 || "usageMetadata" !in jsonObject) {
           Log.w(
             "LiveServerMsgSerializer",
             "Ignoring unknown LiveServerMessage response type. Keys found: ${jsonObject.keys}",
