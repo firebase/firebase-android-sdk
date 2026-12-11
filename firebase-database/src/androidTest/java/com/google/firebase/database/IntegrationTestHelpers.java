@@ -16,6 +16,8 @@ package com.google.firebase.database;
 
 import static com.google.firebase.database.core.utilities.Utilities.hardAssert;
 import static com.google.firebase.database.snapshot.NodeUtilities.NodeFromJSON;
+import static org.hamcrest.Matchers.lessThan;
+import static org.junit.Assert.assertThat;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -35,6 +37,7 @@ import com.google.firebase.database.core.Path;
 import com.google.firebase.database.core.persistence.PersistenceManager;
 import com.google.firebase.database.core.utilities.DefaultRunLoop;
 import com.google.firebase.database.core.view.QuerySpec;
+import com.google.firebase.database.future.ReadFuture;
 import com.google.firebase.database.future.WriteFuture;
 import com.google.firebase.database.snapshot.ChildKey;
 import com.google.firebase.database.snapshot.Node;
@@ -59,6 +62,7 @@ import java.util.concurrent.Semaphore;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
 
 public class IntegrationTestHelpers {
@@ -486,6 +490,66 @@ public class IntegrationTestHelpers {
       value = ((HashMap<String, Object>) value).get(key.asString());
     }
     return value;
+  }
+
+  private static final long SERVER_TIMESTAMP_DRIFT_TOLERANCE_MS = 10_000L;
+
+  public static long getServerTimeOffset(DatabaseReference ref)
+      throws TestFailure, TimeoutException, InterruptedException {
+    DataSnapshot snap =
+        new ReadFuture(ref.getRoot().child(".info/serverTimeOffset"))
+            .timedGet()
+            .get(0)
+            .getSnapshot();
+    return ((Number) snap.getValue()).longValue();
+  }
+
+  public static void assertLocalTimestampDriftWithinTolerance(long actualTimestamp) {
+    long expectedLocalNow = System.currentTimeMillis();
+    long drift = expectedLocalNow - actualTimestamp;
+    assertThat(
+        String.format(
+            "Local timestamp drift exceeded %dms (actual=%d, expectedLocalNow=%d)",
+            SERVER_TIMESTAMP_DRIFT_TOLERANCE_MS, actualTimestamp, expectedLocalNow),
+        Math.abs(drift),
+        lessThan(SERVER_TIMESTAMP_DRIFT_TOLERANCE_MS));
+  }
+
+  public static void assertServerTimestampDriftWithinTolerance(
+      DatabaseReference ref, long actualTimestamp)
+      throws TestFailure, TimeoutException, InterruptedException {
+    long offset = getServerTimeOffset(ref);
+    long expectedServerNow = System.currentTimeMillis() + offset;
+    long drift = expectedServerNow - actualTimestamp;
+    assertThat(
+        String.format(
+            "Server timestamp drift exceeded %dms (actual=%d, expectedServerNow=%d, offset=%d)",
+            SERVER_TIMESTAMP_DRIFT_TOLERANCE_MS, actualTimestamp, expectedServerNow, offset),
+        Math.abs(drift),
+        lessThan(SERVER_TIMESTAMP_DRIFT_TOLERANCE_MS));
+  }
+
+  public static void assertLocalOrServerTimestampDriftWithinTolerance(
+      DatabaseReference ref, long actualTimestamp)
+      throws TestFailure, TimeoutException, InterruptedException {
+    long offset = getServerTimeOffset(ref);
+    long expectedLocalNow = System.currentTimeMillis();
+    long expectedServerNow = expectedLocalNow + offset;
+    long minDrift =
+        Math.min(
+            Math.abs(expectedLocalNow - actualTimestamp),
+            Math.abs(expectedServerNow - actualTimestamp));
+    assertThat(
+        String.format(
+            "Timestamp drift exceeded %dms against both local and server clocks "
+                + "(actual=%d, expectedLocalNow=%d, expectedServerNow=%d, offset=%d)",
+            SERVER_TIMESTAMP_DRIFT_TOLERANCE_MS,
+            actualTimestamp,
+            expectedLocalNow,
+            expectedServerNow,
+            offset),
+        minDrift,
+        lessThan(SERVER_TIMESTAMP_DRIFT_TOLERANCE_MS));
   }
 
   public static void assertContains(String str, String substr) {
