@@ -1,20 +1,18 @@
 # Unreleased
 
+# 18.3.0
+
 - [feature] Added `thinkingConfig` (`ThinkingConfig`) to
   `LiveGenerationConfig.Builder` and the `liveGenerationConfig` DSL to
   configure model thinking behavior in the Live API. (#8890)
-
 - [feature] Added support for multi-turn prompts and `Content` roles
   (`"user"` and `"model"`) for on-device and hybrid inference modes. (#8856)
-
 - [fixed] Fixed on-device response candidates to set `Content.role` to
   `"model"` instead of defaulting to `"user"`. (#8856)
-
 - [fixed] Fixed a crash when an error occurred during a `LiveSession` audio
   conversation, such as a server message that the SDK couldn't process or an
   exception from a function call handler. The conversation now stops and logs
   the error. (#8783)
-
 - [fixed] Fixed high CPU usage and battery drain while a `LiveSession` is
   waiting for responses from the model or for audio to play. (#8637)
 
