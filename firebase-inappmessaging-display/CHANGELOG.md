@@ -1,5 +1,7 @@
 # Unreleased
 
+- [fixed] Fixed image callbacks retaining dismissed message views. (#5076)
+
 - [fixed] Fixed a crash when a campaign's text or button text color wasn't
   a valid color. The message now uses the default text color. (#8776)
 

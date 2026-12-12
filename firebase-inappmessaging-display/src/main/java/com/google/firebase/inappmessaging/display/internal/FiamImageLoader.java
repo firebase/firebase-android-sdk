@@ -61,14 +61,14 @@ public class FiamImageLoader {
   }
 
   public void cancelTag(Class c) {
-    String tag = c.getSimpleName();
-    synchronized (tag) {
-      if (tags.containsKey(tag)) {
-        Set<CustomTarget> targets = tags.get(tag);
-        for (CustomTarget target : targets) {
-          if (target != null) {
-            requestManager.clear(target);
-          }
+    Set<CustomTarget> targets;
+    synchronized (tags) {
+      targets = tags.remove(c.getSimpleName());
+    }
+    if (targets != null) {
+      for (CustomTarget target : targets) {
+        if (target != null) {
+          requestManager.clear(target);
         }
       }
     }
@@ -76,10 +76,10 @@ public class FiamImageLoader {
 
   @VisibleForTesting
   boolean containsTag(String tag) {
-    return tags != null
-        && tags.containsKey(tag)
-        && tags.get(tag) != null
-        && tags.get(tag).size() > 0;
+    synchronized (tags) {
+      Set<CustomTarget> targets = tags.get(tag);
+      return targets != null && !targets.isEmpty();
+    }
   }
 
   public class FiamImageRequestCreator {
