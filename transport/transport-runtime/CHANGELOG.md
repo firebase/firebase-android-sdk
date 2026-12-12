@@ -1,5 +1,7 @@
 # Unreleased
 
+- [fixed] Prevented pending uploads from retaining destroyed job services.
+  (#8919)
 - [fixed] Fixed an issue where transient upload failures bypassed priority
   backoff delays when retrying pending events. (#8815)
 

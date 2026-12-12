@@ -22,6 +22,7 @@ import androidx.annotation.RequiresApi;
 import com.google.android.datatransport.runtime.TransportContext;
 import com.google.android.datatransport.runtime.TransportRuntime;
 import com.google.android.datatransport.runtime.util.PriorityMapping;
+import java.lang.ref.WeakReference;
 
 /** The service responsible for uploading information to the backend. */
 @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
@@ -44,9 +45,18 @@ public class JobInfoSchedulerService extends JobService {
       transportContext.setExtras(Base64.decode(extras, Base64.DEFAULT));
     }
 
+    WeakReference<JobInfoSchedulerService> serviceReference = new WeakReference<>(this);
     TransportRuntime.getInstance()
         .getUploader()
-        .upload(transportContext.build(), attemptNumber, () -> this.jobFinished(params, false));
+        .upload(
+            transportContext.build(),
+            attemptNumber,
+            () -> {
+              JobInfoSchedulerService service = serviceReference.get();
+              if (service != null) {
+                service.jobFinished(params, false);
+              }
+            });
     return true;
   }
 
