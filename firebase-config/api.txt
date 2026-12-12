@@ -49,6 +49,7 @@ package com.google.firebase.remoteconfig {
     method public com.google.android.gms.tasks.Task<java.lang.Void!> setCustomSignals(com.google.firebase.remoteconfig.CustomSignals);
     method public com.google.android.gms.tasks.Task<java.lang.Void!> setDefaultsAsync(@XmlRes int);
     method public com.google.android.gms.tasks.Task<java.lang.Void!> setDefaultsAsync(java.util.Map<java.lang.String!,java.lang.Object!>);
+    method public com.google.android.gms.tasks.Task<java.lang.Void!> setDefaultsAsync(java.util.Map<java.lang.String!,java.lang.Object!>, boolean);
     field public static final boolean DEFAULT_VALUE_FOR_BOOLEAN = false;
     field public static final byte[]! DEFAULT_VALUE_FOR_BYTE_ARRAY;
     field public static final double DEFAULT_VALUE_FOR_DOUBLE = 0.0;

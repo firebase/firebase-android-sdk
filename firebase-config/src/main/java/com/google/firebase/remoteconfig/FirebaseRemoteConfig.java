@@ -513,6 +513,24 @@ public class FirebaseRemoteConfig {
    */
   @NonNull
   public Task<Void> setDefaultsAsync(@NonNull Map<String, Object> defaults) {
+    return setDefaultsAsync(defaults, /* replace= */ true);
+  }
+
+  /**
+   * Sets default parameter values using the given map.
+   *
+   * <p>When merging, the supplied values overwrite defaults with the same keys and preserve
+   * defaults for other keys. An empty map has no effect when merging.
+   *
+   * <p>The map accepts the same value types as {@link #setDefaultsAsync(Map)}.
+   *
+   * @param defaults the default parameter values to set
+   * @param replace whether to replace all defaults ({@code true}) or merge the supplied defaults
+   *     with the existing defaults ({@code false})
+   * @return a task that completes once the defaults have been set
+   */
+  @NonNull
+  public Task<Void> setDefaultsAsync(@NonNull Map<String, Object> defaults, boolean replace) {
     // Fetch values from the server are in the Map<String, String> format, so match that here.
     Map<String, String> defaultsStringMap = new HashMap<>();
     for (Map.Entry<String, Object> defaultsEntry : defaults.entrySet()) {
@@ -524,7 +542,7 @@ public class FirebaseRemoteConfig {
       }
     }
 
-    return setDefaultsWithStringsMapAsync(defaultsStringMap);
+    return setDefaultsWithStringsMapAsync(defaultsStringMap, replace);
   }
 
   /**
@@ -536,7 +554,7 @@ public class FirebaseRemoteConfig {
   @NonNull
   public Task<Void> setDefaultsAsync(@XmlRes int resourceId) {
     Map<String, String> xmlDefaults = DefaultsXmlParser.getDefaultsFromXml(context, resourceId);
-    return setDefaultsWithStringsMapAsync(xmlDefaults);
+    return setDefaultsWithStringsMapAsync(xmlDefaults, /* replace= */ true);
   }
 
   /**
@@ -637,7 +655,11 @@ public class FirebaseRemoteConfig {
    *
    * @return A task with result {@code null} on failure.
    */
-  private Task<Void> setDefaultsWithStringsMapAsync(Map<String, String> defaultsStringMap) {
+  private Task<Void> setDefaultsWithStringsMapAsync(
+      Map<String, String> defaultsStringMap, boolean replace) {
+    if (!replace && defaultsStringMap.isEmpty()) {
+      return Tasks.forResult(null);
+    }
     ConfigContainer defaultConfigs = null;
     try {
       defaultConfigs = ConfigContainer.newBuilder().replaceConfigsWith(defaultsStringMap).build();
@@ -646,7 +668,10 @@ public class FirebaseRemoteConfig {
       return Tasks.forResult(null);
     }
 
-    Task<ConfigContainer> putTask = defaultConfigsCache.put(defaultConfigs);
+    Task<ConfigContainer> putTask =
+        replace
+            ? defaultConfigsCache.put(defaultConfigs)
+            : defaultConfigsCache.putMerged(defaultConfigs);
     // Convert Task type to Void.
     return putTask.onSuccessTask(
         FirebaseExecutors.directExecutor(), (unusedContainer) -> Tasks.forResult(null));

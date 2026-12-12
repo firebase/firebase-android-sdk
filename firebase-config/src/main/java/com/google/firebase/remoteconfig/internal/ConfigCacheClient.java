@@ -27,8 +27,10 @@ import com.google.android.gms.tasks.OnFailureListener;
 import com.google.android.gms.tasks.OnSuccessListener;
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
+import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
@@ -41,9 +43,8 @@ import java.util.concurrent.TimeoutException;
  * <p>The in-memory and file {@link ConfigContainer}s are always synced by the client, so the
  * in-memory container returned by the client will be the same as the container stored in disk.
  *
- * <p>Since there's a one to one mapping between files and storage clients, as well between files
- * and cache clients, and every method in both clients is synchronized, two threads in the same
- * process should never write to the same file simultaneously.
+ * <p>There is one cache client per file. Writes and clears share a lock so the in-memory cache
+ * is updated in the same order as the file.
  *
  * @author Miraziz Yusupov
  */
@@ -57,6 +58,13 @@ public class ConfigCacheClient {
 
   private final Executor executor;
   private final ConfigStorageClient storageClient;
+  private final Object writeLock = new Object();
+
+  // Regular reads can treat an unavailable file as empty. A merge uses the state established by
+  // a write or clear, or reads the file again before changing it.
+  @GuardedBy("writeLock")
+  @Nullable
+  private Optional<ConfigContainer> mergeBase;
 
   /**
    * Represents the {@link ConfigContainer} stored in disk. If the value is null, then there have
@@ -125,15 +133,78 @@ public class ConfigCacheClient {
    */
   public Task<ConfigContainer> put(
       ConfigContainer configContainer, boolean shouldUpdateInMemoryContainer) {
-    return Tasks.call(executor, () -> storageClient.write(configContainer))
-        .onSuccessTask(
-            executor,
-            (unusedVoid) -> {
-              if (shouldUpdateInMemoryContainer) {
-                updateInMemoryConfigContainer(configContainer);
-              }
-              return Tasks.forResult(configContainer);
-            });
+    return Tasks.call(
+        executor,
+        () -> {
+          synchronized (writeLock) {
+            return write(configContainer, shouldUpdateInMemoryContainer);
+          }
+        });
+  }
+
+  /**
+   * Merges the supplied parameter values into the existing defaults, loading them from disk when
+   * needed. The merge shares the same lock as replacements and clears.
+   *
+   * @param configContainer the parameter values to merge, with the supplied values taking
+   *     precedence for matching keys
+   * @return a task with the container written to disk
+   */
+  public Task<ConfigContainer> putMerged(ConfigContainer configContainer) {
+    return Tasks.call(
+        executor,
+        () -> {
+          synchronized (writeLock) {
+            ConfigContainer stored = readForMerge();
+            ConfigContainer merged =
+                stored == null
+                    ? configContainer
+                    : ConfigContainer.newBuilder(stored)
+                        .mergeConfigsWith(configContainer.getConfigs())
+                        .build();
+            return write(merged, /* shouldUpdateInMemoryContainer= */ true);
+          }
+        });
+  }
+
+  @Nullable
+  @GuardedBy("writeLock")
+  private ConfigContainer readForMerge() throws IOException {
+    if (mergeBase == null) {
+      ConfigContainer stored = storageClient.readForUpdate();
+      // Keep the original defaults available if the forthcoming write fails.
+      mergeBase = Optional.ofNullable(stored);
+      updateInMemoryConfigContainer(stored);
+    }
+    return mergeBase.orElse(null);
+  }
+
+  @GuardedBy("writeLock")
+  private ConfigContainer write(
+      ConfigContainer configContainer, boolean shouldUpdateInMemoryContainer) throws IOException {
+    try {
+      storageClient.write(configContainer);
+    } catch (IOException e) {
+      rememberDefaultsForRetry();
+      throw e;
+    }
+    mergeBase = Optional.of(configContainer);
+    if (shouldUpdateInMemoryContainer) {
+      updateInMemoryConfigContainer(configContainer);
+    }
+    return configContainer;
+  }
+
+  @GuardedBy("writeLock")
+  private synchronized void rememberDefaultsForRetry() {
+    // A replacement may have damaged the file before any merge or successful write established
+    // a base. Retain the last valid defaults from a successful read in that case.
+    if (mergeBase == null && cachedContainerTask != null && cachedContainerTask.isSuccessful()) {
+      ConfigContainer cached = cachedContainerTask.getResult();
+      if (cached != null) {
+        mergeBase = Optional.of(cached);
+      }
+    }
   }
 
   /**
@@ -171,19 +242,17 @@ public class ConfigCacheClient {
 
   /** Clears the cache and the {@link ConfigContainer} stored in disk. */
   public void clear() {
-    synchronized (this) {
-      /*
-       * A null Task means the file has not been loaded yet, which will cause the get() method to
-       * start a new file read. So, to prevent unnecessary reads of an empty file, set to a Task
-       * with a null value, which will simply return a null container when get() is called.
-       */
-      cachedContainerTask = Tasks.forResult(null);
+    synchronized (writeLock) {
+      storageClient.clear();
+      mergeBase = Optional.empty();
+      // A completed task prevents get() from trying to read the file we just deleted.
+      updateInMemoryConfigContainer(null);
     }
-    storageClient.clear();
   }
 
   /** Sets {@link #cachedContainerTask} to a {@link Task} containing {@code configContainer}. */
-  private synchronized void updateInMemoryConfigContainer(ConfigContainer configContainer) {
+  private synchronized void updateInMemoryConfigContainer(
+      @Nullable ConfigContainer configContainer) {
     cachedContainerTask = Tasks.forResult(configContainer);
   }
 

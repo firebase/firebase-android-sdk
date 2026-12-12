@@ -394,6 +394,17 @@ public class ConfigContainer {
       return this;
     }
 
+    Builder mergeConfigsWith(JSONObject updates) throws JSONException {
+      JSONObject merged = new JSONObject(builderConfigsJson.toString());
+      Iterator<String> keys = updates.keys();
+      while (keys.hasNext()) {
+        String key = keys.next();
+        merged.put(key, updates.get(key));
+      }
+      builderConfigsJson = merged;
+      return this;
+    }
+
     @CanIgnoreReturnValue
     public Builder withFetchTime(Date fetchTime) {
       this.builderFetchTime = fetchTime;

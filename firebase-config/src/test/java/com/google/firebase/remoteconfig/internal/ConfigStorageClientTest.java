@@ -18,6 +18,7 @@ import static com.google.common.truth.Truth.assertThat;
 import static com.google.firebase.remoteconfig.testutil.Assert.assertThrows;
 
 import android.content.Context;
+import android.content.ContextWrapper;
 import androidx.test.core.app.ApplicationProvider;
 import com.google.android.gms.common.internal.Preconditions;
 import com.google.common.collect.ImmutableMap;
@@ -25,6 +26,7 @@ import java.io.BufferedReader;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
@@ -139,6 +141,37 @@ public class ConfigStorageClientTest {
     ConfigContainer container = storageClient.read();
 
     assertThat(container).isNull();
+  }
+
+  @Test
+  public void readForUpdate_missingFile_returnsNull() throws Exception {
+    assertThat(storageClient.readForUpdate()).isNull();
+  }
+
+  @Test
+  public void readForUpdate_existingFileCannotBeOpened_propagatesFailure() throws Exception {
+    storageClient.write(configContainer);
+    Context failingContext =
+        new ContextWrapper(context) {
+          @Override
+          public FileInputStream openFileInput(String name) throws FileNotFoundException {
+            throw new FileNotFoundException("Unable to open the existing file.");
+          }
+        };
+    ConfigStorageClient.clearInstancesForTest();
+    ConfigStorageClient failingStorage = ConfigStorageClient.getInstance(failingContext, FILE_NAME);
+
+    assertThrows(FileNotFoundException.class, failingStorage::readForUpdate);
+    assertThat(getFileAsString()).isEqualTo(configContainer.toString());
+  }
+
+  @Test
+  public void readForUpdate_corruptFile_propagatesFailure() throws Exception {
+    try (FileOutputStream stream = context.openFileOutput(FILE_NAME, Context.MODE_PRIVATE)) {
+      stream.write("{".getBytes(StandardCharsets.UTF_8));
+    }
+
+    assertThrows(IOException.class, storageClient::readForUpdate);
   }
 
   @Test

@@ -16,6 +16,7 @@ package com.google.firebase.remoteconfig.internal;
 
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.firebase.remoteconfig.testutil.Assert.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
@@ -23,6 +24,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import androidx.test.core.app.ApplicationProvider;
 import com.google.android.gms.common.internal.Preconditions;
 import com.google.android.gms.shadows.common.internal.ShadowPreconditions;
 import com.google.android.gms.tasks.Task;
@@ -32,9 +34,13 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -127,6 +133,207 @@ public class ConfigCacheClientTest {
 
     assertThat(failedPutTask.getException()).isInstanceOf(IOException.class);
     assertThat(cacheClient.getCachedContainerTask().getResult()).isEqualTo(configContainer);
+  }
+
+  @Test
+  public void putMerged_noStoredDefaults_writesSuppliedValues() throws Exception {
+    ConfigContainer result = Tasks.await(cacheClient.putMerged(configContainer));
+
+    verifyFileWrites(configContainer);
+    assertThat(result).isEqualTo(configContainer);
+    assertThat(Tasks.await(cacheClient.get())).isEqualTo(result);
+  }
+
+  @Test
+  public void putMerged_storedDefaults_preservesOtherKeysAndOverwritesMatches() throws Exception {
+    when(mockStorageClient.readForUpdate()).thenReturn(configContainer);
+    ConfigContainer updates =
+        ConfigContainer.newBuilder()
+            .replaceConfigsWith(ImmutableMap.of("string_param", "updated", "new_param", "new"))
+            .build();
+
+    ConfigContainer result = Tasks.await(cacheClient.putMerged(updates));
+
+    assertThat(result.getConfigs().length()).isEqualTo(3);
+    assertThat(result.getConfigs().getString("long_param")).isEqualTo("1L");
+    assertThat(result.getConfigs().getString("string_param")).isEqualTo("updated");
+    assertThat(result.getConfigs().getString("new_param")).isEqualTo("new");
+    assertThat(configContainer.getConfigs().getString("string_param")).isEqualTo("string_value");
+    verifyFileWrites(result);
+    assertThat(Tasks.await(cacheClient.get())).isEqualTo(result);
+  }
+
+  @Test
+  public void putMerged_readFails_doesNotOverwriteDefaults() throws Exception {
+    when(mockStorageClient.readForUpdate()).thenThrow(IO_EXCEPTION);
+
+    Task<ConfigContainer> result = cacheClient.putMerged(configContainer);
+
+    assertThrows(ExecutionException.class, () -> Tasks.await(result));
+    assertThat(result.getException()).isEqualTo(IO_EXCEPTION);
+    verify(mockStorageClient, never()).write(any(ConfigContainer.class));
+  }
+
+  @Test
+  public void putMerged_writeFails_keepsCachedDefaults() throws Exception {
+    Tasks.await(cacheClient.put(configContainer));
+    when(mockStorageClient.write(any(ConfigContainer.class))).thenThrow(IO_EXCEPTION);
+
+    Task<ConfigContainer> result = cacheClient.putMerged(configContainer2);
+
+    assertThrows(ExecutionException.class, () -> Tasks.await(result));
+    assertThat(result.getException()).isEqualTo(IO_EXCEPTION);
+    assertThat(Tasks.await(cacheClient.get())).isEqualTo(configContainer);
+  }
+
+  @Test
+  public void putMerged_retryAfterFileBecomesUnreadable_preservesPreviousDefaults()
+      throws Exception {
+    when(mockStorageClient.readForUpdate()).thenReturn(configContainer).thenThrow(IO_EXCEPTION);
+    when(mockStorageClient.write(any(ConfigContainer.class)))
+        .thenThrow(IO_EXCEPTION)
+        .thenAnswer(invocation -> null);
+
+    Task<ConfigContainer> failedMerge = cacheClient.putMerged(configContainer2);
+    assertThrows(ExecutionException.class, () -> Tasks.await(failedMerge));
+
+    ConfigContainer result = Tasks.await(cacheClient.putMerged(configContainer2));
+
+    assertThat(result.getConfigs().getString("long_param")).isEqualTo("1L");
+    assertThat(result.getConfigs().getString("double_param")).isEqualTo("0.1");
+  }
+
+  @Test
+  public void putMerged_afterFailedReplacement_usesPreviouslyLoadedDefaults() throws Exception {
+    when(mockStorageClient.read()).thenReturn(configContainer);
+    assertThat(Tasks.await(cacheClient.get())).isEqualTo(configContainer);
+    when(mockStorageClient.write(any(ConfigContainer.class)))
+        .thenThrow(IO_EXCEPTION)
+        .thenAnswer(invocation -> null);
+    when(mockStorageClient.readForUpdate()).thenThrow(IO_EXCEPTION);
+    Task<ConfigContainer> failedReplacement = cacheClient.put(configContainer2);
+    assertThrows(ExecutionException.class, () -> Tasks.await(failedReplacement));
+
+    ConfigContainer result = Tasks.await(cacheClient.putMerged(configContainer2));
+
+    assertThat(result.getConfigs().getString("long_param")).isEqualTo("1L");
+    assertThat(result.getConfigs().getString("double_param")).isEqualTo("0.1");
+  }
+
+  @Test
+  public void putMerged_afterClear_doesNotRestoreDefaultsIfFileSurvives() throws Exception {
+    when(mockStorageClient.readForUpdate()).thenReturn(configContainer);
+    cacheClient.clear();
+
+    ConfigContainer result = Tasks.await(cacheClient.putMerged(configContainer2));
+
+    assertThat(result).isEqualTo(configContainer2);
+    verify(mockStorageClient, never()).readForUpdate();
+  }
+
+  @Test
+  public void putMerged_afterEmptyStartupRead_readsExistingDefaultsAgain() throws Exception {
+    when(mockStorageClient.read()).thenReturn(null);
+    when(mockStorageClient.readForUpdate()).thenReturn(configContainer);
+    assertThat(Tasks.await(cacheClient.get())).isNull();
+
+    ConfigContainer result = Tasks.await(cacheClient.putMerged(configContainer2));
+
+    assertThat(result.getConfigs().getString("long_param")).isEqualTo("1L");
+    assertThat(result.getConfigs().getString("double_param")).isEqualTo("0.1");
+  }
+
+  @Test
+  public void putMerged_afterDiskOnlyWrite_mergesNewerStorageContents() throws Exception {
+    Tasks.await(cacheClient.put(configContainer));
+    Tasks.await(cacheClient.put(configContainer2, /* shouldUpdateInMemoryContainer= */ false));
+    assertThat(Tasks.await(cacheClient.get())).isEqualTo(configContainer);
+    ConfigContainer updates =
+        ConfigContainer.newBuilder()
+            .replaceConfigsWith(ImmutableMap.of("new_param", "new"))
+            .build();
+
+    ConfigContainer result = Tasks.await(cacheClient.putMerged(updates));
+
+    assertThat(result.getConfigs().has("long_param")).isFalse();
+    assertThat(result.getConfigs().getString("double_param")).isEqualTo("0.1");
+    assertThat(result.getConfigs().getString("new_param")).isEqualTo("new");
+  }
+
+  @Test
+  public void putMerged_defaultsOnDisk_persistsMergeForNextCacheClient() throws Exception {
+    ConfigStorageClient storage =
+        ConfigStorageClient.getInstance(
+            ApplicationProvider.getApplicationContext(), "merged-defaults.json");
+    try {
+      storage.write(configContainer);
+      ConfigCacheClient coldCache = ConfigCacheClient.getInstance(cacheThreadPool, storage);
+      Tasks.await(coldCache.putMerged(configContainer2));
+
+      ConfigCacheClient.clearInstancesForTest();
+      ConfigCacheClient reopenedCache = ConfigCacheClient.getInstance(cacheThreadPool, storage);
+      ConfigContainer result = Tasks.await(reopenedCache.get());
+
+      assertThat(result.getConfigs().length()).isEqualTo(3);
+      assertThat(result.getConfigs().getString("long_param")).isEqualTo("1L");
+      assertThat(result.getConfigs().getString("double_param")).isEqualTo("0.1");
+    } finally {
+      storage.clear();
+    }
+  }
+
+  @Test
+  public void putMerged_overlappingMerges_preserveBothSetsOfDefaults() throws Exception {
+    AtomicReference<ConfigContainer> stored = new AtomicReference<>();
+    CountDownLatch firstWriteStarted = new CountDownLatch(1);
+    CountDownLatch allowFirstWrite = new CountDownLatch(1);
+    CountDownLatch secondMergeStarted = new CountDownLatch(1);
+    ConfigCacheClient.clearInstancesForTest();
+    ConfigCacheClient overlappingCache =
+        ConfigCacheClient.getInstance(
+            command ->
+                cacheThreadPool.execute(
+                    () -> {
+                      if (firstWriteStarted.getCount() == 0) {
+                        secondMergeStarted.countDown();
+                      }
+                      command.run();
+                    }),
+            mockStorageClient);
+    when(mockStorageClient.readForUpdate()).thenAnswer(invocation -> stored.get());
+    when(mockStorageClient.write(any(ConfigContainer.class)))
+        .thenAnswer(
+            invocation -> {
+              ConfigContainer container = invocation.getArgument(0);
+              if (container.equals(configContainer)) {
+                firstWriteStarted.countDown();
+                if (!allowFirstWrite.await(5, TimeUnit.SECONDS)) {
+                  throw new IOException("Timed out waiting to write first defaults.");
+                }
+              }
+              stored.set(container);
+              return null;
+            });
+
+    Task<ConfigContainer> first = overlappingCache.putMerged(configContainer);
+    try {
+      assertThat(firstWriteStarted.await(5, TimeUnit.SECONDS)).isTrue();
+      Task<ConfigContainer> second = overlappingCache.putMerged(configContainer2);
+      assertThat(secondMergeStarted.await(5, TimeUnit.SECONDS)).isTrue();
+
+      assertThrows(TimeoutException.class, () -> Tasks.await(second, 250, TimeUnit.MILLISECONDS));
+      allowFirstWrite.countDown();
+      Tasks.await(first, 5, TimeUnit.SECONDS);
+      ConfigContainer result = Tasks.await(second, 5, TimeUnit.SECONDS);
+
+      assertThat(result.getConfigs().length()).isEqualTo(3);
+      assertThat(result.getConfigs().getString("long_param")).isEqualTo("1L");
+      assertThat(result.getConfigs().getString("double_param")).isEqualTo("0.1");
+      assertThat(stored.get()).isEqualTo(result);
+      assertThat(Tasks.await(overlappingCache.get())).isEqualTo(result);
+    } finally {
+      allowFirstWrite.countDown();
+    }
   }
 
   @Test
