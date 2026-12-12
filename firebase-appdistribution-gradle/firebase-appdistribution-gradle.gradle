@@ -179,6 +179,12 @@ task integrationTest(type: Test) {
   classpath = sourceSets.integrationTest.runtimeClasspath
 
   shouldRunAfter(test)
+  dependsOn(tasks.publishToMavenLocal)
+  systemProperty("appdistribution.gradle.plugin.version", project.version)
+  def mavenRepoLocal = System.getProperty("maven.repo.local")
+  if (mavenRepoLocal) {
+    systemProperty("maven.repo.local", mavenRepoLocal)
+  }
 
   testLogging {
     showStandardStreams = true
