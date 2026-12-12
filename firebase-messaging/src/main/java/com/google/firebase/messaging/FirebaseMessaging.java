@@ -990,7 +990,7 @@ public class FirebaseMessaging {
       preferencesEditor.putBoolean(AUTO_INIT_PREF, enable);
       preferencesEditor.apply();
       if (enable) {
-        startSyncIfNecessary();
+        initExecutor.execute(FirebaseMessaging.this::startSyncIfNecessary);
       }
       autoInitEnabled = enable;
     }

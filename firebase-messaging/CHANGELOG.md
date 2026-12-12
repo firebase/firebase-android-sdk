@@ -1,8 +1,13 @@
 # Unreleased
 
+- [fixed] Fixed a main-thread exception when enabling auto-init with a cached
+  Firebase installation ID registration. (#8930)
+
 - [changed] Added support for setting notification ID from the notification payload. (#8737)
+
 - [fixed] Fixed a crash when a notification message contained an empty light
   settings color. The invalid light settings are now ignored. (#8756)
+
 - [fixed] Fixed a `NoClassDefFoundError` crash for `AnalyticsConnector` when
   receiving or opening a notification in apps that exclude
   `firebase-measurement-connector`. (#8281)
