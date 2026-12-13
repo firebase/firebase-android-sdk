@@ -15,12 +15,14 @@ package com.google.firebase.messaging;
 
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.IntentFilter;
 import android.net.ConnectivityManager;
 import androidx.test.core.app.ApplicationProvider;
@@ -69,5 +71,31 @@ public class SyncTaskConnectivityChangeReceveiverRoboTest {
                     return filter.hasAction(ConnectivityManager.CONNECTIVITY_ACTION);
                   }
                 }));
+  }
+
+  @Test
+  public void testReceiverRun_unregisterThrowsIllegalArgumentException_doesNotThrow() {
+    FirebaseMessaging firebaseMessaging = mock(FirebaseMessaging.class);
+    doReturn(context).when(firebaseMessaging).getApplicationContext();
+    SyncTask realSyncTask =
+        new SyncTask(firebaseMessaging, /* nextDelaySeconds= */ 0) {
+          @Override
+          boolean isDeviceConnected() {
+            return true;
+          }
+        };
+    SyncTask.ConnectivityChangeReceiver connectivityReceiver =
+        new SyncTask.ConnectivityChangeReceiver(realSyncTask);
+    connectivityReceiver.registerReceiver();
+
+    doThrow(new IllegalArgumentException("Receiver not registered"))
+        .when(context)
+        .unregisterReceiver(connectivityReceiver);
+
+    connectivityReceiver.onReceive(context, new Intent(ConnectivityManager.CONNECTIVITY_ACTION));
+    // Subsequent broadcast should be a no-op since task was cleared.
+    connectivityReceiver.onReceive(context, new Intent(ConnectivityManager.CONNECTIVITY_ACTION));
+
+    verify(firebaseMessaging).enqueueTaskWithDelaySeconds(realSyncTask, 0);
   }
 }

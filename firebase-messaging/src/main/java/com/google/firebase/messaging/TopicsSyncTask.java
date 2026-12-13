@@ -182,6 +182,8 @@ class TopicsSyncTask implements Runnable {
     @Nullable
     private TopicsSyncTask task; // task is set to null after it has been fired.
 
+    @Nullable private Context receiverContext;
+
     public ConnectivityChangeReceiver(TopicsSyncTask task) {
       this.task = task;
     }
@@ -204,7 +206,13 @@ class TopicsSyncTask implements Runnable {
       }
       task.topicsSubscriber.scheduleSyncTaskWithDelaySeconds(task, 0);
 
-      context.unregisterReceiver(this);
+      if (receiverContext != null) {
+        try {
+          receiverContext.unregisterReceiver(this);
+        } catch (IllegalArgumentException e) {
+          Log.w(TAG, "Failed to unregister connectivity change receiver", e);
+        }
+      }
       task = null;
     }
 
@@ -212,7 +220,9 @@ class TopicsSyncTask implements Runnable {
       if (TopicsSyncTask.isLoggable()) {
         Log.d(TAG, "Connectivity change received registered");
       }
-      context.registerReceiver(this, new IntentFilter(ConnectivityManager.CONNECTIVITY_ACTION));
+      receiverContext = context;
+      receiverContext.registerReceiver(
+          this, new IntentFilter(ConnectivityManager.CONNECTIVITY_ACTION));
     }
   }
 }
