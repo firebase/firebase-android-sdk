@@ -28,8 +28,16 @@ import io.opentelemetry.sdk.trace.SdkTracerProvider
 import io.opentelemetry.sdk.trace.data.SpanData
 import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor
 import java.io.IOException
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
@@ -164,5 +172,62 @@ class NetworkRequestTest {
 
       val request = exporter.finishedSpanItems.single { it.name == "GET" }
       assertThat(request.parentSpanContext.isValid).isFalse()
+    }
+
+  @Test
+  fun concurrentDispatchers_preservesParentSpanContext() =
+    runBlocking<Unit> {
+      val singleThreadExecutor = Executors.newSingleThreadExecutor()
+      val requestCount = 18
+      try {
+        val entryDispatchers =
+          listOf(singleThreadExecutor.asCoroutineDispatcher(), Dispatchers.Default, Dispatchers.IO)
+        coroutineScope {
+          List(requestCount) { index ->
+              async(entryDispatchers[index % entryDispatchers.size]) {
+                telemetry.traceRequest(
+                  url = "https://api.example.com/items/$index",
+                  method = "GET",
+                  name = "parent-req-$index",
+                ) {
+                  withContext(Dispatchers.IO) {
+                    telemetry.getTracer("test").spanBuilder("io-child-$index").startSpan().end()
+                  }
+                  withContext(Dispatchers.Default) {
+                    telemetry.getTracer("test").spanBuilder("cpu-child-$index").startSpan().end()
+                  }
+                }
+              }
+            }
+            .awaitAll()
+        }
+      } finally {
+        singleThreadExecutor.shutdownNow()
+        singleThreadExecutor.awaitTermination(5, TimeUnit.SECONDS)
+      }
+
+      val finished = exporter.finishedSpanItems
+      assertThat(finished).hasSize(requestCount * 3)
+      val byName = finished.associateBy { it.name }
+      val actualParents =
+        byName.mapValues { (_, span) ->
+          if (span.parentSpanContext.isValid) {
+            span.traceId to span.parentSpanId
+          } else {
+            null
+          }
+        }
+      val expectedParents = buildMap {
+        for (index in 0 until requestCount) {
+          val parent =
+            requireNotNull(byName["parent-req-$index"]) {
+              "Missing parent-req-$index in ${byName.keys.sorted()}"
+            }
+          put("parent-req-$index", null)
+          put("io-child-$index", parent.traceId to parent.spanId)
+          put("cpu-child-$index", parent.traceId to parent.spanId)
+        }
+      }
+      assertThat(actualParents).containsExactlyEntriesIn(expectedParents)
     }
 }
