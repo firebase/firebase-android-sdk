@@ -44,7 +44,7 @@ fun DataConnectArb.invalidDateScalarString(): Arb<InvalidDateScalarString> =
   InvalidDateScalarStringArb()
 
 private class InvalidDateScalarStringArb(
-  private val validLocalDateArb: Arb<LocalDate> = DataConnectArb.localDate(),
+  private val validLocalDateArb: Arb<LocalDate> = DataConnectArb.localDate()
 ) : Arb<InvalidDateScalarString>() {
   private val nonLeapYearArb: Arb<Year> = Arb.threeTenBp.year().filterNot { it.isLeap }
   private val leapYearArb: Arb<Year> = Arb.threeTenBp.year().filter { it.isLeap }
@@ -93,14 +93,14 @@ private class InvalidDateScalarStringArb(
               nonLeapYearArb.next(rs),
               Month.FEBRUARY,
               29,
-              debugDescription = "Feb29 of a non-leap year"
+              debugDescription = "Feb29 of a non-leap year",
             )
           4 ->
             return InvalidDateScalarString.ofYearMonthDay(
               leapYearArb.next(rs),
               Month.FEBRUARY,
               30,
-              debugDescription = "Feb30 of a leap year"
+              debugDescription = "Feb30 of a leap year",
             )
           else -> throw Exception("invalid invalidChoice: $invalidChoice (error code btb7w6h236)")
         }
@@ -146,7 +146,7 @@ private class InvalidDateScalarStringArb(
   private fun yearStringEdgeCase(
     rs: RandomSource,
     reason: InvalidIntReason,
-    validValue: Year
+    validValue: Year,
   ): String = intStringEdgeCase(rs, reason, validValue.value, validYearRange)
 
   private fun monthString(rs: RandomSource, reason: InvalidIntReason, validValue: Month): String =
@@ -155,7 +155,7 @@ private class InvalidDateScalarStringArb(
   private fun monthStringEdgeCase(
     rs: RandomSource,
     reason: InvalidIntReason,
-    validValue: Month
+    validValue: Month,
   ): String = intStringEdgeCase(rs, reason, validValue.value, validMonthRange)
 
   private fun dayString(
@@ -206,7 +206,7 @@ private class InvalidDateScalarStringArb(
     rs: RandomSource,
     reason: InvalidIntReason,
     validValue: Int,
-    validRange: IntRange
+    validRange: IntRange,
   ): String {
     val validLength = validRange.last.toString().length
     return when (reason) {
@@ -233,7 +233,7 @@ private class InvalidDateScalarStringArb(
     rs: RandomSource,
     reason: InvalidIntReason,
     validValue: Int,
-    validRange: IntRange
+    validRange: IntRange,
   ): String {
     val validLength = validRange.last.toString().length
     return when (reason) {
@@ -394,14 +394,14 @@ private class InvalidDateScalarStringArb(
           1 to Arb.enum<InvalidDashReason>().filterNot { it == InvalidDashReason.Valid },
         )
       return arbitrary {
-          InvalidConfig(
-            year = invalidIntReasonArb.bind(),
-            dash1 = invalidDashReasonArb.bind(),
-            month = invalidIntReasonArb.bind(),
-            dash2 = invalidDashReasonArb.bind(),
-            day = invalidIntReasonArb.bind(),
-          )
-        }
+        InvalidConfig(
+          year = invalidIntReasonArb.bind(),
+          dash1 = invalidDashReasonArb.bind(),
+          month = invalidIntReasonArb.bind(),
+          dash2 = invalidDashReasonArb.bind(),
+          day = invalidIntReasonArb.bind(),
+        )
+      }
         .filterNot { it.isValid }
     }
   }

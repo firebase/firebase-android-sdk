@@ -119,6 +119,7 @@ internal class DevAPIUnarySnapshotTests {
         shouldThrow<InvalidAPIKeyException> { model.generateContent("prompt") }
       }
     }
+
   @Test
   fun `unknown model`() =
     goldenDevAPIUnaryFile("unary-failure-unknown-model.json", HttpStatusCode.NotFound) {

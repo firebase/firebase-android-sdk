@@ -40,7 +40,7 @@ class DeferredApiDetector : Detector(), SourceCodeScanner {
     context: JavaContext,
     element: UElement,
     annotationInfo: AnnotationInfo,
-    usageInfo: AnnotationUsageInfo
+    usageInfo: AnnotationUsageInfo,
   ) {
     if (
       usageInfo.type == AnnotationUsageType.METHOD_CALL &&
@@ -61,7 +61,7 @@ class DeferredApiDetector : Detector(), SourceCodeScanner {
         INVALID_DEFERRED_API_USE,
         usage,
         context.getCallLocation(usage, includeReceiver = false, includeArguments = true),
-        "${method.name} is only safe to call in the context of a Deferred`<T>` dependency"
+        "${method.name} is only safe to call in the context of a Deferred`<T>` dependency",
       )
   }
 
@@ -85,7 +85,7 @@ class DeferredApiDetector : Detector(), SourceCodeScanner {
         category = Category.CORRECTNESS,
         priority = 6,
         severity = Severity.ERROR,
-        implementation = IMPLEMENTATION
+        implementation = IMPLEMENTATION,
       )
   }
 }

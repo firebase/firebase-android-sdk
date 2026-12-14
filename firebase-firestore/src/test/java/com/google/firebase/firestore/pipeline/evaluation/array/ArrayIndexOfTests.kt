@@ -38,7 +38,7 @@ class ArrayIndexOfTests {
     val array: Expression,
     val value: Expression,
     val expected: EvaluateResult,
-    val description: String
+    val description: String,
   )
 
   @Test
@@ -49,68 +49,68 @@ class ArrayIndexOfTests {
           array("1", 42L, true),
           constant("1"),
           EvaluateResultValue(encodeValue(0L)),
-          "basic match"
+          "basic match",
         ),
         ArrayIndexOfTestCase(
           array("1", 42L, true),
           constant(true),
           EvaluateResultValue(encodeValue(2L)),
-          "basic match of boolean"
+          "basic match of boolean",
         ),
         ArrayIndexOfTestCase(
           array("1", 42L, true),
           constant("missing"),
           EvaluateResultValue(encodeValue(-1L)),
-          "no match"
+          "no match",
         ),
         ArrayIndexOfTestCase(
           array(1L, 2L, 2L),
           constant(2L),
           EvaluateResultValue(encodeValue(1L)),
-          "match first duplicate"
+          "match first duplicate",
         ),
         ArrayIndexOfTestCase(
           array(),
           constant("anything"),
           EvaluateResultValue(encodeValue(-1L)),
-          "empty array"
+          "empty array",
         ),
         ArrayIndexOfTestCase(
           array("1", null, true),
           nullValue(),
           EvaluateResultValue(encodeValue(1L)),
-          "match null element"
+          "match null element",
         ),
         ArrayIndexOfTestCase(
           nullValue(),
           constant("anything"),
           EvaluateResultValue(NULL_VALUE),
-          "null input array"
+          "null input array",
         ),
         ArrayIndexOfTestCase(
           field("nonexistent"),
           constant("anything"),
           EvaluateResultValue(NULL_VALUE),
-          "unset input array"
+          "unset input array",
         ),
         ArrayIndexOfTestCase(
           array("1", 2L),
           field("nonexistent"),
           EvaluateResultValue(NULL_VALUE),
-          "unset input value"
+          "unset input value",
         ),
         ArrayIndexOfTestCase(
           field("nonexistent"),
           field("nonexistent"),
           EvaluateResultValue(NULL_VALUE),
-          "unset input array and value"
+          "unset input array and value",
         ),
         ArrayIndexOfTestCase(
           nullValue(),
           nullValue(),
           EvaluateResultValue(NULL_VALUE),
-          "null array and null value"
-        )
+          "null array and null value",
+        ),
       )
 
     for (testCase in testCases) {
@@ -130,32 +130,32 @@ class ArrayIndexOfTests {
           Expression.vector(doubleArrayOf(1.0, 2.0)),
           constant(1.0),
           EvaluateResultError,
-          "received unexpected input type vector"
+          "received unexpected input type vector",
         ),
         ArrayIndexOfTestCase(
           constant("notAnArray"),
           constant("a"),
           EvaluateResultError,
-          "received unexpected input type string"
+          "received unexpected input type string",
         ),
         ArrayIndexOfTestCase(
           constant(123L),
           constant(123L),
           EvaluateResultError,
-          "received unexpected input type long"
+          "received unexpected input type long",
         ),
         ArrayIndexOfTestCase(
           constant(true),
           constant(true),
           EvaluateResultError,
-          "received unexpected input type boolean"
+          "received unexpected input type boolean",
         ),
         ArrayIndexOfTestCase(
           map(mapOf("a" to 1)),
           constant("a"),
           EvaluateResultError,
-          "received unexpected input type map"
-        )
+          "received unexpected input type map",
+        ),
       )
 
     for (testCase in testCases) {

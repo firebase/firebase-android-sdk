@@ -37,6 +37,7 @@ package com.google.firebase.ai.type
  *    // make an api request to convert currencies and return the result
  * }
  * ```
+ *
  * @see JsonSchema
  */
 public class AutoFunctionDeclaration<I : Any, O : Any>
@@ -45,7 +46,7 @@ internal constructor(
   public val description: String,
   public val inputSchema: JsonSchema<I>,
   public val outputSchema: JsonSchema<O>?,
-  public val functionReference: (suspend (I) -> O)?
+  public val functionReference: (suspend (I) -> O)?,
 ) {
   public companion object {
 
@@ -63,14 +64,14 @@ internal constructor(
       description: String,
       inputSchema: JsonSchema<I>,
       outputSchema: JsonSchema<O>,
-      functionReference: (suspend (I) -> O)? = null
+      functionReference: (suspend (I) -> O)? = null,
     ): AutoFunctionDeclaration<I, O> {
       return AutoFunctionDeclaration<I, O>(
         functionName,
         description,
         inputSchema,
         outputSchema,
-        functionReference
+        functionReference,
       )
     }
 
@@ -87,14 +88,14 @@ internal constructor(
       functionName: String,
       description: String,
       inputSchema: JsonSchema<I>,
-      functionReference: (suspend (I) -> FunctionResponsePart)? = null
+      functionReference: (suspend (I) -> FunctionResponsePart)? = null,
     ): AutoFunctionDeclaration<I, FunctionResponsePart> {
       return AutoFunctionDeclaration<I, FunctionResponsePart>(
         functionName,
         description,
         inputSchema,
         null,
-        functionReference
+        functionReference,
       )
     }
   }
@@ -105,7 +106,7 @@ internal constructor(
       description,
       null,
       inputSchema.toInternalJson(),
-      outputSchema?.toInternalJson()
+      outputSchema?.toInternalJson(),
     )
   }
 }

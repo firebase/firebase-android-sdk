@@ -41,7 +41,7 @@ fun String.toScrubbedAccessToken(): String =
       append(
         this@toScrubbedAccessToken,
         this@toScrubbedAccessToken.length - 6,
-        this@toScrubbedAccessToken.length
+        this@toScrubbedAccessToken.length,
       )
     }
   }
@@ -59,6 +59,7 @@ class TestAppCheckTokenResultImpl(
   private val error: Exception? = null,
 ) : com.google.firebase.appcheck.AppCheckTokenResult() {
   override fun getToken() = token
+
   override fun getError() = error
 
   override fun toString() = "TestAppCheckTokenResultImpl(token=$token, error=$error)"
@@ -143,12 +144,11 @@ class LoggedInMultiTokenInternalAuthProvider(tokens: List<String>, uid: String) 
     get() = lock.withLock { _getTokenCalls.toList() }
 
   override fun getAccessTokenImpl(forceRefresh: Boolean): com.google.firebase.auth.GetTokenResult {
-    val token =
-      lock.withLock {
-        _getTokenCalls.add(GetTokenCall(forceRefresh))
-        check(iterator.hasNext()) { "internal error p37nr2p9dk: no more Auth tokens to produce" }
-        iterator.next()
-      }
+    val token = lock.withLock {
+      _getTokenCalls.add(GetTokenCall(forceRefresh))
+      check(iterator.hasNext()) { "internal error p37nr2p9dk: no more Auth tokens to produce" }
+      iterator.next()
+    }
     return authTokenResultFor(token = token, uid = _uid)
   }
 
@@ -260,14 +260,13 @@ class TestMultiTokenInteropAppCheckTokenProvider(tokens: List<String>) :
   override fun getToken(
     forceRefresh: Boolean
   ): Task<com.google.firebase.appcheck.AppCheckTokenResult> {
-    val token =
-      lock.withLock {
-        _getTokenCalls.add(GetTokenCall(forceRefresh))
-        check(iterator.hasNext()) {
-          "internal error jkgvfsmktg: no more App Check tokens to produce"
-        }
-        iterator.next()
+    val token = lock.withLock {
+      _getTokenCalls.add(GetTokenCall(forceRefresh))
+      check(iterator.hasNext()) {
+        "internal error jkgvfsmktg: no more App Check tokens to produce"
       }
+      iterator.next()
+    }
     return Tasks.forResult(TestAppCheckTokenResultImpl(token))
   }
 

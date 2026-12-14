@@ -1,5 +1,10 @@
 # Unreleased
 
+# 5.0.1
+
+- [fixed] Fixed an issue where network errors while sending log batches were
+  treated as invalid payload errors instead of transient network errors. (#8815)
+
 # 5.0.0
 
 - [changed] **Breaking Change**: Updated minSdkVersion to API level 24 or higher. (#8638)

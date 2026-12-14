@@ -56,6 +56,7 @@ internal constructor(
     val urlContext: UrlContext.Internal? = null,
     val googleMaps: GoogleMaps.Internal? = null,
   )
+
   public companion object {
 
     @OptIn(PublicPreviewAPI::class)
@@ -69,9 +70,7 @@ internal constructor(
      * @param functionDeclarations The list of functions that this tool allows the model access to.
      */
     @JvmStatic
-    public fun functionDeclarations(
-      functionDeclarations: List<FunctionDeclaration>,
-    ): Tool {
+    public fun functionDeclarations(functionDeclarations: List<FunctionDeclaration>): Tool {
       @OptIn(PublicPreviewAPI::class)
       return Tool(functionDeclarations, null, null, null, null, null)
     }
@@ -81,12 +80,12 @@ internal constructor(
      *
      * @param functionDeclarations The list of functions that this tool allows the model access to.
      * @param autoFunctionDeclarations The list of functions that this tool has access to which
-     * should be executed automatically
+     *   should be executed automatically
      */
     @JvmStatic
     public fun functionDeclarations(
       functionDeclarations: List<FunctionDeclaration>? = null,
-      autoFunctionDeclarations: List<AutoFunctionDeclaration<*, *>>?
+      autoFunctionDeclarations: List<AutoFunctionDeclaration<*, *>>?,
     ): Tool {
       @OptIn(PublicPreviewAPI::class)
       return Tool(functionDeclarations, autoFunctionDeclarations, null, null, null, null)
@@ -126,13 +125,14 @@ internal constructor(
      * Specific Terms).
      *
      * @param googleSearch An empty [GoogleSearch] object. The presence of this object in the list
-     * of tools enables the model to use Google Search.
+     *   of tools enables the model to use Google Search.
      * @return A [Tool] configured for Google Search.
      */
     @JvmStatic
     @JvmOverloads
     public fun googleSearch(googleSearch: GoogleSearch = GoogleSearch()): Tool {
-      @OptIn(PublicPreviewAPI::class) return Tool(null, null, googleSearch, null, null, null)
+      @OptIn(PublicPreviewAPI::class)
+      return Tool(null, null, googleSearch, null, null, null)
     }
 
     /**
@@ -152,7 +152,8 @@ internal constructor(
     @JvmStatic
     @JvmOverloads
     public fun googleMaps(googleMaps: GoogleMaps = GoogleMaps()): Tool {
-      @OptIn(PublicPreviewAPI::class) return Tool(null, null, null, null, null, googleMaps)
+      @OptIn(PublicPreviewAPI::class)
+      return Tool(null, null, null, null, null, googleMaps)
     }
   }
 }

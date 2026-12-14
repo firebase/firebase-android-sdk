@@ -119,7 +119,7 @@ abstract class DataConnectGenerateCodeTask : DefaultTask() {
       runKtfmt(
         ktfmtJarFile = ktfmtJarFile,
         directory = outputDirectory,
-        logFile = File(buildDirectory, "ktfmt.log.txt")
+        logFile = File(buildDirectory, "ktfmt.log.txt"),
       )
     }
 
@@ -163,16 +163,15 @@ fun DataConnectGenerateCodeTask.detectedCallingConvention(
   dataConnectExecutable: RegularFileProperty = this.dataConnectExecutable,
   buildDirectory: DirectoryProperty = this.buildDirectory,
   execOperations: ExecOperations = this.execOperations,
-  logger: Logger = this.logger
-): Provider<CallingConvention> =
-  dataConnectExecutable.map {
-    determineCallingConvention(
-      dataConnectExecutable = it.asFile,
-      workDirectory = File(buildDirectory.get().asFile, "determineCallingConvention"),
-      execOperations = execOperations,
-      logger = logger,
-    )
-  }
+  logger: Logger = this.logger,
+): Provider<CallingConvention> = dataConnectExecutable.map {
+  determineCallingConvention(
+    dataConnectExecutable = it.asFile,
+    workDirectory = File(buildDirectory.get().asFile, "determineCallingConvention"),
+    execOperations = execOperations,
+    logger = logger,
+  )
+}
 
 private fun determineCallingConvention(
   dataConnectExecutable: File,
@@ -182,7 +181,7 @@ private fun determineCallingConvention(
 ): CallingConvention {
   logger.info(
     "Determining calling convention of Data Connect executable: {}",
-    dataConnectExecutable.absolutePath
+    dataConnectExecutable.absolutePath,
   )
 
   val callingConventionResults =
@@ -193,7 +192,7 @@ private fun determineCallingConvention(
         "Testing {} for support of calling convention {} (log file: {})",
         dataConnectExecutable.absolutePath,
         callingConvention,
-        logFile.absolutePath
+        logFile.absolutePath,
       )
 
       val exitCode: Int =
@@ -220,7 +219,7 @@ private fun determineCallingConvention(
         dataConnectExecutable.absolutePath,
         callingConvention,
         callingConventionSupported,
-        exitCode
+        exitCode,
       )
       Pair(callingConvention, callingConventionSupported)
     }
@@ -232,6 +231,6 @@ private fun determineCallingConvention(
       "d24j9dm3r6",
       "could not detect calling convention of Data Connect executable ${dataConnectExecutable.absolutePath}: " +
         "found ${supportedCallingConventions.size} supported calling conventions, but expected exactly 1: " +
-        supportedCallingConventions.joinToString(", ")
+        supportedCallingConventions.joinToString(", "),
     )
 }

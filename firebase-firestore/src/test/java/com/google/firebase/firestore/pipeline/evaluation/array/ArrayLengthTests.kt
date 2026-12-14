@@ -76,7 +76,7 @@ class ArrayLengthTests {
   fun `arrayLength - not array type returns error`() {
     assertEvaluatesToError(
       evaluate(arrayLength(Expression.vector(doubleArrayOf(1.0, 2.0)))),
-      "The function array_length(...) requires `Array` but got `VECTOR`."
+      "The function array_length(...) requires `Array` but got `VECTOR`.",
     )
     assertEvaluatesToError(evaluate(arrayLength(constant("notAnArray"))), "arrayLength string")
     assertEvaluatesToError(evaluate(arrayLength(constant(123L))), "arrayLength long")

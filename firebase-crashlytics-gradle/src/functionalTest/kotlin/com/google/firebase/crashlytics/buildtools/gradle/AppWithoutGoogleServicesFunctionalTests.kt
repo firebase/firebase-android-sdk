@@ -62,7 +62,7 @@ class AppWithoutGoogleServicesFunctionalTests {
         buildGradleRunner(
           projectDir,
           ":uploadCrashlyticsMappingFileRelease",
-          "--configuration-cache"
+          "--configuration-cache",
         )
       }
 
@@ -97,7 +97,7 @@ class AppWithoutGoogleServicesFunctionalTests {
         buildGradleRunner(
           projectDir,
           ":uploadCrashlyticsMappingFileRelease",
-          "--configuration-cache"
+          "--configuration-cache",
         )
       }
 
@@ -134,7 +134,7 @@ class AppWithoutGoogleServicesFunctionalTests {
         buildGradleRunner(
           projectDir,
           ":uploadCrashlyticsMappingFileRelease",
-          "--configuration-cache"
+          "--configuration-cache",
         )
       }
 
@@ -170,9 +170,11 @@ class AppWithoutGoogleServicesFunctionalTests {
 
     val manifestFile = File(projectDir, "src/main/AndroidManifest.xml")
     manifestFile.parentFile.mkdirs()
-    manifestFile.writeText("""
+    manifestFile.writeText(
+      """
         <manifest></manifest>
-      """)
+      """
+    )
 
     val propertiesFile = File(projectDir, "gradle.properties")
     propertiesFile.writeText(

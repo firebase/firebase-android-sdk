@@ -103,12 +103,12 @@ data class DateTestData(
 ) {
   constructor(
     date: java.time.LocalDate,
-    string: String
+    string: String,
   ) : this(date.toDataConnectLocalDate(), string)
 
   constructor(
     date: kotlinx.datetime.LocalDate,
-    string: String
+    string: String,
   ) : this(date.toDataConnectLocalDate(), string)
 }
 
@@ -121,8 +121,10 @@ object DateEdgeCases {
 
   val min: DateTestData
     get() = DateTestData(LocalDate(MIN_YEAR, 1, 1), "$MIN_YEAR-01-01")
+
   val max: DateTestData
     get() = DateTestData(LocalDate(MAX_YEAR, 12, 31), "$MAX_YEAR-12-31")
+
   val epoch: DateTestData
     get() = DateTestData(LocalDate(1970, 1, 1), "1970-01-01")
 
@@ -192,14 +194,13 @@ private class ThreeDateTestDatasArb(
     rs.nextThreeLocalDates { dateTestData.next(rs) }.asSample()
 
   override fun edgecase(rs: RandomSource): ThreeDateTestDatas {
-    val result: ThreeDateTestDatas =
-      rs.nextThreeLocalDates {
-        if (rs.random.nextBoolean()) {
-          dateTestData.edgecase(rs)!!
-        } else {
-          dateTestData.next(rs)
-        }
+    val result: ThreeDateTestDatas = rs.nextThreeLocalDates {
+      if (rs.random.nextBoolean()) {
+        dateTestData.edgecase(rs)!!
+      } else {
+        dateTestData.next(rs)
       }
+    }
 
     return when (val case = rs.random.nextInt(0..4)) {
       0 -> result

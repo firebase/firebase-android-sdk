@@ -127,7 +127,7 @@ class TemplateIntegrationTests {
                 latLng = LatLng(latitude = 40.72849, longitude = -74.01054),
                 languageCode = "en_US",
               )
-            )
+            ),
         )
     val responses =
       model
@@ -146,7 +146,7 @@ class TemplateIntegrationTests {
     val model =
       FirebaseAI.getInstance(AIModels.app(), GenerativeBackend.googleAI())
         .templateGenerativeModel(
-          tools = listOf(), // URLContext not provided, still can read links
+          tools = listOf() // URLContext not provided, still can read links
         )
     val response =
       model.generateContent(
@@ -154,7 +154,7 @@ class TemplateIntegrationTests {
         mapOf(
           "url" to "https://en.wikipedia.org/wiki/Kasane_Teto",
           "question" to "What is the given name of the linked individual?",
-        )
+        ),
       )
     response.text?.lowercase() shouldContain "teto"
     response.text?.lowercase() shouldNotContain "kasane"

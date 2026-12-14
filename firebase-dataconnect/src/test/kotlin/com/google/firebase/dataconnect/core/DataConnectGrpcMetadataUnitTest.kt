@@ -56,7 +56,7 @@ class DataConnectGrpcMetadataUnitTest {
     FirebaseAppUnitTestingRule(
       appNameKey = "sj4293acqj",
       applicationIdKey = "kd8n74kn2j",
-      projectIdKey = "jhtzhpbtbm"
+      projectIdKey = "jhtzhpbtbm",
     )
 
   @Test
@@ -127,9 +127,7 @@ class DataConnectGrpcMetadataUnitTest {
   fun `should include x-goog-request-params`() =
     testMetadataIncludesHeader(
       dataConnectGrpcMetadataArb =
-        Arb.dataConnect.dataConnectGrpcMetadata(
-          connectorLocation = Arb.constant("q8mgtztcz2"),
-        ),
+        Arb.dataConnect.dataConnectGrpcMetadata(connectorLocation = Arb.constant("q8mgtztcz2")),
       headerName = "x-goog-request-params",
       getExpectedHeaderValue = { "location=q8mgtztcz2&frontend=data" },
     )
@@ -138,9 +136,7 @@ class DataConnectGrpcMetadataUnitTest {
   fun `should include x-client-version`() =
     testMetadataIncludesHeader(
       dataConnectGrpcMetadataArb =
-        Arb.dataConnect.dataConnectGrpcMetadata(
-          dataConnectSdkVersion = Arb.constant("v3q46qc2ax"),
-        ),
+        Arb.dataConnect.dataConnectGrpcMetadata(dataConnectSdkVersion = Arb.constant("v3q46qc2ax")),
       headerName = "x-client-version",
       getExpectedHeaderValue = { "android/v3q46qc2ax" },
     )
@@ -177,7 +173,7 @@ class DataConnectGrpcMetadataUnitTest {
       dataConnectGrpcMetadataArb,
       Arb.dataConnect.authTokenResult().orNull(nullProbability = 0.33),
       Arb.dataConnect.appCheckTokenResult().orNull(nullProbability = 0.33),
-      Arb.enum<CallerSdkType>()
+      Arb.enum<CallerSdkType>(),
     ) { dataConnectGrpcMetadata, authToken, appCheckToken, callerSdkType ->
       val metadata =
         dataConnectGrpcMetadata.get(
@@ -204,7 +200,7 @@ class DataConnectGrpcMetadataUnitTest {
       dataConnectGrpcMetadataArb,
       Arb.dataConnect.authTokenResult().orNull(nullProbability = 0.33),
       Arb.dataConnect.appCheckTokenResult().orNull(nullProbability = 0.33),
-      Arb.enum<CallerSdkType>()
+      Arb.enum<CallerSdkType>(),
     ) { dataConnectGrpcMetadata, authToken, appCheckToken, callerSdkType ->
       val metadata =
         dataConnectGrpcMetadata.get(
@@ -227,7 +223,7 @@ class DataConnectGrpcMetadataUnitTest {
       dataConnectGrpcMetadataArb,
       Arb.dataConnect.authTokenResult().orNull(nullProbability = 0.33),
       Arb.dataConnect.appCheckTokenResult().orNull(nullProbability = 0.33),
-      Arb.enum<CallerSdkType>()
+      Arb.enum<CallerSdkType>(),
     ) { dataConnectGrpcMetadata, authToken, appCheckToken, callerSdkType ->
       val metadata =
         dataConnectGrpcMetadata.get(
@@ -246,7 +242,7 @@ class DataConnectGrpcMetadataUnitTest {
       propTestConfig,
       Arb.dataConnect.dataConnectGrpcMetadata(),
       Arb.dataConnect.appCheckTokenResult().orNull(nullProbability = 0.33),
-      Arb.enum<CallerSdkType>()
+      Arb.enum<CallerSdkType>(),
     ) { dataConnectGrpcMetadata, appCheckToken, callerSdkType ->
       val metadata =
         dataConnectGrpcMetadata.get(
@@ -267,7 +263,7 @@ class DataConnectGrpcMetadataUnitTest {
         Arb.dataConnect.dataConnectGrpcMetadata(),
         Arb.dataConnect.authTokenResult(accessToken = Arb.constant(null)),
         Arb.dataConnect.appCheckTokenResult().orNull(nullProbability = 0.33),
-        Arb.enum<CallerSdkType>()
+        Arb.enum<CallerSdkType>(),
       ) { dataConnectGrpcMetadata, authToken, appCheckToken, callerSdkType ->
         val metadata =
           dataConnectGrpcMetadata.get(
@@ -287,7 +283,7 @@ class DataConnectGrpcMetadataUnitTest {
       Arb.dataConnect.dataConnectGrpcMetadata(),
       Arb.dataConnect.authTokenResult(accessToken = Arb.dataConnect.authToken()),
       Arb.dataConnect.appCheckTokenResult().orNull(nullProbability = 0.33),
-      Arb.enum<CallerSdkType>()
+      Arb.enum<CallerSdkType>(),
     ) { dataConnectGrpcMetadata, authToken, appCheckToken, callerSdkType ->
       val metadata =
         dataConnectGrpcMetadata.get(
@@ -310,7 +306,7 @@ class DataConnectGrpcMetadataUnitTest {
       propTestConfig,
       Arb.dataConnect.dataConnectGrpcMetadata(),
       Arb.dataConnect.authTokenResult().orNull(nullProbability = 0.33),
-      Arb.enum<CallerSdkType>()
+      Arb.enum<CallerSdkType>(),
     ) { dataConnectGrpcMetadata, authToken, callerSdkType ->
       val metadata =
         dataConnectGrpcMetadata.get(
@@ -331,7 +327,7 @@ class DataConnectGrpcMetadataUnitTest {
         Arb.dataConnect.dataConnectGrpcMetadata(),
         Arb.dataConnect.authTokenResult().orNull(nullProbability = 0.33),
         Arb.dataConnect.appCheckTokenResult(accessToken = Arb.constant(null)),
-        Arb.enum<CallerSdkType>()
+        Arb.enum<CallerSdkType>(),
       ) { dataConnectGrpcMetadata, authToken, appCheckToken, callerSdkType ->
         val metadata =
           dataConnectGrpcMetadata.get(
@@ -351,7 +347,7 @@ class DataConnectGrpcMetadataUnitTest {
       Arb.dataConnect.dataConnectGrpcMetadata(),
       Arb.dataConnect.authTokenResult().orNull(nullProbability = 0.33),
       Arb.dataConnect.appCheckTokenResult(accessToken = Arb.dataConnect.appCheckToken()),
-      Arb.enum<CallerSdkType>()
+      Arb.enum<CallerSdkType>(),
     ) { dataConnectGrpcMetadata, authToken, appCheckToken, callerSdkType ->
       val metadata =
         dataConnectGrpcMetadata.get(

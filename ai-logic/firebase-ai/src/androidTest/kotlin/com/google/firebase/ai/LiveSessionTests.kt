@@ -77,7 +77,7 @@ class LiveSessionTests {
               mapOf(
                 "firstName" to
                   Schema.string(description = "The first name of the person to lookup.")
-              )
+              ),
           )
         )
       )
@@ -124,7 +124,7 @@ class LiveSessionTests {
       AIModels.getGoogleLiveModel(
         modelName = modelName,
         config = generationConfig,
-        systemInstruction = SystemInstructions.helloGoodbye
+        systemInstruction = SystemInstructions.helloGoodbye,
       )
 
     val session = liveModel.connect()
@@ -146,7 +146,7 @@ class LiveSessionTests {
       AIModels.getGoogleLiveModel(
         modelName = modelName,
         config = generationConfig,
-        systemInstruction = SystemInstructions.animalInVideo
+        systemInstruction = SystemInstructions.animalInVideo,
       )
 
     val session = liveModel.connect()
@@ -203,7 +203,7 @@ class LiveSessionTests {
         modelName = modelName,
         config = generationConfig,
         tools = tools,
-        systemInstruction = SystemInstructions.lastNames
+        systemInstruction = SystemInstructions.lastNames,
       )
 
     val session = liveModel.connect()
@@ -229,7 +229,7 @@ class LiveSessionTests {
           FunctionResponsePart(
             name = functionCall.name,
             response = JsonObject(mapOf("lastName" to JsonPrimitive(response))),
-            id = functionCall.id
+            id = functionCall.id,
           )
         )
       )
@@ -248,7 +248,7 @@ class LiveSessionTests {
       AIModels.getGoogleLiveModel(
         modelName = modelName,
         config = generationConfig,
-        systemInstruction = SystemInstructions.yesOrNo
+        systemInstruction = SystemInstructions.yesOrNo,
       )
 
     val session = liveModel.connect()
@@ -345,7 +345,7 @@ class LiveSessionTests {
       AIModels.getGoogleLiveModel(
         modelName = modelName,
         config = config,
-        systemInstruction = SystemInstructions.yesOrNo
+        systemInstruction = SystemInstructions.yesOrNo,
       )
     val session = liveModel.connect()
     try {
@@ -380,7 +380,7 @@ class LiveSessionTests {
       AIModels.getGoogleLiveModel(
         modelName = modelName,
         config = config,
-        systemInstruction = SystemInstructions.yesOrNo
+        systemInstruction = SystemInstructions.yesOrNo,
       )
     val session = liveModel.connect()
     try {

@@ -43,7 +43,7 @@ private val IGNORE_ANNOTATION = ENCODABLE_ANNOTATION.nestedClass("Ignore")
 
 internal class Gen(
   private val messages: Collection<UserDefined>,
-  private val vendorPackage: String
+  private val vendorPackage: String,
 ) {
 
   private val rootEncoder = ClassName.get(vendorPackage, "ProtoEncoderDoNotUse")
@@ -59,7 +59,7 @@ internal class Gen(
       Message(
         owner = Owner.Package(vendorPackage, vendorPackage, "unknown"),
         name = "ProtoEncoderDoNotUse",
-        fields = listOf()
+        fields = listOf(),
       )] = protoEncoder()
 
     for (message in messages) {
@@ -93,11 +93,11 @@ internal class Gen(
             "ENCODER",
             Modifier.PRIVATE,
             Modifier.STATIC,
-            Modifier.FINAL
+            Modifier.FINAL,
           )
           .initializer(
             "\$T.builder().configureWith(AutoProtoEncoderDoNotUseEncoder.CONFIG).build()",
-            ENCODER_CLASS
+            ENCODER_CLASS,
           )
           .build()
       )
@@ -158,7 +158,6 @@ internal class Gen(
    * Generates an enum.
    *
    * Example generated enum:
-   *
    * ```java
    * import com.google.firebase.encoders.proto.ProtoEnum;
    *
@@ -320,7 +319,7 @@ internal class Gen(
             .returns(field.typeName)
             .addCode(
               "return ${field.name}_ == null ? \$T.getDefaultInstance() : ${field.name}_;\n",
-              field.typeName
+              field.typeName,
             )
             .build()
         )
@@ -354,7 +353,7 @@ internal class Gen(
           "DEFAULT_INSTANCE",
           Modifier.PRIVATE,
           Modifier.STATIC,
-          Modifier.FINAL
+          Modifier.FINAL,
         )
         .initializer("new Builder().build()", messageTypeName)
         .build()

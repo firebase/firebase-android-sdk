@@ -136,7 +136,7 @@ public class UnsupportedUserLocationException internal constructor(cause: Throwa
  * The Firebase project has not been configured and enabled for the selected API.
  *
  * For the Gemini Developer API, see
- * [steps](https://firebase.google.com/docs/ai-logic/faq-and-troubleshooting#error-genai-config-not-found)
+ * [steps](https://firebase.google.com/docs/ai-logic/error-codes#error-genai-config-not-found)
  */
 public class APINotConfiguredException
 internal constructor(message: String, cause: Throwable? = null) :
@@ -171,7 +171,7 @@ public class RequestTimeoutException
 internal constructor(
   message: String,
   cause: Throwable? = null,
-  history: List<Content> = emptyList()
+  history: List<Content> = emptyList(),
 ) : FirebaseAIException(message, cause)
 
 /**
@@ -251,7 +251,7 @@ public class UnknownException internal constructor(message: String, cause: Throw
 
 internal fun makeMissingCaseException(
   source: String,
-  ordinal: Int
+  ordinal: Int,
 ): com.google.firebase.ai.type.SerializationException {
   return com.google.firebase.ai.type.SerializationException(
     """

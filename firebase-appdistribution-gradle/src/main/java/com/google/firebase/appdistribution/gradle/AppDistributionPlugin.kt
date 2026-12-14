@@ -112,12 +112,12 @@ class AppDistributionPlugin : Plugin<Project> {
       val mergedExtension =
         AppDistributionExtensionCombiner.coalesce(
           AppDistributionExtensionCombiner.coalesce(extension, deprecatedProjectExtension),
-          defaultProjectExtension
+          defaultProjectExtension,
         )
 
       project.tasks.register(
         uploadDistributionTaskName(variant),
-        UploadDistributionTask::class.java
+        UploadDistributionTask::class.java,
       ) { task ->
         configure(task, variant, mergedExtension)
       }
@@ -177,7 +177,7 @@ class AppDistributionPlugin : Plugin<Project> {
 
       project.tasks.register(
         uploadDistributionTaskName(appVariant),
-        UploadDistributionTask::class.java
+        UploadDistributionTask::class.java,
       ) { task ->
         configure(task, appVariant, mergedExtension)
       }

@@ -65,5 +65,5 @@ data class ReleaseTest(
    * Optional. Input only. The custom Cloud Storage bucket where test results will be stored.
    * Format: `projects/{project_number}/buckets/{bucket}`
    */
-  @SerializedName("resultsBucket") val resultsBucket: String? = null
+  @SerializedName("resultsBucket") val resultsBucket: String? = null,
 )

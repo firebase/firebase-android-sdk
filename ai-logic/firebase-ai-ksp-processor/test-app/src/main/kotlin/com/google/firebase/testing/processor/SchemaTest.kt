@@ -21,6 +21,7 @@ import com.google.firebase.ai.annotations.Guide
 
 /**
  * A test kdoc
+ *
  * @property longTest a test long that takes up multiple lines
  */
 @Generable
@@ -48,7 +49,7 @@ data class RootSchemaTestClass(
 @Generable
 data class SecondarySchemaTestClass(
   val testInt: Int,
-  @Guide(description = "A nested string") val testString: String = ""
+  @Guide(description = "A nested string") val testString: String = "",
 ) {
 
   companion object
@@ -57,5 +58,5 @@ data class SecondarySchemaTestClass(
 enum class EnumTest {
   A,
   B,
-  C
+  C,
 }

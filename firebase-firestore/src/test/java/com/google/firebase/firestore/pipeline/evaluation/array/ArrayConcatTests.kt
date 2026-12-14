@@ -35,13 +35,13 @@ class ArrayConcatTests {
     val left: Expression,
     val right: Expression,
     val expected: Expression,
-    val description: String = ""
+    val description: String = "",
   ) {
     constructor(
       left: List<Any?>,
       right: List<Any?>,
       expected: List<Any?>,
-      description: String = ""
+      description: String = "",
     ) : this(array(left), array(right), array(expected), description)
   }
 
@@ -54,50 +54,50 @@ class ArrayConcatTests {
           left = emptyList(),
           right = emptyList(),
           expected = emptyList(),
-          description = "two empty arrays"
+          description = "two empty arrays",
         ),
         ConcatTestCase(
           left = listOf(1.0, 2, 3),
           right = listOf(4, Double.NaN, 6),
           expected = listOf(1.0, 2, 3, 4, Double.NaN, 6),
-          description = "two arrays with mixed types"
+          description = "two arrays with mixed types",
         ),
         ConcatTestCase(
           left = emptyList(),
           right = listOf(1, 2, 3),
           expected = listOf(1, 2, 3),
-          description = "empty array with non-empty array"
+          description = "empty array with non-empty array",
         ),
         ConcatTestCase(
           left = listOf(1, 2, 3),
           right = emptyList(),
           expected = listOf(1, 2, 3),
-          description = "non-empty array with empty array"
+          description = "non-empty array with empty array",
         ),
         ConcatTestCase(
           left = listOf(null),
           right = listOf("d", "l", "c"),
           expected = listOf(null, "d", "l", "c"),
-          description = "array with null with another array"
+          description = "array with null with another array",
         ),
         ConcatTestCase(
           left = listOf(null),
           right = listOf(null),
           expected = listOf(null, null),
-          description = "two arrays with null"
+          description = "two arrays with null",
         ),
         ConcatTestCase(
           left = nullValue(),
           right = array(nullValue()),
           expected = nullValue(),
-          description = "null with array"
+          description = "null with array",
         ),
         ConcatTestCase(
           left = field("non-existent"),
           right = array(1, 2),
           expected = nullValue(),
-          description = "unset with array"
-        )
+          description = "unset with array",
+        ),
       )
 
     for (testCase in testCases) {
@@ -151,7 +151,7 @@ class ArrayConcatTests {
       encodeValue(
         listOf(
           encodeValue(listOf(1L, 2L).map { encodeValue(it) }),
-          encodeValue(listOf(3L, 4L).map { encodeValue(it) })
+          encodeValue(listOf(3L, 4L).map { encodeValue(it) }),
         )
       )
     assertWithMessage("arrayConcat with nested arrays value").that(result.value).isEqualTo(expected)
@@ -161,19 +161,19 @@ class ArrayConcatTests {
   fun `arrayConcat - mirror behavior`() {
     assertEvaluatesToNull(
       evaluate(arrayConcat(nullValue(), nullValue())),
-      "arrayConcat(null, null)"
+      "arrayConcat(null, null)",
     )
     assertEvaluatesToNull(
       evaluate(arrayConcat(nullValue(), field("non-existent"))),
-      "arrayConcat(null, unset)"
+      "arrayConcat(null, unset)",
     )
     assertEvaluatesToNull(
       evaluate(arrayConcat(field("non-existent"), nullValue())),
-      "arrayConcat(unset, null)"
+      "arrayConcat(unset, null)",
     )
     assertEvaluatesToNull(
       evaluate(arrayConcat(field("non-existent"), field("non-existent"))),
-      "arrayConcat(unset, unset)"
+      "arrayConcat(unset, unset)",
     )
   }
 
@@ -190,7 +190,7 @@ class ArrayConcatTests {
       arrayConcat(
         array(1, 1L, 2L),
         array(2, Double.POSITIVE_INFINITY, 3L),
-        array("string", "a", "b", "c", "d", "e", "f", "g", "h", "i")
+        array("string", "a", "b", "c", "d", "e", "f", "g", "h", "i"),
       )
     val result = evaluate(expr)
     assertWithMessage("arrayConcat with multiple arrays and mixed types success")
@@ -215,7 +215,7 @@ class ArrayConcatTests {
             "f",
             "g",
             "h",
-            "i"
+            "i",
           )
         )
       )

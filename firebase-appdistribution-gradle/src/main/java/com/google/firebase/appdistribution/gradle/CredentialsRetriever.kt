@@ -33,7 +33,7 @@ class CredentialsRetriever(
     AppDistributionEnvironmentImpl(),
   private val adcCredentialsProvider: () -> GoogleCredentials = {
     GoogleCredentials.getApplicationDefault()
-  }
+  },
 ) {
 
   /** Returns the auth credential, if found. Otherwise returns null. */
@@ -48,7 +48,7 @@ class CredentialsRetriever(
         throw AppDistributionException(
           SERVICE_CREDENTIALS_NOT_FOUND,
           cause = e,
-          extraInformation = serviceCredentialsPath
+          extraInformation = serviceCredentialsPath,
         )
       }
     }
@@ -59,14 +59,14 @@ class CredentialsRetriever(
       return try {
         logger.info(
           "Using credentials token specified by environment variable {}",
-          ENV_FIREBASE_TOKEN
+          ENV_FIREBASE_TOKEN,
         )
         RefreshToken(envRefreshToken).generateNewCredentials()
       } catch (e: Exception) {
         throw AppDistributionException(
           REFRESH_TOKEN_ERROR,
           extraInformation =
-            "The refresh token set as the environment variable $ENV_FIREBASE_TOKEN is not valid"
+            "The refresh token set as the environment variable $ENV_FIREBASE_TOKEN is not valid",
         )
       }
     }
@@ -84,7 +84,7 @@ class CredentialsRetriever(
       logger.info(
         "Using credentials file specified by environment variable {}: {}",
         ENV_GOOGLE_APPLICATION_CREDENTIALS,
-        envGoogleCredentialsPath
+        envGoogleCredentialsPath,
       )
       val serviceCredentialsFile =
         ensureFileExists(envGoogleCredentialsPath, SERVICE_CREDENTIALS_NOT_FOUND)
@@ -96,7 +96,7 @@ class CredentialsRetriever(
         throw AppDistributionException(
           SERVICE_CREDENTIALS_NOT_FOUND,
           e,
-          extraInformation = envGoogleCredentialsPath
+          extraInformation = envGoogleCredentialsPath,
         )
       }
     }

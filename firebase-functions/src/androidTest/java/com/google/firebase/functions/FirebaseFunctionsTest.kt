@@ -54,7 +54,7 @@ class FirebaseFunctionsTest {
     val withoutRegion = functionsWithoutRegion.getURL("my-endpoint")
     assertEquals(
       "http://10.0.2.2:5001/my-project/us-central1/my-endpoint",
-      withoutRegion.toString()
+      withoutRegion.toString(),
     )
 
     val functionsWithRegion = getInstance(app, "my-region")
@@ -67,7 +67,7 @@ class FirebaseFunctionsTest {
     val withCustomDOmain = functionsWithCustomDomain.getURL("my-endpoint")
     assertEquals(
       "http://10.0.2.2:5001/my-project/us-central1/my-endpoint",
-      withCustomDOmain.toString()
+      withCustomDOmain.toString(),
     )
   }
 
@@ -99,7 +99,7 @@ class FirebaseFunctionsTest {
         .setApplicationId("appid")
         .setApiKey("apikey")
         .build(),
-      name
+      name,
     )
   }
 }

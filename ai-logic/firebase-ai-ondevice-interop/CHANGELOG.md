@@ -1,5 +1,20 @@
 # Unreleased
 
+# 16.0.0-beta09
+
+- [changed] **Breaking change:** Added `Content` and `Content.Role` and
+  updated `GenerateContentRequest` to accept `List<Content>` instead of
+  `List<Part>` to support multi-turn prompts with roles. (#8856)
+
+# 16.0.0-beta08
+
+- [feature] Added support for function calling in on-device content generation
+  requests and responses. (#8758)
+- [changed] **Breaking Change**: Updated `GenerateContentRequest` to accept a
+  `List<Part>` instead of a single `TextPart` and optional `ImagePart`. (#8754)
+
+# 16.0.0-beta07
+
 - [feature] Added `enableThinking` to `GenerateContentRequest`,
   `thoughtProcess` to `GenerateContentResponse`, and `isThinkingModeAvailable`
   to `GenerativeModel` to support thinking mode. (#8678)

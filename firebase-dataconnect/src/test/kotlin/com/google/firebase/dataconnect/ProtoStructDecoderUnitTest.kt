@@ -425,7 +425,7 @@ class ProtoStructDecoderUnitTest {
       val string: TestStringValueClass?,
       val nullString: TestStringValueClass?,
       val int: TestIntValueClass?,
-      val nullInt: TestIntValueClass?
+      val nullInt: TestIntValueClass?,
     )
     val arb: Arb<TestData> = arbitrary {
       TestData(
@@ -514,7 +514,7 @@ class ProtoStructDecoderUnitTest {
   fun `decodeFromStruct() should throw SerializationException if attempting to decode a Boolean`() {
     assertDecodeFromStructThrowsIncorrectKindCase<Boolean>(
       expectedKind = KindCase.BOOL_VALUE,
-      actualKind = KindCase.STRUCT_VALUE
+      actualKind = KindCase.STRUCT_VALUE,
     )
   }
 
@@ -522,7 +522,7 @@ class ProtoStructDecoderUnitTest {
   fun `decodeFromStruct() should throw SerializationException if attempting to decode a String`() {
     assertDecodeFromStructThrowsIncorrectKindCase<String>(
       expectedKind = KindCase.STRING_VALUE,
-      actualKind = KindCase.STRUCT_VALUE
+      actualKind = KindCase.STRUCT_VALUE,
     )
   }
 
@@ -530,7 +530,7 @@ class ProtoStructDecoderUnitTest {
   fun `decodeFromStruct() should throw SerializationException if attempting to decode a List`() {
     assertDecodeFromStructThrowsIncorrectKindCase<List<String>>(
       expectedKind = KindCase.LIST_VALUE,
-      actualKind = KindCase.STRUCT_VALUE
+      actualKind = KindCase.STRUCT_VALUE,
     )
   }
 
@@ -546,7 +546,7 @@ class ProtoStructDecoderUnitTest {
       actualKind = KindCase.STRING_VALUE,
       struct = encodeToStruct(TestEncodeData(TestEncodeSubData("foo"))),
       actualValue = "foo",
-      path = "aaa.someValue"
+      path = "aaa.someValue",
     )
   }
 
@@ -562,7 +562,7 @@ class ProtoStructDecoderUnitTest {
       actualKind = KindCase.STRING_VALUE,
       struct = encodeToStruct(TestEncodeData(TestEncodeSubData("foo"))),
       actualValue = "foo",
-      path = "aaa.someValue"
+      path = "aaa.someValue",
     )
   }
 
@@ -578,7 +578,7 @@ class ProtoStructDecoderUnitTest {
       actualKind = KindCase.STRING_VALUE,
       struct = encodeToStruct(TestEncodeData(TestEncodeSubData("foo"))),
       actualValue = "foo",
-      path = "aaa.someValue"
+      path = "aaa.someValue",
     )
   }
 
@@ -594,7 +594,7 @@ class ProtoStructDecoderUnitTest {
       actualKind = KindCase.NUMBER_VALUE,
       struct = encodeToStruct(TestEncodeData(TestEncodeSubData(42))),
       actualValue = 42.0,
-      path = "aaa.someValue"
+      path = "aaa.someValue",
     )
   }
 
@@ -610,7 +610,7 @@ class ProtoStructDecoderUnitTest {
       actualKind = KindCase.BOOL_VALUE,
       struct = encodeToStruct(TestEncodeData(TestEncodeSubData(true))),
       actualValue = true,
-      path = "aaa.someValue"
+      path = "aaa.someValue",
     )
   }
 
@@ -627,7 +627,7 @@ class ProtoStructDecoderUnitTest {
       actualKind = KindCase.NUMBER_VALUE,
       struct = encodeToStruct(TestEncodeData(TestEncodeSubData(42))),
       actualValue = 42.0,
-      path = "aaa.someValue"
+      path = "aaa.someValue",
     )
   }
 
@@ -643,7 +643,7 @@ class ProtoStructDecoderUnitTest {
       actualKind = KindCase.NULL_VALUE,
       struct = struct,
       actualValue = null,
-      path = "aaa.bbb"
+      path = "aaa.bbb",
     )
   }
 
@@ -657,6 +657,7 @@ class ProtoStructDecoderUnitTest {
     fun Arb.Companion.testStringValueClass(): Arb<TestStringValueClass> = arbitrary {
       TestStringValueClass(Arb.string().bind())
     }
+
     fun Arb.Companion.testIntValueClass(): Arb<TestIntValueClass> = arbitrary {
       TestIntValueClass(Arb.int().bind())
     }
@@ -672,16 +673,16 @@ class ProtoStructDecoderUnitTest {
  * that the "kind" of the [Value] being decoded differed from what was expected.
  *
  * @param expectedKind The expected "kind" of the [Value] being decoded that should be incorporated
- * into the exception's message.
+ *   into the exception's message.
  * @param actualKind The actual "kind" of the [Value] being decoded that should be incorporated into
- * the exception's message.
+ *   the exception's message.
  */
 private inline fun <reified T> assertDecodeFromStructThrowsIncorrectKindCase(
   expectedKind: KindCase,
   actualKind: KindCase,
   actualValue: Any? = Struct.getDefaultInstance().fieldsMap,
   struct: Struct = Struct.getDefaultInstance(),
-  path: String? = null
+  path: String? = null,
 ) {
   val exception = shouldThrow<SerializationException> { decodeFromStruct<T>(struct) }
   // The error message is expected to look something like this:

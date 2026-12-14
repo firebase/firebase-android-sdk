@@ -29,17 +29,17 @@ class ProviderAssignmentDetectorTests : LintDetectorTest() {
         java(providerSource()),
         java(
           """
-            import com.google.firebase.inject.Provider;
-            
-            class Foo {
-              private final String value;
-              Foo(Provider<String> p) {
-                this.value = p.get();
-              }
+          import com.google.firebase.inject.Provider;
+
+          class Foo {
+            private final String value;
+            Foo(Provider<String> p) {
+              this.value = p.get();
             }
-        """
+          }
+          """
             .trimIndent()
-        )
+        ),
       )
       .run()
       .checkContains("Provider.get() assignment")
@@ -51,20 +51,20 @@ class ProviderAssignmentDetectorTests : LintDetectorTest() {
         java(providerSource()),
         java(
           """
-            import com.google.firebase.inject.Provider;
-            
-            class Foo {
-              private final Provider<String> p;
-              Foo(Provider<String> p) {
-                this.p = p;
-              }
-              void foo() {
-                String value = p.get();
-              }
+          import com.google.firebase.inject.Provider;
+
+          class Foo {
+            private final Provider<String> p;
+            Foo(Provider<String> p) {
+              this.p = p;
             }
-        """
+            void foo() {
+              String value = p.get();
+            }
+          }
+          """
             .trimIndent()
-        )
+        ),
       )
       .run()
       .expectClean()
@@ -76,21 +76,21 @@ class ProviderAssignmentDetectorTests : LintDetectorTest() {
         java(providerSource()),
         java(
           """
-            import com.google.firebase.inject.Provider;
-            
-            class Foo {
-              private final Provider<String> p;
-              private String value;
-              Foo(Provider<String> p) {
-                this.p = p;
-              }
-              void foo() {
-                value = p.get();
-              }
+          import com.google.firebase.inject.Provider;
+
+          class Foo {
+            private final Provider<String> p;
+            private String value;
+            Foo(Provider<String> p) {
+              this.p = p;
             }
-        """
+            void foo() {
+              value = p.get();
+            }
+          }
+          """
             .trimIndent()
-        )
+        ),
       )
       .run()
       .checkContains("Provider.get() assignment")
@@ -102,16 +102,16 @@ class ProviderAssignmentDetectorTests : LintDetectorTest() {
         java(providerSource()),
         java(
           """
-            import com.google.firebase.inject.Provider;
-            
-            class Foo {
-              Foo(Provider<String> p) {
-                String value = p.get();
-              }
+          import com.google.firebase.inject.Provider;
+
+          class Foo {
+            Foo(Provider<String> p) {
+              String value = p.get();
             }
-        """
+          }
+          """
             .trimIndent()
-        )
+        ),
       )
       .run()
       .expectClean()
@@ -123,19 +123,19 @@ class ProviderAssignmentDetectorTests : LintDetectorTest() {
         java(providerSource()),
         java(
           """
-            import com.google.firebase.inject.Provider;
+          import com.google.firebase.inject.Provider;
 
-            class Foo {
-              private final int length;
-              private final String s;
-              Foo(Provider<String> p) {
-                length = p.get().length;
-                s = p.get().toString();
-              }
+          class Foo {
+            private final int length;
+            private final String s;
+            Foo(Provider<String> p) {
+              length = p.get().length;
+              s = p.get().toString();
             }
-        """
+          }
+          """
             .trimIndent()
-        )
+        ),
       )
       .run()
       .expectClean()
@@ -149,18 +149,18 @@ class ProviderAssignmentDetectorTests : LintDetectorTest() {
         java(deferredSource()),
         java(
           """
-                    import com.google.firebase.inject.Deferred;
-                    class Foo {
-                        private String s;
-                        Foo(Deferred<String> d) {
-                          d.whenAvailable(p -> {
-                            s = p.get();
-                          });
-                        }
-                    }
-                """
+          import com.google.firebase.inject.Deferred;
+          class Foo {
+              private String s;
+              Foo(Deferred<String> d) {
+                d.whenAvailable(p -> {
+                  s = p.get();
+                });
+              }
+          }
+          """
             .trimIndent()
-        )
+        ),
       )
       .run()
       .expectClean()

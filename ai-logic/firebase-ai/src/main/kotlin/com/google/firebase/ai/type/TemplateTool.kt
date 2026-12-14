@@ -88,7 +88,7 @@ internal constructor(
 public open class TemplateFunctionDeclaration(
   public val name: String,
   public val inputSchema: JsonSchema<out Any>? = null,
-  public val outputSchema: JsonSchema<out Any>? = null
+  public val outputSchema: JsonSchema<out Any>? = null,
 ) {
 
   @Serializable
@@ -102,7 +102,7 @@ public open class TemplateFunctionDeclaration(
     return Internal(
       name,
       inputSchema = inputSchema?.toInternalJson(),
-      outputSchema = outputSchema?.toInternalJson()
+      outputSchema = outputSchema?.toInternalJson(),
     )
   }
 }
@@ -120,7 +120,7 @@ internal constructor(
     return TemplateFunctionDeclaration.Internal(
       name,
       inputSchema.toInternalJson(),
-      outputSchema = outputSchema?.toInternalJson()
+      outputSchema = outputSchema?.toInternalJson(),
     )
   }
 
@@ -137,13 +137,13 @@ internal constructor(
       functionName: String,
       inputSchema: JsonSchema<I>,
       outputSchema: JsonSchema<O>,
-      functionReference: (suspend (I) -> O)? = null
+      functionReference: (suspend (I) -> O)? = null,
     ): TemplateAutoFunctionDeclaration<I, O> {
       return TemplateAutoFunctionDeclaration<I, O>(
         functionName,
         inputSchema,
         outputSchema,
-        functionReference
+        functionReference,
       )
     }
   }
@@ -153,10 +153,11 @@ internal constructor(
 public class TemplateToolConfig public constructor(private val retrievalConfig: RetrievalConfig?) {
 
   public constructor() : this(null)
+
   internal fun toInternal(): ToolConfig.Internal {
     return ToolConfig.Internal(
       functionCallingConfig = null,
-      retrievalConfig = retrievalConfig?.toInternal()
+      retrievalConfig = retrievalConfig?.toInternal(),
     )
   }
 }

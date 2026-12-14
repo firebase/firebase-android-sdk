@@ -66,7 +66,7 @@ private object ProtoDecoderUtil {
     value: Value,
     path: DataConnectPath,
     expectedKindCase: KindCase,
-    block: (Value) -> T
+    block: (Value) -> T,
   ): T =
     if (value.kindCase != expectedKindCase) {
       throw SerializationException(
@@ -120,7 +120,7 @@ private object ProtoDecoderUtil {
 internal class ProtoValueDecoder(
   internal val valueProto: Value,
   private val path: DataConnectPath,
-  override val serializersModule: SerializersModule
+  override val serializersModule: SerializersModule,
 ) : Decoder {
 
   override fun beginStructure(descriptor: SerialDescriptor): CompositeDecoder =
@@ -180,7 +180,7 @@ internal class ProtoValueDecoder(
 private class ProtoStructValueDecoder(
   private val struct: Struct,
   private val path: DataConnectPath,
-  override val serializersModule: SerializersModule
+  override val serializersModule: SerializersModule,
 ) : CompositeDecoder {
 
   override fun endStructure(descriptor: SerialDescriptor) {}
@@ -245,7 +245,7 @@ private class ProtoStructValueDecoder(
   private fun <T> decodeValueElement(
     descriptor: SerialDescriptor,
     index: Int,
-    block: (Value, DataConnectPath) -> T
+    block: (Value, DataConnectPath) -> T,
   ): T {
     val elementName = descriptor.getElementName(index)
     val elementPath = elementPathForName(elementName)
@@ -262,7 +262,7 @@ private class ProtoStructValueDecoder(
     descriptor: SerialDescriptor,
     index: Int,
     deserializer: DeserializationStrategy<T>,
-    previousValue: T?
+    previousValue: T?,
   ): T {
     if (previousValue !== null) {
       return previousValue
@@ -293,7 +293,7 @@ private class ProtoStructValueDecoder(
     descriptor: SerialDescriptor,
     index: Int,
     deserializer: DeserializationStrategy<T?>,
-    previousValue: T?
+    previousValue: T?,
   ): T? {
     val elementName = descriptor.getElementName(index)
     return if (previousValue !== null) {
@@ -314,7 +314,7 @@ private class ProtoStructValueDecoder(
 private class ProtoListValueDecoder(
   private val list: ListValue,
   private val path: DataConnectPath,
-  override val serializersModule: SerializersModule
+  override val serializersModule: SerializersModule,
 ) : CompositeDecoder {
 
   override fun endStructure(descriptor: SerialDescriptor) {}
@@ -363,7 +363,7 @@ private class ProtoListValueDecoder(
     descriptor: SerialDescriptor,
     index: Int,
     deserializer: DeserializationStrategy<T>,
-    previousValue: T?
+    previousValue: T?,
   ): T =
     if (previousValue !== null) {
       previousValue
@@ -380,7 +380,7 @@ private class ProtoListValueDecoder(
     descriptor: SerialDescriptor,
     index: Int,
     deserializer: DeserializationStrategy<T?>,
-    previousValue: T?
+    previousValue: T?,
   ): T? =
     if (previousValue !== null) {
       previousValue
@@ -399,7 +399,7 @@ private class ProtoListValueDecoder(
 private class ProtoMapValueDecoder(
   private val struct: Struct,
   private val path: DataConnectPath,
-  override val serializersModule: SerializersModule
+  override val serializersModule: SerializersModule,
 ) : CompositeDecoder {
 
   override fun decodeSequentially() = true
@@ -464,7 +464,7 @@ private class ProtoMapValueDecoder(
     descriptor: SerialDescriptor,
     index: Int,
     deserializer: DeserializationStrategy<T>,
-    previousValue: T?
+    previousValue: T?,
   ): T =
     if (previousValue !== null) {
       previousValue
@@ -476,7 +476,7 @@ private class ProtoMapValueDecoder(
     descriptor: SerialDescriptor,
     index: Int,
     deserializer: DeserializationStrategy<T?>,
-    previousValue: T?
+    previousValue: T?,
   ): T? {
     if (previousValue !== null) {
       return previousValue
@@ -494,7 +494,7 @@ private class ProtoMapValueDecoder(
 
   private fun <T> decodeSerializableElement(
     index: Int,
-    deserializer: DeserializationStrategy<T>
+    deserializer: DeserializationStrategy<T>,
   ): T {
     val structEntry = structEntryByElementIndex(index)
     val elementPath = elementPathForIndex(index)
@@ -525,7 +525,7 @@ private class ProtoMapValueDecoder(
 
 private class ProtoObjectValueDecoder(
   val path: DataConnectPath,
-  override val serializersModule: SerializersModule
+  override val serializersModule: SerializersModule,
 ) : CompositeDecoder {
 
   override fun decodeBooleanElement(descriptor: SerialDescriptor, index: Int) = notSupported()
@@ -552,14 +552,14 @@ private class ProtoObjectValueDecoder(
     descriptor: SerialDescriptor,
     index: Int,
     deserializer: DeserializationStrategy<T>,
-    previousValue: T?
+    previousValue: T?,
   ) = notSupported()
 
   override fun <T : Any> decodeNullableSerializableElement(
     descriptor: SerialDescriptor,
     index: Int,
     deserializer: DeserializationStrategy<T?>,
-    previousValue: T?
+    previousValue: T?,
   ) = notSupported()
 
   private fun notSupported(): Nothing =
@@ -578,7 +578,7 @@ private class ProtoObjectValueDecoder(
 private class MapKeyDecoder(
   val key: String,
   val path: DataConnectPath,
-  override val serializersModule: SerializersModule
+  override val serializersModule: SerializersModule,
 ) : Decoder {
 
   override fun decodeString() = key

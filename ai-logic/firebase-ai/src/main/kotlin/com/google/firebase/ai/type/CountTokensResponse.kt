@@ -26,7 +26,7 @@ import kotlinx.serialization.Serializable
  *
  * @property totalTokens The total number of tokens in the input given to the model as a prompt.
  * @property promptTokensDetails The breakdown, by modality, of how many tokens are consumed by the
- * prompt.
+ *   prompt.
  */
 public class CountTokensResponse
 internal constructor(
@@ -40,13 +40,13 @@ internal constructor(
   @Serializable
   internal data class Internal(
     val totalTokens: Int? = null,
-    val promptTokensDetails: List<ModalityTokenCount.Internal>? = null
+    val promptTokensDetails: List<ModalityTokenCount.Internal>? = null,
   ) : Response {
 
     internal fun toPublic(): CountTokensResponse {
       return CountTokensResponse(
         totalTokens ?: 0,
-        promptTokensDetails?.map { it.toPublic() } ?: emptyList()
+        promptTokensDetails?.map { it.toPublic() } ?: emptyList(),
       )
     }
   }

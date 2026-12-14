@@ -25,7 +25,7 @@ import java.util.Objects
 internal class DataConnectOperationFailureResponseImpl<Data>(
   override val rawData: Map<String, Any?>?,
   override val data: Data?,
-  override val errors: List<ErrorInfoImpl>
+  override val errors: List<ErrorInfoImpl>,
 ) : DataConnectOperationFailureResponse<Data> {
 
   override fun toString(): String =

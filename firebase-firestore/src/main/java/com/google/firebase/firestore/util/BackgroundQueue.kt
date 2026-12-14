@@ -68,6 +68,7 @@ internal class BackgroundQueue {
       val completedTasks = Semaphore(0)
       var taskCount: Int = 0
     }
+
     object Draining : State
   }
 

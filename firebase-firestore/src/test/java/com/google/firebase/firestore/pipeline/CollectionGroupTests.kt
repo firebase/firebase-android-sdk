@@ -115,8 +115,8 @@ internal class CollectionGroupTests {
             field(PublicFieldPath.documentId()),
             array(
               constant(db.document(doc1.key.path.toString())),
-              constant(db.document(doc2.key.path.toString()))
-            )
+              constant(db.document(doc2.key.path.toString())),
+            ),
           )
         )
 
@@ -227,7 +227,7 @@ internal class CollectionGroupTests {
       doc(
         "profiles/admin/users/bob",
         1000,
-        mapOf("score" to 90L)
+        mapOf("score" to 90L),
       ) // Different path, same collection ID
 
     val documents = listOf(doc1, doc2, doc3, doc4, doc5)
@@ -285,13 +285,13 @@ internal class CollectionGroupTests {
       doc(
         "users/charlie",
         1000,
-        mapOf("score" to 97L, "rounds" to listOf("round2", "round3", "round4"))
+        mapOf("score" to 97L, "rounds" to listOf("round2", "round3", "round4")),
       )
     val doc4 =
       doc(
         "profiles/admin/users/bob",
         1000,
-        mapOf("score" to 90L, "rounds" to listOf("round1", "round3"))
+        mapOf("score" to 90L, "rounds" to listOf("round1", "round3")),
       ) // Different path
 
     val documents = listOf(doc1, doc2, doc3, doc4)

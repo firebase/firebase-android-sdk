@@ -36,6 +36,6 @@ package com.google.firebase.dataconnect
       "up to and including complete removal. " +
       "If you have a use case that relies on this declaration please open a " +
       "\"feature request\" issue at https://github.com/firebase/firebase-android-sdk " +
-      "requesting this declaration's promotion from \"experimental\" to \"fully-supported\"."
+      "requesting this declaration's promotion from \"experimental\" to \"fully-supported\".",
 )
 public annotation class ExperimentalFirebaseDataConnect

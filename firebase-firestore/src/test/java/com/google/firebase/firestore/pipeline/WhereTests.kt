@@ -265,31 +265,31 @@ internal class WhereTests {
       doc(
         "users/a",
         1000,
-        mapOf("first" to "alice", "last" to "smith", "age" to 75L, "height" to 40L)
+        mapOf("first" to "alice", "last" to "smith", "age" to 75L, "height" to 40L),
       )
     val doc2 =
       doc(
         "users/b",
         1000,
-        mapOf("first" to "bob", "last" to "smith", "age" to 75L, "height" to 50L)
+        mapOf("first" to "bob", "last" to "smith", "age" to 75L, "height" to 50L),
       )
     val doc3 =
       doc(
         "users/c",
         1000,
-        mapOf("first" to "charlie", "last" to "baker", "age" to 75L, "height" to 50L)
+        mapOf("first" to "charlie", "last" to "baker", "age" to 75L, "height" to 50L),
       ) // Match
     val doc4 =
       doc(
         "users/d",
         1000,
-        mapOf("first" to "diane", "last" to "miller", "age" to 75L, "height" to 50L)
+        mapOf("first" to "diane", "last" to "miller", "age" to 75L, "height" to 50L),
       ) // Match
     val doc5 =
       doc(
         "users/e",
         1000,
-        mapOf("first" to "eric", "last" to "davis", "age" to 80L, "height" to 50L)
+        mapOf("first" to "eric", "last" to "davis", "age" to 80L, "height" to 50L),
       )
     val documents = listOf(doc1, doc2, doc3, doc4, doc5)
 

@@ -34,7 +34,7 @@ class ArrayMinimumNTests {
     val array: Expression,
     val n: Expression,
     val expected: EvaluateResult,
-    val description: String
+    val description: String,
   )
 
   @Test
@@ -45,25 +45,24 @@ class ArrayMinimumNTests {
           array(3, 1, 2),
           constant(2),
           EvaluateResult.list(listOf(encodeValue(1), encodeValue(2))),
-          "basic min 2"
+          "basic min 2",
         ),
         TestCase(array(1, 2), constant(0), EvaluateResult.list(emptyList()), "n=0"),
         TestCase(
           array(1, 2),
           constant(5),
           EvaluateResult.list(listOf(encodeValue(1), encodeValue(2))),
-          "n > size"
+          "n > size",
         ),
-        TestCase(array(), constant(1), EvaluateResult.list(emptyList()), "empty array")
+        TestCase(array(), constant(1), EvaluateResult.list(emptyList()), "empty array"),
       )
 
     // Fix expectation for empty array:
     // array() -> empty list
-    val fixedTestCases =
-      testCases.map {
-        if (it.description == "empty array") it.copy(expected = EvaluateResult.list(emptyList()))
-        else it
-      }
+    val fixedTestCases = testCases.map {
+      if (it.description == "empty array") it.copy(expected = EvaluateResult.list(emptyList()))
+      else it
+    }
 
     for (testCase in fixedTestCases) {
       val expr = arrayMinimumN(testCase.array, testCase.n)
@@ -79,7 +78,7 @@ class ArrayMinimumNTests {
     val testCases =
       listOf(
         TestCase(array(1), constant(-1), EvaluateResultError, "negative n"),
-        TestCase(constant("not array"), constant(1), EvaluateResultUnset, "invalid array type")
+        TestCase(constant("not array"), constant(1), EvaluateResultUnset, "invalid array type"),
       )
 
     for (testCase in testCases) {

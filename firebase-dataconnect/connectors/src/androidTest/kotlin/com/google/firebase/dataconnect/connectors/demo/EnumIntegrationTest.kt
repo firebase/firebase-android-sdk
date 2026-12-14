@@ -326,8 +326,9 @@ class EnumIntegrationTest : DemoConnectorIntegrationTestBase() {
         connector.enumNonNullableListOfNonNullableGetByKey
           .ref(key)
           .withDataDeserializer(EnumSubsetListGetByKeyQuery.dataDeserializer)
-      val expectedEnumValues: List<EnumValue<N5ekmae3jnSubset>> =
-        values.map { it.toN5ekmae3jnSubsetEnumValue() }
+      val expectedEnumValues: List<EnumValue<N5ekmae3jnSubset>> = values.map {
+        it.toN5ekmae3jnSubsetEnumValue()
+      }
       val queryResult = queryRef.execute()
       queryResult.asClue {
         val item = it.data.item.shouldNotBeNull()
@@ -360,8 +361,9 @@ class EnumIntegrationTest : DemoConnectorIntegrationTestBase() {
         connector.enumNonNullableListOfNullableGetByKey
           .ref(key)
           .withDataDeserializer(EnumSubsetListGetByKeyQuery.dataDeserializer)
-      val expectedEnumValues: List<EnumValue<N5ekmae3jnSubset>> =
-        values.map { it.toN5ekmae3jnSubsetEnumValue() }
+      val expectedEnumValues: List<EnumValue<N5ekmae3jnSubset>> = values.map {
+        it.toN5ekmae3jnSubsetEnumValue()
+      }
       val queryResult = queryRef.execute()
       queryResult.asClue {
         val item = it.data.item.shouldNotBeNull()
@@ -404,8 +406,9 @@ class EnumIntegrationTest : DemoConnectorIntegrationTestBase() {
         connector.enumNullableListOfNonNullableGetByKey
           .ref(key)
           .withDataDeserializer(EnumSubsetListGetByKeyQuery.dataDeserializer)
-      val expectedEnumValues: List<EnumValue<N5ekmae3jnSubset>> =
-        values.map { it.toN5ekmae3jnSubsetEnumValue() }
+      val expectedEnumValues: List<EnumValue<N5ekmae3jnSubset>> = values.map {
+        it.toN5ekmae3jnSubsetEnumValue()
+      }
       val queryResult = queryRef.execute()
       queryResult.asClue {
         val item = it.data.item.shouldNotBeNull()
@@ -448,8 +451,9 @@ class EnumIntegrationTest : DemoConnectorIntegrationTestBase() {
         connector.enumNullableListOfNullableGetByKey
           .ref(key)
           .withDataDeserializer(EnumSubsetListGetByKeyQuery.dataDeserializer)
-      val expectedEnumValues: List<EnumValue<N5ekmae3jnSubset>> =
-        values.map { it.toN5ekmae3jnSubsetEnumValue() }
+      val expectedEnumValues: List<EnumValue<N5ekmae3jnSubset>> = values.map {
+        it.toN5ekmae3jnSubsetEnumValue()
+      }
       val queryResult = queryRef.execute()
       queryResult.asClue {
         val item = it.data.item.shouldNotBeNull()
@@ -520,7 +524,7 @@ class EnumIntegrationTest : DemoConnectorIntegrationTestBase() {
     val value1: T,
     val value2: T,
     val value3: T,
-    val queryValue: T
+    val queryValue: T,
   )
 
   private companion object {
@@ -554,7 +558,7 @@ class EnumIntegrationTest : DemoConnectorIntegrationTestBase() {
           insertValues.value1,
           insertValues.value2,
           insertValues.value3,
-          queryValue
+          queryValue,
         )
       }
 

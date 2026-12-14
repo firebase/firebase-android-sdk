@@ -14,7 +14,6 @@
 
 package com.google.firebase.firestore.pipeline
 
-import com.google.common.annotations.Beta
 import com.google.firebase.firestore.UserDataReader
 import com.google.firebase.firestore.VectorValue
 import com.google.firebase.firestore.core.UserData
@@ -39,7 +38,7 @@ sealed class Stage<T : Stage<T>>(internal val name: String, internal val options
       name: String,
       args: Sequence<Value>,
       options: InternalOptions,
-      userDataReader: UserDataReader
+      userDataReader: UserDataReader,
     ): Pipeline.Stage {
       val builder = Pipeline.Stage.newBuilder()
       builder.setName(name)
@@ -108,7 +107,7 @@ sealed class Stage<T : Stage<T>>(internal val name: String, internal val options
 
   internal open fun evaluate(
     context: EvaluationContext,
-    inputs: List<MutableDocument>
+    inputs: List<MutableDocument>,
   ): List<MutableDocument> {
     throw NotImplementedError("Stage $name does not support offline evaluation")
   }
@@ -126,7 +125,7 @@ class RawStage
 private constructor(
   name: String,
   private val arguments: List<GenericArg>,
-  options: InternalOptions = InternalOptions.EMPTY
+  options: InternalOptions = InternalOptions.EMPTY,
 ) : Stage<RawStage>(name, options) {
   companion object {
     /**
@@ -169,6 +168,7 @@ internal sealed class GenericArg {
         else -> ExprArg(Expression.toExprOrConstant(arg))
       }
   }
+
   abstract fun toProto(userDataReader: UserDataReader): Value
 
   data class AggregateArg(val aggregate: AggregateFunction) : GenericArg() {
@@ -199,6 +199,7 @@ internal class DatabaseSource
 internal constructor(options: InternalOptions = InternalOptions.EMPTY) :
   Stage<DatabaseSource>("database", options) {
   override fun self(options: InternalOptions) = DatabaseSource(options)
+
   override fun canonicalId(): String {
     TODO("Not yet implemented")
   }
@@ -221,13 +222,13 @@ internal constructor(
   internal val path: ResourcePath,
   // We validate [firestore.databaseId] when adding to pipeline.
   internal val serializer: RemoteSerializer,
-  options: InternalOptions
+  options: InternalOptions,
 ) : Stage<CollectionSource>("collection", options) {
 
   internal constructor(
     path: ResourcePath,
     serializer: RemoteSerializer,
-    options: CollectionSourceOptions
+    options: CollectionSourceOptions,
   ) : this(path, serializer, options.options)
 
   override fun canonicalId(): String {
@@ -252,12 +253,13 @@ internal constructor(
 
   override fun self(options: InternalOptions): CollectionSource =
     CollectionSource(path, serializer, options)
+
   override fun args(userDataReader: UserDataReader): Sequence<Value> =
     sequenceOf(Value.newBuilder().setReferenceValue("/${path.canonicalString()}").build())
 
   override fun evaluate(
     context: EvaluationContext,
-    inputs: List<MutableDocument>
+    inputs: List<MutableDocument>,
   ): List<MutableDocument> {
     return inputs.filter { input -> input.isFoundDocument && input.key.collectionPath == path }
   }
@@ -317,7 +319,7 @@ internal constructor(val collectionId: String, options: InternalOptions) :
 
   internal constructor(
     collectionId: String,
-    options: CollectionGroupOptions
+    options: CollectionGroupOptions,
   ) : this(collectionId, options.options)
 
   override fun canonicalId(): String {
@@ -339,11 +341,13 @@ internal constructor(val collectionId: String, options: InternalOptions) :
   }
 
   override fun self(options: InternalOptions) = CollectionGroupSource(collectionId, options)
+
   override fun args(userDataReader: UserDataReader): Sequence<Value> =
     sequenceOf(Value.newBuilder().setReferenceValue("").build(), encodeValue(collectionId))
+
   override fun evaluate(
     context: EvaluationContext,
-    inputs: List<MutableDocument>
+    inputs: List<MutableDocument>,
   ): List<MutableDocument> {
     return inputs.filter { input ->
       input.isFoundDocument && input.key.collectionGroup == collectionId
@@ -373,7 +377,7 @@ internal class DocumentsSource
 @JvmOverloads
 internal constructor(
   val documents: Array<ResourcePath>,
-  options: InternalOptions = InternalOptions.EMPTY
+  options: InternalOptions = InternalOptions.EMPTY,
 ) : Stage<DocumentsSource>("documents", options) {
   private val docKeySet: HashSet<String> by lazy {
     documents.map { it.canonicalString() }.toHashSet()
@@ -381,7 +385,7 @@ internal constructor(
 
   override fun evaluate(
     context: EvaluationContext,
-    inputs: List<MutableDocument>
+    inputs: List<MutableDocument>,
   ): List<MutableDocument> {
     return inputs.filter { input ->
       input.isFoundDocument && docKeySet.contains(input.key.path.canonicalString())
@@ -408,7 +412,9 @@ internal constructor(
   }
 
   internal constructor(document: String) : this(arrayOf(ResourcePath.fromString(document)))
+
   override fun self(options: InternalOptions) = DocumentsSource(documents, options)
+
   override fun args(userDataReader: UserDataReader): Sequence<Value> =
     documents.asSequence().map(::encodeValue)
 }
@@ -438,7 +444,7 @@ private constructor(internal val path: String, options: InternalOptions = Intern
 
 private fun associateWithoutDuplications(
   fields: Array<out Selectable>,
-  userDataReader: UserDataReader
+  userDataReader: UserDataReader,
 ): Map<String, Value> {
   return fields.fold(HashMap<String, Value>()) { results, selectable ->
     if (results.contains(selectable.alias)) {
@@ -453,7 +459,7 @@ private fun associateWithoutDuplications(
 internal class AddFieldsStage
 internal constructor(
   private val fields: Array<out Selectable>,
-  options: InternalOptions = InternalOptions.EMPTY
+  options: InternalOptions = InternalOptions.EMPTY,
 ) : Stage<AddFieldsStage>("add_fields", options) {
   init {
     for (field in fields) {
@@ -463,7 +469,9 @@ internal constructor(
       require(alias != Field.UPDATE_TIME.alias, { "Alias ${Field.UPDATE_TIME.alias} is reserved" })
     }
   }
+
   override fun self(options: InternalOptions) = AddFieldsStage(fields, options)
+
   override fun canonicalId(): String {
     TODO("Not yet implemented")
   }
@@ -493,37 +501,38 @@ internal constructor(
  * by one or more fields or functions. You can specify:
  *
  * - **Grouping Fields or Expressions:** One or more fields or functions to group the documents by.
- * For each distinct combination of values in these fields, a separate group is created. If no
- * grouping fields are provided, a single group containing all documents is used. Not specifying
- * groups is the same as putting the entire inputs into one group.
+ *   For each distinct combination of values in these fields, a separate group is created. If no
+ *   grouping fields are provided, a single group containing all documents is used. Not specifying
+ *   groups is the same as putting the entire inputs into one group.
  *
  * - **AggregateFunctions:** One or more accumulation operations to perform within each group. These
- * are defined using [AliasedAggregate] expressions, which are typically created by calling
- * [AggregateFunction.alias] on [AggregateFunction] instances. Each aggregation calculates a value
- * (for example, sum, average, count) based on the documents within its group.
+ *   are defined using [AliasedAggregate] expressions, which are typically created by calling
+ *   [AggregateFunction.alias] on [AggregateFunction] instances. Each aggregation calculates a value
+ *   (for example, sum, average, count) based on the documents within its group.
  */
 class AggregateStage
 private constructor(
   private val accumulators: Map<String, AggregateFunction>,
   private val groups: Map<String, Expression>,
-  options: InternalOptions = InternalOptions.EMPTY
+  options: InternalOptions = InternalOptions.EMPTY,
 ) : Stage<AggregateStage>("aggregate", options) {
   private constructor(accumulators: Map<String, AggregateFunction>) : this(accumulators, emptyMap())
+
   companion object {
 
     /**
      * Create [AggregateStage] with one or more accumulators.
      *
      * @param accumulator The first [AliasedAggregate] expression, wrapping an [AggregateFunction]
-     * with an alias for the accumulated results.
+     *   with an alias for the accumulated results.
      * @param additionalAccumulators The [AliasedAggregate] expressions, each wrapping an
-     * [AggregateFunction] with an alias for the accumulated results.
+     *   [AggregateFunction] with an alias for the accumulated results.
      * @return [AggregateStage] with specified accumulators.
      */
     @JvmStatic
     fun withAccumulators(
       accumulator: AliasedAggregate,
-      vararg additionalAccumulators: AliasedAggregate
+      vararg additionalAccumulators: AliasedAggregate,
     ): AggregateStage {
       val accumulators =
         additionalAccumulators.fold(mapOf(accumulator.alias to accumulator.expr)) { acc, next ->
@@ -544,7 +553,7 @@ private constructor(
    *
    * @param groupField The [String] representing field name.
    * @param additionalGroups The [Selectable] expressions to consider when determining group value
-   * combinations or [String]s representing field names.
+   *   combinations or [String]s representing field names.
    * @return [AggregateStage] with specified groups.
    */
   fun withGroups(groupField: String, vararg additionalGroups: Any): AggregateStage =
@@ -555,7 +564,7 @@ private constructor(
    *
    * @param group The [Selectable] expression to consider when determining group value combinations.
    * @param additionalGroups The [Selectable] expressions to consider when determining group value
-   * combinations or [String]s representing field names.
+   *   combinations or [String]s representing field names.
    * @return [AggregateStage] with specified groups.
    */
   fun withGroups(group: Selectable, vararg additionalGroups: Any): AggregateStage {
@@ -582,7 +591,7 @@ private constructor(
   override fun args(userDataReader: UserDataReader): Sequence<Value> =
     sequenceOf(
       encodeValue(accumulators.mapValues { entry -> entry.value.toProto(userDataReader) }),
-      encodeValue(groups.mapValues { entry -> entry.value.toProto(userDataReader) })
+      encodeValue(groups.mapValues { entry -> entry.value.toProto(userDataReader) }),
     )
 
   override fun equals(other: Any?): Boolean {
@@ -637,13 +646,14 @@ class AggregateOptions internal constructor(options: InternalOptions) :
 internal class WhereStage
 internal constructor(
   internal val condition: Expression,
-  options: InternalOptions = InternalOptions.EMPTY
+  options: InternalOptions = InternalOptions.EMPTY,
 ) : Stage<WhereStage>("where", options) {
   override fun canonicalId(): String {
     return "${name}(${condition.canonicalId()})"
   }
 
   override fun self(options: InternalOptions) = WhereStage(condition, options)
+
   override fun args(userDataReader: UserDataReader): Sequence<Value> =
     sequenceOf(condition.toProto(userDataReader))
 
@@ -663,7 +673,7 @@ internal constructor(
 
   override fun evaluate(
     context: EvaluationContext,
-    inputs: List<MutableDocument>
+    inputs: List<MutableDocument>,
   ): List<MutableDocument> {
     val conditionFunction = condition.evaluateFunction(context)
     return inputs.filter { input -> conditionFunction(input).value?.booleanValue ?: false }
@@ -679,14 +689,14 @@ internal constructor(
   private val property: Expression,
   private val vector: Expression,
   private val distanceMeasure: DistanceMeasure,
-  options: InternalOptions = InternalOptions.EMPTY
+  options: InternalOptions = InternalOptions.EMPTY,
 ) : Stage<FindNearestStage>("find_nearest", options) {
 
   private constructor(
     property: Expression,
     vector: Expression,
     distanceMeasure: DistanceMeasure,
-    options: FindNearestOptions
+    options: FindNearestOptions,
   ) : this(property, vector, distanceMeasure, options.options)
 
   companion object {
@@ -696,9 +706,9 @@ internal constructor(
      *
      * @param vectorField A [Field] that contains vector to search on.
      * @param vectorValue The [VectorValue] used to measure the distance from [vectorField] values
-     * in the documents.
+     *   in the documents.
      * @param distanceMeasure specifies what type of distance is calculated. when performing the
-     * search.
+     *   search.
      * @return [FindNearestStage] with specified parameters.
      */
     @JvmStatic
@@ -706,7 +716,7 @@ internal constructor(
       vectorField: Field,
       vectorValue: VectorValue,
       distanceMeasure: DistanceMeasure,
-      options: FindNearestOptions = FindNearestOptions()
+      options: FindNearestOptions = FindNearestOptions(),
     ) = FindNearestStage(vectorField, constant(vectorValue), distanceMeasure, options)
 
     /**
@@ -714,9 +724,9 @@ internal constructor(
      *
      * @param vectorField A [Field] that contains vector to search on.
      * @param vectorValue The [VectorValue] in array form that is used to measure the distance from
-     * [vectorField] values in the documents.
+     *   [vectorField] values in the documents.
      * @param distanceMeasure specifies what type of distance is calculated when performing the
-     * search.
+     *   search.
      * @return [FindNearestStage] with specified parameters.
      */
     @JvmStatic
@@ -724,7 +734,7 @@ internal constructor(
       vectorField: Field,
       vectorValue: DoubleArray,
       distanceMeasure: DistanceMeasure,
-      options: FindNearestOptions = FindNearestOptions()
+      options: FindNearestOptions = FindNearestOptions(),
     ) = FindNearestStage(vectorField, Expression.vector(vectorValue), distanceMeasure, options)
 
     /**
@@ -732,9 +742,9 @@ internal constructor(
      *
      * @param vectorField A [String] specifying the vector field to search on.
      * @param vectorValue The [VectorValue] used to measure the distance from [vectorField] values
-     * in the documents.
+     *   in the documents.
      * @param distanceMeasure specifies what type of distance is calculated when performing the
-     * search.
+     *   search.
      * @return [FindNearestStage] with specified parameters.
      */
     @JvmStatic
@@ -742,7 +752,7 @@ internal constructor(
       vectorField: String,
       vectorValue: VectorValue,
       distanceMeasure: DistanceMeasure,
-      options: FindNearestOptions = FindNearestOptions()
+      options: FindNearestOptions = FindNearestOptions(),
     ) = FindNearestStage(field(vectorField), constant(vectorValue), distanceMeasure, options)
 
     /**
@@ -750,9 +760,9 @@ internal constructor(
      *
      * @param vectorField A [String] specifying the vector field to search on.
      * @param vectorValue The [VectorValue] in array form that is used to measure the distance from
-     * [vectorField] values in the documents.
+     *   [vectorField] values in the documents.
      * @param distanceMeasure specifies what type of distance is calculated when performing the
-     * search.
+     *   search.
      * @return [FindNearestStage] with specified parameters.
      */
     @JvmStatic
@@ -760,7 +770,7 @@ internal constructor(
       vectorField: String,
       vectorValue: DoubleArray,
       distanceMeasure: DistanceMeasure,
-      options: FindNearestOptions = FindNearestOptions()
+      options: FindNearestOptions = FindNearestOptions(),
     ) =
       FindNearestStage(field(vectorField), Expression.vector(vectorValue), distanceMeasure, options)
 
@@ -768,7 +778,7 @@ internal constructor(
       vectorField: String,
       vectorValue: Expression,
       distanceMeasure: DistanceMeasure,
-      options: FindNearestOptions = FindNearestOptions()
+      options: FindNearestOptions = FindNearestOptions(),
     ) = FindNearestStage(field(vectorField), vectorValue, distanceMeasure, options)
   }
 
@@ -798,7 +808,7 @@ internal constructor(
     sequenceOf(
       property.toProto(userDataReader),
       vector.toProto(userDataReader),
-      distanceMeasure.proto
+      distanceMeasure.proto,
     )
 
   override fun equals(other: Any?): Boolean {
@@ -866,6 +876,7 @@ class FindNearestOptions private constructor(options: InternalOptions) :
  * The Search stage must be the first stage in a Pipeline.
  *
  * @example
+ *
  * ```kotlin
  * db.pipeline().collection("restaurants").search(
  *   SearchStage(
@@ -875,7 +886,6 @@ class FindNearestOptions private constructor(options: InternalOptions) :
  * )
  * ```
  */
-@Beta
 class SearchStage
 internal constructor(
   private val query: BooleanExpression,
@@ -890,7 +900,7 @@ internal constructor(
   private val addFields: Array<Selectable>? = null,
   // TODO(search) enable with backend support
   //  private val queryEnhancement: QueryEnhancement? = null,
-  options: InternalOptions = InternalOptions.EMPTY
+  options: InternalOptions = InternalOptions.EMPTY,
 ) : Stage<SearchStage>("search", options) {
   override fun self(options: InternalOptions) =
     SearchStage(
@@ -903,11 +913,13 @@ internal constructor(
       //      select,
       addFields,
       //      queryEnhancement,
-      options
+      options,
     )
+
   override fun canonicalId(): String {
     TODO("Not yet implemented")
   }
+
   override fun args(userDataReader: UserDataReader): Sequence<Value> = emptySequence()
 
   override fun equals(other: Any?): Boolean {
@@ -969,7 +981,7 @@ internal constructor(
       completeOptions =
         completeOptions.with(
           "add_fields",
-          encodeValue(associateWithoutDuplications(addFields, userDataReader))
+          encodeValue(associateWithoutDuplications(addFields, userDataReader)),
         )
     }
     //    if (queryEnhancement != null) {
@@ -1033,7 +1045,6 @@ internal constructor(
   // to
   //   * perform matching of synonyms, misspellings, lemmatization, stemming.
   //   */
-  //  @Beta
   //  class QueryEnhancement private constructor(internal val proto: Value) {
   //    private constructor(protoString: String) : this(encodeValue(protoString))
   //
@@ -1069,7 +1080,7 @@ internal constructor(
       //      select,
       allAddFields,
       //      queryEnhancement,
-      options
+      options,
     )
   }
 
@@ -1112,7 +1123,7 @@ internal constructor(
       //      select,
       addFields,
       //      queryEnhancement,
-      options
+      options,
     )
   }
 
@@ -1131,7 +1142,7 @@ internal constructor(
       //      select,
       addFields,
       //      queryEnhancement,
-      options
+      options,
     )
   }
 
@@ -1152,7 +1163,7 @@ internal constructor(
       //      select,
       addFields,
       //      queryEnhancement,
-      options
+      options,
     )
   }
 
@@ -1168,7 +1179,7 @@ internal constructor(
       //      select,
       addFields,
       //      queryEnhancement,
-      options
+      options,
     )
   }
 
@@ -1184,7 +1195,7 @@ internal constructor(
       //      select,
       addFields,
       //      queryEnhancement,
-      options
+      options,
     )
   }
 
@@ -1218,15 +1229,17 @@ internal constructor(val limit: Int, options: InternalOptions = InternalOptions.
   }
 
   override fun self(options: InternalOptions) = LimitStage(limit, options)
+
   override fun evaluate(
     context: EvaluationContext,
-    inputs: List<MutableDocument>
+    inputs: List<MutableDocument>,
   ): List<MutableDocument> =
     when {
       limit > 0 -> inputs.take(limit)
       limit < 0 -> inputs.takeLast(limit)
       else -> listOf()
     }
+
   override fun args(userDataReader: UserDataReader): Sequence<Value> =
     sequenceOf(encodeValue(limit))
 
@@ -1249,6 +1262,7 @@ internal class OffsetStage
 internal constructor(private val offset: Int, options: InternalOptions = InternalOptions.EMPTY) :
   Stage<OffsetStage>("offset", options) {
   override fun self(options: InternalOptions) = OffsetStage(offset, options)
+
   override fun canonicalId(): String {
     TODO("Not yet implemented")
   }
@@ -1279,14 +1293,16 @@ private constructor(internal val fields: Array<out Selectable>, options: Interna
     fun of(selection: Selectable, vararg additionalSelections: Any): SelectStage =
       SelectStage(
         arrayOf(selection, *additionalSelections.map(Selectable::toSelectable).toTypedArray()),
-        InternalOptions.EMPTY
+        InternalOptions.EMPTY,
       )
 
     @JvmStatic
     fun of(fieldName: String, vararg additionalSelections: Any): SelectStage =
       of(field(fieldName), *additionalSelections)
   }
+
   override fun self(options: InternalOptions) = SelectStage(fields, options)
+
   override fun canonicalId(): String {
     TODO("Not yet implemented")
   }
@@ -1311,7 +1327,7 @@ private constructor(internal val fields: Array<out Selectable>, options: Interna
 
 private fun comparatorFromOrderings(
   context: EvaluationContext,
-  orderings: Array<out Ordering>
+  orderings: Array<out Ordering>,
 ): Comparator<Document> =
   java.util.Comparator { d1, d2 ->
     for (ordering in orderings) {
@@ -1342,7 +1358,7 @@ private fun comparatorFromOrderings(
 internal class SortStage
 internal constructor(
   val orders: Array<out Ordering>,
-  options: InternalOptions = InternalOptions.EMPTY
+  options: InternalOptions = InternalOptions.EMPTY,
 ) : Stage<SortStage>("sort", options) {
   override fun canonicalId(): String {
     return "${name}(${orders.joinToString(",") { it.canonicalId() }})"
@@ -1353,6 +1369,7 @@ internal constructor(
   }
 
   override fun self(options: InternalOptions) = SortStage(orders, options)
+
   override fun args(userDataReader: UserDataReader): Sequence<Value> =
     orders.asSequence().map { it.toProto(userDataReader) }
 
@@ -1372,7 +1389,7 @@ internal constructor(
 
   override fun evaluate(
     context: EvaluationContext,
-    inputs: List<MutableDocument>
+    inputs: List<MutableDocument>,
   ): List<MutableDocument> {
     return inputs.sortedWith(comparator(context))
   }
@@ -1394,9 +1411,10 @@ internal constructor(
 internal class DistinctStage
 internal constructor(
   private val groups: Array<out Selectable>,
-  options: InternalOptions = InternalOptions.EMPTY
+  options: InternalOptions = InternalOptions.EMPTY,
 ) : Stage<DistinctStage>("distinct", options) {
   override fun self(options: InternalOptions) = DistinctStage(groups, options)
+
   override fun canonicalId(): String {
     TODO("Not yet implemented")
   }
@@ -1422,9 +1440,10 @@ internal constructor(
 internal class RemoveFieldsStage
 internal constructor(
   private val fields: Array<out Field>,
-  options: InternalOptions = InternalOptions.EMPTY
+  options: InternalOptions = InternalOptions.EMPTY,
 ) : Stage<RemoveFieldsStage>("remove_fields", options) {
   override fun self(options: InternalOptions) = RemoveFieldsStage(fields, options)
+
   override fun canonicalId(): String {
     TODO("Not yet implemented")
   }
@@ -1451,17 +1470,20 @@ internal class ReplaceStage
 internal constructor(
   private val mapValue: Expression,
   private val mode: Mode,
-  options: InternalOptions = InternalOptions.EMPTY
+  options: InternalOptions = InternalOptions.EMPTY,
 ) : Stage<ReplaceStage>("replace_with", options) {
   class Mode private constructor(internal val proto: Value) {
     private constructor(protoString: String) : this(encodeValue(protoString))
+
     companion object {
       val FULL_REPLACE = Mode("full_replace")
       val MERGE_PREFER_NEXT = Mode("merge_prefer_nest")
       val MERGE_PREFER_PARENT = Mode("merge_prefer_parent")
     }
   }
+
   override fun self(options: InternalOptions) = ReplaceStage(mapValue, mode, options)
+
   override fun canonicalId(): String {
     TODO("Not yet implemented")
   }
@@ -1498,15 +1520,17 @@ class SampleStage
 private constructor(
   private val size: Number,
   private val mode: Mode,
-  options: InternalOptions = InternalOptions.EMPTY
+  options: InternalOptions = InternalOptions.EMPTY,
 ) : Stage<SampleStage>("sample", options) {
   override fun self(options: InternalOptions) = SampleStage(size, mode, options)
+
   override fun canonicalId(): String {
     TODO("Not yet implemented")
   }
 
   class Mode private constructor(internal val proto: Value) {
     private constructor(protoString: String) : this(encodeValue(protoString))
+
     companion object {
       /** Sample by a fixed number of documents. */
       val DOCUMENTS = Mode("documents")
@@ -1514,6 +1538,7 @@ private constructor(
       val PERCENT = Mode("percent")
     }
   }
+
   companion object {
     /**
      * Creates [SampleStage] with size limited to percentage of prior stages results.
@@ -1541,6 +1566,7 @@ private constructor(
      */
     @JvmStatic fun withDocLimit(results: Int) = SampleStage(results, Mode.DOCUMENTS)
   }
+
   override fun args(userDataReader: UserDataReader): Sequence<Value> =
     sequenceOf(encodeValue(size), mode.proto)
 
@@ -1564,9 +1590,10 @@ private constructor(
 internal class UnionStage
 internal constructor(
   private val other: com.google.firebase.firestore.Pipeline,
-  options: InternalOptions = InternalOptions.EMPTY
+  options: InternalOptions = InternalOptions.EMPTY,
 ) : Stage<UnionStage>("union", options) {
   override fun self(options: InternalOptions) = UnionStage(other, options)
+
   override fun canonicalId(): String {
     TODO("Not yet implemented")
   }
@@ -1596,7 +1623,7 @@ internal constructor(
 class UnnestStage
 internal constructor(
   private val selectable: Selectable,
-  options: InternalOptions = InternalOptions.EMPTY
+  options: InternalOptions = InternalOptions.EMPTY,
 ) : Stage<UnnestStage>("unnest", options) {
   companion object {
 
@@ -1631,7 +1658,9 @@ internal constructor(
     fun withField(arrayField: String, alias: String): UnnestStage =
       UnnestStage(Expression.Companion.field(arrayField).alias(alias))
   }
+
   override fun self(options: InternalOptions) = UnnestStage(selectable, options)
+
   override fun canonicalId(): String {
     TODO("Not yet implemented")
   }
@@ -1692,14 +1721,14 @@ class UnnestOptions private constructor(options: InternalOptions) :
 internal class DefineStage
 internal constructor(
   internal val aliasedExpressions: Array<out AliasedExpression>,
-  options: InternalOptions = InternalOptions.EMPTY
+  options: InternalOptions = InternalOptions.EMPTY,
 ) : Stage<DefineStage>("let", options) {
   companion object {
     /** Creates a DefineStage with at least one aliased expression. */
     @JvmStatic
     fun withVariables(
       aliasedExpression: AliasedExpression,
-      vararg additionalExpressions: AliasedExpression
+      vararg additionalExpressions: AliasedExpression,
     ): DefineStage {
       return DefineStage(arrayOf(aliasedExpression, *additionalExpressions))
     }
@@ -1730,10 +1759,77 @@ internal constructor(
   }
 }
 
+private fun toFieldMap(
+  fields: Array<out AliasedWindowFunction>,
+  userDataReader: UserDataReader,
+): Map<String, Value> {
+  return fields.associate { it.alias to it.toProto(userDataReader) }
+}
+
+internal class AddWindowFieldsStage
+internal constructor(
+  private val window: WindowSpec,
+  private val fields: Array<out AliasedWindowFunction>,
+  options: InternalOptions = InternalOptions.EMPTY,
+) : Stage<AddWindowFieldsStage>("add_window_fields", options) {
+  init {
+    val seenAliases = HashSet<String>()
+    for (field in fields) {
+      val alias = field.alias
+      require(alias != Field.DOCUMENT_ID.alias, { "Alias ${Field.DOCUMENT_ID.alias} is reserved" })
+      require(alias != Field.CREATE_TIME.alias, { "Alias ${Field.CREATE_TIME.alias} is reserved" })
+      require(alias != Field.UPDATE_TIME.alias, { "Alias ${Field.UPDATE_TIME.alias} is reserved" })
+      require(seenAliases.add(alias), { "Duplicate alias: '$alias'" })
+    }
+  }
+
+  companion object {
+    @JvmStatic
+    fun of(window: WindowSpec, field: Any, vararg additionalFields: Any): AddWindowFieldsStage =
+      AddWindowFieldsStage(
+        window,
+        arrayOf(
+          AliasedWindowFunction.toAliasedWindowFunction(field),
+          *additionalFields.map(AliasedWindowFunction::toAliasedWindowFunction).toTypedArray(),
+        ),
+      )
+  }
+
+  override fun self(options: InternalOptions) = AddWindowFieldsStage(window, fields, options)
+
+  override fun canonicalId(): String {
+    return "${name}(${window.canonicalId()},${fields.joinToString(",") { "${it.alias}=${it.expr.canonicalId()}" }})"
+  }
+
+  override fun args(userDataReader: UserDataReader): Sequence<Value> =
+    sequenceOf(
+      window.buildInternal(userDataReader),
+      encodeValue(toFieldMap(fields, userDataReader)),
+    )
+
+  override fun equals(other: Any?): Boolean {
+    if (this === other) return true
+    if (other !is AddWindowFieldsStage) return false
+    if (window != other.window) return false
+    if (!fields.contentEquals(other.fields)) return false
+    if (options != other.options) return false
+    return true
+  }
+
+  override fun hashCode(): Int {
+    var result = window.hashCode()
+    result = 31 * result + fields.contentHashCode()
+    result = 31 * result + options.hashCode()
+    return result
+  }
+}
+
 internal class DeleteStage internal constructor(options: InternalOptions = InternalOptions.EMPTY) :
   Stage<DeleteStage>("delete", options) {
   override fun self(options: InternalOptions) = DeleteStage(options)
+
   override fun canonicalId(): String = "delete()"
+
   override fun args(userDataReader: UserDataReader): Sequence<Value> = emptySequence()
 
   override fun equals(other: Any?): Boolean {
@@ -1748,9 +1844,10 @@ internal class DeleteStage internal constructor(options: InternalOptions = Inter
 internal class UpdateStage
 internal constructor(
   private val fields: Array<out Selectable>,
-  options: InternalOptions = InternalOptions.EMPTY
+  options: InternalOptions = InternalOptions.EMPTY,
 ) : Stage<UpdateStage>("update", options) {
   override fun self(options: InternalOptions) = UpdateStage(fields, options)
+
   override fun canonicalId(): String = "update()"
 
   override fun args(userDataReader: UserDataReader): Sequence<Value> {
@@ -1779,12 +1876,14 @@ internal class InsertStage
 internal constructor(
   internal val collectionPath: String?,
   internal val documentIdExpression: Expression?,
-  options: InternalOptions = InternalOptions.EMPTY
+  options: InternalOptions = InternalOptions.EMPTY,
 ) : Stage<InsertStage>("insert", buildOptions(collectionPath, options)) {
 
   override fun self(options: InternalOptions) =
     InsertStage(collectionPath, documentIdExpression, options)
+
   override fun canonicalId(): String = "insert($collectionPath)"
+
   override fun args(userDataReader: UserDataReader): Sequence<Value> = emptySequence()
 
   override fun toProtoStage(userDataReader: UserDataReader): Pipeline.Stage {
@@ -1814,7 +1913,7 @@ internal constructor(
   companion object {
     private fun buildOptions(
       collectionPath: String?,
-      baseOptions: InternalOptions
+      baseOptions: InternalOptions,
     ): InternalOptions {
       var opts = baseOptions
       if (collectionPath != null) {
@@ -1831,7 +1930,7 @@ internal constructor(
   private val fields: Array<out Selectable> = emptyArray(),
   internal val collectionPath: String? = null,
   internal val documentIdExpression: Expression? = null,
-  options: InternalOptions = InternalOptions.EMPTY
+  options: InternalOptions = InternalOptions.EMPTY,
 ) : Stage<UpsertStage>("upsert", buildOptions(collectionPath, options)) {
 
   internal val additionalFields: Array<out Selectable>
@@ -1841,11 +1940,12 @@ internal constructor(
     collectionPath: String?,
     documentIdExpression: Expression? = null,
     additionalFields: Array<out Selectable> = emptyArray(),
-    options: InternalOptions = InternalOptions.EMPTY
+    options: InternalOptions = InternalOptions.EMPTY,
   ) : this(additionalFields, collectionPath, documentIdExpression, options)
 
   override fun self(options: InternalOptions) =
     UpsertStage(fields, collectionPath, documentIdExpression, options)
+
   override fun canonicalId(): String = "upsert($collectionPath)"
 
   override fun args(userDataReader: UserDataReader): Sequence<Value> =
@@ -1880,7 +1980,7 @@ internal constructor(
   companion object {
     private fun buildOptions(
       collectionPath: String?,
-      baseOptions: InternalOptions
+      baseOptions: InternalOptions,
     ): InternalOptions {
       var opts = baseOptions
       if (collectionPath != null) {
@@ -1895,10 +1995,11 @@ internal constructor(
 class LiteralsSource
 internal constructor(
   internal val data: List<Map<String, Any?>>,
-  options: InternalOptions = InternalOptions.EMPTY
+  options: InternalOptions = InternalOptions.EMPTY,
 ) : Stage<LiteralsSource>("literals", options) {
 
   override fun self(options: InternalOptions) = LiteralsSource(data, options)
+
   override fun canonicalId(): String = "literals()"
 
   override fun args(userDataReader: UserDataReader): Sequence<Value> {
@@ -1907,7 +2008,7 @@ internal constructor(
 
   private fun encodeLiteralDocument(
     document: Map<String, Any?>,
-    userDataReader: UserDataReader
+    userDataReader: UserDataReader,
   ): Value {
     val rootContext = UserData.ParseAccumulator(UserData.Source.Argument).rootContext()
     val mapValue = com.google.firestore.v1.MapValue.newBuilder()
@@ -1919,7 +2020,7 @@ internal constructor(
           toLiteralExpression(value, context, userDataReader).toProto(userDataReader)
         } else {
           parseValue(value, context, userDataReader)
-        }
+        },
       )
     }
     return Value.newBuilder().setMapValue(mapValue).build()
@@ -1933,7 +2034,7 @@ internal constructor(
   private fun toLiteralExpression(
     value: Any?,
     context: UserData.ParseContext,
-    userDataReader: UserDataReader
+    userDataReader: UserDataReader,
   ): Expression =
     when {
       value is Expression -> value
@@ -1946,7 +2047,7 @@ internal constructor(
               }
               listOf(
                 constant(key),
-                toLiteralExpression(element, context.childContext(key), userDataReader)
+                toLiteralExpression(element, context.childContext(key), userDataReader),
               )
             }
             .toTypedArray()
@@ -1963,7 +2064,7 @@ internal constructor(
   private fun parseValue(
     value: Any?,
     context: UserData.ParseContext,
-    userDataReader: UserDataReader
+    userDataReader: UserDataReader,
   ): Value =
     checkNotNull(userDataReader.convertAndParseFieldData(value, context)) {
       "Parsed literal value should not be null."

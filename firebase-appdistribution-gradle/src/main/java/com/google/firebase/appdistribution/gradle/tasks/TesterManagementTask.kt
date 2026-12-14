@@ -55,7 +55,7 @@ abstract class TesterManagementTask : DefaultTask() {
 
   @Option(
     option = "file",
-    description = "Path to a file containing a comma or newline separated list of tester emails"
+    description = "Path to a file containing a comma or newline separated list of tester emails",
   )
   fun setFile(filePath: String) = this.file.set(filePath)
 
@@ -63,7 +63,7 @@ abstract class TesterManagementTask : DefaultTask() {
     option = "serviceCredentialsFile",
     description =
       "Path to your service account private key JSON file. " +
-        "Required only if you use service account authentication."
+        "Required only if you use service account authentication.",
   )
   fun setServiceCredentialsFile(serviceCredentialsFilePath: String) =
     this.serviceCredentialsFile.set(serviceCredentialsFilePath)
@@ -78,7 +78,7 @@ abstract class TesterManagementTask : DefaultTask() {
         projectNumber = projectNumber,
         emailsValue = emails.orNull,
         emailsFile = file.orNull,
-        serviceCredentialsFile = serviceCredentialsFile.orNull
+        serviceCredentialsFile = serviceCredentialsFile.orNull,
       )
     }
 

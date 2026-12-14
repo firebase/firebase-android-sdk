@@ -72,7 +72,7 @@ class OptionsUtilsTest {
     val testersPath = FixtureUtils.getFixtureAsFile("testers.txt").absolutePath
     assertEquals(
       "value1@tester.com,value2@tester.com",
-      getValueFromStringOrFile("value1@tester.com,value2@tester.com", testersPath)
+      getValueFromStringOrFile("value1@tester.com,value2@tester.com", testersPath),
     )
   }
 

@@ -81,7 +81,7 @@ internal class DataConnectGrpcMetadata(
   fun get(
     authToken: DataConnectAuth.GetAuthTokenResult?,
     appCheckToken: DataConnectAppCheck.GetAppCheckTokenResult?,
-    callerSdkType: FirebaseDataConnect.CallerSdkType
+    callerSdkType: FirebaseDataConnect.CallerSdkType,
   ): Metadata {
     val metadata =
       Metadata().also {
@@ -142,30 +142,28 @@ internal class DataConnectGrpcMetadata(
     fun StructProtoBuilder.putHeaders(
       authUid: AuthUid?,
       key: String,
-      headers: Map<String, String>
+      headers: Map<String, String>,
     ) {
       putStruct(key) {
-        val keys: List<String> =
-          buildSet {
-              addAll(headers.keys)
-              // Always explicitly include the auth header in the returned string, even if it is
-              // absent.
-              add(firebaseAuthTokenHeader.name())
-              add(firebaseAppCheckTokenHeader.name())
-            }
-            .sorted()
+        val keys: List<String> = buildSet {
+          addAll(headers.keys)
+          // Always explicitly include the auth header in the returned string, even if it is
+          // absent.
+          add(firebaseAuthTokenHeader.name())
+          add(firebaseAppCheckTokenHeader.name())
+        }
+          .sorted()
 
         keys.forEach { key ->
           val value = headers[key]
-          val scrubbedValue =
-            value?.let {
-              when (key) {
-                firebaseAuthTokenHeader.name() ->
-                  it.toScrubbedAccessToken() + " (authUid=${authUid?.string})"
-                firebaseAppCheckTokenHeader.name() -> it.toScrubbedAccessToken()
-                else -> it
-              }
+          val scrubbedValue = value?.let {
+            when (key) {
+              firebaseAuthTokenHeader.name() ->
+                it.toScrubbedAccessToken() + " (authUid=${authUid?.string})"
+              firebaseAppCheckTokenHeader.name() -> it.toScrubbedAccessToken()
+              else -> it
             }
+          }
 
           put(key, scrubbedValue)
         }

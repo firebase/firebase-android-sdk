@@ -75,14 +75,14 @@ class DataConnectSerializationUnitTest {
       checkAll(
         propTestConfig,
         Arb.proto.struct().map { it.struct },
-        Arb.list(Arb.dataConnect.graphqlErrorProto(), 0..3)
+        Arb.list(Arb.dataConnect.graphqlErrorProto(), 0..3),
       ) { data, errors ->
         val result =
           serialization.decodeData(
             data,
             errors,
             DataConnectUntypedData,
-            serializersModule = mockk()
+            serializersModule = mockk(),
           )
         result.data.shouldNotBeNull() shouldContainExactly data.toMap()
         result.errors shouldContainExactlyInAnyOrder errors.map { it.toErrorInfoImpl() }
@@ -94,7 +94,7 @@ class DataConnectSerializationUnitTest {
     checkAll(
       propTestConfig,
       Arb.proto.struct().map { it.struct },
-      Arb.list(Arb.dataConnect.graphqlErrorProto(), 0..3)
+      Arb.list(Arb.dataConnect.graphqlErrorProto(), 0..3),
     ) { data, errors ->
       val result =
         serialization.decodeData(data, errors, DataConnectUntypedData, serializersModule = null)
@@ -108,7 +108,7 @@ class DataConnectSerializationUnitTest {
     checkAll(
       propTestConfig,
       Arb.list(Arb.dataConnect.graphqlErrorProto(), 0..3),
-      Arb.dataConnect.serializersModule()
+      Arb.dataConnect.serializersModule(),
     ) { errors, serializersModule ->
       val result = serialization.decodeData(null, errors, DataConnectUntypedData, serializersModule)
       result.data.shouldBeNull()
@@ -122,7 +122,7 @@ class DataConnectSerializationUnitTest {
       propTestConfig,
       Arb.proto.struct().map { it.struct },
       Arb.list(Arb.dataConnect.graphqlErrorProto(), 0..3),
-      Arb.dataConnect.serializersModule()
+      Arb.dataConnect.serializersModule(),
     ) { data, errors, serializersModule ->
       val result = serialization.decodeData(data, errors, DataConnectUntypedData, serializersModule)
       result.data.shouldNotBeNull() shouldContainExactly data.toMap()
@@ -146,7 +146,7 @@ class DataConnectSerializationUnitTest {
     checkAll(
       propTestConfig,
       Arb.list(Arb.dataConnect.graphqlErrorProto(), 1..3),
-      Arb.dataConnect.serializersModule()
+      Arb.dataConnect.serializersModule(),
     ) { errors, serializersModule ->
       val exception: DataConnectOperationException = shouldThrow {
         serialization.decodeData<Nothing>(null, errors, mockk(), serializersModule)

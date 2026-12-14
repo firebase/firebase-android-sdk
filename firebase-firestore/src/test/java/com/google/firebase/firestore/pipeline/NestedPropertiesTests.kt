@@ -63,7 +63,7 @@ internal class NestedPropertiesTests {
                     )
                 )
             )
-        )
+        ),
       ) // Match
     val doc2 =
       doc(
@@ -90,7 +90,7 @@ internal class NestedPropertiesTests {
                     )
                 )
             )
-        )
+        ),
       )
     val doc3 =
       doc(
@@ -116,7 +116,7 @@ internal class NestedPropertiesTests {
                     )
                 )
             )
-        )
+        ),
       )
     val documents = listOf(doc1, doc2, doc3)
 
@@ -155,7 +155,7 @@ internal class NestedPropertiesTests {
                     )
                 )
             )
-        )
+        ),
       ) // Match
     val doc2 =
       doc(
@@ -182,7 +182,7 @@ internal class NestedPropertiesTests {
                     )
                 )
             )
-        )
+        ),
       )
     val doc3 =
       doc(
@@ -208,7 +208,7 @@ internal class NestedPropertiesTests {
                     )
                 )
             )
-        )
+        ),
       ) // Match
     val documents = listOf(doc1, doc2, doc3)
 
@@ -228,7 +228,7 @@ internal class NestedPropertiesTests {
       doc(
         "users/a",
         1000,
-        mapOf("address" to mapOf("city" to "San Francisco", "state" to "CA", "zip" to 94105L))
+        mapOf("address" to mapOf("city" to "San Francisco", "state" to "CA", "zip" to 94105L)),
       )
     val doc2 =
       doc(
@@ -237,13 +237,13 @@ internal class NestedPropertiesTests {
         mapOf(
           "address" to
             mapOf("street" to "76", "city" to "New York", "state" to "NY", "zip" to 10011L)
-        )
+        ),
       ) // Match
     val doc3 =
       doc(
         "users/c",
         1000,
-        mapOf("address" to mapOf("city" to "Mountain View", "state" to "CA", "zip" to 94043L))
+        mapOf("address" to mapOf("city" to "Mountain View", "state" to "CA", "zip" to 94043L)),
       )
     val doc4 = doc("users/d", 1000, mapOf())
     val documents = listOf(doc1, doc2, doc3, doc4)
@@ -263,7 +263,7 @@ internal class NestedPropertiesTests {
       doc(
         "users/a",
         1000,
-        mapOf("address" to mapOf("city" to "San Francisco", "state" to "CA", "zip" to 94105L))
+        mapOf("address" to mapOf("city" to "San Francisco", "state" to "CA", "zip" to 94105L)),
       ) // Match
     val doc2 =
       doc(
@@ -272,13 +272,13 @@ internal class NestedPropertiesTests {
         mapOf(
           "address" to
             mapOf("street" to "76", "city" to "New York", "state" to "NY", "zip" to 10011L)
-        )
+        ),
       )
     val doc3 =
       doc(
         "users/c",
         1000,
-        mapOf("address" to mapOf("city" to "Mountain View", "state" to "CA", "zip" to 94043L))
+        mapOf("address" to mapOf("city" to "Mountain View", "state" to "CA", "zip" to 94043L)),
       )
     val doc4 = doc("users/d", 1000, mapOf())
     val documents = listOf(doc1, doc2, doc3, doc4)
@@ -299,7 +299,7 @@ internal class NestedPropertiesTests {
       doc(
         "users/a",
         1000,
-        mapOf("address" to mapOf("city" to "San Francisco", "state" to "CA", "zip" to 94105L))
+        mapOf("address" to mapOf("city" to "San Francisco", "state" to "CA", "zip" to 94105L)),
       ) // Match
     val doc2 =
       doc(
@@ -308,13 +308,13 @@ internal class NestedPropertiesTests {
         mapOf(
           "address" to
             mapOf("street" to "76", "city" to "New York", "state" to "NY", "zip" to 10011L)
-        )
+        ),
       )
     val doc3 =
       doc(
         "users/c",
         1000,
-        mapOf("address" to mapOf("city" to "Mountain View", "state" to "CA", "zip" to 94043L))
+        mapOf("address" to mapOf("city" to "Mountain View", "state" to "CA", "zip" to 94043L)),
       )
     val doc4 = doc("users/d", 1000, mapOf())
     val documents = listOf(doc1, doc2, doc3, doc4)
@@ -339,7 +339,7 @@ internal class NestedPropertiesTests {
       doc(
         "users/a",
         1000,
-        mapOf("address" to mapOf("city" to "San Francisco", "state" to "CA", "zip" to 94105L))
+        mapOf("address" to mapOf("city" to "San Francisco", "state" to "CA", "zip" to 94105L)),
       ) // Match
     val doc2 =
       doc(
@@ -348,13 +348,13 @@ internal class NestedPropertiesTests {
         mapOf(
           "address" to
             mapOf("street" to "76", "city" to "New York", "state" to "NY", "zip" to 10011L)
-        )
+        ),
       )
     val doc3 =
       doc(
         "users/c",
         1000,
-        mapOf("address" to mapOf("city" to "Mountain View", "state" to "CA", "zip" to 94043L))
+        mapOf("address" to mapOf("city" to "Mountain View", "state" to "CA", "zip" to 94043L)),
       )
     val doc4 = doc("users/d", 1000, mapOf())
     val documents = listOf(doc1, doc2, doc3, doc4)
@@ -375,7 +375,7 @@ internal class NestedPropertiesTests {
       doc(
         "users/a",
         1000,
-        mapOf("address" to mapOf("city" to "San Francisco", "state" to "CA", "zip" to 94105L))
+        mapOf("address" to mapOf("city" to "San Francisco", "state" to "CA", "zip" to 94105L)),
       ) // zip > 90k
     val doc2 =
       doc(
@@ -384,13 +384,13 @@ internal class NestedPropertiesTests {
         mapOf(
           "address" to
             mapOf("street" to "76", "city" to "New York", "state" to "NY", "zip" to 10011L)
-        )
+        ),
       ) // zip < 90k
     val doc3 =
       doc(
         "users/c",
         1000,
-        mapOf("address" to mapOf("city" to "Mountain View", "state" to "CA", "zip" to 94043L))
+        mapOf("address" to mapOf("city" to "Mountain View", "state" to "CA", "zip" to 94043L)),
       ) // zip > 90k
     val doc4 = doc("users/d", 1000, mapOf())
     val doc5 = doc("users/d", 1000, mapOf("address" to "1 Front Street"))
@@ -433,7 +433,7 @@ internal class NestedPropertiesTests {
       doc(
         "users/a",
         1000,
-        mapOf("address" to mapOf("city" to "San Francisco", "state" to "CA", "zip" to 94105L))
+        mapOf("address" to mapOf("city" to "San Francisco", "state" to "CA", "zip" to 94105L)),
       )
     val doc2 =
       doc(
@@ -442,13 +442,13 @@ internal class NestedPropertiesTests {
         mapOf(
           "address" to
             mapOf("street" to "76", "city" to "New York", "state" to "NY", "zip" to 10011L)
-        )
+        ),
       ) // Match
     val doc3 =
       doc(
         "users/c",
         1000,
-        mapOf("address" to mapOf("city" to "Mountain View", "state" to "CA", "zip" to 94043L))
+        mapOf("address" to mapOf("city" to "Mountain View", "state" to "CA", "zip" to 94043L)),
       )
     val doc4 = doc("users/d", 1000, mapOf())
     val documents = listOf(doc1, doc2, doc3, doc4)
@@ -466,7 +466,7 @@ internal class NestedPropertiesTests {
       doc(
         "users/a",
         1000,
-        mapOf("address" to mapOf("city" to "San Francisco", "state" to "CA", "zip" to 94105L))
+        mapOf("address" to mapOf("city" to "San Francisco", "state" to "CA", "zip" to 94105L)),
       ) // Match
     val doc2 =
       doc(
@@ -475,13 +475,13 @@ internal class NestedPropertiesTests {
         mapOf(
           "address" to
             mapOf("street" to "76", "city" to "New York", "state" to "NY", "zip" to 10011L)
-        )
+        ),
       )
     val doc3 =
       doc(
         "users/c",
         1000,
-        mapOf("address" to mapOf("city" to "Mountain View", "state" to "CA", "zip" to 94043L))
+        mapOf("address" to mapOf("city" to "Mountain View", "state" to "CA", "zip" to 94043L)),
       ) // Match
     val doc4 = doc("users/d", 1000, mapOf()) // Match
     val documents = listOf(doc1, doc2, doc3, doc4)
@@ -502,7 +502,7 @@ internal class NestedPropertiesTests {
         mapOf(
           "address" to
             mapOf("city" to "San Francisco", "state" to "CA", "zip" to 94105L, "street" to null)
-        )
+        ),
       ) // Match
     val doc2 =
       doc(
@@ -511,13 +511,13 @@ internal class NestedPropertiesTests {
         mapOf(
           "address" to
             mapOf("street" to "76", "city" to "New York", "state" to "NY", "zip" to 10011L)
-        )
+        ),
       )
     val doc3 =
       doc(
         "users/c",
         1000,
-        mapOf("address" to mapOf("city" to "Mountain View", "state" to "CA", "zip" to 94043L))
+        mapOf("address" to mapOf("city" to "Mountain View", "state" to "CA", "zip" to 94043L)),
       )
     val documents = listOf(doc1, doc2, doc3)
 
@@ -539,7 +539,7 @@ internal class NestedPropertiesTests {
         mapOf(
           "address" to
             mapOf("city" to "San Francisco", "state" to "CA", "zip" to 94105L, "street" to null)
-        )
+        ),
       )
     val doc2 =
       doc(
@@ -548,13 +548,13 @@ internal class NestedPropertiesTests {
         mapOf(
           "address" to
             mapOf("street" to "76", "city" to "New York", "state" to "NY", "zip" to 10011L)
-        )
+        ),
       ) // Match
     val doc3 =
       doc(
         "users/c",
         1000,
-        mapOf("address" to mapOf("city" to "Mountain View", "state" to "CA", "zip" to 94043L))
+        mapOf("address" to mapOf("city" to "Mountain View", "state" to "CA", "zip" to 94043L)),
       ) // street is missing, so it's not "not null" in the context of this filter
     val documents = listOf(doc1, doc2, doc3)
 
@@ -576,7 +576,7 @@ internal class NestedPropertiesTests {
         mapOf(
           "address" to
             mapOf("street" to "41", "city" to "San Francisco", "state" to "CA", "zip" to 94105L)
-        )
+        ),
       ) // Match
     val doc2 =
       doc(
@@ -585,13 +585,13 @@ internal class NestedPropertiesTests {
         mapOf(
           "address" to
             mapOf("street" to "76", "city" to "New York", "state" to "NY", "zip" to 10011L)
-        )
+        ),
       ) // Match
     val doc3 =
       doc(
         "users/c",
         1000,
-        mapOf("address" to mapOf("city" to "Mountain View", "state" to "CA", "zip" to 94043L))
+        mapOf("address" to mapOf("city" to "Mountain View", "state" to "CA", "zip" to 94043L)),
       )
     val doc4 = doc("users/d", 1000, mapOf())
     val documents = listOf(doc1, doc2, doc3, doc4)
@@ -615,7 +615,7 @@ internal class NestedPropertiesTests {
         mapOf(
           "address" to
             mapOf("street" to "41", "city" to "San Francisco", "state" to "CA", "zip" to 94105L)
-        )
+        ),
       )
     val doc2 =
       doc(
@@ -624,13 +624,13 @@ internal class NestedPropertiesTests {
         mapOf(
           "address" to
             mapOf("street" to "76", "city" to "New York", "state" to "NY", "zip" to 10011L)
-        )
+        ),
       )
     val doc3 =
       doc(
         "users/c",
         1000,
-        mapOf("address" to mapOf("city" to "Mountain View", "state" to "CA", "zip" to 94043L))
+        mapOf("address" to mapOf("city" to "Mountain View", "state" to "CA", "zip" to 94043L)),
       )
     val doc4 = doc("users/d", 1000, mapOf())
     val documents = listOf(doc1, doc2, doc3, doc4)

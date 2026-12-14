@@ -31,7 +31,6 @@ import okhttp3.Response
  *
  * This class depends on Ktor library that uses both Kotlin Inline Function and Multiplatform
  * Project.
- *
  * <pre> References:
  * - https://ktor.io/
  * - https://kotlinlang.org/docs/reference/inline-functions.html

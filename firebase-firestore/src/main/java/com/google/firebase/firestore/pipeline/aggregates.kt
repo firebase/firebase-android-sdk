@@ -24,12 +24,14 @@ internal constructor(internal val alias: String, internal val expr: AggregateFun
 /** A class that represents an aggregate function. */
 class AggregateFunction
 private constructor(
-  private val name: String,
-  private val params: Array<out Expression>,
-  private val options: InternalOptions = InternalOptions.EMPTY
+  internal val name: String,
+  internal val params: Array<out Expression>,
+  internal val options: InternalOptions = InternalOptions.EMPTY,
 ) {
   private constructor(name: String) : this(name, emptyArray())
+
   private constructor(name: String, expr: Expression) : this(name, arrayOf(expr))
+
   private constructor(name: String, fieldName: String) : this(name, Expression.field(fieldName))
 
   companion object {
@@ -260,9 +262,26 @@ private constructor(
    *
    * @param alias The alias to assign to this aggregate.
    * @return A new [AliasedAggregate] that wraps this aggregate and associates it with the provided
-   * alias.
+   *   alias.
    */
   fun alias(alias: String) = AliasedAggregate(alias, this)
+
+  /**
+   * Applies a window frame to this aggregate, turning it into a window function.
+   *
+   * Evaluates this aggregate function over the given window frame. Can only be used when the
+   * enclosing `addWindowFields` stage does not specify a window frame. Only `documents` or `range`
+   * window frames (created via [WindowSpec.documents] or [WindowSpec.range]) are supported on
+   * individual accumulators; other window parameters such as [WindowSpec.partition] or
+   * [WindowSpec.sort] are not supported on accumulator-level `over()` and must be specified on the
+   * enclosing `addWindowFields` stage.
+   *
+   * @param window The window frame specification to evaluate this aggregate over.
+   * @return A new [WindowFunction] wrapping this aggregate.
+   */
+  fun over(window: WindowSpec): WindowFunction = WindowFunction.fromAggregate(this, window)
+
+  internal fun canonicalId(): String = "$name(${params.joinToString(",") { it.canonicalId() }})"
 
   internal fun toProto(userDataReader: UserDataReader): Value {
     val builder = ProtoFunction.newBuilder()

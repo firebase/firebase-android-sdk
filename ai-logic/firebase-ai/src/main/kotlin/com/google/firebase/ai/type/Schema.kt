@@ -218,8 +218,8 @@ internal constructor(
      *
      * @param properties The map of the object's property names to their [Schema]s.
      * @param optionalProperties The list of optional properties. They must correspond to the keys
-     * provided in the `properties` map. By default it's empty, signaling the model that all
-     * properties are to be included.
+     *   provided in the `properties` map. By default it's empty, signaling the model that all
+     *   properties are to be included.
      * @param description An optional description of what the object represents.
      * @param nullable Indicates whether the value can be `null`. Defaults to `false`.
      */

@@ -27,6 +27,7 @@ import com.google.firebase.ai.type.GroundingMetadata
 import com.google.firebase.ai.type.GroundingSupport
 import com.google.firebase.ai.type.ImageConfig
 import com.google.firebase.ai.type.LiveServerGoAway
+import com.google.firebase.ai.type.LiveServerVoiceActivity
 import com.google.firebase.ai.type.ModalityTokenCount
 import com.google.firebase.ai.type.PublicPreviewAPI
 import com.google.firebase.ai.type.Schema
@@ -101,28 +102,28 @@ internal class SerializationTests {
   fun `test GenerateContentResponse serialization as Json`() {
     val expectedJsonAsString =
       """
-      {
-        "id": "GenerateContentResponse",
-        "type": "object",
-        "properties": {
-            "candidates": {
-                "type": "array",
-                "items": {
-                    "${'$'}ref": "Candidate"
-                }
-            },
-            "promptFeedback": {
-                "${'$'}ref": "PromptFeedback"
-            },
-            "usageMetadata": {
-                "${'$'}ref": "UsageMetadata"
-            },
-            "modelVersion": {
-                "type": "string"
-            }
-        }
-     }
-     """
+       {
+         "id": "GenerateContentResponse",
+         "type": "object",
+         "properties": {
+             "candidates": {
+                 "type": "array",
+                 "items": {
+                     "${'$'}ref": "Candidate"
+                 }
+             },
+             "promptFeedback": {
+                 "${'$'}ref": "PromptFeedback"
+             },
+             "usageMetadata": {
+                 "${'$'}ref": "UsageMetadata"
+             },
+             "modelVersion": {
+                 "type": "string"
+             }
+         }
+      }
+      """
         .trimIndent()
     val actualJson = descriptorToJson(GenerateContentResponse.Internal.serializer().descriptor)
     expectedJsonAsString shouldEqualJson actualJson.toString()
@@ -132,59 +133,59 @@ internal class SerializationTests {
   fun `test Candidate serialization as Json`() {
     val expectedJsonAsString =
       """
-     {
-      "id": "Candidate",
-      "type": "object",
-      "properties": {
-        "content": {
-          "${'$'}ref": "Content"
-            },
-        "finishReason": {
-          "type": "string",
-          "enum": [
-            "UNKNOWN",
-            "UNSPECIFIED",
-            "STOP",
-            "MAX_TOKENS",
-            "SAFETY",
-            "RECITATION",
-            "OTHER",
-            "BLOCKLIST",
-            "PROHIBITED_CONTENT",
-            "SPII",
-            "MALFORMED_FUNCTION_CALL",
-            "IMAGE_SAFETY",
-            "IMAGE_PROHIBITED_CONTENT",
-            "IMAGE_OTHER",
-            "NO_IMAGE",
-            "IMAGE_RECITATION",
-            "LANGUAGE",
-            "UNEXPECTED_TOOL_CALL",
-            "TOO_MANY_TOOL_CALLS",
-            "MISSING_THOUGHT_SIGNATURE",
-            "MALFORMED_RESPONSE"
-          ]
-        },
-        "safetyRatings": {
-          "type": "array",
-          "items": {
-            "${'$'}ref": "SafetyRating"
-            }
-        },
-        "citationMetadata": {
-          "${'$'}ref": "CitationMetadata"
-            },
-        "groundingMetadata": {
-          "${'$'}ref": "GroundingMetadata"
-            },
-        "urlContextMetadata": {
-          "${'$'}ref": "UrlContextMetadata"
-        },
-        "finishMessage": {
-          "type": "string"
+       {
+        "id": "Candidate",
+        "type": "object",
+        "properties": {
+          "content": {
+            "${'$'}ref": "Content"
+              },
+          "finishReason": {
+            "type": "string",
+            "enum": [
+              "UNKNOWN",
+              "UNSPECIFIED",
+              "STOP",
+              "MAX_TOKENS",
+              "SAFETY",
+              "RECITATION",
+              "OTHER",
+              "BLOCKLIST",
+              "PROHIBITED_CONTENT",
+              "SPII",
+              "MALFORMED_FUNCTION_CALL",
+              "IMAGE_SAFETY",
+              "IMAGE_PROHIBITED_CONTENT",
+              "IMAGE_OTHER",
+              "NO_IMAGE",
+              "IMAGE_RECITATION",
+              "LANGUAGE",
+              "UNEXPECTED_TOOL_CALL",
+              "TOO_MANY_TOOL_CALLS",
+              "MISSING_THOUGHT_SIGNATURE",
+              "MALFORMED_RESPONSE"
+            ]
+          },
+          "safetyRatings": {
+            "type": "array",
+            "items": {
+              "${'$'}ref": "SafetyRating"
+              }
+          },
+          "citationMetadata": {
+            "${'$'}ref": "CitationMetadata"
+              },
+          "groundingMetadata": {
+            "${'$'}ref": "GroundingMetadata"
+              },
+          "urlContextMetadata": {
+            "${'$'}ref": "UrlContextMetadata"
+          },
+          "finishMessage": {
+            "type": "string"
+          }
         }
       }
-    }
       """
         .trimIndent()
     val actualJson = descriptorToJson(Candidate.Internal.serializer().descriptor)
@@ -217,17 +218,17 @@ internal class SerializationTests {
   fun `test GroundingMetadata serialization as Json`() {
     val expectedJsonAsString =
       """
-     {
-      "id": "GroundingMetadata",
-      "type": "object",
-      "properties": {
-        "webSearchQueries": { "type": "array", "items": { "type": "string" } },
-        "searchEntryPoint": { "${'$'}ref": "SearchEntryPoint" },
-        "retrievalQueries": { "type": "array", "items": { "type": "string" } },
-        "groundingChunks": { "type": "array", "items": { "${'$'}ref": "GroundingChunk" } },
-        "groundingSupports": { "type": "array", "items": { "${'$'}ref": "GroundingSupport" } }
+       {
+        "id": "GroundingMetadata",
+        "type": "object",
+        "properties": {
+          "webSearchQueries": { "type": "array", "items": { "type": "string" } },
+          "searchEntryPoint": { "${'$'}ref": "SearchEntryPoint" },
+          "retrievalQueries": { "type": "array", "items": { "type": "string" } },
+          "groundingChunks": { "type": "array", "items": { "${'$'}ref": "GroundingChunk" } },
+          "groundingSupports": { "type": "array", "items": { "${'$'}ref": "GroundingSupport" } }
+        }
       }
-    }
       """
         .trimIndent()
     val actualJson = descriptorToJson(GroundingMetadata.Internal.serializer().descriptor)
@@ -239,14 +240,14 @@ internal class SerializationTests {
   fun `test SearchEntryPoint serialization as Json`() {
     val expectedJsonAsString =
       """
-     {
-      "id": "SearchEntryPoint",
-      "type": "object",
-      "properties": {
-        "renderedContent": { "type": "string" },
-        "sdkBlob": { "type": "string" }
+       {
+        "id": "SearchEntryPoint",
+        "type": "object",
+        "properties": {
+          "renderedContent": { "type": "string" },
+          "sdkBlob": { "type": "string" }
+        }
       }
-    }
       """
         .trimIndent()
     val actualJson = descriptorToJson(SearchEntryPoint.Internal.serializer().descriptor)
@@ -257,14 +258,14 @@ internal class SerializationTests {
   fun `test GroundingChunk serialization as Json`() {
     val expectedJsonAsString =
       """
-     {
-      "id": "GroundingChunk",
-      "type": "object",
-      "properties": {
-        "web": { "${'$'}ref": "WebGroundingChunk" },
-        "maps": { "${'$'}ref": "GoogleMapsGroundingChunk" }
+       {
+        "id": "GroundingChunk",
+        "type": "object",
+        "properties": {
+          "web": { "${'$'}ref": "WebGroundingChunk" },
+          "maps": { "${'$'}ref": "GoogleMapsGroundingChunk" }
+        }
       }
-    }
       """
         .trimIndent()
     val actualJson = descriptorToJson(GroundingChunk.Internal.serializer().descriptor)
@@ -275,15 +276,15 @@ internal class SerializationTests {
   fun `test WebGroundingChunk serialization as Json`() {
     val expectedJsonAsString =
       """
-     {
-      "id": "WebGroundingChunk",
-      "type": "object",
-      "properties": {
-        "uri": { "type": "string" },
-        "title": { "type": "string" },
-        "domain": { "type": "string" }
+       {
+        "id": "WebGroundingChunk",
+        "type": "object",
+        "properties": {
+          "uri": { "type": "string" },
+          "title": { "type": "string" },
+          "domain": { "type": "string" }
+        }
       }
-    }
       """
         .trimIndent()
     val actualJson = descriptorToJson(WebGroundingChunk.Internal.serializer().descriptor)
@@ -337,13 +338,13 @@ internal class SerializationTests {
   fun `test UrlContextMetadata serialization as Json`() {
     val expectedJsonAsString =
       """
-     {
-      "id": "UrlContextMetadata",
-      "type": "object",
-      "properties": {
-        "urlMetadata": { "type": "array", "items": { "${'$'}ref": "UrlMetadata" } }
+       {
+        "id": "UrlContextMetadata",
+        "type": "object",
+        "properties": {
+          "urlMetadata": { "type": "array", "items": { "${'$'}ref": "UrlMetadata" } }
+        }
       }
-    }
       """
         .trimIndent()
     val actualJson = descriptorToJson(UrlContextMetadata.Internal.serializer().descriptor)
@@ -389,66 +390,66 @@ internal class SerializationTests {
      */
     val expectedJsonAsString =
       """
-    {
-      "id": "Schema",
-      "type": "object",
-      "properties": {
-        "type": {
-          "type": "string"
-        },
-        "description": {
-          "type": "string"
-        },
-        "format": {
-          "type": "string"
-        },
-        "nullable": {
-          "type": "boolean"
-        },
-        "enum": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
+      {
+        "id": "Schema",
+        "type": "object",
         "properties": {
-          "type": "object",
-          "additionalProperties": {
-            "${'$'}ref": "Schema"
-          }
-        },
-        "required": {
-          "type": "array",
-          "items": {
+          "type": {
             "type": "string"
-          }
-        },
-        "items": {
-          "${'$'}ref": "Schema"
-        },
-        "title": {
-          "type": "string"
-        },
-        "minItems": {
-          "type": "integer"
-        },
-        "maxItems": {
-          "type": "integer"
-        },
-        "minimum": {
-          "type": "number"
-        },
-        "maximum": {
-          "type": "number"
-        },
-        "anyOf": {
-          "type": "array",
+          },
+          "description": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string"
+          },
+          "nullable": {
+            "type": "boolean"
+          },
+          "enum": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "properties": {
+            "type": "object",
+            "additionalProperties": {
+              "${'$'}ref": "Schema"
+            }
+          },
+          "required": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "items": {
             "${'$'}ref": "Schema"
+          },
+          "title": {
+            "type": "string"
+          },
+          "minItems": {
+            "type": "integer"
+          },
+          "maxItems": {
+            "type": "integer"
+          },
+          "minimum": {
+            "type": "number"
+          },
+          "maximum": {
+            "type": "number"
+          },
+          "anyOf": {
+            "type": "array",
+            "items": {
+              "${'$'}ref": "Schema"
+            }
           }
         }
       }
-    }
       """
         .trimIndent()
     val actualJson = descriptorToJson(Schema.InternalOpenAPI.serializer().descriptor)
@@ -496,33 +497,33 @@ internal class SerializationTests {
   fun `test template request serialization as Json`() {
     val expectedJsonAsString =
       """
-        {
-          "id": "TemplateGenerateContentRequest",
-          "type": "object",
-          "properties": {
-            "inputs": {
-              "type": "object",
-              "additionalProperties": {
-                "${"$"}ref": "JsonElement"
-              }
-            },
-            "history": {
-              "type": "array",
-              "items": {
-                "${"$"}ref": "Content"
-              }
-            },
-            "tools": {
-              "type": "array",
-              "items": {
-                "${'$'}ref": "TemplateTool"
-              }
-            },
-            "toolConfig": {
-              "${'$'}ref": "ToolConfig"
+      {
+        "id": "TemplateGenerateContentRequest",
+        "type": "object",
+        "properties": {
+          "inputs": {
+            "type": "object",
+            "additionalProperties": {
+              "${"$"}ref": "JsonElement"
             }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "${"$"}ref": "Content"
+            }
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "${'$'}ref": "TemplateTool"
+            }
+          },
+          "toolConfig": {
+            "${'$'}ref": "ToolConfig"
           }
         }
+      }
       """
         .trimIndent()
     val actualJson = descriptorToJson(TemplateGenerateContentRequest.serializer().descriptor)
@@ -579,6 +580,28 @@ internal class SerializationTests {
   }
 
   @Test
+  fun `test LiveServerVoiceActivity serialization as Json`() {
+    val expectedJsonAsString =
+      """
+      {
+        "id": "LiveServerVoiceActivity",
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "audioOffset": {
+            "type": "string"
+          }
+        }
+      }
+      """
+        .trimIndent()
+    val actualJson = descriptorToJson(LiveServerVoiceActivity.Internal.serializer().descriptor)
+    expectedJsonAsString shouldEqualJson actualJson.toString()
+  }
+
+  @Test
   fun `TextPart constructors set isThought and thoughtSignature correctly`() {
     val textPartSecondary = com.google.firebase.ai.type.TextPart("hello")
     org.junit.Assert.assertEquals(false, textPartSecondary.isThought)
@@ -602,7 +625,7 @@ internal class SerializationTests {
         emptyMap(),
         "id-123",
         true,
-        "signature-xyz"
+        "signature-xyz",
       )
     org.junit.Assert.assertEquals(true, functionCallPrimary.isThought)
     org.junit.Assert.assertEquals("signature-xyz", functionCallPrimary.thoughtSignature)
@@ -622,7 +645,7 @@ internal class SerializationTests {
         "gs://bucket/file.jpg",
         "image/jpeg",
         true,
-        "signature-xyz"
+        "signature-xyz",
       )
     org.junit.Assert.assertEquals("gs://bucket/file.jpg", fileDataPartPrimary.uri)
     org.junit.Assert.assertEquals("image/jpeg", fileDataPartPrimary.mimeType)

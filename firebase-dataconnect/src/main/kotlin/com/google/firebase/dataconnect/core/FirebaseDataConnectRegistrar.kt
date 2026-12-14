@@ -65,7 +65,7 @@ internal class FirebaseDataConnectRegistrar : ComponentRegistrar {
           )
         }
         .build(),
-      LibraryVersionComponent.create(LIBRARY_NAME, BuildConfig.VERSION_NAME)
+      LibraryVersionComponent.create(LIBRARY_NAME, BuildConfig.VERSION_NAME),
     )
 
   companion object {
