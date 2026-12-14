@@ -204,6 +204,7 @@ internal object ProtoGraft {
 
   private sealed class MutableNode(val parentPathSegment: DataConnectPathSegment?) {
     abstract val kind: Value.KindCase
+
     abstract fun toValue(): Value
 
     class StructNode(
@@ -310,6 +311,7 @@ internal object ProtoGraft {
       MutableNode(parentPathSegment) {
       override val kind
         get() = value.kindCase!!
+
       override fun toValue(): Value = value
     }
   }
@@ -328,7 +330,7 @@ internal object ProtoGraft {
 
   private fun toMutableNode(
     listValue: ListValue,
-    parentPathSegment: DataConnectPathSegment?
+    parentPathSegment: DataConnectPathSegment?,
   ): MutableNode.ListNode = MutableNode.ListNode(parentPathSegment, listValue)
 
   private fun DataConnectPathSegment?.toFieldOrListIndexString(): String =
@@ -351,8 +353,7 @@ internal object ProtoGraft {
   class PathListIndexGreaterThanOrEqualToListSizeException(message: String) :
     PathListIndexOutOfBoundsException(message)
 
-  class NegativePathListIndexException(message: String) :
-    PathListIndexOutOfBoundsException(message)
+  class NegativePathListIndexException(message: String) : PathListIndexOutOfBoundsException(message)
 
   class PathListIndexOfNonListException(message: String) : ProtoGraftException(message)
 

@@ -16,11 +16,8 @@
 
 package com.google.firebase.firestore
 
-import androidx.annotation.Keep
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
-import com.google.firebase.components.Component
-import com.google.firebase.components.ComponentRegistrar
 import com.google.firebase.firestore.util.Executors.BACKGROUND_EXECUTOR
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.awaitClose
@@ -51,6 +48,7 @@ fun Firebase.firestore(database: String): FirebaseFirestore =
  *
  * @param T The type of the object to create.
  * @return The contents of the document in an object of type T or null if the document doesn't
+ *
  * ```
  *     exist.
  * ```
@@ -62,11 +60,14 @@ inline fun <reified T> DocumentSnapshot.toObject(): T? = toObject(T::class.java)
  *
  * @param T The type of the object to create.
  * @param serverTimestampBehavior Configures the behavior for server timestamps that have not yet
+ *
  * ```
  *     been set to their final value.
  * @return
  * ```
+ *
  * The contents of the document in an object of type T or null if the document doesn't
+ *
  * ```
  *     exist.
  * ```
@@ -92,15 +93,17 @@ inline fun <reified T> DocumentSnapshot.getField(field: String): T? = get(field,
  * @param field The path to the field.
  * @param T The type to convert the field value to.
  * @param serverTimestampBehavior Configures the behavior for server timestamps that have not yet
+ *
  * ```
  *     been set to their final value.
  * @return
  * ```
+ *
  * The value at the given field or null.
  */
 inline fun <reified T> DocumentSnapshot.getField(
   field: String,
-  serverTimestampBehavior: DocumentSnapshot.ServerTimestampBehavior
+  serverTimestampBehavior: DocumentSnapshot.ServerTimestampBehavior,
 ): T? = get(field, T::class.java, serverTimestampBehavior)
 
 /**
@@ -121,15 +124,17 @@ inline fun <reified T> DocumentSnapshot.getField(fieldPath: FieldPath): T? =
  * @param fieldPath The path to the field.
  * @param T The type to convert the field value to.
  * @param serverTimestampBehavior Configures the behavior for server timestamps that have not yet
+ *
  * ```
  *     been set to their final value.
  * @return
  * ```
+ *
  * The value at the given field or null.
  */
 inline fun <reified T> DocumentSnapshot.getField(
   fieldPath: FieldPath,
-  serverTimestampBehavior: DocumentSnapshot.ServerTimestampBehavior
+  serverTimestampBehavior: DocumentSnapshot.ServerTimestampBehavior,
 ): T? = get(fieldPath, T::class.java, serverTimestampBehavior)
 
 /**
@@ -145,10 +150,12 @@ inline fun <reified T : Any> QueryDocumentSnapshot.toObject(): T = toObject(T::c
  *
  * @param T The type of the object to create.
  * @param serverTimestampBehavior Configures the behavior for server timestamps that have not yet
+ *
  * ```
  *     been set to their final value.
  * @return
  * ```
+ *
  * The contents of the document in an object of type T.
  */
 inline fun <reified T : Any> QueryDocumentSnapshot.toObject(
@@ -169,6 +176,7 @@ inline fun <reified T : Any> QuerySnapshot.toObjects(): List<T> = toObjects(T::c
  *
  * @param T The POJO type used to convert the documents in the list.
  * @param serverTimestampBehavior Configures the behavior for server timestamps that have not yet
+ *
  * ```
  *     been set to their final value.
  * ```
@@ -210,12 +218,6 @@ fun persistentCacheSettings(
   val builder = PersistentCacheSettings.newBuilder()
   builder.init()
   return builder.build()
-}
-
-/** @suppress */
-@Keep
-class FirebaseFirestoreKtxRegistrar : ComponentRegistrar {
-  override fun getComponents(): List<Component<*>> = listOf()
 }
 
 /**

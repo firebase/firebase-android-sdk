@@ -46,7 +46,7 @@ import kotlinx.coroutines.withContext
  *
  * @param T The type of the managed resource/service instance.
  * @param coroutineDispatcher The dispatcher used by the coroutines that call [create], [initialize]
- * , and [destroy].
+ *   , and [destroy].
  * @param logger The logger to use.
  */
 internal abstract class ObjectLifecycleManager<T : Any>(
@@ -154,7 +154,7 @@ internal abstract class ObjectLifecycleManager<T : Any>(
    * created the resource instance, [destroy] is called to clean it up.
    *
    * @throws Throwable The exception thrown by [destroy] if resource teardown fails, consistently
-   * rethrown to all callers of [close].
+   *   rethrown to all callers of [close].
    */
   suspend fun close() {
     while (true) {
@@ -241,20 +241,18 @@ internal abstract class ObjectLifecycleManager<T : Any>(
     ) : State<Nothing> {
 
       constructor(
-        unopenedState: Unopened<*>,
+        unopenedState: Unopened<*>
       ) : this(unopenedState.coroutineScope, unopenedState.destroyResultRef)
 
       constructor(
-        openedState: Opened<*>,
+        openedState: Opened<*>
       ) : this(openedState.coroutineScope, openedState.destroyResultRef)
 
       override fun toString() = "Closing"
     }
 
     class Closed(val destroyResult: Result<Unit>?) : State<Nothing> {
-      constructor(
-        closingState: Closing,
-      ) : this(closingState.destroyResultRef.get())
+      constructor(closingState: Closing) : this(closingState.destroyResultRef.get())
 
       override fun toString() = "Closed(destroyResult=$destroyResult)"
     }

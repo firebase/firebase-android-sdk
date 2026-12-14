@@ -53,7 +53,7 @@ abstract class UploadDistributionTask : DefaultTask() {
   // All fields marked annotated with @Input require getters
   @get:Option(
     option = "groups",
-    description = "A comma-separated list of group aliases you want to distribute builds to."
+    description = "A comma-separated list of group aliases you want to distribute builds to.",
   )
   @get:[Input Optional]
   abstract val groups: Property<String>
@@ -65,7 +65,7 @@ abstract class UploadDistributionTask : DefaultTask() {
   @get:Option(
     option = "groupsFile",
     description =
-      "Absolute path to a file containing a comma or newline separated list of group aliases you want to distribute builds to."
+      "Absolute path to a file containing a comma or newline separated list of group aliases you want to distribute builds to.",
   )
   @get:[Input Optional]
   abstract val groupsFile: Property<String>
@@ -76,14 +76,14 @@ abstract class UploadDistributionTask : DefaultTask() {
 
   @get:Option(
     option = "releaseNotesFile",
-    description = "Absolute path to a file containing release notes for this build."
+    description = "Absolute path to a file containing release notes for this build.",
   )
   @get:[Input Optional]
   abstract val releaseNotesFile: Property<String>
 
   @get:Option(
     option = "serviceCredentialsFile",
-    description = "The path to your service account private key JSON file."
+    description = "The path to your service account private key JSON file.",
   )
   @get:[Input Optional]
   abstract val serviceCredentialsFile: Property<String>
@@ -91,7 +91,7 @@ abstract class UploadDistributionTask : DefaultTask() {
   @get:Option(
     option = "testers",
     description =
-      "A comma-separated list of email addresses of the the testers you want to distribute builds to."
+      "A comma-separated list of email addresses of the the testers you want to distribute builds to.",
   )
   @get:[Input Optional]
   abstract val testers: Property<String>
@@ -99,7 +99,7 @@ abstract class UploadDistributionTask : DefaultTask() {
   @get:Option(
     option = "testersFile",
     description =
-      "Absolute path to a file containing a comma or newline separated list of email addresses of the testers you want to distribute builds to."
+      "Absolute path to a file containing a comma or newline separated list of email addresses of the testers you want to distribute builds to.",
   )
   @get:[Input Optional]
   abstract val testersFile: Property<String>
@@ -110,7 +110,7 @@ abstract class UploadDistributionTask : DefaultTask() {
 
   @get:Option(
     option = "artifactPath",
-    description = "Absolute path to the APK or AAB file you want to upload."
+    description = "Absolute path to the APK or AAB file you want to upload.",
   )
   @get:[Input Optional]
   abstract val artifactPath: Property<String>
@@ -118,7 +118,7 @@ abstract class UploadDistributionTask : DefaultTask() {
   @get:Option(
     option = "artifactType",
     description =
-      "Specifies your app's file type. Can be set to \"AAB\" or \"APK\". If not set, assumed to be APK."
+      "Specifies your app's file type. Can be set to \"AAB\" or \"APK\". If not set, assumed to be APK.",
   )
   @get:[Input Optional]
   abstract val artifactType: Property<String>
@@ -126,7 +126,7 @@ abstract class UploadDistributionTask : DefaultTask() {
   @get:Option(
     option = "testDevices",
     description =
-      "A semicolon-separated list of devices to run automated tests on, in the format 'model=<model-id>,version=<os-version-id>,locale=<locale>,orientation=<orientation>;model=<model-id>,...'. Run 'gcloud firebase test android|ios models list' to see available devices. Note: This feature is in beta."
+      "A semicolon-separated list of devices to run automated tests on, in the format 'model=<model-id>,version=<os-version-id>,locale=<locale>,orientation=<orientation>;model=<model-id>,...'. Run 'gcloud firebase test android|ios models list' to see available devices. Note: This feature is in beta.",
   )
   @get:[Input Optional]
   abstract val testDevices: Property<String>
@@ -134,7 +134,7 @@ abstract class UploadDistributionTask : DefaultTask() {
   @get:Option(
     option = "testerDevicesFile",
     description =
-      "Absolute path to a file containing a semicolon or newline separated list of devices to run automated tests on, in the format 'model=<model-id>,version=<os-version-id>,locale=<locale>,orientation=<orientation>;model=<model-id>,...'. Run 'gcloud firebase test android|ios models list' to see available devices. Note: This feature is in beta."
+      "Absolute path to a file containing a semicolon or newline separated list of devices to run automated tests on, in the format 'model=<model-id>,version=<os-version-id>,locale=<locale>,orientation=<orientation>;model=<model-id>,...'. Run 'gcloud firebase test android|ios models list' to see available devices. Note: This feature is in beta.",
   )
   @get:[Input Optional]
   abstract val testerDevicesFile: Property<String>
@@ -146,28 +146,28 @@ abstract class UploadDistributionTask : DefaultTask() {
   @get:Option(
     option = "testPassword",
     description =
-      "Password for automatic login. If using a real password consider using testPasswordFile"
+      "Password for automatic login. If using a real password consider using testPasswordFile",
   )
   @get:[Input Optional]
   abstract val testPassword: Property<String>
 
   @get:Option(
     option = "testPasswordFile",
-    description = "Path to file containing password for automatic login"
+    description = "Path to file containing password for automatic login",
   )
   @get:[Input Optional]
   abstract val testPasswordFile: Property<String>
 
   @get:Option(
     option = "testUsernameResource",
-    description = "Resource name for the username for automatic login"
+    description = "Resource name for the username for automatic login",
   )
   @get:[Input Optional]
   abstract val testUsernameResource: Property<String>
 
   @get:Option(
     option = "testPasswordResource",
-    description = "Resource name for the password for automatic login"
+    description = "Resource name for the password for automatic login",
   )
   @get:[Input Optional]
   abstract val testPasswordResource: Property<String>
@@ -175,14 +175,14 @@ abstract class UploadDistributionTask : DefaultTask() {
   @get:Option(
     option = "testNonBlocking",
     description =
-      "Run tests asynchronously. Visit the Firebase console for the automatic test results."
+      "Run tests asynchronously. Visit the Firebase console for the automatic test results.",
   )
   @get:[Input Optional]
   abstract val testNonBlocking: Property<Boolean>
 
   @get:Option(
     option = "testCases",
-    description = "A comma-separated list of test case IDs for running AI-powered automated tests"
+    description = "A comma-separated list of test case IDs for running AI-powered automated tests",
   )
   @get:[Input Optional]
   abstract val testCases: Property<String>
@@ -190,7 +190,7 @@ abstract class UploadDistributionTask : DefaultTask() {
   @get:Option(
     option = "testCasesFile",
     description =
-      "Absolute path to a file containing a comma or newline separated list of test case IDs for running AI-powered automated tests"
+      "Absolute path to a file containing a comma or newline separated list of test case IDs for running AI-powered automated tests",
   )
   @get:[Input Optional]
   abstract val testCasesFile: Property<String>
@@ -198,7 +198,7 @@ abstract class UploadDistributionTask : DefaultTask() {
   @get:Option(
     option = "results-bucket",
     description =
-      "The name of a Google Cloud Storage bucket where raw results of any automated tests will be stored. Do not include the gs:// prefix. Note that the bucket must be owned by a billing-enabled project, and that specifying a bucket with this flag will result in billing charges for the storage used."
+      "The name of a Google Cloud Storage bucket where raw results of any automated tests will be stored. Do not include the gs:// prefix. Note that the bucket must be owned by a billing-enabled project, and that specifying a bucket with this flag will result in billing charges for the storage used.",
   )
   @get:[Input Optional]
   abstract val resultsBucket: Property<String>
@@ -238,7 +238,7 @@ abstract class UploadDistributionTask : DefaultTask() {
       logger.info(
         "Using service credentials file specified by the serviceCredentialsFile " +
           "property in your app's build.gradle file: {} %n",
-        serviceCredentialsFile.get()
+        serviceCredentialsFile.get(),
       )
     }
 
@@ -265,7 +265,7 @@ abstract class UploadDistributionTask : DefaultTask() {
         testCasesValue = testCases.orNull,
         testCasesPath = testCasesFile.orNull,
         resultsBucket = resultsBucket.orNull,
-        serviceCredentialsFile = serviceCredentialsFile.orNull
+        serviceCredentialsFile = serviceCredentialsFile.orNull,
       )
 
     try {
@@ -370,7 +370,7 @@ abstract class UploadDistributionTask : DefaultTask() {
       logger.info(
         "Using {} path specified by the artifactPath parameter in your app's build.gradle: {}.%n",
         BinaryType.fromPath(artifactPath.get()),
-        artifactPath.get()
+        artifactPath.get(),
       )
       return artifactPath.get()
     } else {

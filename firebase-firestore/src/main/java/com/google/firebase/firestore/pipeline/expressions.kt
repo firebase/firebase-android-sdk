@@ -62,6 +62,7 @@ abstract class Expression internal constructor() {
 
   internal class Constant(val value: Value) : Expression() {
     override fun toProto(userDataReader: UserDataReader): Value = value
+
     override fun evaluateFunction(context: EvaluationContext) = { _: MutableDocument ->
       EvaluateResultValue(value)
     }
@@ -460,7 +461,7 @@ abstract class Expression internal constructor() {
         notImplemented,
         condition,
         toExprOrConstant(result),
-        *toArrayOfExprOrConstant(others)
+        *toArrayOfExprOrConstant(others),
       )
 
     /**
@@ -1139,7 +1140,7 @@ abstract class Expression internal constructor() {
      * @param numericExpr An expression that returns number when evaluated.
      * @param exponent The numeric power to raise the [numericExpr].
      * @return A new [Expression] representing a numeric result from raising [numericExpr] to the
-     * power of [exponent].
+     *   power of [exponent].
      */
     @JvmStatic
     fun pow(numericExpr: Expression, exponent: Number): Expression =
@@ -1157,7 +1158,7 @@ abstract class Expression internal constructor() {
      * @param numericField Name of field that returns number when evaluated.
      * @param exponent The numeric power to raise the [numericField].
      * @return A new [Expression] representing a numeric result from raising [numericField] to the
-     * power of [exponent].
+     *   power of [exponent].
      */
     @JvmStatic
     fun pow(numericField: String, exponent: Number): Expression =
@@ -1175,7 +1176,7 @@ abstract class Expression internal constructor() {
      * @param numericExpr An expression that returns number when evaluated.
      * @param exponent The numeric power to raise the [numericExpr].
      * @return A new [Expression] representing a numeric result from raising [numericExpr] to the
-     * power of [exponent].
+     *   power of [exponent].
      */
     @JvmStatic
     fun pow(numericExpr: Expression, exponent: Expression): Expression =
@@ -1193,7 +1194,7 @@ abstract class Expression internal constructor() {
      * @param numericField Name of field that returns number when evaluated.
      * @param exponent The numeric power to raise the [numericField].
      * @return A new [Expression] representing a numeric result from raising [numericField] to the
-     * power of [exponent].
+     *   power of [exponent].
      */
     @JvmStatic
     fun pow(numericField: String, exponent: Expression): Expression =
@@ -1296,7 +1297,7 @@ abstract class Expression internal constructor() {
      * @param numericExpr An expression that returns number when evaluated.
      * @param base The base of the logarithm.
      * @return A new [Expression] representing a numeric result from the logarithm of [numericExpr]
-     * with a given [base].
+     *   with a given [base].
      */
     @JvmStatic
     fun log(numericExpr: Expression, base: Number): Expression =
@@ -1313,7 +1314,7 @@ abstract class Expression internal constructor() {
      * @param numericField Name of field that returns number when evaluated.
      * @param base The base of the logarithm.
      * @return A new [Expression] representing a numeric result from the logarithm of [numericField]
-     * with a given [base].
+     *   with a given [base].
      */
     @JvmStatic
     fun log(numericField: String, base: Number): Expression =
@@ -1330,7 +1331,7 @@ abstract class Expression internal constructor() {
      * @param numericExpr An expression that returns number when evaluated.
      * @param base The base of the logarithm.
      * @return A new [Expression] representing a numeric result from the logarithm of [numericExpr]
-     * with a given [base].
+     *   with a given [base].
      */
     @JvmStatic
     fun log(numericExpr: Expression, base: Expression): Expression =
@@ -1347,7 +1348,7 @@ abstract class Expression internal constructor() {
      * @param numericField Name of field that returns number when evaluated.
      * @param base The base of the logarithm.
      * @return A new [Expression] representing a numeric result from the logarithm of [numericField]
-     * with a given [base].
+     *   with a given [base].
      */
     @JvmStatic
     fun log(numericField: String, base: Expression): Expression =
@@ -1765,7 +1766,7 @@ abstract class Expression internal constructor() {
      *
      * @param expression The expression whose results to compare.
      * @param arrayExpression An expression that evaluates to an array, whose elements to check for
-     * equality to the input.
+     *   equality to the input.
      * @return A new [BooleanExpression] representing the 'IN' comparison.
      */
     @JvmStatic
@@ -1800,7 +1801,7 @@ abstract class Expression internal constructor() {
      *
      * @param fieldName The field to compare.
      * @param arrayExpression An expression that evaluates to an array, whose elements to check for
-     * equality to the input.
+     *   equality to the input.
      * @return A new [BooleanExpression] representing the 'IN' comparison.
      */
     @JvmStatic
@@ -1835,7 +1836,7 @@ abstract class Expression internal constructor() {
      *
      * @param expression The expression whose results to compare.
      * @param arrayExpression An expression that evaluates to an array, whose elements to check for
-     * equality to the input.
+     *   equality to the input.
      * @return A new [BooleanExpression] representing the 'NOT IN' comparison.
      */
     @JvmStatic
@@ -1870,7 +1871,7 @@ abstract class Expression internal constructor() {
      *
      * @param fieldName The field to compare.
      * @param arrayExpression An expression that evaluates to an array, whose elements to check for
-     * equality to the input.
+     *   equality to the input.
      * @return A new [BooleanExpression] representing the 'NOT IN' comparison.
      */
     @JvmStatic
@@ -1954,7 +1955,7 @@ abstract class Expression internal constructor() {
      * @param expr The expression to check the type of.
      * @param type The type to check for.
      * @return A new [BooleanExpression] that evaluates to true if the expression's result is of the
-     * given type, false otherwise.
+     *   given type, false otherwise.
      */
     @JvmStatic
     fun isType(expr: Expression, type: String): BooleanExpression =
@@ -1975,7 +1976,7 @@ abstract class Expression internal constructor() {
      * @param fieldName The name of the field to check the type of.
      * @param type The type to check for.
      * @return A new [BooleanExpression] that evaluates to true if the expression's result is of the
-     * given type, false otherwise.
+     *   given type, false otherwise.
      */
     @JvmStatic
     fun isType(fieldName: String, type: String): BooleanExpression =
@@ -3058,8 +3059,8 @@ abstract class Expression internal constructor() {
      *
      * @param stringExpression The expression representing the string to trim.
      * @param valueToTrim The expression evaluated to either a string or a blob. This parameter is
-     * treated as a set of characters or bytes that will be matched against the input from both
-     * ends.
+     *   treated as a set of characters or bytes that will be matched against the input from both
+     *   ends.
      * @return A new [Expression] representing the trimmed string or bytes.
      */
     @JvmStatic
@@ -3078,7 +3079,7 @@ abstract class Expression internal constructor() {
      *
      * @param fieldName The name of the field containing the string to trim.
      * @param valueToTrim This parameter is treated as a set of characters or bytes that will be
-     * matched against the input from both ends.
+     *   matched against the input from both ends.
      * @return A new [Expression] representing the trimmed string.
      */
     @JvmStatic
@@ -3370,7 +3371,7 @@ abstract class Expression internal constructor() {
     fun stringReplaceAll(
       stringExpression: Expression,
       oldValue: Expression,
-      newValue: Expression
+      newValue: Expression,
     ): Expression =
       FunctionExpression("string_replace_all", notImplemented, stringExpression, oldValue, newValue)
 
@@ -3391,14 +3392,14 @@ abstract class Expression internal constructor() {
     fun stringReplaceAll(
       stringExpression: Expression,
       oldValue: String,
-      newValue: String
+      newValue: String,
     ): Expression =
       FunctionExpression(
         "string_replace_all",
         notImplemented,
         stringExpression,
         constant(oldValue),
-        constant(newValue)
+        constant(newValue),
       )
 
     /**
@@ -3419,7 +3420,7 @@ abstract class Expression internal constructor() {
     fun stringReplaceAll(
       fieldName: String,
       oldValue: Expression,
-      newValue: Expression
+      newValue: Expression,
     ): Expression =
       FunctionExpression("string_replace_all", notImplemented, field(fieldName), oldValue, newValue)
 
@@ -3444,7 +3445,7 @@ abstract class Expression internal constructor() {
         notImplemented,
         field(fieldName),
         constant(oldValue),
-        constant(newValue)
+        constant(newValue),
       )
 
     /**
@@ -3464,7 +3465,7 @@ abstract class Expression internal constructor() {
     fun stringReplaceOne(
       stringExpression: Expression,
       oldValue: Expression,
-      newValue: Expression
+      newValue: Expression,
     ): Expression =
       FunctionExpression("string_replace_one", notImplemented, stringExpression, oldValue, newValue)
 
@@ -3485,14 +3486,14 @@ abstract class Expression internal constructor() {
     fun stringReplaceOne(
       stringExpression: Expression,
       oldValue: String,
-      newValue: String
+      newValue: String,
     ): Expression =
       FunctionExpression(
         "string_replace_one",
         notImplemented,
         stringExpression,
         constant(oldValue),
-        constant(newValue)
+        constant(newValue),
       )
 
     /**
@@ -3513,7 +3514,7 @@ abstract class Expression internal constructor() {
     fun stringReplaceOne(
       fieldName: String,
       oldValue: Expression,
-      newValue: Expression
+      newValue: Expression,
     ): Expression =
       FunctionExpression("string_replace_one", notImplemented, field(fieldName), oldValue, newValue)
 
@@ -3538,7 +3539,7 @@ abstract class Expression internal constructor() {
         notImplemented,
         field(fieldName),
         constant(oldValue),
-        constant(newValue)
+        constant(newValue),
       )
 
     /**
@@ -3635,7 +3636,7 @@ abstract class Expression internal constructor() {
      *
      * @param firstString The expression representing the initial string value.
      * @param otherStrings Optional additional string expressions or string constants to
-     * concatenate.
+     *   concatenate.
      * @return A new [Expression] representing the concatenated string.
      */
     @JvmStatic
@@ -3668,7 +3669,7 @@ abstract class Expression internal constructor() {
      *
      * @param fieldName The field name containing the initial string value.
      * @param otherStrings Optional additional string expressions or string constants to
-     * concatenate.
+     *   concatenate.
      * @return A new [Expression] representing the concatenated string.
      */
     @JvmStatic
@@ -3828,7 +3829,7 @@ abstract class Expression internal constructor() {
     fun mapMerge(
       firstMap: Expression,
       secondMap: Expression,
-      vararg otherMaps: Expression
+      vararg otherMaps: Expression,
     ): Expression = FunctionExpression("map_merge", notImplemented, firstMap, secondMap, *otherMaps)
 
     /**
@@ -3858,7 +3859,7 @@ abstract class Expression internal constructor() {
     fun mapMerge(
       firstMapFieldName: String,
       secondMap: Expression,
-      vararg otherMaps: Expression
+      vararg otherMaps: Expression,
     ): Expression =
       FunctionExpression("map_merge", notImplemented, firstMapFieldName, secondMap, *otherMaps)
 
@@ -3948,7 +3949,7 @@ abstract class Expression internal constructor() {
       mapExpr: Expression,
       key: Expression,
       value: Expression,
-      vararg moreKeyValues: Expression
+      vararg moreKeyValues: Expression,
     ): Expression =
       FunctionExpression("map_set", notImplemented, mapExpr, key, value, *moreKeyValues)
 
@@ -3974,7 +3975,7 @@ abstract class Expression internal constructor() {
       mapExpr: Expression,
       key: String,
       value: Any?,
-      vararg moreKeyValues: Any
+      vararg moreKeyValues: Any,
     ): Expression =
       FunctionExpression(
         "map_set",
@@ -3982,7 +3983,7 @@ abstract class Expression internal constructor() {
         mapExpr,
         constant(key),
         toExprOrConstant(value),
-        *toArrayOfExprOrConstant(moreKeyValues)
+        *toArrayOfExprOrConstant(moreKeyValues),
       )
 
     /**
@@ -4007,7 +4008,7 @@ abstract class Expression internal constructor() {
       mapField: String,
       key: Expression,
       value: Expression,
-      vararg moreKeyValues: Expression
+      vararg moreKeyValues: Expression,
     ): Expression =
       FunctionExpression("map_set", notImplemented, field(mapField), key, value, *moreKeyValues)
 
@@ -4036,7 +4037,7 @@ abstract class Expression internal constructor() {
         field(mapField),
         constant(key),
         toExprOrConstant(value),
-        *toArrayOfExprOrConstant(moreKeyValues)
+        *toArrayOfExprOrConstant(moreKeyValues),
       )
 
     /**
@@ -4147,6 +4148,7 @@ abstract class Expression internal constructor() {
     @JvmStatic
     fun mapEntries(mapField: String): Expression =
       FunctionExpression("map_entries", notImplemented, field(mapField))
+
     /**
      * Calculates the Cosine distance between two vector expressions.
      *
@@ -4421,7 +4423,7 @@ abstract class Expression internal constructor() {
         "euclidean_distance",
         evaluateEuclideanDistance,
         vectorFieldName,
-        vector(vector)
+        vector(vector),
       )
 
     /**
@@ -4685,7 +4687,7 @@ abstract class Expression internal constructor() {
      *
      * @param timestamp The expression representing the timestamp.
      * @param unit The expression representing the unit of time to add. Valid units include
-     * "microsecond", "millisecond", "second", "minute", "hour" and "day".
+     *   "microsecond", "millisecond", "second", "minute", "hour" and "day".
      * @param amount The expression representing the amount of time to add.
      * @return A new [Expression] representing the resulting timestamp.
      */
@@ -4703,7 +4705,7 @@ abstract class Expression internal constructor() {
      *
      * @param timestamp The expression representing the timestamp.
      * @param unit The unit of time to add. Valid units include "microsecond", "millisecond",
-     * "second", "minute", "hour" and "day".
+     *   "second", "minute", "hour" and "day".
      * @param amount The amount of time to add.
      * @return A new [Expression] representing the resulting timestamp.
      */
@@ -4721,7 +4723,7 @@ abstract class Expression internal constructor() {
      *
      * @param fieldName The name of the field that contains the timestamp.
      * @param unit The expression representing the unit of time to add. Valid units include
-     * "microsecond", "millisecond", "second", "minute", "hour" and "day".
+     *   "microsecond", "millisecond", "second", "minute", "hour" and "day".
      * @param amount The expression representing the amount of time to add.
      * @return A new [Expression] representing the resulting timestamp.
      */
@@ -4739,7 +4741,7 @@ abstract class Expression internal constructor() {
      *
      * @param fieldName The name of the field that contains the timestamp.
      * @param unit The unit of time to add. Valid units include "microsecond", "millisecond",
-     * "second", "minute", "hour" and "day".
+     *   "second", "minute", "hour" and "day".
      * @param amount The amount of time to add.
      * @return A new [Expression] representing the resulting timestamp.
      */
@@ -4757,7 +4759,7 @@ abstract class Expression internal constructor() {
      *
      * @param timestamp The expression representing the timestamp.
      * @param unit The expression representing the unit of time to subtract. Valid units include
-     * "microsecond", "millisecond", "second", "minute", "hour" and "day".
+     *   "microsecond", "millisecond", "second", "minute", "hour" and "day".
      * @param amount The expression representing the amount of time to subtract.
      * @return A new [Expression] representing the resulting timestamp.
      */
@@ -4775,7 +4777,7 @@ abstract class Expression internal constructor() {
      *
      * @param timestamp The expression representing the timestamp.
      * @param unit The unit of time to subtract. Valid units include "microsecond", "millisecond",
-     * "second", "minute", "hour" and "day".
+     *   "second", "minute", "hour" and "day".
      * @param amount The amount of time to subtract.
      * @return A new [Expression] representing the resulting timestamp.
      */
@@ -4793,7 +4795,7 @@ abstract class Expression internal constructor() {
      *
      * @param fieldName The name of the field that contains the timestamp.
      * @param unit The unit of time to subtract. Valid units include "microsecond", "millisecond",
-     * "second", "minute", "hour" and "day".
+     *   "second", "minute", "hour" and "day".
      * @param amount The amount of time to subtract.
      * @return A new [Expression] representing the resulting timestamp.
      */
@@ -4811,7 +4813,7 @@ abstract class Expression internal constructor() {
      *
      * @param fieldName The name of the field that contains the timestamp.
      * @param unit The unit of time to subtract. Valid units include "microsecond", "millisecond",
-     * "second", "minute", "hour" and "day".
+     *   "second", "minute", "hour" and "day".
      * @param amount The amount of time to subtract.
      * @return A new [Expression] representing the resulting timestamp.
      */
@@ -4829,9 +4831,9 @@ abstract class Expression internal constructor() {
      *
      * @param timestamp The timestamp expression.
      * @param granularity The granularity to truncate to. Valid values are "microsecond",
-     * "millisecond", "second", "minute", "hour", "day", "week", "week(monday)", "week(tuesday)",
-     * "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
-     * "isoweek", "month", "quarter", "year", and "isoyear".
+     *   "millisecond", "second", "minute", "hour", "day", "week", "week(monday)", "week(tuesday)",
+     *   "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
+     *   "isoweek", "month", "quarter", "year", and "isoyear".
      * @return A new [Expression] representing the truncated timestamp.
      */
     @JvmStatic
@@ -4848,9 +4850,9 @@ abstract class Expression internal constructor() {
      *
      * @param timestamp The timestamp expression.
      * @param granularity The granularity expression to truncate to. Valid values are "microsecond",
-     * "millisecond", "second", "minute", "hour", "day", "week", "week(monday)", "week(tuesday)",
-     * "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
-     * "isoweek", "month", "quarter", "year", and "isoyear".
+     *   "millisecond", "second", "minute", "hour", "day", "week", "week(monday)", "week(tuesday)",
+     *   "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
+     *   "isoweek", "month", "quarter", "year", and "isoyear".
      * @return A new [Expression] representing the truncated timestamp.
      */
     @JvmStatic
@@ -4867,9 +4869,9 @@ abstract class Expression internal constructor() {
      *
      * @param fieldName The name of the field containing the timestamp.
      * @param granularity The granularity to truncate to. Valid values are "microsecond",
-     * "millisecond", "second", "minute", "hour", "day", "week", "week(monday)", "week(tuesday)",
-     * "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
-     * "isoweek", "month", "quarter", "year", and "isoyear".
+     *   "millisecond", "second", "minute", "hour", "day", "week", "week(monday)", "week(tuesday)",
+     *   "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
+     *   "isoweek", "month", "quarter", "year", and "isoyear".
      * @return A new [Expression] representing the truncated timestamp.
      */
     @JvmStatic
@@ -4886,9 +4888,9 @@ abstract class Expression internal constructor() {
      *
      * @param fieldName The name of the field containing the timestamp.
      * @param granularity The granularity expression to truncate to. Valid values are "microsecond",
-     * "millisecond", "second", "minute", "hour", "day", "week", "week(monday)", "week(tuesday)",
-     * "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
-     * "isoweek", "month", "quarter", "year", and "isoyear".
+     *   "millisecond", "second", "minute", "hour", "day", "week", "week(monday)", "week(tuesday)",
+     *   "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
+     *   "isoweek", "month", "quarter", "year", and "isoyear".
      * @return A new [Expression] representing the truncated timestamp.
      */
     @JvmStatic
@@ -4907,25 +4909,25 @@ abstract class Expression internal constructor() {
      *
      * @param timestamp The timestamp expression.
      * @param granularity The granularity to truncate to. Valid values are "microsecond",
-     * "millisecond", "second", "minute", "hour", "day", "week", "week(monday)", "week(tuesday)",
-     * "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
-     * "isoweek", "month", "quarter", "year", and "isoyear".
+     *   "millisecond", "second", "minute", "hour", "day", "week", "week(monday)", "week(tuesday)",
+     *   "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
+     *   "isoweek", "month", "quarter", "year", and "isoyear".
      * @param timezone The timezone to use for truncation. Valid values are from the TZ database
-     * (for example, "America/Los_Angeles") or in the format "Etc/GMT-1".
+     *   (for example, "America/Los_Angeles") or in the format "Etc/GMT-1".
      * @return A new [Expression] representing the truncated timestamp.
      */
     @JvmStatic
     fun timestampTruncateWithTimezone(
       timestamp: Expression,
       granularity: String,
-      timezone: String
+      timezone: String,
     ): Expression =
       FunctionExpression(
         "timestamp_trunc",
         notImplemented,
         timestamp,
         constant(granularity),
-        constant(timezone)
+        constant(timezone),
       )
 
     /**
@@ -4940,25 +4942,25 @@ abstract class Expression internal constructor() {
      *
      * @param timestamp The timestamp expression.
      * @param granularity The granularity expression to truncate to. Valid values are "microsecond",
-     * "millisecond", "second", "minute", "hour", "day", "week", "week(monday)", "week(tuesday)",
-     * "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
-     * "isoweek", "month", "quarter", "year", and "isoyear".
+     *   "millisecond", "second", "minute", "hour", "day", "week", "week(monday)", "week(tuesday)",
+     *   "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
+     *   "isoweek", "month", "quarter", "year", and "isoyear".
      * @param timezone The timezone to use for truncation. Valid values are from the TZ database
-     * (for example, "America/Los_Angeles") or in the format "Etc/GMT-1".
+     *   (for example, "America/Los_Angeles") or in the format "Etc/GMT-1".
      * @return A new [Expression] representing the truncated timestamp.
      */
     @JvmStatic
     fun timestampTruncateWithTimezone(
       timestamp: Expression,
       granularity: Expression,
-      timezone: String
+      timezone: String,
     ): Expression =
       FunctionExpression(
         "timestamp_trunc",
         notImplemented,
         timestamp,
         granularity,
-        constant(timezone)
+        constant(timezone),
       )
 
     /**
@@ -4973,25 +4975,25 @@ abstract class Expression internal constructor() {
      *
      * @param fieldName The name of the field containing the timestamp.
      * @param granularity The granularity to truncate to. Valid values are "microsecond",
-     * "millisecond", "second", "minute", "hour", "day", "week", "week(monday)", "week(tuesday)",
-     * "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
-     * "isoweek", "month", "quarter", "year", and "isoyear".
+     *   "millisecond", "second", "minute", "hour", "day", "week", "week(monday)", "week(tuesday)",
+     *   "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
+     *   "isoweek", "month", "quarter", "year", and "isoyear".
      * @param timezone The timezone to use for truncation. Valid values are from the TZ database
-     * (for example, "America/Los_Angeles") or in the format "Etc/GMT-1".
+     *   (for example, "America/Los_Angeles") or in the format "Etc/GMT-1".
      * @return A new [Expression] representing the truncated timestamp.
      */
     @JvmStatic
     fun timestampTruncateWithTimezone(
       fieldName: String,
       granularity: String,
-      timezone: String
+      timezone: String,
     ): Expression =
       FunctionExpression(
         "timestamp_trunc",
         notImplemented,
         field(fieldName),
         constant(granularity),
-        constant(timezone)
+        constant(timezone),
       )
 
     /**
@@ -5006,25 +5008,25 @@ abstract class Expression internal constructor() {
      *
      * @param fieldName The name of the field containing the timestamp.
      * @param granularity The granularity expression to truncate to. Valid values are "microsecond",
-     * "millisecond", "second", "minute", "hour", "day", "week", "week(monday)", "week(tuesday)",
-     * "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
-     * "isoweek", "month", "quarter", "year", and "isoyear".
+     *   "millisecond", "second", "minute", "hour", "day", "week", "week(monday)", "week(tuesday)",
+     *   "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
+     *   "isoweek", "month", "quarter", "year", and "isoyear".
      * @param timezone The timezone to use for truncation. Valid values are from the TZ database
-     * (for example, "America/Los_Angeles") or in the format "Etc/GMT-1".
+     *   (for example, "America/Los_Angeles") or in the format "Etc/GMT-1".
      * @return A new [Expression] representing the truncated timestamp.
      */
     @JvmStatic
     fun timestampTruncateWithTimezone(
       fieldName: String,
       granularity: Expression,
-      timezone: String
+      timezone: String,
     ): Expression =
       FunctionExpression(
         "timestamp_trunc",
         notImplemented,
         field(fieldName),
         granularity,
-        constant(timezone)
+        constant(timezone),
       )
 
     /**
@@ -5039,25 +5041,25 @@ abstract class Expression internal constructor() {
      *
      * @param timestamp The timestamp expression.
      * @param granularity The granularity to truncate to. Valid values are "microsecond",
-     * "millisecond", "second", "minute", "hour", "day", "week", "week(monday)", "week(tuesday)",
-     * "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
-     * "isoweek", "month", "quarter", "year", and "isoyear".
+     *   "millisecond", "second", "minute", "hour", "day", "week", "week(monday)", "week(tuesday)",
+     *   "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
+     *   "isoweek", "month", "quarter", "year", and "isoyear".
      * @param timezone The timezone expression to use for truncation. Valid values are from the TZ
-     * database (for example, "America/Los_Angeles") or in the format "Etc/GMT-1".
+     *   database (for example, "America/Los_Angeles") or in the format "Etc/GMT-1".
      * @return A new [Expression] representing the truncated timestamp.
      */
     @JvmStatic
     fun timestampTruncateWithTimezone(
       timestamp: Expression,
       granularity: String,
-      timezone: Expression
+      timezone: Expression,
     ): Expression =
       FunctionExpression(
         "timestamp_trunc",
         notImplemented,
         timestamp,
         constant(granularity),
-        timezone
+        timezone,
       )
 
     /**
@@ -5072,18 +5074,18 @@ abstract class Expression internal constructor() {
      *
      * @param timestamp The timestamp expression.
      * @param granularity The granularity expression to truncate to. Valid values are "microsecond",
-     * "millisecond", "second", "minute", "hour", "day", "week", "week(monday)", "week(tuesday)",
-     * "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
-     * "isoweek", "month", "quarter", "year", and "isoyear".
+     *   "millisecond", "second", "minute", "hour", "day", "week", "week(monday)", "week(tuesday)",
+     *   "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
+     *   "isoweek", "month", "quarter", "year", and "isoyear".
      * @param timezone The timezone expression to use for truncation. Valid values are from the TZ
-     * database (for example, "America/Los_Angeles") or in the format "Etc/GMT-1".
+     *   database (for example, "America/Los_Angeles") or in the format "Etc/GMT-1".
      * @return A new [Expression] representing the truncated timestamp.
      */
     @JvmStatic
     fun timestampTruncateWithTimezone(
       timestamp: Expression,
       granularity: Expression,
-      timezone: Expression
+      timezone: Expression,
     ): Expression =
       FunctionExpression("timestamp_trunc", notImplemented, timestamp, granularity, timezone)
 
@@ -5099,25 +5101,25 @@ abstract class Expression internal constructor() {
      *
      * @param fieldName The name of the field containing the timestamp.
      * @param granularity The granularity to truncate to. Valid values are "microsecond",
-     * "millisecond", "second", "minute", "hour", "day", "week", "week(monday)", "week(tuesday)",
-     * "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
-     * "isoweek", "month", "quarter", "year", and "isoyear".
+     *   "millisecond", "second", "minute", "hour", "day", "week", "week(monday)", "week(tuesday)",
+     *   "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
+     *   "isoweek", "month", "quarter", "year", and "isoyear".
      * @param timezone The timezone expression to use for truncation. Valid values are from the TZ
-     * database (for example, "America/Los_Angeles") or in the format "Etc/GMT-1".
+     *   database (for example, "America/Los_Angeles") or in the format "Etc/GMT-1".
      * @return A new [Expression] representing the truncated timestamp.
      */
     @JvmStatic
     fun timestampTruncateWithTimezone(
       fieldName: String,
       granularity: String,
-      timezone: Expression
+      timezone: Expression,
     ): Expression =
       FunctionExpression(
         "timestamp_trunc",
         notImplemented,
         field(fieldName),
         constant(granularity),
-        timezone
+        timezone,
       )
 
     /**
@@ -5132,18 +5134,18 @@ abstract class Expression internal constructor() {
      *
      * @param fieldName The name of the field containing the timestamp.
      * @param granularity The granularity expression to truncate to. Valid values are "microsecond",
-     * "millisecond", "second", "minute", "hour", "day", "week", "week(monday)", "week(tuesday)",
-     * "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
-     * "isoweek", "month", "quarter", "year", and "isoyear".
+     *   "millisecond", "second", "minute", "hour", "day", "week", "week(monday)", "week(tuesday)",
+     *   "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
+     *   "isoweek", "month", "quarter", "year", and "isoyear".
      * @param timezone The timezone expression to use for truncation. Valid values are from the TZ
-     * database (for example, "America/Los_Angeles") or in the format "Etc/GMT-1".
+     *   database (for example, "America/Los_Angeles") or in the format "Etc/GMT-1".
      * @return A new [Expression] representing the truncated timestamp.
      */
     @JvmStatic
     fun timestampTruncateWithTimezone(
       fieldName: String,
       granularity: Expression,
-      timezone: Expression
+      timezone: Expression,
     ): Expression =
       FunctionExpression("timestamp_trunc", notImplemented, field(fieldName), granularity, timezone)
 
@@ -5159,7 +5161,7 @@ abstract class Expression internal constructor() {
      * @param end The ending timestamp expression.
      * @param start The starting timestamp expression.
      * @param unit The unit of time for the difference. Valid values include "microsecond",
-     * "millisecond", "second", "minute", "hour" and "day".
+     *   "millisecond", "second", "minute", "hour" and "day".
      * @return A new [Expression] representing the difference.
      */
     @JvmStatic
@@ -5177,7 +5179,7 @@ abstract class Expression internal constructor() {
      * @param end The ending timestamp expression.
      * @param start The starting timestamp expression.
      * @param unit The unit of time for the difference. Valid values include "microsecond",
-     * "millisecond", "second", "minute", "hour" and "day".
+     *   "millisecond", "second", "minute", "hour" and "day".
      * @return A new [Expression] representing the difference.
      */
     @JvmStatic
@@ -5195,7 +5197,7 @@ abstract class Expression internal constructor() {
      * @param endFieldName The ending timestamp field name.
      * @param startFieldName The starting timestamp field name.
      * @param unit The unit of time for the difference. Valid values include "microsecond",
-     * "millisecond", "second", "minute", "hour" and "day".
+     *   "millisecond", "second", "minute", "hour" and "day".
      * @return A new [Expression] representing the difference.
      */
     @JvmStatic
@@ -5213,7 +5215,7 @@ abstract class Expression internal constructor() {
      * @param endFieldName The ending timestamp field name.
      * @param start The starting timestamp expression.
      * @param unit The unit of time for the difference. Valid values include "microsecond",
-     * "millisecond", "second", "minute", "hour" and "day".
+     *   "millisecond", "second", "minute", "hour" and "day".
      * @return A new [Expression] representing the difference.
      */
     @JvmStatic
@@ -5231,7 +5233,7 @@ abstract class Expression internal constructor() {
      * @param end The ending timestamp expression.
      * @param startFieldName The starting timestamp field name.
      * @param unit The unit of time for the difference. Valid values include "microsecond",
-     * "millisecond", "second", "minute", "hour" and "day".
+     *   "millisecond", "second", "minute", "hour" and "day".
      * @return A new [Expression] representing the difference.
      */
     @JvmStatic
@@ -5248,9 +5250,9 @@ abstract class Expression internal constructor() {
      *
      * @param timestamp The timestamp expression.
      * @param part The part to extract from the timestamp. Valid values are "microsecond",
-     * "millisecond", "second", "minute", "hour", "dayofweek", "day", "dayofyear", "week",
-     * "week(monday)", "week(tuesday)", "week(wednesday)", "week(thursday)", "week(friday)",
-     * "week(saturday)", "week(sunday)", "isoweek", "month", "quarter", "year", and "isoyear".
+     *   "millisecond", "second", "minute", "hour", "dayofweek", "day", "dayofyear", "week",
+     *   "week(monday)", "week(tuesday)", "week(wednesday)", "week(thursday)", "week(friday)",
+     *   "week(saturday)", "week(sunday)", "isoweek", "month", "quarter", "year", and "isoyear".
      * @return A new [Expression] representing the extracted part.
      */
     @JvmStatic
@@ -5267,9 +5269,9 @@ abstract class Expression internal constructor() {
      *
      * @param timestamp The timestamp expression.
      * @param part The part to extract from the timestamp. Valid values are "microsecond",
-     * "millisecond", "second", "minute", "hour", "dayofweek", "day", "dayofyear", "week",
-     * "week(monday)", "week(tuesday)", "week(wednesday)", "week(thursday)", "week(friday)",
-     * "week(saturday)", "week(sunday)", "isoweek", "month", "quarter", "year", and "isoyear".
+     *   "millisecond", "second", "minute", "hour", "dayofweek", "day", "dayofyear", "week",
+     *   "week(monday)", "week(tuesday)", "week(wednesday)", "week(thursday)", "week(friday)",
+     *   "week(saturday)", "week(sunday)", "isoweek", "month", "quarter", "year", and "isoyear".
      * @return A new [Expression] representing the extracted part.
      */
     @JvmStatic
@@ -5286,9 +5288,9 @@ abstract class Expression internal constructor() {
      *
      * @param fieldName The name of the field containing the timestamp.
      * @param part The part to extract from the timestamp. Valid values are "microsecond",
-     * "millisecond", "second", "minute", "hour", "dayofweek", "day", "dayofyear", "week",
-     * "week(monday)", "week(tuesday)", "week(wednesday)", "week(thursday)", "week(friday)",
-     * "week(saturday)", "week(sunday)", "isoweek", "month", "quarter", "year", and "isoyear".
+     *   "millisecond", "second", "minute", "hour", "dayofweek", "day", "dayofyear", "week",
+     *   "week(monday)", "week(tuesday)", "week(wednesday)", "week(thursday)", "week(friday)",
+     *   "week(saturday)", "week(sunday)", "isoweek", "month", "quarter", "year", and "isoyear".
      * @return A new [Expression] representing the extracted part.
      */
     @JvmStatic
@@ -5305,9 +5307,9 @@ abstract class Expression internal constructor() {
      *
      * @param fieldName The name of the field containing the timestamp.
      * @param part The part to extract from the timestamp. Valid values are "microsecond",
-     * "millisecond", "second", "minute", "hour", "dayofweek", "day", "dayofyear", "week",
-     * "week(monday)", "week(tuesday)", "week(wednesday)", "week(thursday)", "week(friday)",
-     * "week(saturday)", "week(sunday)", "isoweek", "month", "quarter", "year", and "isoyear".
+     *   "millisecond", "second", "minute", "hour", "dayofweek", "day", "dayofyear", "week",
+     *   "week(monday)", "week(tuesday)", "week(wednesday)", "week(thursday)", "week(friday)",
+     *   "week(saturday)", "week(sunday)", "isoweek", "month", "quarter", "year", and "isoyear".
      * @return A new [Expression] representing the extracted part.
      */
     @JvmStatic
@@ -5325,19 +5327,19 @@ abstract class Expression internal constructor() {
      *
      * @param timestamp The timestamp expression.
      * @param part The part to extract from the timestamp. Valid values are "microsecond",
-     * "millisecond", "second", "minute", "hour", "dayofweek", "day", "dayofyear", "week",
-     * "week(monday)", "week(tuesday)", "week(wednesday)", "week(thursday)", "week(friday)",
-     * "week(saturday)", "week(sunday)", "isoweek", "month", "quarter", "year", and "isoyear".
+     *   "millisecond", "second", "minute", "hour", "dayofweek", "day", "dayofyear", "week",
+     *   "week(monday)", "week(tuesday)", "week(wednesday)", "week(thursday)", "week(friday)",
+     *   "week(saturday)", "week(sunday)", "isoweek", "month", "quarter", "year", and "isoyear".
      * @param timezone The timezone expression to use for extraction.Valid values are from the TZ
-     * database (for example, "America/Los_Angeles") or in the format "Etc/GMT-1". Defaults to "UTC"
-     * if not specified.
+     *   database (for example, "America/Los_Angeles") or in the format "Etc/GMT-1". Defaults to
+     *   "UTC" if not specified.
      * @return A new [Expression] representing the extracted part.
      */
     @JvmStatic
     fun timestampExtractWithTimezone(
       timestamp: Expression,
       part: Expression,
-      timezone: Expression
+      timezone: Expression,
     ): Expression =
       FunctionExpression("timestamp_extract", notImplemented, timestamp, part, timezone)
 
@@ -5351,19 +5353,19 @@ abstract class Expression internal constructor() {
      *
      * @param timestamp The timestamp expression.
      * @param part The part to extract from the timestamp. Valid values are "microsecond",
-     * "millisecond", "second", "minute", "hour", "dayofweek", "day", "dayofyear", "week",
-     * "week(monday)", "week(tuesday)", "week(wednesday)", "week(thursday)", "week(friday)",
-     * "week(saturday)", "week(sunday)", "isoweek", "month", "quarter", "year", and "isoyear".
+     *   "millisecond", "second", "minute", "hour", "dayofweek", "day", "dayofyear", "week",
+     *   "week(monday)", "week(tuesday)", "week(wednesday)", "week(thursday)", "week(friday)",
+     *   "week(saturday)", "week(sunday)", "isoweek", "month", "quarter", "year", and "isoyear".
      * @param timezone The timezone expression to use for extraction.Valid values are from the TZ
-     * database (for example, "America/Los_Angeles") or in the format "Etc/GMT-1". Defaults to "UTC"
-     * if not specified.
+     *   database (for example, "America/Los_Angeles") or in the format "Etc/GMT-1". Defaults to
+     *   "UTC" if not specified.
      * @return A new [Expression] representing the extracted part.
      */
     @JvmStatic
     fun timestampExtractWithTimezone(
       timestamp: Expression,
       part: Expression,
-      timezone: String
+      timezone: String,
     ): Expression = timestampExtractWithTimezone(timestamp, part, constant(timezone))
 
     /**
@@ -5376,19 +5378,19 @@ abstract class Expression internal constructor() {
      *
      * @param timestamp The timestamp expression.
      * @param part The part to extract from the timestamp. Valid values are "microsecond",
-     * "millisecond", "second", "minute", "hour", "dayofweek", "day", "dayofyear", "week",
-     * "week(monday)", "week(tuesday)", "week(wednesday)", "week(thursday)", "week(friday)",
-     * "week(saturday)", "week(sunday)", "isoweek", "month", "quarter", "year", and "isoyear".
+     *   "millisecond", "second", "minute", "hour", "dayofweek", "day", "dayofyear", "week",
+     *   "week(monday)", "week(tuesday)", "week(wednesday)", "week(thursday)", "week(friday)",
+     *   "week(saturday)", "week(sunday)", "isoweek", "month", "quarter", "year", and "isoyear".
      * @param timezone The timezone expression to use for extraction.Valid values are from the TZ
-     * database (for example, "America/Los_Angeles") or in the format "Etc/GMT-1". Defaults to "UTC"
-     * if not specified.
+     *   database (for example, "America/Los_Angeles") or in the format "Etc/GMT-1". Defaults to
+     *   "UTC" if not specified.
      * @return A new [Expression] representing the extracted part.
      */
     @JvmStatic
     fun timestampExtractWithTimezone(
       timestamp: Expression,
       part: String,
-      timezone: String
+      timezone: String,
     ): Expression = timestampExtractWithTimezone(timestamp, constant(part), constant(timezone))
 
     /**
@@ -5401,19 +5403,19 @@ abstract class Expression internal constructor() {
      *
      * @param fieldName The name of the field containing the timestamp.
      * @param part The part to extract from the timestamp. Valid values are "microsecond",
-     * "millisecond", "second", "minute", "hour", "dayofweek", "day", "dayofyear", "week",
-     * "week(monday)", "week(tuesday)", "week(wednesday)", "week(thursday)", "week(friday)",
-     * "week(saturday)", "week(sunday)", "isoweek", "month", "quarter", "year", and "isoyear".
+     *   "millisecond", "second", "minute", "hour", "dayofweek", "day", "dayofyear", "week",
+     *   "week(monday)", "week(tuesday)", "week(wednesday)", "week(thursday)", "week(friday)",
+     *   "week(saturday)", "week(sunday)", "isoweek", "month", "quarter", "year", and "isoyear".
      * @param timezone The timezone expression to use for extraction.Valid values are from the TZ
-     * database (for example, "America/Los_Angeles") or in the format "Etc/GMT-1". Defaults to "UTC"
-     * if not specified.
+     *   database (for example, "America/Los_Angeles") or in the format "Etc/GMT-1". Defaults to
+     *   "UTC" if not specified.
      * @return A new [Expression] representing the extracted part.
      */
     @JvmStatic
     fun timestampExtractWithTimezone(
       fieldName: String,
       part: Expression,
-      timezone: String
+      timezone: String,
     ): Expression = timestampExtractWithTimezone(field(fieldName), part, constant(timezone))
 
     /**
@@ -5426,19 +5428,19 @@ abstract class Expression internal constructor() {
      *
      * @param fieldName The name of the field containing the timestamp.
      * @param part The part to extract from the timestamp. Valid values are "microsecond",
-     * "millisecond", "second", "minute", "hour", "dayofweek", "day", "dayofyear", "week",
-     * "week(monday)", "week(tuesday)", "week(wednesday)", "week(thursday)", "week(friday)",
-     * "week(saturday)", "week(sunday)", "isoweek", "month", "quarter", "year", and "isoyear".
+     *   "millisecond", "second", "minute", "hour", "dayofweek", "day", "dayofyear", "week",
+     *   "week(monday)", "week(tuesday)", "week(wednesday)", "week(thursday)", "week(friday)",
+     *   "week(saturday)", "week(sunday)", "isoweek", "month", "quarter", "year", and "isoyear".
      * @param timezone The timezone expression to use for extraction.Valid values are from the TZ
-     * database (for example, "America/Los_Angeles") or in the format "Etc/GMT-1". Defaults to "UTC"
-     * if not specified.
+     *   database (for example, "America/Los_Angeles") or in the format "Etc/GMT-1". Defaults to
+     *   "UTC" if not specified.
      * @return A new [Expression] representing the extracted part.
      */
     @JvmStatic
     fun timestampExtractWithTimezone(
       fieldName: String,
       part: String,
-      timezone: String
+      timezone: String,
     ): Expression =
       timestampExtractWithTimezone(field(fieldName), constant(part), constant(timezone))
 
@@ -5452,19 +5454,19 @@ abstract class Expression internal constructor() {
      *
      * @param timestamp The timestamp expression.
      * @param part The part to extract from the timestamp. Valid values are "microsecond",
-     * "millisecond", "second", "minute", "hour", "dayofweek", "day", "dayofyear", "week",
-     * "week(monday)", "week(tuesday)", "week(wednesday)", "week(thursday)", "week(friday)",
-     * "week(saturday)", "week(sunday)", "isoweek", "month", "quarter", "year", and "isoyear".
+     *   "millisecond", "second", "minute", "hour", "dayofweek", "day", "dayofyear", "week",
+     *   "week(monday)", "week(tuesday)", "week(wednesday)", "week(thursday)", "week(friday)",
+     *   "week(saturday)", "week(sunday)", "isoweek", "month", "quarter", "year", and "isoyear".
      * @param timezone The timezone expression to use for extraction.Valid values are from the TZ
-     * database (for example, "America/Los_Angeles") or in the format "Etc/GMT-1". Defaults to "UTC"
-     * if not specified.
+     *   database (for example, "America/Los_Angeles") or in the format "Etc/GMT-1". Defaults to
+     *   "UTC" if not specified.
      * @return A new [Expression] representing the extracted part.
      */
     @JvmStatic
     fun timestampExtractWithTimezone(
       timestamp: Expression,
       part: String,
-      timezone: Expression
+      timezone: Expression,
     ): Expression = timestampExtractWithTimezone(timestamp, constant(part), timezone)
 
     /**
@@ -5477,19 +5479,19 @@ abstract class Expression internal constructor() {
      *
      * @param fieldName The name of the field containing the timestamp.
      * @param part The part to extract from the timestamp. Valid values are "microsecond",
-     * "millisecond", "second", "minute", "hour", "dayofweek", "day", "dayofyear", "week",
-     * "week(monday)", "week(tuesday)", "week(wednesday)", "week(thursday)", "week(friday)",
-     * "week(saturday)", "week(sunday)", "isoweek", "month", "quarter", "year", and "isoyear".
+     *   "millisecond", "second", "minute", "hour", "dayofweek", "day", "dayofyear", "week",
+     *   "week(monday)", "week(tuesday)", "week(wednesday)", "week(thursday)", "week(friday)",
+     *   "week(saturday)", "week(sunday)", "isoweek", "month", "quarter", "year", and "isoyear".
      * @param timezone The timezone expression to use for extraction.Valid values are from the TZ
-     * database (for example, "America/Los_Angeles") or in the format "Etc/GMT-1". Defaults to "UTC"
-     * if not specified.
+     *   database (for example, "America/Los_Angeles") or in the format "Etc/GMT-1". Defaults to
+     *   "UTC" if not specified.
      * @return A new [Expression] representing the extracted part.
      */
     @JvmStatic
     fun timestampExtractWithTimezone(
       fieldName: String,
       part: Expression,
-      timezone: Expression
+      timezone: Expression,
     ): Expression = timestampExtractWithTimezone(field(fieldName), part, timezone)
 
     /**
@@ -5502,19 +5504,19 @@ abstract class Expression internal constructor() {
      *
      * @param fieldName The name of the field containing the timestamp.
      * @param part The part to extract from the timestamp. Valid values are "microsecond",
-     * "millisecond", "second", "minute", "hour", "dayofweek", "day", "dayofyear", "week",
-     * "week(monday)", "week(tuesday)", "week(wednesday)", "week(thursday)", "week(friday)",
-     * "week(saturday)", "week(sunday)", "isoweek", "month", "quarter", "year", and "isoyear".
+     *   "millisecond", "second", "minute", "hour", "dayofweek", "day", "dayofyear", "week",
+     *   "week(monday)", "week(tuesday)", "week(wednesday)", "week(thursday)", "week(friday)",
+     *   "week(saturday)", "week(sunday)", "isoweek", "month", "quarter", "year", and "isoyear".
      * @param timezone The timezone expression to use for extraction.Valid values are from the TZ
-     * database (for example, "America/Los_Angeles") or in the format "Etc/GMT-1". Defaults to "UTC"
-     * if not specified.
+     *   database (for example, "America/Los_Angeles") or in the format "Etc/GMT-1". Defaults to
+     *   "UTC" if not specified.
      * @return A new [Expression] representing the extracted part.
      */
     @JvmStatic
     fun timestampExtractWithTimezone(
       fieldName: String,
       part: String,
-      timezone: Expression
+      timezone: Expression,
     ): Expression = timestampExtractWithTimezone(field(fieldName), constant(part), timezone)
 
     /**
@@ -5996,7 +5998,7 @@ abstract class Expression internal constructor() {
       FunctionExpression(
         "array",
         evaluateArray,
-        elements.map(::toExprOrConstant).toTypedArray<Expression>()
+        elements.map(::toExprOrConstant).toTypedArray<Expression>(),
       )
 
     /**
@@ -6026,7 +6028,7 @@ abstract class Expression internal constructor() {
     fun arrayConcat(
       firstArray: Expression,
       secondArray: Expression,
-      vararg otherArrays: Any
+      vararg otherArrays: Any,
     ): Expression =
       FunctionExpression("array_concat", evaluateArrayConcat, firstArray, secondArray, *otherArrays)
 
@@ -6064,14 +6066,14 @@ abstract class Expression internal constructor() {
     fun arrayConcat(
       firstArrayField: String,
       secondArray: Expression,
-      vararg otherArrays: Any
+      vararg otherArrays: Any,
     ): Expression =
       FunctionExpression(
         "array_concat",
         evaluateArrayConcat,
         firstArrayField,
         secondArray,
-        *otherArrays
+        *otherArrays,
       )
 
     /**
@@ -6091,14 +6093,14 @@ abstract class Expression internal constructor() {
     fun arrayConcat(
       firstArrayField: String,
       secondArray: Any,
-      vararg otherArrays: Any
+      vararg otherArrays: Any,
     ): Expression =
       FunctionExpression(
         "array_concat",
         evaluateArrayConcat,
         firstArrayField,
         secondArray,
-        *otherArrays
+        *otherArrays,
       )
 
     /**
@@ -6185,7 +6187,7 @@ abstract class Expression internal constructor() {
         notImplemented,
         array,
         constant(elementAlias),
-        transform
+        transform,
       )
 
     /**
@@ -6205,14 +6207,14 @@ abstract class Expression internal constructor() {
     fun arrayTransform(
       arrayFieldName: String,
       elementAlias: String,
-      transform: Expression
+      transform: Expression,
     ): Expression =
       FunctionExpression(
         "array_transform",
         notImplemented,
         arrayFieldName,
         constant(elementAlias),
-        transform
+        transform,
       )
 
     /**
@@ -6235,7 +6237,7 @@ abstract class Expression internal constructor() {
       array: Expression,
       elementAlias: String,
       indexAlias: String,
-      transform: Expression
+      transform: Expression,
     ): Expression =
       FunctionExpression(
         "array_transform",
@@ -6243,7 +6245,7 @@ abstract class Expression internal constructor() {
         array,
         constant(elementAlias),
         constant(indexAlias),
-        transform
+        transform,
       )
 
     /**
@@ -6266,7 +6268,7 @@ abstract class Expression internal constructor() {
       arrayFieldName: String,
       elementAlias: String,
       indexAlias: String,
-      transform: Expression
+      transform: Expression,
     ): Expression =
       FunctionExpression(
         "array_transform",
@@ -6274,7 +6276,7 @@ abstract class Expression internal constructor() {
         arrayFieldName,
         constant(elementAlias),
         constant(indexAlias),
-        transform
+        transform,
       )
 
     /**
@@ -6361,7 +6363,7 @@ abstract class Expression internal constructor() {
         notImplemented,
         array,
         toExprOrConstant(offset),
-        toExprOrConstant(length)
+        toExprOrConstant(length),
       )
 
     /**
@@ -6384,7 +6386,7 @@ abstract class Expression internal constructor() {
         notImplemented,
         arrayFieldName,
         toExprOrConstant(offset),
-        toExprOrConstant(length)
+        toExprOrConstant(length),
       )
 
     /**
@@ -6407,7 +6409,7 @@ abstract class Expression internal constructor() {
         notImplemented,
         array,
         toExprOrConstant(offset),
-        toExprOrConstant(length)
+        toExprOrConstant(length),
       )
 
     /**
@@ -6430,7 +6432,7 @@ abstract class Expression internal constructor() {
         notImplemented,
         arrayFieldName,
         toExprOrConstant(offset),
-        toExprOrConstant(length)
+        toExprOrConstant(length),
       )
 
     /**
@@ -6558,7 +6560,7 @@ abstract class Expression internal constructor() {
         "array_contains_all",
         evaluateArrayContainsAll,
         array,
-        arrayExpression
+        arrayExpression,
       )
 
     /**
@@ -6579,7 +6581,7 @@ abstract class Expression internal constructor() {
         "array_contains_all",
         evaluateArrayContainsAll,
         arrayFieldName,
-        array(values)
+        array(values),
       )
 
     /**
@@ -6600,7 +6602,7 @@ abstract class Expression internal constructor() {
         "array_contains_all",
         evaluateArrayContainsAll,
         arrayFieldName,
-        arrayExpression
+        arrayExpression,
       )
 
     /**
@@ -6621,7 +6623,7 @@ abstract class Expression internal constructor() {
         "array_contains_any",
         evaluateArrayContainsAny,
         array,
-        array(values)
+        array(values),
       )
 
     /**
@@ -6643,7 +6645,7 @@ abstract class Expression internal constructor() {
         "array_contains_any",
         evaluateArrayContainsAny,
         array,
-        arrayExpression
+        arrayExpression,
       )
 
     /**
@@ -6664,7 +6666,7 @@ abstract class Expression internal constructor() {
         "array_contains_any",
         evaluateArrayContainsAny,
         arrayFieldName,
-        array(values)
+        array(values),
       )
 
     /**
@@ -6685,7 +6687,7 @@ abstract class Expression internal constructor() {
         "array_contains_any",
         evaluateArrayContainsAny,
         arrayFieldName,
-        arrayExpression
+        arrayExpression,
       )
 
     /**
@@ -6742,7 +6744,7 @@ abstract class Expression internal constructor() {
      * ```
      *
      * @param arrayFieldName The name of the field containing an array to get the first element
-     * from.
+     *   from.
      * @return A new [Expression] representing the first element.
      */
     @JvmStatic
@@ -6790,7 +6792,7 @@ abstract class Expression internal constructor() {
      * ```
      *
      * @param arrayFieldName The name of the field containing an array to get the first `n` elements
-     * from.
+     *   from.
      * @param n An expression evaluating to the number of elements to return.
      * @return A new [Expression] representing the first `n` elements.
      */
@@ -6807,7 +6809,7 @@ abstract class Expression internal constructor() {
      * ```
      *
      * @param arrayFieldName The name of the field containing an array to get the first `n` elements
-     * from.
+     *   from.
      * @param n The number of elements to return.
      * @return A new [Expression] representing the first `n` elements.
      */
@@ -6886,7 +6888,7 @@ abstract class Expression internal constructor() {
      * ```
      *
      * @param arrayFieldName The name of the field containing an array to get the last `n` elements
-     * from.
+     *   from.
      * @param n An expression evaluating to the number of elements to return.
      * @return A new [Expression] representing the last `n` elements.
      */
@@ -6903,7 +6905,7 @@ abstract class Expression internal constructor() {
      * ```
      *
      * @param arrayFieldName The name of the field containing an array to get the last `n` elements
-     * from.
+     *   from.
      * @param n The number of elements to return.
      * @return A new [Expression] representing the last `n` elements.
      */
@@ -6935,7 +6937,7 @@ abstract class Expression internal constructor() {
      * ```
      *
      * @param arrayFieldName The name of the field containing an array to get the minimum element
-     * from.
+     *   from.
      * @return A new [Expression] representing the minimum element.
      */
     @JvmStatic
@@ -6992,7 +6994,7 @@ abstract class Expression internal constructor() {
      * ```
      *
      * @param arrayFieldName The name of the field containing an array to get the first `n` smallest
-     * elements from.
+     *   elements from.
      * @param n An expression evaluating to the number of elements to return.
      * @return A new [Expression] representing the first `n` smallest elements.
      */
@@ -7012,7 +7014,7 @@ abstract class Expression internal constructor() {
      * ```
      *
      * @param arrayFieldName The name of the field containing an array to get the first `n` smallest
-     * elements from.
+     *   elements from.
      * @param n The number of elements to return.
      * @return A new [Expression] representing the first `n` smallest elements.
      */
@@ -7044,7 +7046,7 @@ abstract class Expression internal constructor() {
      * ```
      *
      * @param arrayFieldName The name of the field containing an array to get the maximum element
-     * from.
+     *   from.
      * @return A new [Expression] representing the maximum element.
      */
     @JvmStatic
@@ -7101,7 +7103,7 @@ abstract class Expression internal constructor() {
      * ```
      *
      * @param arrayFieldName The name of the field containing an array to get the first `n` largest
-     * elements from.
+     *   elements from.
      * @param n The number of elements to return.
      * @return A new [Expression] representing the first `n` largest elements.
      */
@@ -7121,7 +7123,7 @@ abstract class Expression internal constructor() {
      * ```
      *
      * @param arrayFieldName The name of the field containing an array to get the first `n` largest
-     * elements from.
+     *   elements from.
      * @param n An expression evaluating to the number of elements to return.
      * @return A new [Expression] representing the first `n` largest elements.
      */
@@ -7149,7 +7151,7 @@ abstract class Expression internal constructor() {
         evaluateArrayIndexOf,
         array,
         toExprOrConstant(value),
-        constant("first")
+        constant("first"),
       )
 
     /**
@@ -7162,7 +7164,7 @@ abstract class Expression internal constructor() {
      * ```
      *
      * @param arrayFieldName The name of the field containing an array to get the index of the value
-     * from.
+     *   from.
      * @param value The value to search for.
      * @return A new [Expression] representing the index of the value.
      */
@@ -7173,7 +7175,7 @@ abstract class Expression internal constructor() {
         evaluateArrayIndexOf,
         arrayFieldName,
         toExprOrConstant(value),
-        constant("first")
+        constant("first"),
       )
 
     /**
@@ -7196,7 +7198,7 @@ abstract class Expression internal constructor() {
         evaluateArrayIndexOf,
         array,
         toExprOrConstant(value),
-        constant("last")
+        constant("last"),
       )
 
     /**
@@ -7209,7 +7211,7 @@ abstract class Expression internal constructor() {
      * ```
      *
      * @param arrayFieldName The name of the field containing an array to get the last index of the
-     * value from.
+     *   value from.
      * @param value The value to search for.
      * @return A new [Expression] representing the last index of the value.
      */
@@ -7220,7 +7222,7 @@ abstract class Expression internal constructor() {
         evaluateArrayIndexOf,
         arrayFieldName,
         toExprOrConstant(value),
-        constant("last")
+        constant("last"),
       )
 
     /**
@@ -7242,7 +7244,7 @@ abstract class Expression internal constructor() {
         "array_index_of_all",
         evaluateArrayIndexOfAll,
         array,
-        toExprOrConstant(value)
+        toExprOrConstant(value),
       )
 
     /**
@@ -7255,7 +7257,7 @@ abstract class Expression internal constructor() {
      * ```
      *
      * @param arrayFieldName The name of the field containing an array to get the indices of the
-     * value from.
+     *   value from.
      * @param value The value to search for.
      * @return A new [Expression] representing the list of indices.
      */
@@ -7265,7 +7267,7 @@ abstract class Expression internal constructor() {
         "array_index_of_all",
         evaluateArrayIndexOfAll,
         arrayFieldName,
-        toExprOrConstant(value)
+        toExprOrConstant(value),
       )
 
     /**
@@ -7353,7 +7355,7 @@ abstract class Expression internal constructor() {
     fun conditional(
       condition: BooleanExpression,
       thenExpr: Expression,
-      elseExpr: Expression
+      elseExpr: Expression,
     ): Expression = FunctionExpression("conditional", evaluateCond, condition, thenExpr, elseExpr)
 
     /**
@@ -7421,7 +7423,7 @@ abstract class Expression internal constructor() {
      *
      * @param tryExpr The try expression.
      * @param catchExpr The catch expression that will be evaluated and returned if the [tryExpr]
-     * produces an error.
+     *   produces an error.
      * @return A new [Expression] representing the ifError operation.
      */
     @JvmStatic
@@ -7442,7 +7444,7 @@ abstract class Expression internal constructor() {
      *
      * @param tryExpr The try boolean expression.
      * @param catchExpr The catch boolean expression that will be evaluated and returned if the
-     * [tryExpr] produces an error.
+     *   [tryExpr] produces an error.
      * @return A new [BooleanExpression] representing the ifError operation.
      */
     @JvmStatic
@@ -7529,7 +7531,7 @@ abstract class Expression internal constructor() {
      *
      * @param ifFieldName The field to check for absence.
      * @param elseExpr The expression that will be evaluated and returned if [ifFieldName] is
-     * absent.
+     *   absent.
      * @return A new [Expression] representing the ifAbsent operation.
      */
     @JvmStatic
@@ -7815,16 +7817,16 @@ abstract class Expression internal constructor() {
      *
      * Note: This Expression can only be used within a `Search` stage.
      *
+     * @param fieldName Specifies the field in the document which contains the first GeoPoint for
+     *   distance computation.
+     * @param location Compute distance to this GeoPoint.
      * @example
+     *
      * ```kotlin
      * db.pipeline().collection("restaurants").search(
      *   SearchStage(query = documentMatches("waffles"), sort = arrayOf(geoDistance("location", GeoPoint(37.0, -122.0)).ascending()))
      * )
      * ```
-     *
-     * @param fieldName Specifies the field in the document which contains the first GeoPoint for
-     * distance computation.
-     * @param location Compute distance to this GeoPoint.
      */
     @JvmStatic
     fun geoDistance(fieldName: String, location: GeoPoint): Expression =
@@ -7836,16 +7838,16 @@ abstract class Expression internal constructor() {
      *
      * Note: This Expression can only be used within a `Search` stage.
      *
+     * @param field Specifies the field in the document which contains the first GeoPoint for
+     *   distance computation.
+     * @param location Compute distance to this GeoPoint.
      * @example
+     *
      * ```kotlin
      * db.pipeline().collection("restaurants").search(
      *   SearchStage(query = documentMatches("waffles"), sort = arrayOf(geoDistance(field("location"), GeoPoint(37.0, -122.0)).ascending()))
      * )
      * ```
-     *
-     * @param field Specifies the field in the document which contains the first GeoPoint for
-     * distance computation.
-     * @param location Compute distance to this GeoPoint.
      */
     @JvmStatic
     fun geoDistance(field: Field, location: GeoPoint): Expression =
@@ -7856,14 +7858,14 @@ abstract class Expression internal constructor() {
      *
      * Note: This Expression can only be used within a `Search` stage.
      *
+     * @param rquery Define the search query using the search DSL.
      * @example
+     *
      * ```kotlin
      * db.pipeline().collection("restaurants").search(
      *   SearchStage(query = documentMatches("waffles OR pancakes"))
      * )
      * ```
-     *
-     * @param rquery Define the search query using the search DSL.
      */
     @JvmStatic
     fun documentMatches(rquery: String): BooleanExpression =
@@ -7915,7 +7917,9 @@ abstract class Expression internal constructor() {
      * not set or does not contain any text predicates, then this score will always be `0`.
      *
      * Note: This Expression can only be used within a `Search` stage.
+     *
      * @example
+     *
      * ```kotlin
      * db.pipeline().collection("restaurants").search(
      *   SearchStage(query = documentMatches("waffles"), sort = arrayOf(score().descending()))
@@ -8202,7 +8206,7 @@ abstract class Expression internal constructor() {
    *
    * @param alias The alias to assign to this expression.
    * @return A [AliasedExpression] that wraps this expression and associates it with the provided
-   * alias.
+   *   alias.
    */
   open fun alias(alias: String): AliasedExpression = AliasedExpression(alias, this)
 
@@ -8528,7 +8532,7 @@ abstract class Expression internal constructor() {
    *
    * @param exponent The numeric power to raise this numeric expression.
    * @return A new [Expression] representing a numeric result from raising this numeric expression
-   * to the power of [exponent].
+   *   to the power of [exponent].
    */
   fun pow(exponent: Number): Expression = Companion.pow(this, exponent)
 
@@ -8543,7 +8547,7 @@ abstract class Expression internal constructor() {
    *
    * @param exponent The numeric power to raise this numeric expression.
    * @return A new [Expression] representing a numeric result from raising this numeric expression
-   * to the power of [exponent].
+   *   to the power of [exponent].
    */
   fun pow(exponent: Expression): Expression = Companion.pow(this, exponent)
 
@@ -8607,7 +8611,7 @@ abstract class Expression internal constructor() {
    * ```
    *
    * @param arrayExpression An expression that evaluates to an array, whose elements to check for
-   * equality to the input.
+   *   equality to the input.
    * @return A new [BooleanExpression] representing the 'IN' comparison.
    */
   fun equalAny(arrayExpression: Expression): BooleanExpression =
@@ -8637,7 +8641,7 @@ abstract class Expression internal constructor() {
    * ```
    *
    * @param arrayExpression An expression that evaluates to an array, whose elements to check for
-   * equality to the input.
+   *   equality to the input.
    * @return A new [BooleanExpression] representing the 'NOT IN' comparison.
    */
   fun notEqualAny(arrayExpression: Expression): BooleanExpression =
@@ -8734,7 +8738,7 @@ abstract class Expression internal constructor() {
    *
    * @param type The type to check for.
    * @return A new [BooleanExpression] that evaluates to true if the expression's result is of the
-   * given type, false otherwise.
+   *   given type, false otherwise.
    */
   fun isType(type: String): BooleanExpression = Companion.isType(this, type)
 
@@ -9029,6 +9033,7 @@ abstract class Expression internal constructor() {
    * // reverse the field "filename": "abc.txt" => "txt.cba"
    * field("filename").stringReverse()
    * ```
+   *
    * @return A new [Expression] representing the 'stringReverse' operation.
    */
   fun stringReverse() = Companion.stringReverse(this)
@@ -9466,7 +9471,7 @@ abstract class Expression internal constructor() {
    *
    * - Only performs shallow updates to the map.
    * - Setting a value to `null` will retain the key with a `null` value. To remove a key entirely,
-   * use `mapRemove`.
+   *   use `mapRemove`.
    *
    * ```kotlin
    * // Set the 'category' key to the value of the 'newCategory' field.
@@ -9759,7 +9764,7 @@ abstract class Expression internal constructor() {
    * ```
    *
    * @param unit The expression representing the unit of time to add. Valid units include
-   * "microsecond", "millisecond", "second", "minute", "hour" and "day".
+   *   "microsecond", "millisecond", "second", "minute", "hour" and "day".
    * @param amount The expression representing the amount of time to add.
    * @return A new [Expression] representing the resulting timestamp.
    */
@@ -9775,7 +9780,7 @@ abstract class Expression internal constructor() {
    * ```
    *
    * @param unit The unit of time to add. Valid units include "microsecond", "millisecond",
-   * "second", "minute", "hour" and "day".
+   *   "second", "minute", "hour" and "day".
    * @param amount The amount of time to add.
    * @return A new [Expression] representing the resulting timestamp.
    */
@@ -9791,9 +9796,9 @@ abstract class Expression internal constructor() {
    * ```
    *
    * @param granularity The granularity to truncate to. Valid values are "microsecond",
-   * "millisecond", "second", "minute", "hour", "day", "week", "week(monday)", "week(tuesday)",
-   * "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
-   * "isoweek", "month", "quarter", "year", and "isoyear".
+   *   "millisecond", "second", "minute", "hour", "day", "week", "week(monday)", "week(tuesday)",
+   *   "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
+   *   "isoweek", "month", "quarter", "year", and "isoyear".
    * @return A new [Expression] representing the truncated timestamp.
    */
   fun timestampTruncate(granularity: String): Expression =
@@ -9808,9 +9813,9 @@ abstract class Expression internal constructor() {
    * ```
    *
    * @param granularity The granularity expression to truncate to. Valid values are "microsecond",
-   * "millisecond", "second", "minute", "hour", "day", "week", "week(monday)", "week(tuesday)",
-   * "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
-   * "isoweek", "month", "quarter", "year", and "isoyear".
+   *   "millisecond", "second", "minute", "hour", "day", "week", "week(monday)", "week(tuesday)",
+   *   "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
+   *   "isoweek", "month", "quarter", "year", and "isoyear".
    * @return A new [Expression] representing the truncated timestamp.
    */
   fun timestampTruncate(granularity: Expression): Expression =
@@ -9827,11 +9832,11 @@ abstract class Expression internal constructor() {
    * ```
    *
    * @param granularity The granularity to truncate to. Valid values are "microsecond",
-   * "millisecond", "second", "minute", "hour", "day", "week", "week(monday)", "week(tuesday)",
-   * "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
-   * "isoweek", "month", "quarter", "year", and "isoyear".
+   *   "millisecond", "second", "minute", "hour", "day", "week", "week(monday)", "week(tuesday)",
+   *   "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
+   *   "isoweek", "month", "quarter", "year", and "isoyear".
    * @param timezone The timezone to use for truncation. Valid values are from the TZ database (for
-   * example, "America/Los_Angeles") or in the format "Etc/GMT-1".
+   *   example, "America/Los_Angeles") or in the format "Etc/GMT-1".
    * @return A new [Expression] representing the truncated timestamp.
    */
   fun timestampTruncateWithTimezone(granularity: String, timezone: String): Expression =
@@ -9848,11 +9853,11 @@ abstract class Expression internal constructor() {
    * ```
    *
    * @param granularity The granularity expression to truncate to. Valid values are "microsecond",
-   * "millisecond", "second", "minute", "hour", "day", "week", "week(monday)", "week(tuesday)",
-   * "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
-   * "isoweek", "month", "quarter", "year", and "isoyear".
+   *   "millisecond", "second", "minute", "hour", "day", "week", "week(monday)", "week(tuesday)",
+   *   "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
+   *   "isoweek", "month", "quarter", "year", and "isoyear".
    * @param timezone The timezone to use for truncation. Valid values are from the TZ database (for
-   * example, "America/Los_Angeles") or in the format "Etc/GMT-1".
+   *   example, "America/Los_Angeles") or in the format "Etc/GMT-1".
    * @return A new [Expression] representing the truncated timestamp.
    */
   fun timestampTruncateWithTimezone(granularity: Expression, timezone: String): Expression =
@@ -9869,11 +9874,11 @@ abstract class Expression internal constructor() {
    * ```
    *
    * @param granularity The granularity to truncate to. Valid values are "microsecond",
-   * "millisecond", "second", "minute", "hour", "day", "week", "week(monday)", "week(tuesday)",
-   * "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
-   * "isoweek", "month", "quarter", "year", and "isoyear".
+   *   "millisecond", "second", "minute", "hour", "day", "week", "week(monday)", "week(tuesday)",
+   *   "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
+   *   "isoweek", "month", "quarter", "year", and "isoyear".
    * @param timezone The timezone expression to use for truncation. Valid values are from the TZ
-   * database (for example, "America/Los_Angeles") or in the format "Etc/GMT-1".
+   *   database (for example, "America/Los_Angeles") or in the format "Etc/GMT-1".
    * @return A new [Expression] representing the truncated timestamp.
    */
   fun timestampTruncateWithTimezone(granularity: String, timezone: Expression): Expression =
@@ -9890,11 +9895,11 @@ abstract class Expression internal constructor() {
    * ```
    *
    * @param granularity The granularity expression to truncate to. Valid values are "microsecond",
-   * "millisecond", "second", "minute", "hour", "day", "week", "week(monday)", "week(tuesday)",
-   * "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
-   * "isoweek", "month", "quarter", "year", and "isoyear".
+   *   "millisecond", "second", "minute", "hour", "day", "week", "week(monday)", "week(tuesday)",
+   *   "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
+   *   "isoweek", "month", "quarter", "year", and "isoyear".
    * @param timezone The timezone expression to use for truncation. Valid values are from the TZ
-   * database (for example, "America/Los_Angeles") or in the format "Etc/GMT-1".
+   *   database (for example, "America/Los_Angeles") or in the format "Etc/GMT-1".
    * @return A new [Expression] representing the truncated timestamp.
    */
   fun timestampTruncateWithTimezone(granularity: Expression, timezone: Expression): Expression =
@@ -9910,7 +9915,7 @@ abstract class Expression internal constructor() {
    *
    * @param start The starting timestamp expression.
    * @param unit The unit of time for the difference. Valid values include "microsecond",
-   * "millisecond", "second", "minute", "hour" and "day".
+   *   "millisecond", "second", "minute", "hour" and "day".
    * @return A new [Expression] representing the difference.
    */
   fun timestampDiff(start: Expression, unit: Expression): Expression =
@@ -9926,7 +9931,7 @@ abstract class Expression internal constructor() {
    *
    * @param start The starting timestamp expression.
    * @param unit The unit of time for the difference. Valid values include "microsecond",
-   * "millisecond", "second", "minute", "hour" and "day".
+   *   "millisecond", "second", "minute", "hour" and "day".
    * @return A new [Expression] representing the difference.
    */
   fun timestampDiff(start: Expression, unit: String): Expression =
@@ -9942,7 +9947,7 @@ abstract class Expression internal constructor() {
    *
    * @param startFieldName The starting timestamp field name.
    * @param unit The unit of time for the difference. Valid values include "microsecond",
-   * "millisecond", "second", "minute", "hour" and "day".
+   *   "millisecond", "second", "minute", "hour" and "day".
    * @return A new [Expression] representing the difference.
    */
   fun timestampDiff(startFieldName: String, unit: String): Expression =
@@ -9957,9 +9962,9 @@ abstract class Expression internal constructor() {
    * ```
    *
    * @param part The part to extract. Valid values are "microsecond", "millisecond", "second",
-   * "minute", "hour", "dayofweek", "day", "dayofyear", "week", "week(monday)", "week(tuesday)",
-   * "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
-   * "isoweek", "month", "quarter", "year", and "isoyear".
+   *   "minute", "hour", "dayofweek", "day", "dayofyear", "week", "week(monday)", "week(tuesday)",
+   *   "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
+   *   "isoweek", "month", "quarter", "year", and "isoyear".
    * @return A new [Expression] representing the extracted part.
    */
   fun timestampExtract(part: Expression): Expression = Expression.timestampExtract(this, part)
@@ -9973,9 +9978,9 @@ abstract class Expression internal constructor() {
    * ```
    *
    * @param part The part to extract. Valid values are "microsecond", "millisecond", "second",
-   * "minute", "hour", "dayofweek", "day", "dayofyear", "week", "week(monday)", "week(tuesday)",
-   * "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
-   * "isoweek", "month", "quarter", "year", and "isoyear".
+   *   "minute", "hour", "dayofweek", "day", "dayofyear", "week", "week(monday)", "week(tuesday)",
+   *   "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
+   *   "isoweek", "month", "quarter", "year", and "isoyear".
    * @return A new [Expression] representing the extracted part.
    */
   fun timestampExtract(part: String): Expression = Expression.timestampExtract(this, part)
@@ -9990,12 +9995,12 @@ abstract class Expression internal constructor() {
    * ```
    *
    * @param part The part to extract. Valid values are "microsecond", "millisecond", "second",
-   * "minute", "hour", "dayofweek", "day", "dayofyear", "week", "week(monday)", "week(tuesday)",
-   * "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
-   * "isoweek", "month", "quarter", "year", and "isoyear".
+   *   "minute", "hour", "dayofweek", "day", "dayofyear", "week", "week(monday)", "week(tuesday)",
+   *   "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
+   *   "isoweek", "month", "quarter", "year", and "isoyear".
    * @param timezone The timezone to use for extraction. Valid values are from the TZ database (for
-   * example, "America/Los_Angeles") or in the format "Etc/GMT-1". Defaults to "UTC" if not
-   * specified.
+   *   example, "America/Los_Angeles") or in the format "Etc/GMT-1". Defaults to "UTC" if not
+   *   specified.
    * @return A new [Expression] representing the extracted part.
    */
   fun timestampExtractWithTimezone(part: Expression, timezone: String): Expression =
@@ -10011,12 +10016,12 @@ abstract class Expression internal constructor() {
    * ```
    *
    * @param part The part to extract. Valid values are "microsecond", "millisecond", "second",
-   * "minute", "hour", "dayofweek", "day", "dayofyear", "week", "week(monday)", "week(tuesday)",
-   * "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
-   * "isoweek", "month", "quarter", "year", and "isoyear".
+   *   "minute", "hour", "dayofweek", "day", "dayofyear", "week", "week(monday)", "week(tuesday)",
+   *   "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
+   *   "isoweek", "month", "quarter", "year", and "isoyear".
    * @param timezone The timezone to use for extraction. Valid values are from the TZ database (for
-   * example, "America/Los_Angeles") or in the format "Etc/GMT-1". Defaults to "UTC" if not
-   * specified.
+   *   example, "America/Los_Angeles") or in the format "Etc/GMT-1". Defaults to "UTC" if not
+   *   specified.
    * @return A new [Expression] representing the extracted part.
    */
   fun timestampExtractWithTimezone(part: String, timezone: String): Expression =
@@ -10033,12 +10038,12 @@ abstract class Expression internal constructor() {
    * ```
    *
    * @param part The part to extract. Valid values are "microsecond", "millisecond", "second",
-   * "minute", "hour", "dayofweek", "day", "dayofyear", "week", "week(monday)", "week(tuesday)",
-   * "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
-   * "isoweek", "month", "quarter", "year", and "isoyear".
+   *   "minute", "hour", "dayofweek", "day", "dayofyear", "week", "week(monday)", "week(tuesday)",
+   *   "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
+   *   "isoweek", "month", "quarter", "year", and "isoyear".
    * @param timezone The timezone expression to use for extraction. Valid values are from the TZ
-   * database (for example, "America/Los_Angeles") or in the format "Etc/GMT-1". Defaults to "UTC"
-   * if not specified.
+   *   database (for example, "America/Los_Angeles") or in the format "Etc/GMT-1". Defaults to "UTC"
+   *   if not specified.
    * @return A new [Expression] representing the extracted part.
    */
   fun timestampExtractWithTimezone(part: Expression, timezone: Expression): Expression =
@@ -10055,12 +10060,12 @@ abstract class Expression internal constructor() {
    * ```
    *
    * @param part The part to extract. Valid values are "microsecond", "millisecond", "second",
-   * "minute", "hour", "dayofweek", "day", "dayofyear", "week", "week(monday)", "week(tuesday)",
-   * "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
-   * "isoweek", "month", "quarter", "year", and "isoyear".
+   *   "minute", "hour", "dayofweek", "day", "dayofyear", "week", "week(monday)", "week(tuesday)",
+   *   "week(wednesday)", "week(thursday)", "week(friday)", "week(saturday)", "week(sunday)",
+   *   "isoweek", "month", "quarter", "year", and "isoyear".
    * @param timezone The timezone expression to use for extraction. Valid values are from the TZ
-   * database (for example, "America/Los_Angeles") or in the format "Etc/GMT-1". Defaults to "UTC"
-   * if not specified.
+   *   database (for example, "America/Los_Angeles") or in the format "Etc/GMT-1". Defaults to "UTC"
+   *   if not specified.
    * @return A new [Expression] representing the extracted part.
    */
   fun timestampExtractWithTimezone(part: String, timezone: Expression): Expression =
@@ -10075,7 +10080,7 @@ abstract class Expression internal constructor() {
    * ```
    *
    * @param unit The expression representing the unit of time to subtract. Valid units include
-   * "microsecond", "millisecond", "second", "minute", "hour" and "day".
+   *   "microsecond", "millisecond", "second", "minute", "hour" and "day".
    * @param amount The expression representing the amount of time to subtract.
    * @return A new [Expression] representing the resulting timestamp.
    */
@@ -10091,7 +10096,7 @@ abstract class Expression internal constructor() {
    * ```
    *
    * @param unit The unit of time to subtract. Valid units include "microsecond", "millisecond",
-   * "second", "minute", "hour" and "day".
+   *   "second", "minute", "hour" and "day".
    * @param amount The amount of time to subtract.
    * @return A new [Expression] representing the resulting timestamp.
    */
@@ -10893,7 +10898,7 @@ abstract class Expression internal constructor() {
    * ```
    *
    * @param catchExpr The catch expression that will be evaluated and returned if the this
-   * expression produces an error.
+   *   expression produces an error.
    * @return A new [Expression] representing the ifError operation.
    */
   fun ifError(catchExpr: Expression): Expression = Companion.ifError(this, catchExpr)
@@ -10923,7 +10928,7 @@ abstract class Expression internal constructor() {
    * ```
    *
    * @param elseExpr The expression that will be evaluated and returned if this expression is
-   * absent.
+   *   absent.
    * @return A new [Expression] representing the ifAbsent operation.
    */
   fun ifAbsent(elseExpr: Expression): Expression = Companion.ifAbsent(this, elseExpr)
@@ -10956,7 +10961,7 @@ abstract class Expression internal constructor() {
    * ```
    *
    * @param elseExpression The expression that will be evaluated and returned if this expression is
-   * null.
+   *   null.
    * @return A new [Expression] representing the ifNull operation.
    */
   fun ifNull(elseExpression: Expression): Expression = Companion.ifNull(this, elseExpression)
@@ -11125,7 +11130,9 @@ abstract class Selectable : Expression() {
 class AliasedExpression
 internal constructor(override val alias: String, override val expr: Expression) : Selectable() {
   override fun toProto(userDataReader: UserDataReader): Value = expr.toProto(userDataReader)
+
   override fun evaluateFunction(context: EvaluationContext) = expr.evaluateFunction(context)
+
   override fun canonicalId() = expr.canonicalId()
 
   override fun equals(other: Any?): Boolean {
@@ -11191,8 +11198,7 @@ class Field internal constructor(internal val fieldPath: ModelFieldPath) : Selec
           } else {
             EvaluateResultValue(fieldValue)
           }
-        }
-          ?: EvaluateResultUnset // This value is used if getField() returns null.
+        } ?: EvaluateResultUnset // This value is used if getField() returns null.
     }
   }
 
@@ -11256,37 +11262,37 @@ internal constructor(
   internal val name: String,
   private val function: EvaluateFunction,
   internal val params: Array<out Expression>,
-  private val options: InternalOptions = InternalOptions.EMPTY
+  private val options: InternalOptions = InternalOptions.EMPTY,
 ) : Expression() {
   internal constructor(
     name: String,
     params: List<Expression>,
-    options: InternalOptions = InternalOptions.EMPTY
+    options: InternalOptions = InternalOptions.EMPTY,
   ) : this(name, FunctionRegistry.functions[name] ?: notImplemented, params.toTypedArray(), options)
 
   internal constructor(
     name: String,
-    function: EvaluateFunction
+    function: EvaluateFunction,
   ) : this(name, function, emptyArray())
 
   internal constructor(
     name: String,
     function: EvaluateFunction,
-    param: Expression
+    param: Expression,
   ) : this(name, function, arrayOf(param))
 
   internal constructor(
     name: String,
     function: EvaluateFunction,
     param: Expression,
-    vararg params: Any
+    vararg params: Any,
   ) : this(name, function, arrayOf(param, *toArrayOfExprOrConstant(params)))
 
   internal constructor(
     name: String,
     function: EvaluateFunction,
     param1: Expression,
-    param2: Expression
+    param2: Expression,
   ) : this(name, function, arrayOf(param1, param2))
 
   internal constructor(
@@ -11294,20 +11300,20 @@ internal constructor(
     function: EvaluateFunction,
     param1: Expression,
     param2: Expression,
-    vararg params: Any
+    vararg params: Any,
   ) : this(name, function, arrayOf(param1, param2, *toArrayOfExprOrConstant(params)))
 
   internal constructor(
     name: String,
     function: EvaluateFunction,
-    fieldName: String
+    fieldName: String,
   ) : this(name, function, arrayOf(field(fieldName)))
 
   internal constructor(
     name: String,
     function: EvaluateFunction,
     fieldName: String,
-    vararg params: Any
+    vararg params: Any,
   ) : this(name, function, arrayOf(field(fieldName), *toArrayOfExprOrConstant(params)))
 
   override fun toProto(userDataReader: UserDataReader): Value {
@@ -11392,7 +11398,7 @@ abstract class BooleanExpression : Expression() {
    * This overload will return [BooleanExpression] because the [catchExpr] is a [BooleanExpression].
    *
    * @param catchExpr The catch expression that will be evaluated and returned if the this
-   * expression produces an error.
+   *   expression produces an error.
    * @return A new [BooleanExpression] representing the ifError operation.
    */
   internal fun ifError(catchExpr: BooleanExpression): BooleanExpression =
@@ -11424,47 +11430,47 @@ internal class BooleanFunctionExpression internal constructor(val expr: Expressi
   internal constructor(
     name: String,
     function: EvaluateFunction,
-    params: Array<out Expression>
+    params: Array<out Expression>,
   ) : this(FunctionExpression(name, function, params))
 
   internal constructor(
     name: String,
     function: EvaluateFunction,
-    param: Expression
+    param: Expression,
   ) : this(name, function, arrayOf(param))
 
   internal constructor(
     name: String,
     function: EvaluateFunction,
     param1: Expression,
-    param2: Any
+    param2: Any,
   ) : this(name, function, arrayOf(param1, Expression.toExprOrConstant(param2)))
 
   internal constructor(
     name: String,
     function: EvaluateFunction,
     param: Expression,
-    vararg params: Any
+    vararg params: Any,
   ) : this(name, function, arrayOf(param, *Expression.toArrayOfExprOrConstant(params)))
 
   internal constructor(
     name: String,
     function: EvaluateFunction,
     param1: Expression,
-    param2: Expression
+    param2: Expression,
   ) : this(name, function, arrayOf(param1, param2))
 
   internal constructor(
     name: String,
     function: EvaluateFunction,
-    fieldName: String
+    fieldName: String,
   ) : this(name, function, arrayOf(field(fieldName)))
 
   internal constructor(
     name: String,
     function: EvaluateFunction,
     fieldName: String,
-    vararg params: Any
+    vararg params: Any,
   ) : this(name, function, arrayOf(field(fieldName), *Expression.toArrayOfExprOrConstant(params)))
 
   override fun toProto(userDataReader: UserDataReader): Value = expr.toProto(userDataReader)
@@ -11596,7 +11602,7 @@ class Ordering internal constructor(val expr: Expression, val dir: Direction) {
 
   enum class Direction(val proto: Value) {
     ASCENDING(encodeValue("ascending")),
-    DESCENDING(encodeValue("descending"))
+    DESCENDING(encodeValue("descending")),
   }
 
   internal fun toProto(userDataReader: UserDataReader): Value =
@@ -11612,26 +11618,33 @@ class Ordering internal constructor(val expr: Expression, val dir: Direction) {
 private class Variable(val name: String) : Expression() {
   override fun toProto(userDataReader: UserDataReader): Value =
     Value.newBuilder().setVariableReferenceValue(name).build()
+
   override fun evaluateFunction(context: EvaluationContext): EvaluateDocument =
     { _: MutableDocument ->
       throw NotImplementedError("Variable evaluation not implemented")
     }
+
   override fun canonicalId() = "var($name)"
+
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (other !is Variable) return false
     return name == other.name
   }
+
   override fun hashCode(): Int = name.hashCode()
 }
 
 private class PipelineValueExpression(val pipeline: Pipeline) : Expression() {
   override fun toProto(userDataReader: UserDataReader): Value =
     Value.newBuilder().setPipelineValue(pipeline.toPipelineProto(userDataReader)).build()
+
   override fun evaluateFunction(context: EvaluationContext): EvaluateDocument =
     { _: MutableDocument ->
       throw NotImplementedError("Pipeline evaluation not implemented")
     }
+
   override fun canonicalId() = "pipeline(\${pipeline.hashCode()})"
+
   override fun toString() = "Pipeline(...)"
 }

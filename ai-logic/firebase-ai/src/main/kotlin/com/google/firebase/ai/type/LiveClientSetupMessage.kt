@@ -66,7 +66,7 @@ internal class LiveClientSetupMessage(
         outputAudioTranscription,
         sessionResumption,
         contextWindowCompression,
-        realtimeInputConfig
+        realtimeInputConfig,
       )
     )
 }

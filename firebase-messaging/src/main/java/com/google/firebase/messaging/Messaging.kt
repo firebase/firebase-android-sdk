@@ -16,11 +16,8 @@
 
 package com.google.firebase.messaging
 
-import androidx.annotation.Keep
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
-import com.google.firebase.components.Component
-import com.google.firebase.components.ComponentRegistrar
 
 /** Returns the [FirebaseMessaging] instance of the default [FirebaseApp]. */
 val Firebase.messaging: FirebaseMessaging
@@ -29,15 +26,9 @@ val Firebase.messaging: FirebaseMessaging
 /** Returns a [RemoteMessage] instance initialized using the [init] function. */
 inline fun remoteMessage(
   to: String,
-  crossinline init: RemoteMessage.Builder.() -> Unit
+  crossinline init: RemoteMessage.Builder.() -> Unit,
 ): RemoteMessage {
   val builder = RemoteMessage.Builder(to)
   builder.init()
   return builder.build()
-}
-
-/** @suppress */
-@Keep
-class FirebaseMessagingKtxRegistrar : ComponentRegistrar {
-  override fun getComponents(): List<Component<*>> = listOf()
 }

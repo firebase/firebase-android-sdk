@@ -30,7 +30,7 @@ import com.google.firebase.dataconnect.testutil.TestFirebaseAppFactory
  */
 abstract class TestConnectorFactory<T : GeneratedConnector<T>>(
   private val firebaseAppFactory: TestFirebaseAppFactory,
-  private val dataConnectFactory: TestDataConnectFactory
+  private val dataConnectFactory: TestDataConnectFactory,
 ) : FactoryTestRule<T, CacheSettings>() {
 
   abstract fun createConnector(firebaseApp: FirebaseApp, settings: DataConnectSettings): T

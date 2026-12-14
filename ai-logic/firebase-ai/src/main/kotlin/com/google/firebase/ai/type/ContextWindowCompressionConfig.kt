@@ -38,19 +38,19 @@ public class SlidingWindow(public val targetTokens: Int? = null) {
  * This mechanism prevents the context from exceeding a given length.
  *
  * @property triggerTokens The number of tokens (before running a turn) that triggers the context
- * window compression.
+ *   window compression.
  * @property slidingWindow The sliding window compression mechanism.
  */
 @PublicPreviewAPI
 public class ContextWindowCompressionConfig(
   public val triggerTokens: Int? = null,
-  public val slidingWindow: SlidingWindow? = null
+  public val slidingWindow: SlidingWindow? = null,
 ) {
   internal fun toInternal() = Internal(triggerTokens, slidingWindow?.toInternal())
 
   @Serializable
   internal data class Internal(
     val triggerTokens: Int? = null,
-    val slidingWindow: SlidingWindow.Internal? = null
+    val slidingWindow: SlidingWindow.Internal? = null,
   )
 }

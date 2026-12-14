@@ -84,7 +84,7 @@ internal val <T : Enum<T>> T.serialName: String
  * Variant of [kotlin.enumValues] that provides support for [KClass] instances of enums.
  *
  * @throws SerializationException if the class is not a valid enum. Beyond runtime emily magic, this
- * shouldn't really be possible.
+ *   shouldn't really be possible.
  */
 internal fun <T : Enum<T>> KClass<T>.enumValues(): Array<T> =
   java.enumConstants ?: throw SerializationException("$simpleName is not a valid enum type.")

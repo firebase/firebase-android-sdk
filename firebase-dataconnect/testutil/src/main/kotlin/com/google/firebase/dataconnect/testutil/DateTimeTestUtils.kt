@@ -59,7 +59,7 @@ fun timestampFromUTCDateAndTime(
   hour: Int,
   minute: Int,
   second: Int,
-  nanoseconds: Int
+  nanoseconds: Int,
 ): Timestamp {
   require(year in 0..9999) { "year must be between 0 and 9999, inclusive" }
   require(month in 1..12) { "month must be between 1 and 12, inclusive" }

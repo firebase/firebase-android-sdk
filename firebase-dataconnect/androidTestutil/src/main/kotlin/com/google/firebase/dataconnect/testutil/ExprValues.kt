@@ -41,10 +41,7 @@ private suspend fun FirebaseDataConnect.requestTime(): ExprValuesQueryData.Item 
 
 @Serializable
 private data class ExprValuesQueryData(val item: Item?) {
-  @Serializable
-  data class Item(
-    val requestTimeAsDate: LocalDate,
-  )
+  @Serializable data class Item(val requestTimeAsDate: LocalDate)
 }
 
 @Serializable private data class ExprValuesQueryVariables(val key: ExprValuesKey)

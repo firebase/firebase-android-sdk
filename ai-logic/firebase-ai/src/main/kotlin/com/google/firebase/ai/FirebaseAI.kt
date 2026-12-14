@@ -48,20 +48,20 @@ internal constructor(
   private val appCheckProvider: Provider<InteropAppCheckTokenProvider>,
   private val internalAuthProvider: Provider<InternalAuthProvider>,
   private val onDeviceFactoryProvider: Provider<FirebaseAIOnDeviceGenerativeModelFactory>,
-  private val useLimitedUseAppCheckTokens: Boolean
+  private val useLimitedUseAppCheckTokens: Boolean,
 ) {
 
   /**
    * Instantiates a new [GenerativeModel] given the provided parameters.
    *
    * @param modelName The name of the model to use. See the documentation for a list of
-   * [supported models](https://firebase.google.com/docs/ai-logic/models).
+   *   [supported models](https://firebase.google.com/docs/ai-logic/models).
    * @param generationConfig The configuration parameters to use for content generation.
    * @param safetySettings The safety bounds the model will abide to during content generation.
    * @param tools A list of [Tool]s the model may use to generate content.
    * @param toolConfig The [ToolConfig] that defines how the model handles the tools provided.
    * @param systemInstruction [Content] instructions that direct the model to behave a certain way.
-   * Currently only text content is supported.
+   *   Currently only text content is supported.
    * @param requestOptions Configuration options for sending requests to the backend.
    * @return The initialized [GenerativeModel] instance.
    */
@@ -84,20 +84,20 @@ internal constructor(
       toolConfig,
       systemInstruction,
       requestOptions,
-      OnDeviceConfig.IN_CLOUD
+      OnDeviceConfig.IN_CLOUD,
     )
 
   /**
    * Instantiates a new [GenerativeModel] given the provided parameters.
    *
    * @param modelName The name of the model to use. See the documentation for a list of
-   * [supported models](https://firebase.google.com/docs/ai-logic/models).
+   *   [supported models](https://firebase.google.com/docs/ai-logic/models).
    * @param generationConfig The configuration parameters to use for content generation.
    * @param safetySettings The safety bounds the model will abide to during content generation.
    * @param tools A list of [Tool]s the model may use to generate content.
    * @param toolConfig The [ToolConfig] that defines how the model handles the tools provided.
    * @param systemInstruction [Content] instructions that direct the model to behave a certain way.
-   * Currently only text content is supported.
+   *   Currently only text content is supported.
    * @param requestOptions Configuration options for sending requests to the backend.
    * @param onDeviceConfig Configuration for on-device inference.
    * @return The initialized [GenerativeModel] instance.
@@ -134,7 +134,7 @@ internal constructor(
         apiKey = firebaseApp.options.apiKey,
         firebaseApp = firebaseApp,
         useLimitedUseAppCheckTokens = useLimitedUseAppCheckTokens,
-        generativeBackend = backend
+        generativeBackend = backend,
       )
       .apply {
         this.generationConfig = generationConfig
@@ -182,11 +182,11 @@ internal constructor(
    * Instantiates a new [LiveGenerationConfig] given the provided parameters.
    *
    * @param modelName The name of the model to use. See the documentation for a list of
-   * [supported models](https://firebase.google.com/docs/ai-logic/models).
+   *   [supported models](https://firebase.google.com/docs/ai-logic/models).
    * @param generationConfig The configuration parameters to use for content generation.
    * @param tools A list of [Tool]s the model may use to generate content.
    * @param systemInstruction [Content] instructions that direct the model to behave a certain way.
-   * Currently only text content is supported.
+   *   Currently only text content is supported.
    * @param requestOptions Configuration options for sending requests to the backend.
    * @return The initialized [LiveGenerativeModel] instance.
    */
@@ -246,7 +246,7 @@ internal constructor(
     @JvmOverloads
     public fun getInstance(
       app: FirebaseApp = Firebase.app,
-      backend: GenerativeBackend
+      backend: GenerativeBackend,
     ): FirebaseAI {
       return getInstance(app, backend, false)
     }
@@ -256,9 +256,10 @@ internal constructor(
      *
      * @param backend the backend reference to make generative AI requests to.
      * @param useLimitedUseAppCheckTokens when sending tokens to the backend, this option enables
-     * the usage of App Check's limited-use tokens instead of the standard cached tokens. Learn more
-     * about [limited-use tokens](https://firebase.google.com/docs/ai-logic/app-check), including
-     * their nuances, when to use them, and best practices for integrating them into your app.
+     *   the usage of App Check's limited-use tokens instead of the standard cached tokens. Learn
+     *   more about [limited-use tokens](https://firebase.google.com/docs/ai-logic/app-check),
+     *   including their nuances, when to use them, and best practices for integrating them into
+     *   your app.
      *
      * _This flag is set to `false` by default._
      */
@@ -302,7 +303,7 @@ public val Firebase.ai: FirebaseAI
  */
 public fun Firebase.ai(
   app: FirebaseApp = Firebase.app,
-  backend: GenerativeBackend = GenerativeBackend.googleAI()
+  backend: GenerativeBackend = GenerativeBackend.googleAI(),
 ): FirebaseAI = FirebaseAI.getInstance(app, backend)
 
 /**
@@ -310,13 +311,13 @@ public fun Firebase.ai(
  *
  * @param backend the backend reference to make generative AI requests to.
  * @param useLimitedUseAppCheckTokens use App Check's limited-use tokens when sending requests to
- * the backend. Learn more about
- * [limited-use tokens](https://firebase.google.com/docs/ai-logic/app-check), including their
- * nuances, when to use them, and best practices for integrating them into your app.
+ *   the backend. Learn more about
+ *   [limited-use tokens](https://firebase.google.com/docs/ai-logic/app-check), including their
+ *   nuances, when to use them, and best practices for integrating them into your app.
  */
 // TODO(b/440356335): Update docs above when web page goes live in M170
 public fun Firebase.ai(
   app: FirebaseApp = Firebase.app,
   backend: GenerativeBackend = GenerativeBackend.googleAI(),
-  useLimitedUseAppCheckTokens: Boolean
+  useLimitedUseAppCheckTokens: Boolean,
 ): FirebaseAI = FirebaseAI.getInstance(app, backend, useLimitedUseAppCheckTokens)

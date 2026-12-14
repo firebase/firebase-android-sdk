@@ -269,7 +269,7 @@ class XorTests {
       xor(
         errorExpr as BooleanExpression,
         errorExpr as BooleanExpression,
-        errorExpr as BooleanExpression
+        errorExpr as BooleanExpression,
       )
     assertEvaluatesToError(evaluate(expr, errorDoc), "XOR(E,E,E)")
   }

@@ -103,7 +103,7 @@ internal class TrimTests {
     assertEvaluatesTo(
       evaluate(expr),
       encodeValue(blob(46, 32, 102, 111, 111, 98, 97, 114, 32, 46)),
-      "trim(bytes_whitespace)"
+      "trim(bytes_whitespace)",
     )
   }
 
@@ -116,7 +116,7 @@ internal class TrimTests {
     assertEvaluatesTo(
       evaluate(expr),
       encodeValue(blob(102, 111, 111, 98, 97, 114)),
-      "trim(bytes_extended_whitespace)"
+      "trim(bytes_extended_whitespace)",
     )
   }
 

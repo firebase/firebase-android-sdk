@@ -107,7 +107,7 @@ internal class NullSemanticsTests {
         .where(
           and(
             equal(field("score"), nullValue()),
-            and(exists(field("score")), field("score").notEqual(nullValue()))
+            and(exists(field("score")), field("score").notEqual(nullValue())),
           )
         )
 
@@ -997,7 +997,7 @@ internal class NullSemanticsTests {
         doc16,
         doc17,
         doc18,
-        doc19
+        doc19,
       )
 
     val pipeline =
@@ -1049,7 +1049,7 @@ internal class NullSemanticsTests {
         doc16,
         doc17,
         doc18,
-        doc19
+        doc19,
       )
 
     val pipeline =
@@ -1103,7 +1103,7 @@ internal class NullSemanticsTests {
         doc16,
         doc17,
         doc18,
-        doc19
+        doc19,
       )
 
     val pipeline =
@@ -1157,7 +1157,7 @@ internal class NullSemanticsTests {
         doc16,
         doc17,
         doc18,
-        doc19
+        doc19,
       )
 
     val pipeline =
@@ -1213,7 +1213,7 @@ internal class NullSemanticsTests {
         doc17,
         doc18,
         doc19,
-        doc20
+        doc20,
       )
 
     val pipeline =
@@ -1266,7 +1266,7 @@ internal class NullSemanticsTests {
         doc16,
         doc17,
         doc18,
-        doc19
+        doc19,
       )
 
     val pipeline =
@@ -1320,7 +1320,7 @@ internal class NullSemanticsTests {
         doc16,
         doc17,
         doc18,
-        doc19
+        doc19,
       )
 
     val pipeline =
@@ -1374,7 +1374,7 @@ internal class NullSemanticsTests {
         doc16,
         doc17,
         doc18,
-        doc19
+        doc19,
       )
 
     val pipeline =
@@ -1443,7 +1443,7 @@ internal class NullSemanticsTests {
         doc17,
         doc18,
         doc19,
-        doc20
+        doc20,
       )
 
     val pipeline =
@@ -1497,7 +1497,7 @@ internal class NullSemanticsTests {
         doc16,
         doc17,
         doc18,
-        doc19
+        doc19,
       )
 
     val pipeline =
@@ -1551,7 +1551,7 @@ internal class NullSemanticsTests {
         doc16,
         doc17,
         doc18,
-        doc19
+        doc19,
       )
 
     val pipeline =
@@ -1604,7 +1604,7 @@ internal class NullSemanticsTests {
         doc16,
         doc17,
         doc18,
-        doc19
+        doc19,
       )
 
     val pipeline =
@@ -1657,7 +1657,7 @@ internal class NullSemanticsTests {
         doc16,
         doc17,
         doc18,
-        doc19
+        doc19,
       )
 
     val pipeline =
@@ -1710,7 +1710,7 @@ internal class NullSemanticsTests {
         doc16,
         doc17,
         doc18,
-        doc19
+        doc19,
       )
 
     val pipeline =
@@ -1763,7 +1763,7 @@ internal class NullSemanticsTests {
         doc16,
         doc17,
         doc18,
-        doc19
+        doc19,
       )
 
     val pipeline =
@@ -1816,7 +1816,7 @@ internal class NullSemanticsTests {
         doc16,
         doc17,
         doc18,
-        doc19
+        doc19,
       )
 
     val pipeline =
@@ -1869,7 +1869,7 @@ internal class NullSemanticsTests {
         doc16,
         doc17,
         doc18,
-        doc19
+        doc19,
       )
 
     val pipeline =
@@ -1924,7 +1924,7 @@ internal class NullSemanticsTests {
         doc17,
         doc18,
         doc19,
-        doc20
+        doc20,
       )
 
     val pipeline =
@@ -1979,7 +1979,7 @@ internal class NullSemanticsTests {
         doc17,
         doc18,
         doc19,
-        doc20
+        doc20,
       )
 
     val pipeline =
@@ -2034,7 +2034,7 @@ internal class NullSemanticsTests {
         doc16,
         doc17,
         doc18,
-        doc19
+        doc19,
       )
 
     val pipeline =
@@ -2090,7 +2090,7 @@ internal class NullSemanticsTests {
         doc16,
         doc17,
         doc18,
-        doc19
+        doc19,
       )
 
     val pipeline =
@@ -2143,7 +2143,7 @@ internal class NullSemanticsTests {
         doc17,
         doc18,
         doc19,
-        doc21
+        doc21,
       )
 
     val pipeline =
@@ -2196,7 +2196,7 @@ internal class NullSemanticsTests {
         doc16,
         doc17,
         doc18,
-        doc19
+        doc19,
       )
 
     val pipeline =
@@ -2249,7 +2249,7 @@ internal class NullSemanticsTests {
         doc16,
         doc17,
         doc18,
-        doc19
+        doc19,
       )
 
     val pipeline =
@@ -2302,7 +2302,7 @@ internal class NullSemanticsTests {
         doc16,
         doc17,
         doc18,
-        doc19
+        doc19,
       )
 
     val pipeline =
@@ -2355,7 +2355,7 @@ internal class NullSemanticsTests {
         doc16,
         doc17,
         doc18,
-        doc19
+        doc19,
       )
 
     val pipeline =
@@ -2406,7 +2406,7 @@ internal class NullSemanticsTests {
         doc16,
         doc17,
         doc18,
-        doc19
+        doc19,
       )
 
     val pipeline =
@@ -2459,7 +2459,7 @@ internal class NullSemanticsTests {
         doc16,
         doc17,
         doc18,
-        doc19
+        doc19,
       )
 
     val pipeline =
@@ -2512,7 +2512,7 @@ internal class NullSemanticsTests {
         doc16,
         doc17,
         doc18,
-        doc19
+        doc19,
       )
 
     val pipeline =
@@ -2565,7 +2565,7 @@ internal class NullSemanticsTests {
         doc16,
         doc17,
         doc18,
-        doc19
+        doc19,
       )
 
     val pipeline =
@@ -2619,7 +2619,7 @@ internal class NullSemanticsTests {
         doc16,
         doc17,
         doc18,
-        doc19
+        doc19,
       )
 
     val pipeline =
@@ -2672,7 +2672,7 @@ internal class NullSemanticsTests {
         doc17,
         doc18,
         doc19,
-        doc21
+        doc21,
       )
 
     val pipeline =
@@ -2725,7 +2725,7 @@ internal class NullSemanticsTests {
         doc16,
         doc17,
         doc18,
-        doc19
+        doc19,
       )
 
     val pipeline =
@@ -2778,7 +2778,7 @@ internal class NullSemanticsTests {
         doc16,
         doc17,
         doc18,
-        doc19
+        doc19,
       )
 
     val pipeline =
@@ -2831,7 +2831,7 @@ internal class NullSemanticsTests {
         doc16,
         doc17,
         doc18,
-        doc19
+        doc19,
       )
 
     val pipeline =
@@ -2884,7 +2884,7 @@ internal class NullSemanticsTests {
         doc16,
         doc17,
         doc18,
-        doc19
+        doc19,
       )
 
     val pipeline =
@@ -2937,7 +2937,7 @@ internal class NullSemanticsTests {
         doc16,
         doc17,
         doc18,
-        doc19
+        doc19,
       )
 
     val pipeline =
@@ -2990,7 +2990,7 @@ internal class NullSemanticsTests {
         doc16,
         doc17,
         doc18,
-        doc19
+        doc19,
       )
 
     val pipeline =
@@ -3043,7 +3043,7 @@ internal class NullSemanticsTests {
         doc16,
         doc17,
         doc18,
-        doc19
+        doc19,
       )
 
     val pipeline =
@@ -3098,7 +3098,7 @@ internal class NullSemanticsTests {
         doc16,
         doc17,
         doc18,
-        doc19
+        doc19,
       )
 
     val pipeline =

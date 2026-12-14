@@ -473,7 +473,7 @@ internal class VertexAIUnarySnapshotTests {
   fun `service disabled`() =
     goldenVertexUnaryFile(
       "unary-failure-firebaseml-api-not-enabled.json",
-      HttpStatusCode.Forbidden
+      HttpStatusCode.Forbidden,
     ) {
       withTimeout(testTimeout) {
         shouldThrow<ServiceDisabledException> { model.generateContent("prompt") }
@@ -497,12 +497,11 @@ internal class VertexAIUnarySnapshotTests {
       withTimeout(testTimeout) {
         val response = model.generateContent("prompt")
         val content = response.candidates.shouldNotBeNullOrEmpty().first().content
-        val callPart =
-          content.let {
-            it.shouldNotBeNull()
-            it.parts.shouldNotBeEmpty()
-            it.parts.first().shouldBeInstanceOf<FunctionCallPart>()
-          }
+        val callPart = content.let {
+          it.shouldNotBeNull()
+          it.parts.shouldNotBeEmpty()
+          it.parts.first().shouldBeInstanceOf<FunctionCallPart>()
+        }
 
         callPart.args["current"] shouldBe JsonPrimitive(true)
       }
@@ -514,12 +513,11 @@ internal class VertexAIUnarySnapshotTests {
       withTimeout(testTimeout) {
         val response = model.generateContent("prompt")
         val content = response.candidates.shouldNotBeNullOrEmpty().first().content
-        val callPart =
-          content.let {
-            it.shouldNotBeNull()
-            it.parts.shouldNotBeEmpty()
-            it.parts.first().shouldBeInstanceOf<FunctionCallPart>()
-          }
+        val callPart = content.let {
+          it.shouldNotBeNull()
+          it.parts.shouldNotBeEmpty()
+          it.parts.first().shouldBeInstanceOf<FunctionCallPart>()
+        }
 
         callPart.args["current"] shouldBe JsonPrimitive(true)
         callPart.args["testObject"]!!.jsonObject["testProperty"]!!.jsonPrimitive.content shouldBe
@@ -770,17 +768,17 @@ internal class VertexAIUnarySnapshotTests {
             JsonSchema.integer(
               title = "x",
               description = "The first number to sum",
-              nullable = false
+              nullable = false,
             ),
           "y" to
             JsonSchema.integer(
               title = "y",
               description = "The second number to sum",
-              nullable = false
+              nullable = false,
             ),
         ),
       description = "the request for summing",
-      nullable = false
+      nullable = false,
     )
 
   @Test
@@ -789,7 +787,7 @@ internal class VertexAIUnarySnapshotTests {
     goldenVertexUnaryFiles(
       listOf(
           "unary-success-function-call-with-arguments.json",
-          "unary-success-basic-reply-long.json"
+          "unary-success-basic-reply-long.json",
         )
         .map { ResponseInfo(it) },
       tools =
@@ -804,7 +802,7 @@ internal class VertexAIUnarySnapshotTests {
                 }
               )
           )
-        )
+        ),
     ) {
       withTimeout(testTimeout) {
         model.startChat().sendMessage("")
@@ -819,7 +817,7 @@ internal class VertexAIUnarySnapshotTests {
     goldenVertexUnaryFiles(
       listOf(
           "unary-success-function-call-parallel-calls.json",
-          "unary-success-basic-reply-long.json"
+          "unary-success-basic-reply-long.json",
         )
         .map { ResponseInfo(it) },
       tools =
@@ -834,7 +832,7 @@ internal class VertexAIUnarySnapshotTests {
                 }
               )
           )
-        )
+        ),
     ) {
       withTimeout(testTimeout) {
         model.startChat().sendMessage("")
@@ -866,17 +864,17 @@ internal class VertexAIUnarySnapshotTests {
                 "subtract",
                 "",
                 sumRequestResponseSchema,
-              )
+              ),
             )
         )
       )
     goldenVertexUnaryFiles(
       listOf(
           "unary-success-function-call-different-parallel-calls.json",
-          "unary-success-basic-reply-long.json"
+          "unary-success-basic-reply-long.json",
         )
         .map { ResponseInfo(it) },
-      tools = tools
+      tools = tools,
     ) {
       withTimeout(testTimeout) {
         val response = model.startChat().sendMessage("")
@@ -924,7 +922,7 @@ internal class VertexAIUnarySnapshotTests {
                 }
               )
           )
-        )
+        ),
     ) {
       withTimeout(testTimeout) {
         shouldThrow<RequestTimeoutException> { model.startChat().sendMessage("") }
@@ -941,9 +939,9 @@ internal class VertexAIUnarySnapshotTests {
         JsonSchema.obj(
           mapOf(
             "name" to JsonSchema.string(),
-            "colors" to JsonSchema.array(items = JsonSchema.string())
+            "colors" to JsonSchema.array(items = JsonSchema.string()),
           ),
-          clazz = ColorScheme::class
+          clazz = ColorScheme::class,
         )
     )
 
@@ -979,7 +977,7 @@ internal class VertexAIUnarySnapshotTests {
                 }
               )
           )
-        )
+        ),
     ) {
       withTimeout(testTimeout) {
         shouldThrow<RequestTimeoutException> { model.startChat().sendMessage("") }
@@ -1009,7 +1007,7 @@ internal class VertexAIUnarySnapshotTests {
                 }
               )
           )
-        )
+        ),
     ) {
       withTimeout(testTimeout) {
         shouldNotThrow<RequestTimeoutException> { model.startChat().sendMessage("") }
@@ -1025,7 +1023,7 @@ internal class VertexAIUnarySnapshotTests {
       responses =
         listOf(
             "unary-success-function-call-with-arguments.json",
-            "unary-success-basic-reply-short.json"
+            "unary-success-basic-reply-short.json",
           )
           .map { ResponseInfo(it) },
       requestOptions = RequestOptions(autoFunctionCallingTurnLimit = functionCallLimit),
@@ -1040,7 +1038,7 @@ internal class VertexAIUnarySnapshotTests {
                 }
               )
           )
-        )
+        ),
     ) {
       withTimeout(testTimeout) {
         shouldThrow<RequestTimeoutException> { model.startChat().sendMessage("") }

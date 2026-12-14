@@ -109,7 +109,7 @@ internal class LiveQueries(
       key: LiveQuery.Key,
       operationName: String,
       variables: Struct,
-      parentLogger: Logger
+      parentLogger: Logger,
     ): LiveQuery
   }
 }

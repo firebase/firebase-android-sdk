@@ -28,7 +28,7 @@ dependencies {
   implementation(gradleKotlinDsl())
   implementation(firebaseLibs.kotlinx.serialization.core)
   implementation(firebaseLibs.kotlinx.serialization.json)
-  implementation("com.google.cloud:google-cloud-storage:2.69.0")
+  implementation("com.google.cloud:google-cloud-storage:2.76.0")
   implementation("io.github.z4kn4fein:semver:3.1.0")
 }
 
@@ -47,9 +47,9 @@ gradlePlugin {
 }
 
 spotless {
-  kotlin { ktfmt("0.41").googleStyle() }
+  kotlin { ktfmt("0.64").googleStyle() }
   kotlinGradle {
     target("*.gradle.kts")
-    ktfmt("0.41").googleStyle()
+    ktfmt("0.64").googleStyle()
   }
 }

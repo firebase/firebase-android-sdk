@@ -87,11 +87,11 @@ import kotlinx.coroutines.withTimeoutOrNull
  * on `requestId`.
  *
  * @param flow The flow that, when collected, opens the bidirectional streaming "Connect" RPC with
- * the backend and sends responses received from the backend downstream.
+ *   the backend and sends responses received from the backend downstream.
  * @param authToken A flow of sequenced authentication tokens to use for metadata headers and to
- * monitor for changes that may require stream updates.
+ *   monitor for changes that may require stream updates.
  * @param shouldRetry A suspending callback invoked upon connection failure to determine the
- * [RetryStrategy] (retry immediately, retry after backoff, or fail permanently by throwing).
+ *   [RetryStrategy] (retry immediately, retry after backoff, or fail permanently by throwing).
  * @param idStringGenerator Generator used to create unique connection and request identifiers.
  * @param coroutineScope The [CoroutineScope] to whose lifetime this object belongs.
  * @param logger The [Logger] instance to use for diagnostic and debugging logs.
@@ -100,7 +100,9 @@ internal class DataConnectBidiConnectStream(
   flow:
     Flow<
       GrpcBidiFlow.Event<
-        StreamRequestProto, StreamResponseProto, SequencedReference<GetAuthTokenResult?>
+        StreamRequestProto,
+        StreamResponseProto,
+        SequencedReference<GetAuthTokenResult?>,
       >
     >,
   authToken: Flow<SequencedReference<GetAuthTokenResult?>>,
@@ -167,37 +169,36 @@ internal class DataConnectBidiConnectStream(
           throw throwable ?: Exception("to be handled by retryWhen")
         }
 
-    val logicalConnectionFlow =
-      physicalConnectionFlow.retryWhen { cause, _ ->
-        resetAndRetryEvent.clear()
-        val retryStrategy =
-          try {
-            shouldRetry(cause)
-          } catch (e: Throwable) {
-            currentCoroutineContext().ensureActive()
-            _permanentFailureFlow.emit(e)
-            throw e
-          }
+    val logicalConnectionFlow = physicalConnectionFlow.retryWhen { cause, _ ->
+      resetAndRetryEvent.clear()
+      val retryStrategy =
+        try {
+          shouldRetry(cause)
+        } catch (e: Throwable) {
+          currentCoroutineContext().ensureActive()
+          _permanentFailureFlow.emit(e)
+          throw e
+        }
 
-        when (retryStrategy) {
-          RetryStrategy.RETRY_IMMEDIATELY -> {
-            retryBackoff.reset()
-            true
+      when (retryStrategy) {
+        RetryStrategy.RETRY_IMMEDIATELY -> {
+          retryBackoff.reset()
+          true
+        }
+        RetryStrategy.RETRY_AFTER_BACKOFF -> {
+          val backoffMs = retryBackoff.next()
+          logger.debug {
+            "waiting ${backoffMs}ms before retrying connection, which failed due to $cause"
           }
-          RetryStrategy.RETRY_AFTER_BACKOFF -> {
-            val backoffMs = retryBackoff.next()
-            logger.debug {
-              "waiting ${backoffMs}ms before retrying connection, which failed due to $cause"
-            }
-            withTimeoutOrNull(backoffMs.milliseconds) {
-              onRetryBackoffForTesting.get()?.invoke(backoffMs)
-              resetAndRetryEvent.await()
-            }
-            resetAndRetryEvent.clear()
-            true
+          withTimeoutOrNull(backoffMs.milliseconds) {
+            onRetryBackoffForTesting.get()?.invoke(backoffMs)
+            resetAndRetryEvent.await()
           }
+          resetAndRetryEvent.clear()
+          true
         }
       }
+    }
 
     val logicalConnectionWithNetworkMonitoringFlow = flow {
       coroutineScope {
@@ -253,8 +254,8 @@ internal class DataConnectBidiConnectStream(
    * @param variables The variables for the operation.
    * @param callerSdkType The type of caller that is making the request.
    * @return A [Flow] of [ExecuteResponse] objects for the subscription. The coroutine context that
-   * collects the flow **MUST** have a [CallerSdkTypeElement] element. This allows each individual
-   * flow collector to specify its own [CallerSdkType].
+   *   collects the flow **MUST** have a [CallerSdkTypeElement] element. This allows each individual
+   *   flow collector to specify its own [CallerSdkType].
    */
   fun subscribe(
     requestId: String,
@@ -276,7 +277,7 @@ internal class DataConnectBidiConnectStream(
             if (
               state.compareAndSet(
                 currentState,
-                SubscriptionState.DisconnectedWithPendingSubscription
+                SubscriptionState.DisconnectedWithPendingSubscription,
               )
             ) {
               break
@@ -348,6 +349,7 @@ internal class DataConnectBidiConnectStream(
 
     class Message(val authUid: AuthUid?, val message: StreamResponseProto) : MessageOrSubscribe {
       constructor(event: SubscriptionEvent.Message) : this(event.authUid, event.message)
+
       override fun toString() = "Message(authUid=$authUid, message=${message.toCompactString()})"
     }
   }
@@ -379,10 +381,9 @@ internal class DataConnectBidiConnectStream(
         subscribeOrResumeJob.cancel(message)
       }
 
-      fun wasSubscribeOrResumeJobStarted(): Boolean =
-        subscribeOrResumeJob.run {
-          hadPendingSubscription || isActive || isCompleted || isCancelled
-        }
+      fun wasSubscribeOrResumeJobStarted(): Boolean = subscribeOrResumeJob.run {
+        hadPendingSubscription || isActive || isCompleted || isCancelled
+      }
 
       override fun toString(): String =
         "Connected(" +
@@ -399,7 +400,7 @@ internal class DataConnectBidiConnectStream(
    * Represents the application-level response to a GraphQL execution request.
    *
    * @property authUid The Firebase Auth UID of the Firebase user under whose credentials the query
-   * was executed, or `null` if no Firebase user was logged in.
+   *   was executed, or `null` if no Firebase user was logged in.
    * @property data The data payload returned by the GraphQL query or mutation.
    * @property errors The errors related to the execution of the operation.
    * @property extensions Additional metadata or properties related to the execution.
@@ -639,14 +640,16 @@ private fun mergeGrpcAndAuth(
   grpcBidiFlow:
     Flow<
       GrpcBidiFlow.Event<
-        StreamRequestProto, StreamResponseProto, SequencedReference<GetAuthTokenResult?>
+        StreamRequestProto,
+        StreamResponseProto,
+        SequencedReference<GetAuthTokenResult?>,
       >
     >,
   authToken: Flow<SequencedReference<GetAuthTokenResult?>>,
 ): Flow<GrpcAuthMergedFlowEvent> =
   mergeColdAndHotFlow(
     coldFlow = grpcBidiFlow.map(GrpcAuthMergedFlowEvent::Grpc),
-    hotFlow = authToken.map(GrpcAuthMergedFlowEvent::Auth)
+    hotFlow = authToken.map(GrpcAuthMergedFlowEvent::Auth),
   )
 
 private sealed interface GrpcAuthMergedFlowEvent {
@@ -655,7 +658,9 @@ private sealed interface GrpcAuthMergedFlowEvent {
   value class Grpc(
     val event:
       GrpcBidiFlow.Event<
-        StreamRequestProto, StreamResponseProto, SequencedReference<GetAuthTokenResult?>
+        StreamRequestProto,
+        StreamResponseProto,
+        SequencedReference<GetAuthTokenResult?>,
       >
   ) : GrpcAuthMergedFlowEvent {
     override fun toString() = "Grpc($event)"
@@ -682,6 +687,7 @@ private sealed interface SubscriptionEvent {
       event:
         GrpcBidiFlow.Event.Message<StreamResponseProto, SequencedReference<GetAuthTokenResult?>>
     ) : this(event.connectionId, event.connectionCookie.ref?.authUid, event.message)
+
     override fun toString() =
       "Message(connectionId=$connectionId, authUid=$authUid, " +
         "message=${message.toCompactString()})"
@@ -697,7 +703,8 @@ private sealed interface SubscriptionEvent {
     constructor(
       event:
         GrpcBidiFlow.Event.ConnectionInfo<
-          StreamRequestProto, SequencedReference<GetAuthTokenResult?>
+          StreamRequestProto,
+          SequencedReference<GetAuthTokenResult?>,
         >
     ) : this(event.connectionId, event.connectionCookie, event.outgoingRequests)
 
@@ -711,9 +718,8 @@ private sealed interface SubscriptionEvent {
     override fun toString() = "Connected(connectionId=$connectionId, authToken=$authToken)"
   }
 
-  class Disconnected(
-    val pendingAuthToken: SequencedReference<GetAuthTokenResult?>? = null,
-  ) : Connection {
+  class Disconnected(val pendingAuthToken: SequencedReference<GetAuthTokenResult?>? = null) :
+    Connection {
     override fun toString() = "Disconnected(pendingAuthToken=$pendingAuthToken)"
   }
 }
@@ -823,7 +829,9 @@ private class ConnectionStateUpdater(private val idStringGenerator: IdStringGene
     currentState: SubscriptionEvent.Connection,
     event:
       GrpcBidiFlow.Event<
-        StreamRequestProto, StreamResponseProto, SequencedReference<GetAuthTokenResult?>
+        StreamRequestProto,
+        StreamResponseProto,
+        SequencedReference<GetAuthTokenResult?>,
       >,
   ): SubscriptionEvent.Connected? =
     when (event) {
@@ -835,7 +843,8 @@ private class ConnectionStateUpdater(private val idStringGenerator: IdStringGene
     currentState: SubscriptionEvent.Connection,
     event:
       GrpcBidiFlow.Event.ConnectionInfo<
-        StreamRequestProto, SequencedReference<GetAuthTokenResult?>
+        StreamRequestProto,
+        SequencedReference<GetAuthTokenResult?>,
       >,
   ): SubscriptionEvent.Connected? =
     when (currentState) {
@@ -863,7 +872,7 @@ private class ConnectionStateUpdater(private val idStringGenerator: IdStringGene
 
 private fun SendChannel<StreamRequestProto>.trySendOrThrow(
   authUid: AuthUid?,
-  request: StreamRequestProto
+  request: StreamRequestProto,
 ) {
   val sendResult = trySend(request)
   sendResult.onFailure { exception ->

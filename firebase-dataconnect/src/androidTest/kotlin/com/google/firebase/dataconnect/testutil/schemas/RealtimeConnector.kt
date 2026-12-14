@@ -82,6 +82,7 @@ class RealtimeConnector private constructor(dataConnectInternal: FirebaseDataCon
     @Serializable
     data class Data(val item: Item?) {
       constructor(name: String) : this(Item(name))
+
       @Serializable
       data class Item(val name: String) {
         companion object {
@@ -119,7 +120,7 @@ class RealtimeConnector private constructor(dataConnectInternal: FirebaseDataCon
         OPERATION_NAME,
         variables,
         serializer<GetStringByKeyQuery.Data>(),
-        serializer()
+        serializer(),
       )
 
     companion object {
@@ -129,6 +130,7 @@ class RealtimeConnector private constructor(dataConnectInternal: FirebaseDataCon
 
   class InsertStringMutation(val connector: RealtimeConnector) {
     @Serializable data class Variables(val name: String)
+
     @Serializable data class Data(val key: Key)
 
     suspend fun execute(name: String): Key = execute(Variables(name = name))
@@ -159,7 +161,7 @@ class RealtimeConnector private constructor(dataConnectInternal: FirebaseDataCon
         OPERATION_NAME,
         variables,
         serializer<InsertStringMutation.Data>(),
-        serializer()
+        serializer(),
       )
 
     companion object {

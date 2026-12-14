@@ -393,7 +393,7 @@ class DataConnectAuthUnitTest {
       mockLogger.shouldHaveLoggedExactlyOneMessageContaining(requestId)
       mockLogger.shouldHaveLoggedExactlyOneMessageContaining(
         "getToken() failed unexpectedly",
-        exception
+        exception,
       )
     }
 
@@ -414,7 +414,7 @@ class DataConnectAuthUnitTest {
       mockLogger.shouldHaveLoggedExactlyOneMessageContaining(requestId)
       mockLogger.shouldHaveLoggedExactlyOneMessageContaining(
         "getToken() failed unexpectedly",
-        exception
+        exception,
       )
     }
 
@@ -593,13 +593,12 @@ class DataConnectAuthUnitTest {
       authTokens.map { taskForToken(it.token, it.authUid) }
     val forceRefreshFlags = Arb.boolean().let { arb -> List(authTokens.size) { arb.next(rs) } }
 
-    val results =
-      forceRefreshFlags.map { forceRefresh ->
-        if (forceRefresh) {
-          dataConnectAuth.forceRefresh()
-        }
-        dataConnectAuth.getToken(requestId)
+    val results = forceRefreshFlags.map { forceRefresh ->
+      if (forceRefresh) {
+        dataConnectAuth.forceRefresh()
       }
+      dataConnectAuth.getToken(requestId)
+    }
 
     val sequenceNumbers = results.map { it.sequenceNumber }
     sequenceNumbers.shouldBeUnique()
@@ -857,7 +856,7 @@ class DataConnectAuthUnitTest {
   private fun TestScope.newDataConnectAuth(
     deferredInternalAuthProvider: DeferredInternalAuthProvider =
       ImmediateDeferred(mockInternalAuthProvider),
-    logger: Logger = mockLogger
+    logger: Logger = mockLogger,
   ) =
     DataConnectAuth(
       deferredAuthProvider = deferredInternalAuthProvider,
@@ -865,7 +864,7 @@ class DataConnectAuthUnitTest {
       parentCoroutineScope = newBackgroundScopeThatAdvancesLikeForeground(),
       blockingDispatcher =
         StandardTestDispatcher(testScheduler, name = "4jg7adscn6_DataConnectAuth_TestDispatcher"),
-      logger = logger
+      logger = logger,
     )
 
   private suspend fun DataConnectAuth.initializeAndGetIdTokenListener(): IdTokenListener {

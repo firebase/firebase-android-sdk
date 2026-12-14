@@ -46,31 +46,31 @@ internal object CoroutineUtils {
    * following elements unconditionally replaced:
    *
    * * The [Job] element will be a newly-created [SupervisorJob] with the given [parent]; notably,
-   * if the given [parent] is null then the parent of the [SupervisorJob] will _also_ be null.
+   *   if the given [parent] is null then the parent of the [SupervisorJob] will _also_ be null.
    * * The [CoroutineName] element will be a newly-created instance whose value is the string given
-   * for the [coroutineName] argument, or the value returned from [Logger.nameWithId] if the given
-   * [coroutineName] is null.
+   *   for the [coroutineName] argument, or the value returned from [Logger.nameWithId] if the given
+   *   [coroutineName] is null.
    * * The [CoroutineExceptionHandler] will be a newly-created instance that simply logs a warning
-   * message to the given [Logger] and then drops the exception. This prevents any crashing
-   * coroutines in the returned scope from propagating outside the scope.
+   *   message to the given [Logger] and then drops the exception. This prevents any crashing
+   *   coroutines in the returned scope from propagating outside the scope.
    *
    * @param context The context elements for the returned [CoroutineScope]; note that the [Job],
-   * [CoroutineName], and [CoroutineExceptionHandler] will be discarded and replaced, as documented
-   * above.
+   *   [CoroutineName], and [CoroutineExceptionHandler] will be discarded and replaced, as
+   *   documented above.
    * @param logger The logger to use to log uncaught exceptions in the [CoroutineExceptionHandler]
-   * element of the [CoroutineContext] of the returned [CoroutineScope]; also used to calculate the
-   * [coroutineName] if the given value is null.
+   *   element of the [CoroutineContext] of the returned [CoroutineScope]; also used to calculate
+   *   the [coroutineName] if the given value is null.
    * @param parent The parent for the [SupervisorJob] of the [CoroutineContext] of the returned
-   * [CoroutineScope].
+   *   [CoroutineScope].
    * @param coroutineName The name to specify in the [CoroutineName] element of the
-   * [CoroutineContext] of the returned [CoroutineScope]; if null, use the [Logger.nameWithId] value
-   * of the given [logger].
+   *   [CoroutineContext] of the returned [CoroutineScope]; if null, use the [Logger.nameWithId]
+   *   value of the given [logger].
    */
   fun createSupervisorCoroutineScope(
     context: CoroutineContext = EmptyCoroutineContext,
     logger: Logger,
     parent: Job? = null,
-    coroutineName: String? = null
+    coroutineName: String? = null,
   ): CoroutineScope =
     CoroutineScope(
       context +
@@ -108,7 +108,7 @@ internal object CoroutineUtils {
     parentScope: CoroutineScope,
     logger: Logger,
     childContextOverrides: CoroutineContext = EmptyCoroutineContext,
-    coroutineName: String? = null
+    coroutineName: String? = null,
   ): CoroutineScope =
     createSupervisorCoroutineScope(
       context = parentScope.coroutineContext + childContextOverrides,
@@ -121,17 +121,17 @@ internal object CoroutineUtils {
    * Convenience extension function that simply calls [createChildSupervisorCoroutineScope] with the
    * receiver [CoroutineScope] as the first argument.
    *
-   * @receiver Passed to [createChildSupervisorCoroutineScope] as the `parentScope` parameter.
    * @param logger Passed to [createChildSupervisorCoroutineScope] as the `logger` parameter.
    * @param context Passed to [createChildSupervisorCoroutineScope] as the `childContextOverrides`
-   * parameter.
+   *   parameter.
    * @param coroutineName Passed to [createChildSupervisorCoroutineScope] as the `coroutineName`
-   * parameter.
+   *   parameter.
+   * @receiver Passed to [createChildSupervisorCoroutineScope] as the `parentScope` parameter.
    */
   fun CoroutineScope.createChildSupervisorScope(
     logger: Logger,
     context: CoroutineContext = EmptyCoroutineContext,
-    coroutineName: String? = null
+    coroutineName: String? = null,
   ): CoroutineScope = createChildSupervisorCoroutineScope(this, logger, context, coroutineName)
 
   /** Returns a "send-only" wrapper around the receiver [SendChannel]. */

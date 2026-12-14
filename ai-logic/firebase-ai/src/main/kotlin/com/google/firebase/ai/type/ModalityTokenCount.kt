@@ -34,7 +34,7 @@ private constructor(public val modality: ContentModality, public val tokenCount:
   @Serializable
   internal data class Internal(
     val modality: ContentModality.Internal,
-    val tokenCount: Int? = null
+    val tokenCount: Int? = null,
   ) {
     internal fun toPublic() = ModalityTokenCount(modality.toPublic(), tokenCount ?: 0)
   }

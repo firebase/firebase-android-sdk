@@ -44,6 +44,7 @@ internal class SQLiteStatementBuilder : Appendable, CharSequence {
     val bindings: Array<Any?>,
   ) {
     operator fun component1() = sql
+
     operator fun component2() = bindings
   }
 

@@ -100,8 +100,8 @@ class DefaultParser @Inject constructor(private val config: CodeGenConfig) : Des
             field.name,
             field.determineType(),
             field.number,
-            field.label == FieldDescriptorProto.Label.LABEL_REPEATED
-          )
+            field.label == FieldDescriptorProto.Label.LABEL_REPEATED,
+          ),
         )
       }
     }
@@ -110,7 +110,7 @@ class DefaultParser @Inject constructor(private val config: CodeGenConfig) : Des
 
   private fun parseEnums(
     parent: Owner,
-    enums: List<DescriptorProtos.EnumDescriptorProto>
+    enums: List<DescriptorProtos.EnumDescriptorProto>,
   ): Sequence<ProtoEnum> {
     return enums.asSequence().map { enum ->
       ProtoEnum(parent, enum.name, enum.valueList.map { ProtoEnum.Value(it.name, it.number) })
@@ -119,7 +119,7 @@ class DefaultParser @Inject constructor(private val config: CodeGenConfig) : Des
 
   private fun parseMessages(
     parent: Owner,
-    messages: List<DescriptorProtos.DescriptorProto>
+    messages: List<DescriptorProtos.DescriptorProto>,
   ): Sequence<UserDefined> {
     return messages.asSequence().flatMap { msg ->
       val m =
@@ -132,9 +132,9 @@ class DefaultParser @Inject constructor(private val config: CodeGenConfig) : Des
                 name = it.name,
                 type = it.determineType(),
                 number = it.number,
-                repeated = it.label == FieldDescriptorProto.Label.LABEL_REPEATED
+                repeated = it.label == FieldDescriptorProto.Label.LABEL_REPEATED,
               )
-            }
+            },
         )
       val newParent = Owner.MsgRef(m)
 

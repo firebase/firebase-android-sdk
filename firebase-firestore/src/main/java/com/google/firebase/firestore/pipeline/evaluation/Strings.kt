@@ -57,7 +57,7 @@ internal val evaluateEndsWith = binaryFunction { value: String, suffix: String -
 internal val evaluateByteLength =
   unaryFunction(
     { b: ByteString -> EvaluateResult.long(b.size()) },
-    { s: String -> EvaluateResult.long(s.toByteArray(Charsets.UTF_8).size) }
+    { s: String -> EvaluateResult.long(s.toByteArray(Charsets.UTF_8).size) },
   )
 
 internal val evaluateCharLength = unaryFunction { s: String ->
@@ -230,8 +230,8 @@ internal val evaluateSubstring = ternaryLazyFunction { strFn, startFn, lengthFn 
           Int.MAX_VALUE,
           min(
             IntMath.saturatedAdd(Ints.saturatedCast(start), Ints.saturatedCast(length)),
-            bytesCount + 1
-          )
+            bytesCount + 1,
+          ),
         )
       return@ternaryLazyFunction EvaluateResult.value(
         encodeValue(Blob.fromByteString(bytes.substring(start.toInt(), end.toInt())))
@@ -274,7 +274,7 @@ internal val evaluateRegexContains =
     ValueTypeCase.STRING_VALUE,
     Value::getStringValue,
     ValueTypeCase.STRING_VALUE,
-    Value::getStringValue
+    Value::getStringValue,
   ) {
     ({ value: String, patternString: String ->
       val pattern =
@@ -293,7 +293,7 @@ internal val evaluateRegexMatch =
     ValueTypeCase.STRING_VALUE,
     Value::getStringValue,
     ValueTypeCase.STRING_VALUE,
-    Value::getStringValue
+    Value::getStringValue,
   ) {
     ({ value: String, patternString: String ->
       val pattern =
@@ -376,7 +376,7 @@ internal val evaluateLike =
     ValueTypeCase.STRING_VALUE,
     Value::getStringValue,
     ValueTypeCase.STRING_VALUE,
-    Value::getStringValue
+    Value::getStringValue,
   ) {
     ({ value: String, like: String ->
       val pattern =

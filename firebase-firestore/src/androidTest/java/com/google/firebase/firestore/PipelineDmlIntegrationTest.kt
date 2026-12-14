@@ -45,21 +45,21 @@ class PipelineDmlIntegrationTest {
           "author" to "Douglas Adams",
           "genre" to "Science Fiction",
           "rating" to 4.2,
-          "awards" to mapOf("hugo" to true, "nebula" to false)
+          "awards" to mapOf("hugo" to true, "nebula" to false),
         ),
       "book2" to
         mapOf(
           "title" to "Pride and Prejudice",
           "author" to "Jane Austen",
           "genre" to "Romance",
-          "rating" to 4.5
+          "rating" to 4.5,
         ),
       "book3" to
         mapOf(
           "title" to "One Hundred Years of Solitude",
           "author" to "Gabriel García Márquez",
           "genre" to "Magical Realism",
-          "rating" to 4.3
+          "rating" to 4.3,
         ),
       "book10" to
         mapOf(
@@ -67,15 +67,15 @@ class PipelineDmlIntegrationTest {
           "author" to "Frank Herbert",
           "genre" to "Science Fiction",
           "rating" to 4.8,
-          "awards" to mapOf("hugo" to true)
-        )
+          "awards" to mapOf("hugo" to true),
+        ),
     )
 
   @Before
   fun setUp() {
     Assume.assumeTrue(
       "DML tests require enterprise backend edition",
-      IntegrationTestUtil.getBackendEdition() == IntegrationTestUtil.BackendEdition.ENTERPRISE
+      IntegrationTestUtil.getBackendEdition() == IntegrationTestUtil.BackendEdition.ENTERPRISE,
     )
 
     collRef = IntegrationTestUtil.testCollection()
@@ -476,7 +476,7 @@ class PipelineDmlIntegrationTest {
           .where(field(FieldPath.documentId()).equal(collRef.document("book1")))
           .upsert(
             constant("Comedy Sci-Fi").alias("genre"),
-            add(field("rating"), constant(0.5)).alias("rating")
+            add(field("rating"), constant(0.5)).alias("rating"),
           )
           .execute(ExecuteOptions().withAtomic(true))
       )
@@ -517,7 +517,7 @@ class PipelineDmlIntegrationTest {
           .where(field(FieldPath.documentId()).equal(collRef.document("book1")))
           .addFields(
             constant("Target Upsert Title").alias("title"),
-            constant("Target Genre").alias("genre")
+            constant("Target Genre").alias("genre"),
           )
           .upsert(targetCol, constant("target_doc_1"))
           .execute(ExecuteOptions().withAtomic(true))

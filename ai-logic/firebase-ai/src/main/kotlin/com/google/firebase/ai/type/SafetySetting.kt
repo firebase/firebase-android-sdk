@@ -25,7 +25,7 @@ import kotlinx.serialization.Serializable
  * @param harmCategory The relevant [HarmCategory].
  * @param threshold The threshold form harm allowable.
  * @param method Specify if the threshold is used for probability or severity score, if not
- * specified it will default to [HarmBlockMethod.PROBABILITY].
+ *   specified it will default to [HarmBlockMethod.PROBABILITY].
  */
 public class SafetySetting(
   internal val harmCategory: HarmCategory,

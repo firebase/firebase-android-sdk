@@ -56,7 +56,7 @@ class UploadService(private val httpClient: AuthenticatedHttpClient) {
     logger.info(
       "Unable to upload {}. Response code: {}",
       BinaryType.fromPath(distributionFile.path),
-      uploadDistributionResponse.statusCode
+      uploadDistributionResponse.statusCode,
     )
     return null
   }

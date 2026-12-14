@@ -92,7 +92,7 @@ class DataConnectGrpcClientUnitTest {
       Arb.dataConnect.operationName(),
       Arb.proto.struct().map { it.struct },
       Arb.enum<CallerSdkType>(),
-      Arb.enum<FetchPolicy>()
+      Arb.enum<FetchPolicy>(),
     ) {
       (dataConnectGrpcClient, mockDataConnectGrpcRPCs),
       requestId,
@@ -105,7 +105,7 @@ class DataConnectGrpcClientUnitTest {
         operationName,
         variables,
         callerSdkType,
-        fetchPolicy
+        fetchPolicy,
       )
       coVerify {
         mockDataConnectGrpcRPCs.executeQuery(
@@ -173,7 +173,7 @@ class DataConnectGrpcClientUnitTest {
           operationName,
           variables,
           callerSdkType,
-          fetchPolicy
+          fetchPolicy,
         )
 
       sourcedOperationResult shouldBe
@@ -212,14 +212,14 @@ class DataConnectGrpcClientUnitTest {
           operationName,
           variables,
           callerSdkType,
-          fetchPolicy
+          fetchPolicy,
         )
 
       sourcedOperationResult shouldBe
         SourcedData(
           DataSource.SERVER,
           env.executeQueryResult.sqliteSequenceNumber,
-          OperationResult(data = null, errors = emptyList())
+          OperationResult(data = null, errors = emptyList()),
         )
     }
   }
@@ -266,7 +266,7 @@ class DataConnectGrpcClientUnitTest {
           operationName,
           variables,
           callerSdkType,
-          fetchPolicy
+          fetchPolicy,
         )
 
       val executeQueryResult = env.executeQueryResult.ref as (ExecuteQueryResult.FromServer)
@@ -277,7 +277,7 @@ class DataConnectGrpcClientUnitTest {
           OperationResult(
             data = executeQueryResult.response.data,
             errors = executeQueryResult.response.errorsList,
-          )
+          ),
         )
     }
   }
@@ -334,7 +334,7 @@ class DataConnectGrpcClientUnitTest {
             operationName,
             variables,
             callerSdkType,
-            fetchPolicy
+            fetchPolicy,
           )
         }
 
@@ -401,8 +401,7 @@ class DataConnectGrpcClientUnitTest {
         authTokens,
         appCheckTokens,
         responseData,
-        sqliteSequenceNumber,
-        ->
+        sqliteSequenceNumber ->
         mockDataConnectAuth.stubGetTokensSimulatingForceRefresh(authTokens)
         mockDataConnectAppCheck.stubGetTokensSimulatingForceRefresh(appCheckTokens)
         coEvery {
@@ -428,7 +427,7 @@ class DataConnectGrpcClientUnitTest {
               sqliteSequenceNumber,
               ExecuteQueryResult.FromServer(
                 ExecuteQueryResponse.newBuilder().setData(responseData).build()
-              )
+              ),
             )
           )
 
@@ -445,7 +444,7 @@ class DataConnectGrpcClientUnitTest {
           SourcedData(
             DataSource.SERVER,
             sqliteSequenceNumber,
-            OperationResult(data = responseData, errors = emptyList())
+            OperationResult(data = responseData, errors = emptyList()),
           )
         coVerifyOrder {
           mockDataConnectGrpcRPCs.executeQuery(
@@ -455,7 +454,7 @@ class DataConnectGrpcClientUnitTest {
             any(),
             any(),
             authTokens.value1,
-            appCheckTokens.value1
+            appCheckTokens.value1,
           )
           mockDataConnectGrpcRPCs.executeQuery(
             any(),
@@ -464,7 +463,7 @@ class DataConnectGrpcClientUnitTest {
             any(),
             any(),
             authTokens.value2,
-            appCheckTokens.value2
+            appCheckTokens.value2,
           )
         }
         mockLogger.shouldHaveLoggedExactlyOneMessageContaining(
@@ -526,7 +525,7 @@ class DataConnectGrpcClientUnitTest {
             any(),
             any(),
             authTokens.value1,
-            appCheckTokens.value1
+            appCheckTokens.value1,
           )
           mockDataConnectGrpcRPCs.executeMutation(
             any(),
@@ -534,7 +533,7 @@ class DataConnectGrpcClientUnitTest {
             any(),
             any(),
             authTokens.value2,
-            appCheckTokens.value2
+            appCheckTokens.value2,
           )
         }
         mockLogger.shouldHaveLoggedExactlyOneMessageContaining(
@@ -577,7 +576,7 @@ class DataConnectGrpcClientUnitTest {
             operationName,
             variables,
             callerSdkType,
-            fetchPolicy
+            fetchPolicy,
           )
         }
 
@@ -653,7 +652,7 @@ class DataConnectGrpcClientUnitTest {
               operationName,
               variables,
               callerSdkType,
-              fetchPolicy
+              fetchPolicy,
             )
           }
 
@@ -689,7 +688,7 @@ class DataConnectGrpcClientUnitTest {
               requestId,
               operationName,
               variables,
-              callerSdkType
+              callerSdkType,
             )
           }
 
@@ -728,7 +727,7 @@ class DataConnectGrpcClientUnitTest {
               operationName,
               variables,
               callerSdkType,
-              fetchPolicy
+              fetchPolicy,
             )
           }
 
@@ -764,7 +763,7 @@ class DataConnectGrpcClientUnitTest {
               requestId,
               operationName,
               variables,
-              callerSdkType
+              callerSdkType,
             )
           }
 
@@ -803,7 +802,7 @@ class DataConnectGrpcClientUnitTest {
               operationName,
               variables,
               callerSdkType,
-              fetchPolicy
+              fetchPolicy,
             )
           }
 
@@ -839,7 +838,7 @@ class DataConnectGrpcClientUnitTest {
               requestId,
               operationName,
               variables,
-              callerSdkType
+              callerSdkType,
             )
           }
 
@@ -910,9 +909,13 @@ private class TestEnvironment(
     )
 
   operator fun component1() = dataConnectGrpcClient
+
   operator fun component2() = mockDataConnectGrpcRPCs
+
   operator fun component3() = mockDataConnectAuth
+
   operator fun component4() = mockDataConnectAppCheck
+
   operator fun component5() = mockLogger
 }
 
@@ -934,7 +937,7 @@ private fun testEnvironmentArb(
 private val defaultExecuteQueryResult =
   SqliteSequencedReference(
     null,
-    ExecuteQueryResult.FromServer(ExecuteQueryResponse.getDefaultInstance())
+    ExecuteQueryResult.FromServer(ExecuteQueryResponse.getDefaultInstance()),
   )
 
 private val defaultExecuteMutationResult = ExecuteMutationResponse.getDefaultInstance()

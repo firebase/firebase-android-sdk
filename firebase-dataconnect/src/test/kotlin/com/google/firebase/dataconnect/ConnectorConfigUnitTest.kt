@@ -214,7 +214,7 @@ class ConnectorConfigUnitTest {
     checkAll(
       propTestConfig,
       Arb.dataConnect.connectorConfig(),
-      Arb.dataConnect.connectorLocation()
+      Arb.dataConnect.connectorLocation(),
     ) { config, newLocation ->
       val configCopy = config.copy(location = newLocation)
       assertSoftly {
@@ -230,7 +230,7 @@ class ConnectorConfigUnitTest {
     checkAll(
       propTestConfig,
       Arb.dataConnect.connectorConfig(),
-      Arb.dataConnect.connectorServiceId()
+      Arb.dataConnect.connectorServiceId(),
     ) { config, newServiceId ->
       val configCopy = config.copy(serviceId = newServiceId)
       assertSoftly {
@@ -248,7 +248,7 @@ class ConnectorConfigUnitTest {
       Arb.dataConnect.connectorConfig(),
       Arb.dataConnect.connectorName(),
       Arb.dataConnect.connectorLocation(),
-      Arb.dataConnect.connectorServiceId()
+      Arb.dataConnect.connectorServiceId(),
     ) { config, newConnector, newLocation, newServiceId ->
       val configCopy =
         config.copy(connector = newConnector, location = newLocation, serviceId = newServiceId)

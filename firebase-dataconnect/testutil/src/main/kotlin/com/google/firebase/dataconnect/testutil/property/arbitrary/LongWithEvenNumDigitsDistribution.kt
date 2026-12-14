@@ -46,7 +46,7 @@ fun Arb.Companion.nonNegativeLongWithEvenNumDigitsDistribution(min: Long = 0): A
 private object LongEvenNumDigitsDistribution :
   AbstractEvenNumDigitsDistribution<Long, LongRange>(
     maxDigitCount = 19,
-    fullRange = Long.MIN_VALUE..Long.MAX_VALUE
+    fullRange = Long.MIN_VALUE..Long.MAX_VALUE,
   ) {
   private val RANGES_BY_DIGIT_COUNT =
     mapOf(
@@ -87,11 +87,14 @@ private object LongEvenNumDigitsDistribution :
       16 to 1_000_000_000_000_000L..9_999_999_999_999_999L,
       17 to 10_000_000_000_000_000L..99_999_999_999_999_999L,
       18 to 100_000_000_000_000_000L..999_999_999_999_999_999L,
-      19 to 1_000_000_000_000_000_000L..Long.MAX_VALUE
+      19 to 1_000_000_000_000_000_000L..Long.MAX_VALUE,
     )
 
   override fun getTheoreticalBounds(digitCount: Int) = RANGES_BY_DIGIT_COUNT.getValue(digitCount)
+
   override fun intersect(range1: LongRange, range2: LongRange) = range1 intersect range2
+
   override fun isEmpty(range: LongRange) = range.isEmpty()
+
   override fun createArb(range: LongRange) = Arb.long(range)
 }

@@ -162,7 +162,7 @@ class NetworkConnectivityRestoredFlowUnitTest {
     }
 
   private fun `networkConnectivityRestoredFlow() collection unregisters callback on exception`(
-    registerNetworkCallback: ConnectivityManager.((NetworkCallback) -> Unit) -> Unit,
+    registerNetworkCallback: ConnectivityManager.((NetworkCallback) -> Unit) -> Unit
   ) = runTest {
     val callbackRegisteredSignal = ConflatedSignal<NetworkCallback>()
     val callbackUnregisteredSignal = ConflatedSignal<NetworkCallback>()
@@ -199,7 +199,7 @@ class NetworkConnectivityRestoredFlowUnitTest {
     }
 
   private fun `networkConnectivityRestoredFlow() sequential collection registers and unregisters callback`(
-    registerNetworkCallback: ConnectivityManager.(() -> NetworkRequest, NetworkCallback) -> Unit,
+    registerNetworkCallback: ConnectivityManager.(() -> NetworkRequest, NetworkCallback) -> Unit
   ) = runTest {
     val connectivityManager: ConnectivityManager = mockk(relaxed = true)
     val context: Context = mockk {
@@ -240,7 +240,7 @@ class NetworkConnectivityRestoredFlowUnitTest {
     }
 
   private fun `networkConnectivityRestoredFlow() parallel collection registers and unregisters callback`(
-    registerNetworkCallback: ConnectivityManager.(suspend (NetworkCallback) -> Unit) -> Unit,
+    registerNetworkCallback: ConnectivityManager.(suspend (NetworkCallback) -> Unit) -> Unit
   ) = runTest {
     val latch = SuspendingCountDownLatch(5)
     val callbackRegisteredSignal = ConflatedSignal<Unit>()
@@ -308,7 +308,7 @@ class NetworkConnectivityRestoredFlowUnitTest {
     // call in when it does not exist results in a NoSuchMethodError being thrown.
     includeBlockedStatusChanged: Boolean,
     captureCallback:
-      MockKVerificationScope.(ConnectivityManager, CapturingSlot<NetworkCallback>) -> Unit
+      MockKVerificationScope.(ConnectivityManager, CapturingSlot<NetworkCallback>) -> Unit,
   ) = runTest {
     val arb = networkCallbackSequenceArb(includeBlockedStatusChanged)
     checkAll(propTestConfig, arb) { networkCallbackSequence ->
@@ -506,7 +506,7 @@ private fun networkCallbackSequenceArb(
               }
             NetworkCallbackSequence.EventShouldEmitPair(
               NetworkCallbackSequence.Event.Available(network),
-              shouldEmit
+              shouldEmit,
             )
           }
           NetworkCallbackSequence.EventType.Lost -> {
@@ -524,7 +524,7 @@ private fun networkCallbackSequenceArb(
               }
             NetworkCallbackSequence.EventShouldEmitPair(
               NetworkCallbackSequence.Event.Lost(network),
-              shouldEmit
+              shouldEmit,
             )
           }
           NetworkCallbackSequence.EventType.BlockedStatusChanged -> {
@@ -535,7 +535,7 @@ private fun networkCallbackSequenceArb(
             val shouldEmit = !blocked
             NetworkCallbackSequence.EventShouldEmitPair(
               NetworkCallbackSequence.Event.BlockedStatusChanged(network, blocked),
-              shouldEmit
+              shouldEmit,
             )
           }
           NetworkCallbackSequence.EventType.CapabilitiesChanged -> {
@@ -569,7 +569,7 @@ private fun networkCallbackSequenceArb(
               }
             NetworkCallbackSequence.EventShouldEmitPair(
               NetworkCallbackSequence.Event.CapabilitiesChanged(network, capabilities),
-              shouldEmit
+              shouldEmit,
             )
           }
         }

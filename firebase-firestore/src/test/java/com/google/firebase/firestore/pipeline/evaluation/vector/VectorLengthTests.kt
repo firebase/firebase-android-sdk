@@ -35,7 +35,7 @@ class VectorLengthTests {
     for (testCase in MirroringTestCases.UNARY_MIRROR_TEST_CASES) {
       assertEvaluatesToNull(
         evaluate(vectorLength(testCase.input)),
-        "vectorLength(${'$'}{testCase.name})"
+        "vectorLength(${'$'}{testCase.name})",
       )
     }
   }

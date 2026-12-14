@@ -18,5 +18,5 @@ import com.google.firebase.firestore.model.MutableDocument
 
 internal fun runPipeline(
   pipeline: RealtimePipeline,
-  input: List<MutableDocument>
+  input: List<MutableDocument>,
 ): List<MutableDocument> = pipeline.evaluate(input)

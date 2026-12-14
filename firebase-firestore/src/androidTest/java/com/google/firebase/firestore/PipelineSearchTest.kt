@@ -47,7 +47,7 @@ class PipelineSearchTest {
             "location" to GeoPoint(39.7541, -105.0002),
             "menu" to
               "<h3>Breakfast Classics</h3><ul><li>Denver Omelet - $12</li><li>Buttermilk Pancakes - $10</li><li>Steak and Eggs - $16</li></ul><h3>Sides</h3><ul><li>Hash Browns - $4</li><li>Thick-cut Bacon - $5</li><li>Drip Coffee - $2</li></ul>",
-            "average_price_per_person" to 15
+            "average_price_per_person" to 15,
           ),
         "goldenWaffle" to
           mapOf(
@@ -57,7 +57,7 @@ class PipelineSearchTest {
             "location" to GeoPoint(39.7183, -104.9621),
             "menu" to
               "<h3>Signature Waffles</h3><ul><li>Strawberry Delight - $11</li><li>Chicken and Waffles - $14</li><li>Chocolate Chip Crunch - $10</li></ul><h3>Drinks</h3><ul><li>Fresh OJ - $4</li><li>Artisan Coffee - $3</li></ul>",
-            "average_price_per_person" to 13
+            "average_price_per_person" to 13,
           ),
         "lotusBlossomThai" to
           mapOf(
@@ -67,7 +67,7 @@ class PipelineSearchTest {
             "location" to GeoPoint(39.7315, -104.9847),
             "menu" to
               "<h3>Appetizers</h3><ul><li>Spring Rolls - $7</li><li>Chicken Satay - $9</li></ul><h3>Main Course</h3><ul><li>Pad Thai - $15</li><li>Green Curry - $16</li><li>Drunken Noodles - $15</li></ul>",
-            "average_price_per_person" to 22
+            "average_price_per_person" to 22,
           ),
         "mileHighCatch" to
           mapOf(
@@ -77,7 +77,7 @@ class PipelineSearchTest {
             "location" to GeoPoint(39.7401, -104.9903),
             "menu" to
               "<h3>From the Raw Bar</h3><ul><li>Oysters (Half Dozen) - $18</li><li>Lobster Cocktail - $22</li></ul><h3>Entrees</h3><ul><li>Pan-Seared Salmon - $28</li><li>King Crab Legs - $45</li><li>Fish and Chips - $19</li></ul>",
-            "average_price_per_person" to 45
+            "average_price_per_person" to 45,
           ),
         "peakBurgers" to
           mapOf(
@@ -87,7 +87,7 @@ class PipelineSearchTest {
             "location" to GeoPoint(39.7622, -105.0125),
             "menu" to
               "<h3>Burgers</h3><ul><li>The Peak Double - $12</li><li>Bison Burger - $15</li><li>Veggie Stack - $11</li></ul><h3>Sides</h3><ul><li>Truffle Fries - $6</li><li>Onion Rings - $5</li></ul>",
-            "average_price_per_person" to 18
+            "average_price_per_person" to 18,
           ),
         "solTacos" to
           mapOf(
@@ -97,7 +97,7 @@ class PipelineSearchTest {
             "location" to GeoPoint(39.6952, -105.0274),
             "menu" to
               "<h3>Tacos ($3.50 each)</h3><ul><li>Al Pastor</li><li>Carne Asada</li><li>Pollo Asado</li><li>Nopales (Cactus)</li></ul><h3>Beverages</h3><ul><li>Horchata - $4</li><li>Mexican Coke - $3</li></ul>",
-            "average_price_per_person" to 12
+            "average_price_per_person" to 12,
           ),
         "eastsideTacos" to
           mapOf(
@@ -107,7 +107,7 @@ class PipelineSearchTest {
             "location" to GeoPoint(39.735, -104.885),
             "menu" to
               "<h3>Tacos</h3><ul><li>Carnitas Tacos - $4</li><li>Barbacoa Tacos - $4.50</li><li>Shrimp Tacos - $5</li></ul><h3>Drinks</h3><ul><li>House Margarita - $9</li><li>Jarritos - $3</li></ul>",
-            "average_price_per_person" to 18
+            "average_price_per_person" to 18,
           ),
         "eastsideChicken" to
           mapOf(
@@ -116,8 +116,8 @@ class PipelineSearchTest {
             "location" to GeoPoint(39.735, -104.885),
             "menu" to
               "<h3>Fried Chicken</h3><ul><li>Drumstick - $4</li><li>Wings - $1</li><li>Sandwich - $9</li></ul><h3>Drinks</h3><ul><li>House Margarita - $9</li><li>Jarritos - $3</li></ul>",
-            "average_price_per_person" to 12
-          )
+            "average_price_per_person" to 12,
+          ),
       )
 
     @JvmStatic
@@ -177,7 +177,7 @@ class PipelineSearchTest {
         .search(
           SearchStage.withQuery("al pastor").withLanguageCode("en")
           //                      .withQueryEnhancement(SearchStage.QueryEnhancement.DISABLED)
-          )
+        )
 
     val snapshot = IntegrationTestUtil.waitFor(ppl.execute())
     assertResultIds(snapshot, "solTacos")
@@ -192,7 +192,7 @@ class PipelineSearchTest {
         .search(
           SearchStage.withQuery("al pastor").withLanguageCode("unknown")
           //                        .withQueryEnhancement(SearchStage.QueryEnhancement.DISABLED)
-          )
+        )
 
     org.junit.Assert.assertThrows(Exception::class.java) {
       IntegrationTestUtil.waitFor(ppl.execute())
@@ -207,9 +207,9 @@ class PipelineSearchTest {
         .collection(COLLECTION_NAME)
         .search(
           SearchStage(
-            query = documentMatches("waffles"),
+            query = documentMatches("waffles")
             //                queryEnhancement = SearchStage.QueryEnhancement.DISABLED
-            )
+          )
         )
 
     val snapshot = IntegrationTestUtil.waitFor(ppl.execute())
@@ -243,7 +243,7 @@ class PipelineSearchTest {
             field("location").geoDistance(GeoPoint(39.6985, -105.024)).lessThanOrEqual(1000)
           )
           //            .withQueryEnhancement(SearchStage.QueryEnhancement.DISABLED)
-          )
+        )
 
     val snapshot = IntegrationTestUtil.waitFor(ppl.execute())
     assertResultIds(snapshot, "solTacos")
@@ -297,7 +297,7 @@ class PipelineSearchTest {
         .search(
           SearchStage.withQuery(documentMatches("coffee -waffles"))
           //            .withQueryEnhancement(SearchStage.QueryEnhancement.DISABLED)
-          )
+        )
 
     val snapshot = IntegrationTestUtil.waitFor(ppl.execute())
     assertResultIds(snapshot, "sunnySideUp")
@@ -328,7 +328,7 @@ class PipelineSearchTest {
         .search(
           SearchStage.withQuery("chicken wings")
           //            .withQueryEnhancement(SearchStage.QueryEnhancement.DISABLED)
-          )
+        )
 
     val snapshot = IntegrationTestUtil.waitFor(ppl.execute())
     assertResultIds(snapshot, "eastsideChicken")
@@ -417,11 +417,11 @@ class PipelineSearchTest {
         .search(
           SearchStage.withQuery(documentMatches("waffles"))
             .withAddFields(
-              score().alias("searchScore"),
+              score().alias("searchScore")
               //              field("menu").snippet("waffles").alias("snippet")
-              )
+            )
           //            .withQueryEnhancement(SearchStage.QueryEnhancement.DISABLED)
-          )
+        )
         .select("name", "searchScore", "snippet")
 
     val snapshot = IntegrationTestUtil.waitFor(ppl.execute())
@@ -496,7 +496,7 @@ class PipelineSearchTest {
         .search(
           SearchStage.withQuery(documentMatches("tacos")).withSort(score().descending())
           //            .withQueryEnhancement(SearchStage.QueryEnhancement.DISABLED)
-          )
+        )
 
     val snapshot = IntegrationTestUtil.waitFor(ppl.execute())
     assertResultIds(snapshot, "eastsideTacos", "solTacos")
@@ -514,7 +514,7 @@ class PipelineSearchTest {
             )
             .withSort(field("location").geoDistance(GeoPoint(39.6985, -105.024)).ascending())
           //            .withQueryEnhancement(SearchStage.QueryEnhancement.DISABLED)
-          )
+        )
 
     val snapshot = IntegrationTestUtil.waitFor(ppl.execute())
     assertResultIds(snapshot, "solTacos", "lotusBlossomThai", "mileHighCatch")
@@ -554,7 +554,7 @@ class PipelineSearchTest {
             .withSort(field("location").geoDistance(GeoPoint(39.6985, -105.024)).ascending())
             .withLimit(3)
           //              .withQueryEnhancement(SearchStage.QueryEnhancement.DISABLED)
-          )
+        )
 
     val snapshot = IntegrationTestUtil.waitFor(ppl.execute())
     assertResultIds(snapshot, "solTacos", "lotusBlossomThai", "mileHighCatch")
@@ -571,7 +571,7 @@ class PipelineSearchTest {
             .withRetrievalDepth(2)
             .withSort(score().descending())
           //              .withQueryEnhancement(SearchStage.QueryEnhancement.DISABLED)
-          )
+        )
 
     var snapshot = IntegrationTestUtil.waitFor(ppl.execute())
     assertResultIds(snapshot, "solTacos", "eastsideTacos")
@@ -585,7 +585,7 @@ class PipelineSearchTest {
             .withRetrievalDepth(1)
             .withSort(score().descending())
           //              .withQueryEnhancement(SearchStage.QueryEnhancement.DISABLED)
-          )
+        )
 
     snapshot = IntegrationTestUtil.waitFor(ppl.execute())
     assertResultIds(snapshot, "eastsideTacos")
@@ -601,7 +601,7 @@ class PipelineSearchTest {
         .search(
           SearchStage.withQuery("chicken").withLimit(2).withOffset(2)
           //              .withQueryEnhancement(SearchStage.QueryEnhancement.DISABLED)
-          )
+        )
 
     val snapshot = IntegrationTestUtil.waitFor(ppl.execute())
     assertResultIds(snapshot, "goldenWaffle")

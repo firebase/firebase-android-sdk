@@ -44,7 +44,7 @@ internal class TimestampToUnixMicrosTests {
     for (testCase in MirroringTestCases.UNARY_MIRROR_TEST_CASES) {
       assertEvaluatesToNull(
         evaluate(timestampToUnixMicros(testCase.input)),
-        "timestampToUnixMicros(${'$'}{testCase.name})"
+        "timestampToUnixMicros(${'$'}{testCase.name})",
       )
     }
   }
@@ -57,7 +57,7 @@ internal class TimestampToUnixMicrosTests {
     assertEvaluatesTo(
       result,
       encodeValue(347068800000000L),
-      "timestampToUnixMicros(Timestamp(347068800, 0))"
+      "timestampToUnixMicros(Timestamp(347068800, 0))",
     )
   }
 
@@ -79,7 +79,7 @@ internal class TimestampToUnixMicrosTests {
     assertEvaluatesTo(
       result,
       encodeValue(expectedMicros),
-      "timestampToUnixMicros(Timestamp(1678886400, 123456000))"
+      "timestampToUnixMicros(Timestamp(1678886400, 123456000))",
     )
   }
 

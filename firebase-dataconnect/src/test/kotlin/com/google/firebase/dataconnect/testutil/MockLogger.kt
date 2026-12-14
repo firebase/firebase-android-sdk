@@ -61,19 +61,19 @@ private data class LoggedMessageContainsMatcher(val text: String, val ignoreCase
 
 private fun MockKMatcherScope.matchStringWithNonAdjacentText(
   text: String,
-  ignoreCase: Boolean = false
+  ignoreCase: Boolean = false,
 ) = match(LoggedMessageContainsMatcher(text, ignoreCase))
 
 internal fun Logger.shouldHaveLoggedAtLeastOneMessageContaining(
   text: String,
-  ignoreCase: Boolean = false
+  ignoreCase: Boolean = false,
 ) {
   verify(atLeast = 1) { log(any(), any(), matchStringWithNonAdjacentText(text, ignoreCase)) }
 }
 
 internal fun Logger.shouldHaveLoggedExactlyOneMessageContaining(
   text: String,
-  ignoreCase: Boolean = false
+  ignoreCase: Boolean = false,
 ) {
   verify(exactly = 1) { log(any(), any(), matchStringWithNonAdjacentText(text, ignoreCase)) }
 }
@@ -81,7 +81,7 @@ internal fun Logger.shouldHaveLoggedExactlyOneMessageContaining(
 internal fun Logger.shouldHaveLoggedExactlyOneMessageContaining(
   text: String,
   exception: Throwable,
-  ignoreCase: Boolean = false
+  ignoreCase: Boolean = false,
 ) {
   verify(exactly = 1) {
     log(refEq(exception), any(), matchStringWithNonAdjacentText(text, ignoreCase))
@@ -90,7 +90,7 @@ internal fun Logger.shouldHaveLoggedExactlyOneMessageContaining(
 
 internal fun Logger.shouldNotHaveLoggedAnyMessagesContaining(
   text: String,
-  ignoreCase: Boolean = false
+  ignoreCase: Boolean = false,
 ) {
   verify(inverse = true) { log(any(), any(), matchStringWithNonAdjacentText(text, ignoreCase)) }
 }

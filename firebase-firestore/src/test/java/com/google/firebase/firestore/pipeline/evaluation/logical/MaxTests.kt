@@ -38,6 +38,7 @@ class MaxTests {
     val inputs: List<Expression>,
     val expected: Expression,
   )
+
   private data class EqualValues(val left: Expression, val right: Expression)
 
   private val generalCases =
@@ -54,11 +55,11 @@ class MaxTests {
       VariadicValueTestCase(listOf(array(2, 3), constant("foo")), array(2, 3)),
       VariadicValueTestCase(
         listOf(map(emptyMap<String, Any>()), array(emptyList<Any>())),
-        map(emptyMap<String, Any>())
+        map(emptyMap<String, Any>()),
       ),
       VariadicValueTestCase(
         listOf(array(emptyList<Any>()), map(emptyMap<String, Any>())),
-        map(emptyMap<String, Any>())
+        map(emptyMap<String, Any>()),
       ),
 
       // Testing numeric comparisons are equal across types.
@@ -69,11 +70,11 @@ class MaxTests {
       VariadicValueTestCase(listOf(constant(2.5), constant(2.6)), constant(2.6)), // Decimal128
       VariadicValueTestCase(
         listOf(constant(Double.NEGATIVE_INFINITY), constant(Long.MIN_VALUE)),
-        constant(Long.MIN_VALUE)
+        constant(Long.MIN_VALUE),
       ),
       VariadicValueTestCase(
         listOf(constant(Double.POSITIVE_INFINITY), constant(Long.MAX_VALUE)),
-        constant(Double.POSITIVE_INFINITY)
+        constant(Double.POSITIVE_INFINITY),
       ),
 
       // Testing comparisons within the same type.
@@ -97,33 +98,33 @@ class MaxTests {
       // size as a tie-breaker.
       VariadicValueTestCase(
         listOf(map(mapOf("b" to 1)), map(mapOf("a" to 10))),
-        map(mapOf("b" to 1))
+        map(mapOf("b" to 1)),
       ),
       VariadicValueTestCase(
         listOf(map(mapOf("b" to 1)), map(mapOf("b" to 0))),
-        map(mapOf("b" to 1))
+        map(mapOf("b" to 1)),
       ),
       VariadicValueTestCase(
         listOf(map(mapOf("b" to 1, "c" to 2)), map(mapOf("a" to 3, "b" to 5))),
-        map(mapOf("b" to 1, "c" to 2))
+        map(mapOf("b" to 1, "c" to 2)),
       ),
       VariadicValueTestCase(
         listOf(map(mapOf("b" to 1, "a" to 1)), map(mapOf("a" to 3, "b" to 0))),
-        map(mapOf("a" to 3, "b" to 0))
+        map(mapOf("a" to 3, "b" to 0)),
       ),
       VariadicValueTestCase(
         listOf(map(mapOf("b" to 1, "a" to 2)), map(mapOf("b" to 1))),
-        map(mapOf("b" to 1))
+        map(mapOf("b" to 1)),
       ),
       VariadicValueTestCase(
         listOf(map(mapOf("b" to 1, "c" to 2)), map(mapOf("b" to 1))),
-        map(mapOf("b" to 1, "c" to 2))
+        map(mapOf("b" to 1, "c" to 2)),
       ),
 
       // Testing across different value types
       VariadicValueTestCase(
         listOf(array(2, 3), constant(2), map(mapOf("2" to 2, "3" to 3))),
-        map(mapOf("2" to 2, "3" to 3))
+        map(mapOf("2" to 2, "3" to 3)),
       ),
       VariadicValueTestCase(listOf(constant("a"), constant("b"), constant("c")), constant("c")),
       VariadicValueTestCase(listOf(constant(1L), constant("1"), constant(0L)), constant("1")),
@@ -147,11 +148,11 @@ class MaxTests {
       EqualValues(constant(Double.NaN), constant(Double.NaN)), // Decimal128.NAN
       EqualValues(
         constant(Double.NEGATIVE_INFINITY),
-        constant(Double.NEGATIVE_INFINITY)
+        constant(Double.NEGATIVE_INFINITY),
       ), // Decimal128.NEGATIVE_INFINITY
       EqualValues(
         constant(Double.POSITIVE_INFINITY),
-        constant(Double.POSITIVE_INFINITY)
+        constant(Double.POSITIVE_INFINITY),
       ), // Decimal128.POSITIVE_INFINITY
       EqualValues(constant(-0.0), constant(-0.0)), // Decimal128.NEGATIVE_ZERO
       EqualValues(constant(0.0), constant(0.0)), // Decimal128.POSITIVE_ZERO
@@ -166,7 +167,7 @@ class MaxTests {
       assertEvaluatesTo(
         evaluate(expr, emptyDoc),
         evaluate(expected, emptyDoc),
-        "Max(${inputs.joinToString()}) should be $expected"
+        "Max(${inputs.joinToString()}) should be $expected",
       )
     }
   }
@@ -177,12 +178,12 @@ class MaxTests {
       assertEvaluatesTo(
         evaluate(logicalMaximum(left, right), emptyDoc),
         evaluate(left, emptyDoc),
-        "Max($left, $right) should be $left"
+        "Max($left, $right) should be $left",
       )
       assertEvaluatesTo(
         evaluate(logicalMaximum(right, left), emptyDoc),
         evaluate(right, emptyDoc),
-        "Max($right, $left) should be $right"
+        "Max($right, $left) should be $right",
       )
     }
   }

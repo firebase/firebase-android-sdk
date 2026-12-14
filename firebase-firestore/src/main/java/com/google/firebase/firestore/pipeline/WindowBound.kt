@@ -14,14 +14,8 @@
 
 package com.google.firebase.firestore.pipeline
 
-import com.google.common.annotations.Beta
-
 /**
  * A symbolic window frame boundary, as opposed to a numeric offset.
- *
- * Window Functions SDK features are in preview until the backend feature launches. Look for a
- * launch announcement in the
- * [Firestore release notes](https://docs.cloud.google.com/firestore/docs/release-notes).
  *
  * Use these constants for symbolic bounds, and plain numbers for offsets:
  * ```
@@ -34,10 +28,9 @@ import com.google.common.annotations.Beta
  * with tied sort values are not included). In a `range` frame, [CURRENT] is peer-inclusive (like
  * SQL `CURRENT ROW` in `RANGE` mode): it includes the current document and all peer documents whose
  * sort value(s) tie with the current document, making it semantically equivalent to a numeric
- * offset of `0` (though [CURRENT] and `0` still encode differently on the wire as `"current"` vs
- * `0`).
+ * offset of `0`, but also allowed with multiple or non-numeric sort keys (though [CURRENT] and `0`
+ * still encode differently on the wire as `"current"` vs `0`).
  */
-@Beta
 class WindowBound private constructor(internal val value: String) {
   companion object {
     /**

@@ -72,7 +72,7 @@ abstract class BaseTestCase {
         .setApplicationId(APP_ID)
         .setApiKey(API_KEY)
         .setProjectId("123")
-        .build()
+        .build(),
     )
 
     Firebase.initialize(
@@ -82,7 +82,7 @@ abstract class BaseTestCase {
         .setApiKey(API_KEY)
         .setProjectId("123")
         .build(),
-      EXISTING_APP
+      EXISTING_APP,
     )
   }
 
@@ -135,7 +135,7 @@ class PerformanceTests : BaseTestCase() {
     verify(transportManagerMock)
       .log(
         argMetricCaptor.capture(),
-        ArgumentMatchers.nullable(ApplicationProcessState::class.java)
+        ArgumentMatchers.nullable(ApplicationProcessState::class.java),
       )
 
     val metricValue = argMetricCaptor.getValue()
