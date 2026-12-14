@@ -16,6 +16,7 @@ package com.google.firebase.crashlytics {
   }
 
   public class FirebaseCrashlytics {
+    method public com.google.android.gms.tasks.Task<com.google.firebase.crashlytics.UnsentReport!> checkAndUpdateUnsentReports();
     method public com.google.android.gms.tasks.Task<java.lang.Boolean!> checkForUnsentReports();
     method public void deleteUnsentReports();
     method public boolean didCrashOnPreviousExecution();
@@ -50,6 +51,15 @@ package com.google.firebase.crashlytics {
     method public void key(String key, int value);
     method public void key(String key, String value);
     method public void key(String key, long value);
+  }
+
+  public class UnsentReport {
+    method public java.util.Date getDateCreated();
+    method public String getReportId();
+    method public boolean hasCrash();
+    method public void setCustomKey(String, String);
+    method public void setCustomKeys(com.google.firebase.crashlytics.CustomKeysAndValues);
+    method public void setUserId(String);
   }
 
 }

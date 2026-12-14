@@ -316,6 +316,16 @@ public class CrashlyticsCore {
     return controller.checkForUnsentReports();
   }
 
+  @NonNull
+  public Task<UnsentReportEditor> checkAndUpdateUnsentReports() {
+    CrashlyticsController controller = this.controller;
+    if (controller == null) {
+      logInitializationFailed("checkAndUpdateUnsentReports");
+      return Tasks.forResult(null);
+    }
+    return controller.checkAndUpdateUnsentReports();
+  }
+
   public Task<Void> sendUnsentReports() {
     CrashlyticsController controller = this.controller;
     if (controller == null) {

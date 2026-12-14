@@ -43,8 +43,10 @@ import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.SortedSet;
 import org.junit.Before;
@@ -914,6 +916,127 @@ public class CrashlyticsReportPersistenceTest extends CrashlyticsTestCase {
             .withAppQualitySessionId(latestAppQualitySessionId)
             .withEvents(events),
         finalizedReport);
+  }
+
+  @Test
+  public void testLoadNewestFinalizedSessionReport_returnsMostRecentSessionReport() {
+    persistReportWithEvent(reportPersistence, "sessionId1", false);
+    persistReportWithEvent(reportPersistence, "sessionId3", false);
+    persistReportWithEvent(reportPersistence, "sessionId2", true);
+    reportPersistence.finalizeReports("skippedSession", 0L);
+
+    final CrashlyticsReportWithSessionId newestReport =
+        reportPersistence.loadNewestFinalizedSessionReport();
+
+    assertNotNull(newestReport);
+    assertEquals("sessionId3", newestReport.getSessionId());
+    assertEquals("sessionId3", newestReport.getReport().getSession().getIdentifier());
+  }
+
+  @Test
+  public void testLoadNewestFinalizedSessionReport_ignoresNativeReports() {
+    reportPersistence.persistReport(makeTestReport("sessionId"));
+    reportPersistence.finalizeSessionWithNativeEvent("sessionId", makeFilePayload(), null);
+
+    assertTrue(reportPersistence.hasFinalizedReports());
+    assertNull(reportPersistence.loadNewestFinalizedSessionReport());
+  }
+
+  @Test
+  public void testUpdateFinalizedReport_mergesCustomKeysIntoEveryEvent() {
+    final String sessionId = "testSession";
+    reportPersistence.persistReport(makeTestReport(sessionId));
+    reportPersistence.persistEvent(
+        makeTestEventWithCustomKeys(Collections.singletonMap("existing", "old")), sessionId);
+    reportPersistence.persistEvent(makeTestEvent(), sessionId);
+    reportPersistence.finalizeReports("skippedSession", 0L);
+
+    final Map<String, String> newKeys = new HashMap<>();
+    newKeys.put("existing", "new");
+    newKeys.put("added", "value");
+    assertTrue(reportPersistence.updateFinalizedReport(sessionId, newKeys, /* userId= */ null));
+
+    final List<CrashlyticsReportWithSessionId> finalizedReports =
+        reportPersistence.loadFinalizedReports();
+    assertEquals(1, finalizedReports.size());
+    final Session session = finalizedReports.get(0).getReport().getSession();
+    assertNull(session.getUser());
+    assertEquals(2, session.getEvents().size());
+    for (Event event : session.getEvents()) {
+      assertThat(event.getApp().getCustomAttributes())
+          .containsExactly(
+              makeCustomAttribute("added", "value"), makeCustomAttribute("existing", "new"))
+          .inOrder();
+    }
+  }
+
+  @Test
+  public void testUpdateFinalizedReport_keepsCustomKeysWithinLimit() {
+    final String sessionId = "testSession";
+    final Map<String, String> existingKeys = new HashMap<>();
+    for (int i = 0; i < 64; i++) {
+      existingKeys.put("key" + i, "value");
+    }
+    reportPersistence.persistReport(makeTestReport(sessionId));
+    reportPersistence.persistEvent(makeTestEventWithCustomKeys(existingKeys), sessionId);
+    reportPersistence.finalizeReports("skippedSession", 0L);
+
+    final Map<String, String> newKeys = new HashMap<>();
+    newKeys.put("key0", "updated");
+    newKeys.put("oneTooMany", "value");
+    assertTrue(reportPersistence.updateFinalizedReport(sessionId, newKeys, /* userId= */ null));
+
+    final Event event =
+        reportPersistence.loadFinalizedReports().get(0).getReport().getSession().getEvents().get(0);
+    assertEquals(64, event.getApp().getCustomAttributes().size());
+    assertThat(event.getApp().getCustomAttributes())
+        .contains(makeCustomAttribute("key0", "updated"));
+    assertThat(event.getApp().getCustomAttributes())
+        .doesNotContain(makeCustomAttribute("oneTooMany", "value"));
+  }
+
+  @Test
+  public void testUpdateFinalizedReport_replacesUserIdOfPriorityReport() {
+    final String sessionId = "testSession";
+    reportPersistence.persistReport(makeTestReport(sessionId, "oldUser"));
+    reportPersistence.persistEvent(makeTestEvent(), sessionId, /* isHighPriority= */ true);
+    reportPersistence.finalizeReports("skippedSession", 0L);
+
+    assertTrue(
+        reportPersistence.updateFinalizedReport(
+            sessionId, Collections.<String, String>emptyMap(), "newUser"));
+
+    final List<CrashlyticsReportWithSessionId> finalizedReports =
+        reportPersistence.loadFinalizedReports();
+    assertEquals(1, finalizedReports.size());
+    final Session session = finalizedReports.get(0).getReport().getSession();
+    assertEquals("newUser", session.getUser().getIdentifier());
+    assertTrue(session.isCrashed());
+    assertEquals(1, session.getEvents().size());
+    assertNull(session.getEvents().get(0).getApp().getCustomAttributes());
+  }
+
+  @Test
+  public void testUpdateFinalizedReport_withUnknownSession_doesNotCreateReport() {
+    assertFalse(
+        reportPersistence.updateFinalizedReport(
+            "unknownSession", Collections.singletonMap("key", "value"), "user"));
+    assertFalse(reportPersistence.hasFinalizedReports());
+  }
+
+  private static CrashlyticsReport.CustomAttribute makeCustomAttribute(String key, String value) {
+    return CrashlyticsReport.CustomAttribute.builder().setKey(key).setValue(value).build();
+  }
+
+  private static Event makeTestEventWithCustomKeys(Map<String, String> customKeys) {
+    final List<CrashlyticsReport.CustomAttribute> attributes = new ArrayList<>();
+    for (Map.Entry<String, String> entry : customKeys.entrySet()) {
+      attributes.add(makeCustomAttribute(entry.getKey(), entry.getValue()));
+    }
+    final Event event = makeTestEvent();
+    return event.toBuilder()
+        .setApp(event.getApp().toBuilder().setCustomAttributes(attributes).build())
+        .build();
   }
 
   private static void persistReportWithEvent(

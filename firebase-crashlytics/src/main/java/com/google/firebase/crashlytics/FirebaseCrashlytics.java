@@ -20,6 +20,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 import com.google.android.gms.tasks.Task;
+import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.analytics.connector.AnalyticsConnector;
 import com.google.firebase.crashlytics.internal.CrashlyticsNativeComponent;
@@ -436,6 +437,28 @@ public class FirebaseCrashlytics {
   @NonNull
   public Task<Boolean> checkForUnsentReports() {
     return core.checkForUnsentReports();
+  }
+
+  /**
+   * Checks a device for any fatal crash, non-fatal error, or ANR reports that haven't yet been sent
+   * to Crashlytics, and provides the most recent one so that it can be updated before it is sent,
+   * for example with custom keys or a user ID.
+   *
+   * <p>If automatic data collection is enabled, then reports are uploaded automatically and the
+   * returned Task always resolves with null. If automatic data collection is disabled, update the
+   * {@link UnsentReport}, then call {@link #sendUnsentReports()} or {@link #deleteUnsentReports()}.
+   *
+   * <p>Call either this method or {@link #checkForUnsentReports()}, once per run of the app.
+   *
+   * @return a Task that is resolved with the most recent unsent report, or with null if there is no
+   *     unsent report that can be updated.
+   */
+  @NonNull
+  public Task<UnsentReport> checkAndUpdateUnsentReports() {
+    return core.checkAndUpdateUnsentReports()
+        .onSuccessTask(
+            Runnable::run,
+            editor -> Tasks.forResult(editor == null ? null : new UnsentReport(editor)));
   }
 
   /**
