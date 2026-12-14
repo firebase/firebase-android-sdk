@@ -1,5 +1,7 @@
 # Unreleased
 
+# 23.0.2
+
 - [fixed] Fixed an `UnsupportedOperationException` crash that could occur when
   a network request was completed on two threads at the same time, for example
   when an SDK calls `HttpURLConnection.disconnect()` from a network callback.
