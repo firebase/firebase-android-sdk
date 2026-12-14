@@ -1,5 +1,7 @@
 # Unreleased
 
+# 5.0.1
+
 - [fixed] Fixed an issue where transient upload failures bypassed priority
   backoff delays when retrying pending events. (#8815)
 
