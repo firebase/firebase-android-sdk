@@ -623,34 +623,24 @@ class CrashlyticsController {
         .waitForAutomaticDataCollectionEnabled()
         .addOnSuccessListener(
             Runnable::run,
-            unused -> {
-              Task<Settings> settingsTask = settingsProvider.getSettingsAsync();
-              if (settingsTask == null) {
-                return;
-              }
+            unused ->
+                crashlyticsWorkers.common.submit(
+                    () -> {
+                      Settings currentSettings = settingsProvider.getSettingsSync();
+                      if (currentSettings == null
+                          || !currentSettings.profiling.heapDumpCollectionEnabled) {
+                        Logger.getLogger()
+                            .d("Won't upload heap dumps because collection is disabled");
+                        return;
+                      }
 
-              settingsTask.addOnSuccessListener(
-                  Runnable::run,
-                  unusedSettings ->
-                      crashlyticsWorkers.common.submit(
-                          () -> {
-                            Settings currentSettings = settingsProvider.getSettingsSync();
-                            if (currentSettings == null
-                                || !currentSettings.profiling.heapDumpCollectionEnabled) {
-                              Logger.getLogger()
-                                  .d("Won't upload heap dumps because collection is disabled");
-                              return;
-                            }
+                      if (isActiveNetworkMetered()) {
+                        Logger.getLogger().i("Won't upload heap dumps due to metered network");
+                        return;
+                      }
 
-                            if (isActiveNetworkMetered()) {
-                              Logger.getLogger()
-                                  .i("Won't upload heap dumps due to metered network");
-                              return;
-                            }
-
-                            startHeapdumpUpload();
-                          }));
-            });
+                      startHeapdumpUpload();
+                    }));
   }
 
   private void startHeapdumpUpload() {

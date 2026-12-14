@@ -406,7 +406,6 @@ public class CrashlyticsControllerRobolectricTest {
       boolean collectAnrs, boolean collectBuildIds, boolean heapDumpCollectionEnabled) {
     Settings settings = createSettings(collectAnrs, collectBuildIds, heapDumpCollectionEnabled);
     when(mockSettingsProvider.getSettingsSync()).thenReturn(settings);
-    when(mockSettingsProvider.getSettingsAsync()).thenReturn(Tasks.forResult(settings));
   }
 
   private static Settings createSettings(
