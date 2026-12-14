@@ -1,5 +1,10 @@
 # Unreleased
 
+- [fixed] Prevented heap dumps on API levels 37+ from being queued while automatic data collection
+  is disabled, cleared pending heap dump uploads on `deleteUnsentReports()`, re-checked server heap
+  dump collection settings before uploading, and guarded against a `null` `ProfilingManager` service
+  during initialization.
+
 # 21.1.1
 
 - [fixed] Fixed crashes and silently disabled crash reporting caused by

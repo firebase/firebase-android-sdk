@@ -130,6 +130,11 @@ class CrashlyticsController {
   // A token to make sure that checkForUnsentReports only gets called once.
   final AtomicBoolean checkForUnsentReportsCalled = new AtomicBoolean(false);
 
+  // Resolved to false when deleteUnsentReports() is called while automatic data collection is
+  // disabled, canceling any pending heap dump upload for this run even if data collection is
+  // enabled afterward.
+  private final TaskCompletionSource<Boolean> heapDumpUploadCanceled = new TaskCompletionSource<>();
+
   // Metadata management for in progress heap dump uploads.
   final ResumableUploadMetadataStore resumableUploadMetadataStore;
 
@@ -152,6 +157,46 @@ class CrashlyticsController {
       CrashlyticsWorkers crashlyticsWorkers,
       ResumableUploadMetadataStore resumableUploadMetadataStore,
       FirebaseApp app) {
+    this(
+        context,
+        idManager,
+        dataCollectionArbiter,
+        fileStore,
+        crashMarker,
+        appData,
+        userMetadata,
+        logFileManager,
+        sessionReportingCoordinator,
+        nativeComponent,
+        analyticsEventLogger,
+        sessionsSubscriber,
+        crashlyticsWorkers,
+        resumableUploadMetadataStore,
+        app,
+        new ScottyUploader(
+            appData.buildId,
+            fileStore,
+            ScottyUploader.makeUploadClient(crashlyticsWorkers.network)));
+  }
+
+  @VisibleForTesting
+  CrashlyticsController(
+      Context context,
+      IdManager idManager,
+      DataCollectionArbiter dataCollectionArbiter,
+      FileStore fileStore,
+      CrashlyticsFileMarker crashMarker,
+      AppData appData,
+      UserMetadata userMetadata,
+      LogFileManager logFileManager,
+      SessionReportingCoordinator sessionReportingCoordinator,
+      CrashlyticsNativeComponent nativeComponent,
+      AnalyticsEventLogger analyticsEventLogger,
+      CrashlyticsAppQualitySessionsSubscriber sessionsSubscriber,
+      CrashlyticsWorkers crashlyticsWorkers,
+      ResumableUploadMetadataStore resumableUploadMetadataStore,
+      FirebaseApp app,
+      ScottyUploader scottyUploader) {
     this.context = context;
     this.idManager = idManager;
     this.dataCollectionArbiter = dataCollectionArbiter;
@@ -166,11 +211,7 @@ class CrashlyticsController {
     this.reportingCoordinator = sessionReportingCoordinator;
     this.crashlyticsWorkers = crashlyticsWorkers;
     this.resumableUploadMetadataStore = resumableUploadMetadataStore;
-    this.scottyUploader =
-        new ScottyUploader(
-            appData.buildId,
-            fileStore,
-            ScottyUploader.makeUploadClient(crashlyticsWorkers.network));
+    this.scottyUploader = scottyUploader;
   }
 
   // region Exception handling
@@ -392,6 +433,10 @@ class CrashlyticsController {
 
   Task<Void> deleteUnsentReports() {
     reportActionProvided.trySetResult(false);
+    if (!dataCollectionArbiter.isAutomaticDataCollectionEnabled()) {
+      heapDumpUploadCanceled.trySetResult(false);
+      crashlyticsWorkers.common.submit(resumableUploadMetadataStore::clearInProgressUploads);
+    }
     return unsentReportsHandled.getTask();
   }
 
@@ -571,66 +616,119 @@ class CrashlyticsController {
     }
     Logger.getLogger().v("Closed all previously open sessions.");
 
-    triggerHeapdumpUpload();
+    triggerHeapdumpUpload(settingsProvider);
     return true;
   }
 
-  private void triggerHeapdumpUpload() {
-    if (!dataCollectionArbiter.isAutomaticDataCollectionEnabled()) {
-      Logger.getLogger().d("Waiting for data collection to be enabled before uploading heap dumps");
+  private void triggerHeapdumpUpload(SettingsProvider settingsProvider) {
+    if (heapDumpUploadCanceled.getTask().isComplete()) {
+      Logger.getLogger().d("Skipping heap dump upload because unsent reports were deleted");
+      return;
     }
 
-    dataCollectionArbiter
-        .waitForAutomaticDataCollectionEnabled()
-        .addOnSuccessListener(
-            crashlyticsWorkers.common,
-            unused -> {
-              if (isActiveNetworkMetered()) {
-                Logger.getLogger().i("Won't upload heap dumps due to metered network");
-                return;
+    final Task<Boolean> allowUpload;
+    if (dataCollectionArbiter.isAutomaticDataCollectionEnabled()) {
+      allowUpload = Tasks.forResult(true);
+    } else {
+      Logger.getLogger().d("Waiting for data collection to be enabled before uploading heap dumps");
+      Task<Boolean> collectionEnabled =
+          dataCollectionArbiter
+              .waitForAutomaticDataCollectionEnabled()
+              .onSuccessTask(Runnable::run, unused -> Tasks.forResult(true));
+      allowUpload = CrashlyticsTasks.race(collectionEnabled, heapDumpUploadCanceled.getTask());
+    }
+
+    allowUpload.addOnSuccessListener(
+        Runnable::run,
+        shouldUpload -> {
+          if (!Boolean.TRUE.equals(shouldUpload)) {
+            Logger.getLogger().d("Skipping heap dump upload because unsent reports were deleted");
+            return;
+          }
+
+          Task<Settings> settingsTask = settingsProvider.getSettingsAsync();
+          if (settingsTask == null) {
+            return;
+          }
+
+          settingsTask.addOnSuccessListener(
+              Runnable::run,
+              unused ->
+                  crashlyticsWorkers.common.submit(
+                      () -> {
+                        if (heapDumpUploadCanceled.getTask().isComplete()) {
+                          Logger.getLogger()
+                              .d("Skipping heap dump upload because unsent reports were deleted");
+                          return;
+                        }
+
+                        if (!dataCollectionArbiter.isAutomaticDataCollectionEnabled()) {
+                          Logger.getLogger()
+                              .d(
+                                  "Skipping heap dump upload because automatic data collection is"
+                                      + " disabled");
+                          return;
+                        }
+
+                        Settings currentSettings = settingsProvider.getSettingsSync();
+                        if (currentSettings == null
+                            || !currentSettings.profiling.heapDumpCollectionEnabled) {
+                          Logger.getLogger()
+                              .d("Won't upload heap dumps because collection is disabled");
+                          return;
+                        }
+
+                        if (isActiveNetworkMetered()) {
+                          Logger.getLogger().i("Won't upload heap dumps due to metered network");
+                          return;
+                        }
+
+                        startHeapdumpUpload();
+                      }));
+        });
+  }
+
+  private void startHeapdumpUpload() {
+    resumableUploadMetadataStore
+        .getUpload()
+        .ifPresent(
+            upload -> {
+              String gmpAppId = appData.googleAppId;
+              String sessionId = upload.sessionId;
+              String heapdump = upload.path;
+
+              Logger.getLogger().d("About to trigger an upload!");
+
+              if (upload.isInProgress()) {
+                scottyUploader.resumeUpload(
+                    heapdump,
+                    upload.handle,
+                    new ScottyUploader.Listener() {
+                      @Override
+                      public void onDoneOrUnrecoverable() {
+                        resumableUploadMetadataStore.removeInProgressUpload(heapdump);
+                      }
+                    });
               }
 
-              resumableUploadMetadataStore
-                  .getUpload()
-                  .ifPresent(
-                      upload -> {
-                        String gmpAppId = appData.googleAppId;
-                        String sessionId = upload.sessionId;
-                        String heapdump = upload.path;
+              if (upload.isNew()) {
+                scottyUploader.triggerUpload(
+                    gmpAppId,
+                    sessionId,
+                    upload.type,
+                    heapdump,
+                    new ScottyUploader.Listener() {
+                      @Override
+                      public void onHandleAvailable(String handle) {
+                        resumableUploadMetadataStore.updateHandle(heapdump, handle);
+                      }
 
-                        Logger.getLogger().d("About to trigger an upload!");
-
-                        if (upload.isInProgress()) {
-                          scottyUploader.resumeUpload(
-                              heapdump,
-                              upload.handle,
-                              new ScottyUploader.Listener() {
-                                @Override
-                                public void onDoneOrUnrecoverable() {
-                                  resumableUploadMetadataStore.removeInProgressUpload(heapdump);
-                                }
-                              });
-                        }
-
-                        if (upload.isNew()) {
-                          scottyUploader.triggerUpload(
-                              gmpAppId,
-                              sessionId,
-                              upload.type,
-                              heapdump,
-                              new ScottyUploader.Listener() {
-                                @Override
-                                public void onHandleAvailable(String handle) {
-                                  resumableUploadMetadataStore.updateHandle(heapdump, handle);
-                                }
-
-                                @Override
-                                public void onDoneOrUnrecoverable() {
-                                  resumableUploadMetadataStore.removeInProgressUpload(heapdump);
-                                }
-                              });
-                        }
-                      });
+                      @Override
+                      public void onDoneOrUnrecoverable() {
+                        resumableUploadMetadataStore.removeInProgressUpload(heapdump);
+                      }
+                    });
+              }
             });
   }
 
@@ -709,7 +807,7 @@ class CrashlyticsController {
     }
 
     if (android.os.Build.VERSION.SDK_INT >= VERSION_CODES.CINNAMON_BUN && isInitProcess) {
-      writeProfilingManagerInfo(mostRecentSessionIdToClose);
+      writeProfilingManagerInfo(mostRecentSessionIdToClose, settingsProvider);
     }
 
     String currentSessionId = null;
@@ -1057,7 +1155,8 @@ class CrashlyticsController {
 
   // region ProfilingManager
   @RequiresApi(api = VERSION_CODES.CINNAMON_BUN)
-  private void writeProfilingManagerInfo(String sessionId) {
+  @VisibleForTesting
+  void writeProfilingManagerInfo(String sessionId, SettingsProvider settingsProvider) {
     ActivityManager manager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
 
     Logger.getLogger()
@@ -1069,22 +1168,34 @@ class CrashlyticsController {
     UserMetadata relevantUserMetadata =
         UserMetadata.loadFromExistingSession(sessionId, fileStore, crashlyticsWorkers);
 
+    Settings currentSettings = settingsProvider.getSettingsSync();
+    boolean isHeapDumpCollectionEnabled =
+        dataCollectionArbiter.isAutomaticDataCollectionEnabled()
+            && !heapDumpUploadCanceled.getTask().isComplete()
+            && currentSettings != null
+            && currentSettings.profiling.heapDumpCollectionEnabled;
+
     reportingCoordinator.persistProfilingManagerInfo(
         context.getFilesDir(),
         sessionId,
         relevantSessionLogManager,
         relevantUserMetadata,
         appExits,
-        settingsProvider.getSettingsSync().profiling.heapDumpCollectionEnabled);
+        isHeapDumpCollectionEnabled);
   }
 
   @SuppressLint({"WrongConstant", "DefaultLocale"}) // TRIGGER_TYPE_OOM, TRIGGER_TYPE_ANOMALY
   @RequiresApi(api = VERSION_CODES.CINNAMON_BUN)
   private void registerProfilingManagerListener(@Background Executor backgroundExecutor) {
     ProfilingManager profilingManager = context.getSystemService(ProfilingManager.class);
+    if (profilingManager == null) {
+      Logger.getLogger().w("ProfilingManager service is unavailable.");
+      return;
+    }
 
+    Settings currentSettings = settingsProvider != null ? settingsProvider.getSettingsSync() : null;
     boolean isTriggerHeapDumpCollectionEnabled =
-        settingsProvider.getSettingsSync().profiling.heapDumpCollectionEnabled;
+        currentSettings != null && currentSettings.profiling.heapDumpCollectionEnabled;
 
     Logger.getLogger()
         .i(
