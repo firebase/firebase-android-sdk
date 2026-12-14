@@ -26,28 +26,28 @@ import com.google.firebase.FirebaseException
  *
  * [category] tells where the error comes from:
  * - [FirebaseSqlExceptionCategory.POSTGREST]: PostgREST or PostgreSQL rejected the request, for
- * example because a column does not exist, a constraint is violated, or `single()` did not get
- * exactly one row. The error has the HTTP [status], its [code] is a PostgREST code, for example
- * `PGRST116`, or a PostgreSQL SQLSTATE, for example `23505`, and [details] and [hint] give the
- * server's explanation.
+ *   example because a column does not exist, a constraint is violated, or `single()` did not get
+ *   exactly one row. The error has the HTTP [status], its [code] is a PostgREST code, for example
+ *   `PGRST116`, or a PostgreSQL SQLSTATE, for example `23505`, and [details] and [hint] give the
+ *   server's explanation.
  * - [FirebaseSqlExceptionCategory.PLATFORM]: the Firebase SQL service in front of PostgREST
- * rejected the request, for example because of a token, App Check, a quota, or a disabled service;
- * or an HTTP error response did not come from PostgREST, for example the error page of a proxy. The
- * error has the HTTP [status], and its [code] is the status of the platform error, for example
- * `PERMISSION_DENIED`, or `null`.
+ *   rejected the request, for example because of a token, App Check, a quota, or a disabled
+ *   service; or an HTTP error response did not come from PostgREST, for example the error page of a
+ *   proxy. The error has the HTTP [status], and its [code] is the status of the platform error, for
+ *   example `PERMISSION_DENIED`, or `null`.
  * - [FirebaseSqlExceptionCategory.CLIENT]: the SDK found the error itself in a successful response:
- * `dryRun()` when the server did not confirm the rollback. The error has the [status] of the
- * response, and no [code].
+ *   `dryRun()` when the server did not confirm the rollback. The error has the [status] of the
+ *   response, and no [code].
  *
  * Every HTTP error response gives an error with its [status]:
  * - PostgREST answers with a JSON object whose `message`, `code`, `details`, and `hint` fields give
- * the message, the [code], the [details], and the [hint]. The response to a HEAD request has no
- * body, so the server sends the [code] in the `Proxy-Status` header instead.
+ *   the message, the [code], the [details], and the [hint]. The response to a HEAD request has no
+ *   body, so the server sends the [code] in the `Proxy-Status` header instead.
  * - The Firebase SQL service gives its `message`, its `status` as the [code], and its `details` as
- * JSON text in [details].
+ *   JSON text in [details].
  * - Another body, for example the error page of a proxy or an empty body, gives no [code], and the
- * message `HTTP <status>: <body>`, or `HTTP <status>` for an empty body. A body of more than 1,000
- * characters is cut to its first 1,000 characters, followed by `…`.
+ *   message `HTTP <status>: <body>`, or `HTTP <status>` for an empty body. A body of more than
+ *   1,000 characters is cut to its first 1,000 characters, followed by `…`.
  *
  * An error response without details gets its status text, for example `Not Found`, as [details].
  *
@@ -56,10 +56,10 @@ import com.google.firebase.FirebaseException
  *
  * Common codes, with their HTTP status:
  * - `PGRST116` (`406`): `single()` got zero rows or more than one row, or `maybeSingle()` got more
- * than one row. [details] says how many, for example `The result contains 0 rows`.
+ *   than one row. [details] says how many, for example `The result contains 0 rows`.
  * - `PGRST106` (`406`): the server does not expose the schema of the instance.
  * - `PGRST124` (`400`): a mutation affected more rows than `maxAffected()` allows, so it was rolled
- * back.
+ *   back.
  * - `42703` (`400`): a column of the request does not exist.
  * - `23505` (`409`): the row has the same unique key as another row.
  *
@@ -70,19 +70,20 @@ import com.google.firebase.FirebaseException
  *
  * The other errors are thrown as they are, not as a [FirebaseSqlException]:
  * - When no HTTP response arrives, `execute()` throws the `IOException` of the network, for example
- * an `UnknownHostException` when the device is offline, or an `InterruptedIOException` when an
- * attempt times out, for example when it takes longer than 100 seconds.
+ *   an `UnknownHostException` when the device is offline, or an `InterruptedIOException` when an
+ *   attempt times out, for example when it takes longer than 100 seconds.
  * - When the Firebase Authentication token of the signed-in user cannot be retrieved, `execute()`
- * throws the error of Firebase Authentication, and the request is not sent.
+ *   throws the error of Firebase Authentication, and the request is not sent.
  * - When the data does not fit the requested type, the decode functions throw the
- * `SerializationException` of kotlinx.serialization.
+ *   `SerializationException` of kotlinx.serialization.
  * - Programming errors, such as an invalid config or a call on a terminated instance, are thrown as
- * an [IllegalArgumentException] or an [IllegalStateException]. A header that the SDK reserves gives
- * a [ReservedHeaderException], which is an [IllegalArgumentException]. A change to the headers of
- * an instance that is in use gives a [FirebaseSqlMutationException], which is an
- * [IllegalStateException].
+ *   an [IllegalArgumentException] or an [IllegalStateException]. A header that the SDK reserves
+ *   gives a [ReservedHeaderException], which is an [IllegalArgumentException]. A change to the
+ *   headers of an instance that is in use gives a [FirebaseSqlMutationException], which is an
+ *   [IllegalStateException].
  *
  * **Example: react to each category**
+ *
  * ```kotlin
  * try {
  *   val products = sql.from("products").select().execute().decodeList<Product>()
@@ -110,6 +111,7 @@ import com.google.firebase.FirebaseException
  * ```
  *
  * **Example: handle a unique violation**
+ *
  * ```kotlin
  * try {
  *   sql.from("categories").insert(mapOf("id" to 1, "name" to "Fruit")).execute()
@@ -120,6 +122,7 @@ import com.google.firebase.FirebaseException
  * ```
  *
  * **Example: find out why single() failed**
+ *
  * ```kotlin
  * try {
  *   val product =
@@ -144,18 +147,18 @@ import com.google.firebase.FirebaseException
  * @param message The message of the error. It must not be empty.
  * @property category Where the error comes from. See [FirebaseSqlExceptionCategory].
  * @property code The error code, or `null` when there is none, the default: a PostgREST code such
- * as `PGRST116`, a PostgreSQL SQLSTATE such as `23505`, or the status of a platform error such as
- * `PERMISSION_DENIED`. The errors of the [FirebaseSqlExceptionCategory.CLIENT] category that the
- * SDK reports have no code.
+ *   as `PGRST116`, a PostgreSQL SQLSTATE such as `23505`, or the status of a platform error such as
+ *   `PERMISSION_DENIED`. The errors of the [FirebaseSqlExceptionCategory.CLIENT] category that the
+ *   SDK reports have no code.
  * @property status The HTTP status of the response, for example `400`, `404`, `406`, or `409`. The
- * errors that the SDK throws always have one; `null` is the default.
+ *   errors that the SDK throws always have one; `null` is the default.
  * @property details More information about the error, or `null`, the default. For a PostgREST
- * error, its `details` field, for example `The result contains 0 rows`. For an error of the
- * platform, its `details` array as JSON text, for example
- * `[{"@type":"type.googleapis.com/google.rpc.ErrorInfo",...}]`. For an error response without
- * details, its HTTP status text, for example `Not Found`.
+ *   error, its `details` field, for example `The result contains 0 rows`. For an error of the
+ *   platform, its `details` array as JSON text, for example
+ *   `[{"@type":"type.googleapis.com/google.rpc.ErrorInfo",...}]`. For an error response without
+ *   details, its HTTP status text, for example `Not Found`.
  * @property hint A suggestion to fix the error, from the `hint` field of a PostgREST error, for
- * example `You might need to add explicit type casts.`, or `null`, the default.
+ *   example `You might need to add explicit type casts.`, or `null`, the default.
  * @param cause The underlying error, or `null`, the default.
  */
 public class FirebaseSqlException(
@@ -165,7 +168,7 @@ public class FirebaseSqlException(
   public val status: Int? = null,
   public val details: String? = null,
   public val hint: String? = null,
-  cause: Throwable? = null
+  cause: Throwable? = null,
 ) : FirebaseException(message) {
 
   init {

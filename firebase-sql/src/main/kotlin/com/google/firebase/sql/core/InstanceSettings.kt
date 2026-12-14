@@ -57,7 +57,7 @@ internal class InstanceSettings {
    * differ only in case give one header, with the value of the last one.
    *
    * @throws FirebaseSqlMutationException If the settings are frozen, and [newHeaders] are not equal
-   * to the current headers.
+   *   to the current headers.
    */
   fun setHeaders(newHeaders: Map<String, String>) {
     val copy = TreeMap<String, String>(String.CASE_INSENSITIVE_ORDER)
@@ -66,7 +66,7 @@ internal class InstanceSettings {
       setter = "setHeaders()",
       hint = "To send a header with one request, set it with setHeader() on the request.",
       isEqualToCurrent = { normalized(copy) == normalized(headers) },
-      apply = { headers = copy }
+      apply = { headers = copy },
     )
   }
 
@@ -88,7 +88,7 @@ internal class InstanceSettings {
     setter: String,
     hint: String,
     isEqualToCurrent: () -> Boolean,
-    apply: () -> Unit
+    apply: () -> Unit,
   ) {
     synchronized(lock) {
       if (!frozen) {

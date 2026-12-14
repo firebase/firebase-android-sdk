@@ -28,6 +28,7 @@ import com.google.firebase.FirebaseApp
  * first request.
  *
  * **Example: the production service**
+ *
  * ```kotlin
  * val sql = Firebase.sql(ServiceConfig(serviceId = "my-service", location = "us-central1"))
  * ```
@@ -35,7 +36,7 @@ import com.google.firebase.FirebaseApp
  * @param config The service, and how to send it the requests. See [ServiceConfig].
  * @return The cached instance for this config, or a new instance.
  * @throws IllegalArgumentException When a property of [config] breaks the constraint that
- * [ServiceConfig] documents for it, or when the options of the default app have no project ID.
+ *   [ServiceConfig] documents for it, or when the options of the default app have no project ID.
  * @throws IllegalStateException When the default [FirebaseApp] is not initialized, or was deleted.
  */
 public fun Firebase.sql(config: ServiceConfig): FirebaseSql = FirebaseSql.getInstance(config)
@@ -49,6 +50,7 @@ public fun Firebase.sql(config: ServiceConfig): FirebaseSql = FirebaseSql.getIns
  * first request.
  *
  * **Example: an app other than the default app**
+ *
  * ```kotlin
  * val otherSql =
  *   Firebase.sql(otherApp, ServiceConfig(serviceId = "my-service", location = "us-central1"))
@@ -58,7 +60,7 @@ public fun Firebase.sql(config: ServiceConfig): FirebaseSql = FirebaseSql.getIns
  * @param config The service, and how to send it the requests. See [ServiceConfig].
  * @return The cached instance for this app and this config, or a new instance.
  * @throws IllegalArgumentException When a property of [config] breaks the constraint that
- * [ServiceConfig] documents for it, or when the options of [app] have no project ID.
+ *   [ServiceConfig] documents for it, or when the options of [app] have no project ID.
  * @throws IllegalStateException When [app] was deleted.
  */
 public fun Firebase.sql(app: FirebaseApp, config: ServiceConfig): FirebaseSql =

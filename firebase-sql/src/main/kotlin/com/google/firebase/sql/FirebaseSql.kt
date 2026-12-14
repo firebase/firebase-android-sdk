@@ -39,15 +39,15 @@ import kotlinx.serialization.serializer
  *
  * Every request carries the tokens of the [app]:
  * - The Firebase Authentication ID token of the signed-in user, in the `x-firebase-auth-token`
- * header. Without a signed-in user, or when the app does not use Firebase Authentication, the
- * request is sent without a token, and the server decides what a signed-out user can do. When the
- * token of the signed-in user cannot be retrieved, the request is not sent, so that it does not run
- * with the permissions of a signed-out user: `execute()` throws the error of Firebase
- * Authentication.
+ *   header. Without a signed-in user, or when the app does not use Firebase Authentication, the
+ *   request is sent without a token, and the server decides what a signed-out user can do. When the
+ *   token of the signed-in user cannot be retrieved, the request is not sent, so that it does not
+ *   run with the permissions of a signed-out user: `execute()` throws the error of Firebase
+ *   Authentication.
  * - The Firebase App Check token, in the `X-Firebase-AppCheck` header, when the app uses Firebase
- * App Check. When App Check fails to provide a valid token, the request carries the placeholder
- * token that App Check returns with its error, and the server decides whether to accept the
- * request.
+ *   App Check. When App Check fails to provide a valid token, the request carries the placeholder
+ *   token that App Check returns with its error, and the server decides whether to accept the
+ *   request.
  *
  * When the server answers `401` because it rejects a token of a request, the SDK refreshes the
  * tokens of the request and sends it once more, even a write: the server does not run a request
@@ -67,6 +67,7 @@ import kotlinx.serialization.serializer
  * [InternalForInheritanceFirebaseApi]. In tests, mock it instead.
  *
  * **Example: read rows**
+ *
  * ```kotlin
  * val sql = Firebase.sql(ServiceConfig(serviceId = "my-service", location = "us-central1"))
  *
@@ -80,6 +81,7 @@ import kotlinx.serialization.serializer
  * ```
  *
  * **Example: insert a row, then call a function**
+ *
  * ```kotlin
  * sql
  *   .from("products")
@@ -90,6 +92,7 @@ import kotlinx.serialization.serializer
  * ```
  *
  * **Example: send a custom header with every request**
+ *
  * ```kotlin
  * val sql = Firebase.sql(ServiceConfig(serviceId = "my-service", location = "us-central1"))
  * // Before the first request. Setting the same headers again later has no effect.
@@ -162,6 +165,7 @@ public interface FirebaseSql {
    * [FirebaseSqlMutationException].
    *
    * **Example: send a custom header with every request**
+   *
    * ```kotlin
    * val sql = Firebase.sql(ServiceConfig(serviceId = "my-service", location = "us-central1"))
    * sql.setHeaders(mapOf("X-Request-Source" to "sync"))
@@ -171,6 +175,7 @@ public interface FirebaseSql {
    * ```
    *
    * **Example: set the headers unless another part of the app uses the instance with others**
+   *
    * ```kotlin
    * try {
    *   sql.setHeaders(mapOf("X-Request-Source" to "sync"))
@@ -180,21 +185,21 @@ public interface FirebaseSql {
    * ```
    *
    * @param headers The custom headers, by name. `Authorization`, the headers that the SDK sets
-   * itself, and the headers that Firebase reserves are not allowed, in any case: the tokens
-   * (`x-firebase-auth-token` and `X-Firebase-AppCheck`), the schema (`Accept-Profile` and
-   * `Content-Profile`), the versions and the app ID (`x-goog-api-client`, `x-client-version`, and
-   * `x-firebase-gmpid`), `X-Retry-Count`, the routing headers (`x-firebase-sqlconnect-affinity` and
-   * `x-goog-request-params`), and the heartbeat headers (`x-firebase-client` and
-   * `x-firebase-client-log-type`). Choose the schema with [ServiceConfig.schemaName].
+   *   itself, and the headers that Firebase reserves are not allowed, in any case: the tokens
+   *   (`x-firebase-auth-token` and `X-Firebase-AppCheck`), the schema (`Accept-Profile` and
+   *   `Content-Profile`), the versions and the app ID (`x-goog-api-client`, `x-client-version`, and
+   *   `x-firebase-gmpid`), `X-Retry-Count`, the routing headers (`x-firebase-sqlconnect-affinity`
+   *   and `x-goog-request-params`), and the heartbeat headers (`x-firebase-client` and
+   *   `x-firebase-client-log-type`). Choose the schema with [ServiceConfig.schemaName].
    * @throws ReservedHeaderException If [headers] has a header that the SDK reserves, whether or not
-   * the settings are frozen. It is an `IllegalArgumentException`.
+   *   the settings are frozen. It is an `IllegalArgumentException`.
    * @throws IllegalArgumentException If [headers] has a name or a value that HTTP does not allow,
-   * whether or not the settings are frozen: an empty name, a name with a space or a character
-   * outside visible ASCII, or a value with a line break or a character outside ASCII, such as an
-   * accented letter.
+   *   whether or not the settings are frozen: an empty name, a name with a space or a character
+   *   outside visible ASCII, or a value with a line break or a character outside ASCII, such as an
+   *   accented letter.
    * @throws FirebaseSqlMutationException If the settings are frozen, after the first call of [from]
-   * , [rpc], [terminate], or [suspendingTerminate], and [headers] are not equal to the current
-   * headers. It is an `IllegalStateException`.
+   *   , [rpc], [terminate], or [suspendingTerminate], and [headers] are not equal to the current
+   *   headers. It is an `IllegalStateException`.
    */
   public fun setHeaders(headers: Map<String, String>)
 
@@ -212,6 +217,7 @@ public interface FirebaseSql {
    * PostgREST: `/<table>`, for example `GET /products?select=*`
    *
    * **Example: read rows with a filter, an order, and a limit**
+   *
    * ```kotlin
    * // GET /products?select=*&category_id=eq.1&limit=10&order=price.asc
    * val products =
@@ -226,6 +232,7 @@ public interface FirebaseSql {
    * ```
    *
    * **Example: read rows with the row that they reference**
+   *
    * ```kotlin
    * @Serializable data class ProductName(val name: String, val categories: Category? = null)
    *
@@ -244,6 +251,7 @@ public interface FirebaseSql {
    * ```
    *
    * **Example: insert, update, and delete a row**
+   *
    * ```kotlin
    * // POST /products
    * sql
@@ -281,9 +289,9 @@ public interface FirebaseSql {
    * transaction, so a function that changes data fails with the PostgreSQL error `25006`, and must
    * be called with POST. Use POST too when an argument would not reach the function:
    * - a value that starts like a filter, for example `eq.1`, which PostgREST reads as a filter on
-   * the result;
+   *   the result;
    * - an argument named `select`, `columns`, `on_conflict`, `order`, `limit`, `offset`, `and`, or
-   * `or`, which PostgREST reads as that query parameter.
+   *   `or`, which PostgREST reads as that query parameter.
    *
    * With GET or HEAD, an argument name must not start with `$`, because the server drops such query
    * parameters: `execute()` throws an [IllegalArgumentException] for it.
@@ -295,6 +303,7 @@ public interface FirebaseSql {
    * /rpc/<functionName>?<argument>=<value>` with [RpcMethod.GET], or `HEAD` with [RpcMethod.HEAD]
    *
    * **Example: call a function that returns a value**
+   *
    * ```kotlin
    * // POST /rpc/add_numbers with the body {"a":2,"b":3}
    * val sum = sql.rpc("add_numbers", mapOf("a" to 2, "b" to 3)).execute().decodeAs<Int>()
@@ -306,6 +315,7 @@ public interface FirebaseSql {
    * ```
    *
    * **Example: filter and order the rows that a function returns**
+   *
    * ```kotlin
    * // POST /rpc/products_under?category_id=eq.1&order=price.asc with the body {"max_price":10}
    * val cheapFruit =
@@ -321,6 +331,7 @@ public interface FirebaseSql {
    *
    * The `rpc` extension function of this package takes an object of a class annotated with
    * `@Serializable`, whose properties are the arguments.
+   *
    * ```kotlin
    * @Serializable data class PriceLimit(@SerialName("max_price") val maxPrice: Double)
    *
@@ -329,6 +340,7 @@ public interface FirebaseSql {
    * ```
    *
    * **Example: call a function with GET, and count its rows**
+   *
    * ```kotlin
    * // GET /rpc/products_under?max_price=10&limit=5 with the header Prefer: count=exact
    * val result =
@@ -346,6 +358,7 @@ public interface FirebaseSql {
    * ```
    *
    * **Example: count the rows of a function without reading them**
+   *
    * ```kotlin
    * // HEAD /rpc/products_under?max_price=10 with the header Prefer: count=exact
    * val result =
@@ -361,31 +374,31 @@ public interface FirebaseSql {
    * ```
    *
    * @param functionName The name of the function. It is case-sensitive, and the function must be in
-   * the schema of this instance. It is sent as one segment of the URL path, so it must not be
-   * empty, `.`, or `..`.
+   *   the schema of this instance. It is sent as one segment of the URL path, so it must not be
+   *   empty, `.`, or `..`.
    * @param params The arguments of the function, by name, for example a kotlinx.serialization
-   * `JsonObject`. A value can be a `String`, a number, a `Boolean`, `null`, an enum (sent as its
-   * name), a `UUID`, a `Date`, a `ByteArray` (sent as a `bytea` in hex), a `List`, a `Map`, or a
-   * `JsonElement`. An empty map, the default, calls the function without arguments. To pass the
-   * arguments as an object of a class annotated with `@Serializable`, call the `rpc` extension
-   * function.
+   *   `JsonObject`. A value can be a `String`, a number, a `Boolean`, `null`, an enum (sent as its
+   *   name), a `UUID`, a `Date`, a `ByteArray` (sent as a `bytea` in hex), a `List`, a `Map`, or a
+   *   `JsonElement`. An empty map, the default, calls the function without arguments. To pass the
+   *   arguments as an object of a class annotated with `@Serializable`, call the `rpc` extension
+   *   function.
    * @param method The HTTP method of the call: [RpcMethod.POST], the default, sends the arguments
-   * as a JSON object in the body; [RpcMethod.GET] sends them as query parameters, for a function
-   * that does not change data; [RpcMethod.HEAD] sends them like GET, and the response has no body,
-   * so use it with [count] to get only the number of rows. See [RpcMethod].
+   *   as a JSON object in the body; [RpcMethod.GET] sends them as query parameters, for a function
+   *   that does not change data; [RpcMethod.HEAD] sends them like GET, and the response has no
+   *   body, so use it with [count] to get only the number of rows. See [RpcMethod].
    * @param count The algorithm with which the server counts the rows that the function returns,
-   * sent in the `Prefer` header, for example `Prefer: count=exact`. The count is in
-   * `OperationResult.countOrNull()`. `null`, the default, counts nothing. See [Count].
+   *   sent in the `Prefer` header, for example `Prefer: count=exact`. The count is in
+   *   `OperationResult.countOrNull()`. `null`, the default, counts nothing. See [Count].
    * @return A [FilterBuilder] for the result of the function.
    * @throws IllegalArgumentException If [functionName] is empty, `.`, or `..`, or if a value of
-   * [params] cannot be encoded to JSON, for example a `Double` that is not finite.
+   *   [params] cannot be encoded to JSON, for example a `Double` that is not finite.
    * @throws IllegalStateException If this instance is terminated.
    */
   public fun rpc(
     functionName: String,
     params: Map<String, Any?> = emptyMap(),
     method: RpcMethod = RpcMethod.POST,
-    count: Count? = null
+    count: Count? = null,
   ): FilterBuilder
 
   /**
@@ -402,12 +415,12 @@ public interface FirebaseSql {
    * @param params The arguments, for example an object of a class annotated with `@Serializable`.
    * @param serializer Encodes [params], for example `PriceLimit.serializer()`.
    * @param method The HTTP method of the call: [RpcMethod.POST], the default, [RpcMethod.GET], or
-   * [RpcMethod.HEAD]. See the `rpc` that takes a `Map`.
+   *   [RpcMethod.HEAD]. See the `rpc` that takes a `Map`.
    * @param count The algorithm with which the server counts the rows that the function returns.
-   * `null`, the default, counts nothing. See [Count].
+   *   `null`, the default, counts nothing. See [Count].
    * @return A [FilterBuilder] for the result of the function.
    * @throws IllegalArgumentException If [functionName] is empty, `.`, or `..`, or if [serializer]
-   * does not encode [params] as a JSON object or `null`, for example for a list.
+   *   does not encode [params] as a JSON object or `null`, for example for a list.
    * @throws IllegalStateException If this instance is terminated.
    */
   public fun <T> rpc(
@@ -415,7 +428,7 @@ public interface FirebaseSql {
     params: T,
     serializer: SerializationStrategy<T>,
     method: RpcMethod = RpcMethod.POST,
-    count: Count? = null
+    count: Count? = null,
   ): FilterBuilder
 
   /**
@@ -425,12 +438,12 @@ public interface FirebaseSql {
    *
    * After this call:
    * - [from] and [rpc] throw an [IllegalStateException], and so does `execute()` on every builder
-   * of this instance, including the builders created earlier.
+   *   of this instance, including the builders created earlier.
    * - A request in flight stops, whether it is getting its tokens, waiting for the server, or
-   * waiting before a retry. Its `execute()` throws an [IllegalStateException] that says that the
-   * instance is terminated.
+   *   waiting before a retry. Its `execute()` throws an [IllegalStateException] that says that the
+   *   instance is terminated.
    * - [setHeaders] throws a [FirebaseSqlMutationException] for headers that differ from the headers
-   * of this instance.
+   *   of this instance.
    * - [getInstance] with the same config creates another instance, which works normally.
    *
    * Calling [terminate] again has no effect. Terminating an instance does not terminate the other
@@ -441,6 +454,7 @@ public interface FirebaseSql {
    * them.
    *
    * **Example: change the headers of an instance that is in use**
+   *
    * ```kotlin
    * val config = ServiceConfig(serviceId = "my-service", location = "us-central1")
    * Firebase.sql(config).terminate()
@@ -468,13 +482,13 @@ public interface FirebaseSql {
      * Instances are cached by app, by the PostgREST URL that the config resolves to, and by schema,
      * ignoring case:
      * - A call whose config resolves to the same URL and schema, ignoring case, as an open instance
-     * returns that instance, which keeps the [schemaName] and the [restUrl] of the config that
-     * created it, and the headers that [setHeaders] set on it. For example, a config without a host
-     * and a config with the production host resolve to the same URL, and `"my-service"` and
-     * `"My-Service"` match.
+     *   returns that instance, which keeps the [schemaName] and the [restUrl] of the config that
+     *   created it, and the headers that [setHeaders] set on it. For example, a config without a
+     *   host and a config with the production host resolve to the same URL, and `"my-service"` and
+     *   `"My-Service"` match.
      * - A config with `schemaName = null` and a config with `schemaName = "public"` give two
-     * different instances, even when they reach the same schema. To query another schema, call
-     * [getInstance] with its name in [ServiceConfig.schemaName].
+     *   different instances, even when they reach the same schema. To query another schema, call
+     *   [getInstance] with its name in [ServiceConfig.schemaName].
      *
      * A new instance sends no custom header. To send custom headers with every request, call
      * [setHeaders] on the instance before its first request.
@@ -493,6 +507,7 @@ public interface FirebaseSql {
      * The config is checked on every call, also when the instance is cached.
      *
      * **Example: the production service**
+     *
      * ```kotlin
      * val sql =
      *   FirebaseSql.getInstance(
@@ -501,6 +516,7 @@ public interface FirebaseSql {
      * ```
      *
      * **Example: a local server, from the Android emulator**
+     *
      * ```kotlin
      * // 10.0.2.2 is the address of the computer that runs the Android emulator.
      * val local =
@@ -516,6 +532,7 @@ public interface FirebaseSql {
      * ```
      *
      * **Example: the configs that share an instance**
+     *
      * ```kotlin
      * val config = ServiceConfig(serviceId = "my-service", location = "us-central1")
      * val sql = FirebaseSql.getInstance(config)
@@ -531,11 +548,11 @@ public interface FirebaseSql {
      * @param config The service, and how to send it the requests. See [ServiceConfig].
      * @return The cached instance for this config, or a new instance.
      * @throws IllegalArgumentException When a property of [config] breaks the constraint that
-     * [ServiceConfig] documents for it: an empty service ID, location, or schema name, an invalid
-     * host or port, or SSL turned off for the production host. Also when the options of the default
-     * app have no project ID.
+     *   [ServiceConfig] documents for it: an empty service ID, location, or schema name, an invalid
+     *   host or port, or SSL turned off for the production host. Also when the options of the
+     *   default app have no project ID.
      * @throws IllegalStateException When the default [FirebaseApp] is not initialized, or was
-     * deleted.
+     *   deleted.
      */
     public fun getInstance(config: ServiceConfig): FirebaseSql =
       getInstance(FirebaseApp.getInstance(), config)
@@ -558,13 +575,13 @@ public interface FirebaseSql {
      * Instances are cached by app, by the PostgREST URL that the config resolves to, and by schema,
      * ignoring case:
      * - A call whose config resolves to the same URL and schema, ignoring case, as an open instance
-     * returns that instance, which keeps the [schemaName] and the [restUrl] of the config that
-     * created it, and the headers that [setHeaders] set on it. For example, a config without a host
-     * and a config with the production host resolve to the same URL, and `"my-service"` and
-     * `"My-Service"` match.
+     *   returns that instance, which keeps the [schemaName] and the [restUrl] of the config that
+     *   created it, and the headers that [setHeaders] set on it. For example, a config without a
+     *   host and a config with the production host resolve to the same URL, and `"my-service"` and
+     *   `"My-Service"` match.
      * - A config with `schemaName = null` and a config with `schemaName = "public"` give two
-     * different instances, even when they reach the same schema. To query another schema, call
-     * [getInstance] with its name in [ServiceConfig.schemaName].
+     *   different instances, even when they reach the same schema. To query another schema, call
+     *   [getInstance] with its name in [ServiceConfig.schemaName].
      *
      * A new instance sends no custom header. To send custom headers with every request, call
      * [setHeaders] on the instance before its first request.
@@ -572,6 +589,7 @@ public interface FirebaseSql {
      * The config is checked on every call, also when the instance is cached.
      *
      * **Example: an app other than the default app**
+     *
      * ```kotlin
      * val otherApp = FirebaseApp.getInstance("other")
      * val otherSql =
@@ -585,9 +603,9 @@ public interface FirebaseSql {
      * @param config The service, and how to send it the requests. See [ServiceConfig].
      * @return The cached instance for this app and this config, or a new instance.
      * @throws IllegalArgumentException When a property of [config] breaks the constraint that
-     * [ServiceConfig] documents for it: an empty service ID, location, or schema name, an invalid
-     * host or port, or SSL turned off for the production host. Also when the options of [app] have
-     * no project ID.
+     *   [ServiceConfig] documents for it: an empty service ID, location, or schema name, an invalid
+     *   host or port, or SSL turned off for the production host. Also when the options of [app]
+     *   have no project ID.
      * @throws IllegalStateException When [app] was deleted.
      */
     @android.annotation.SuppressLint("FirebaseUseExplicitDependencies")
@@ -605,6 +623,7 @@ public interface FirebaseSql {
  * details.
  *
  * **Example: pass the arguments as a class**
+ *
  * ```kotlin
  * @Serializable data class PriceLimit(@SerialName("max_price") val maxPrice: Double)
  *
@@ -615,17 +634,17 @@ public interface FirebaseSql {
  * @param functionName The name of the function. See [FirebaseSql.rpc].
  * @param params The arguments of the function.
  * @param method The HTTP method of the call: [RpcMethod.POST], the default, [RpcMethod.GET], or
- * [RpcMethod.HEAD]. See [FirebaseSql.rpc].
+ *   [RpcMethod.HEAD]. See [FirebaseSql.rpc].
  * @param count The algorithm with which the server counts the rows that the function returns.
- * `null`, the default, counts nothing. See [Count].
+ *   `null`, the default, counts nothing. See [Count].
  * @return A [FilterBuilder] for the result of the function.
  * @throws IllegalArgumentException If [functionName] is empty, `.`, or `..`, or if [params] is not
- * encoded as a JSON object or `null`, for example a list.
+ *   encoded as a JSON object or `null`, for example a list.
  * @throws IllegalStateException If the instance is terminated.
  */
 public inline fun <reified T> FirebaseSql.rpc(
   functionName: String,
   params: T,
   method: RpcMethod = RpcMethod.POST,
-  count: Count? = null
+  count: Count? = null,
 ): FilterBuilder = rpc(functionName, params, serializer<T>(), method, count)

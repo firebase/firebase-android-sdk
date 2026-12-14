@@ -149,7 +149,7 @@ class OperationsExecutorTest {
         executor(
           client = client,
           appId = "1:123:android:abc",
-          headers = mapOf("X-Goog-Api-Client" to "global", "X-Firebase-GMPID" to "global")
+          headers = mapOf("X-Goog-Api-Client" to "global", "X-Firebase-GMPID" to "global"),
         )
 
       executor.execute(request("GET", headers = mapOf("X-CLIENT-VERSION" to "request")))
@@ -251,7 +251,7 @@ class OperationsExecutorTest {
         executor(
           auth = authProvider(Tasks.forResult(GetTokenResult("auth-token", mutableMapOf()))),
           appCheck = appCheckProvider(Tasks.forException(FirebaseException("App Check failed."))),
-          client = client
+          client = client,
         )
 
       val response = executor.execute(request("GET"))
@@ -299,7 +299,7 @@ class OperationsExecutorTest {
             authDeferred = deferred(auth),
             appCheckDeferred = deferred(appCheck),
             networkClient = client,
-            blockingDispatcher = blocking.asCoroutineDispatcher()
+            blockingDispatcher = blocking.asCoroutineDispatcher(),
           )
 
         val response = async(Dispatchers.Default) { executor.execute(request("GET")) }
@@ -333,7 +333,7 @@ class OperationsExecutorTest {
           SERVICE_URL,
           authDeferred = Deferred { handler -> deliveries.add { handler.handle { auth } } },
           appCheckDeferred = Deferred { handler -> deliveries.add { handler.handle { appCheck } } },
-          networkClient = client
+          networkClient = client,
         )
 
       executor.execute(request("GET"))
@@ -391,7 +391,7 @@ class OperationsExecutorTest {
           "POST" to "Content-Profile",
           "PUT" to "Content-Profile",
           "PATCH" to "Content-Profile",
-          "DELETE" to "Content-Profile"
+          "DELETE" to "Content-Profile",
         )
       // An explicit `public` is sent like any other schema. It is not the default: without a
       // schema, no header is sent and the server uses the schema of the service.
@@ -477,7 +477,7 @@ class OperationsExecutorTest {
         executor(
           schema = "custom_schema",
           client = client,
-          headers = mapOf("accept-profile" to "inventory", "content-type" to "text/csv")
+          headers = mapOf("accept-profile" to "inventory", "content-type" to "text/csv"),
         )
 
       executor.execute(request("GET"))
@@ -593,7 +593,7 @@ class OperationsExecutorTest {
         object : NetworkClient {
           override suspend fun sendRequest(
             serviceUrl: HttpUrl,
-            request: QueryRequest
+            request: QueryRequest,
           ): NetworkResponse {
             sent.complete(Unit)
             try {
@@ -626,7 +626,7 @@ class OperationsExecutorTest {
           object : NetworkClient {
             override suspend fun sendRequest(
               serviceUrl: HttpUrl,
-              request: QueryRequest
+              request: QueryRequest,
             ): NetworkResponse {
               threadNames.add(Thread.currentThread().name)
               return NetworkResponse(200, "OK", "[]")
@@ -637,7 +637,7 @@ class OperationsExecutorTest {
             "public",
             SERVICE_URL,
             networkClient = client,
-            nonBlockingDispatcher = nonBlocking.asCoroutineDispatcher()
+            nonBlockingDispatcher = nonBlocking.asCoroutineDispatcher(),
           )
 
         executor.execute(request("GET"))
@@ -683,7 +683,9 @@ class OperationsExecutorTest {
     }
 
     override fun getUid(): String? = null
+
     override fun addIdTokenListener(listener: IdTokenListener) {}
+
     override fun removeIdTokenListener(listener: IdTokenListener) {}
   }
 
@@ -742,7 +744,9 @@ class OperationsExecutorTest {
           }
 
           override fun getUid(): String? = null
+
           override fun addIdTokenListener(listener: IdTokenListener) {}
+
           override fun removeIdTokenListener(listener: IdTokenListener) {}
         }
       val client = SequenceNetworkClient(401, 401)
@@ -775,7 +779,9 @@ class OperationsExecutorTest {
     }
 
     override fun getUid(): String? = null
+
     override fun addIdTokenListener(listener: IdTokenListener) {}
+
     override fun removeIdTokenListener(listener: IdTokenListener) {}
   }
 
@@ -796,7 +802,9 @@ class OperationsExecutorTest {
     }
 
     override fun getLimitedUseToken(): Task<AppCheckTokenResult> = getToken(false)
+
     override fun addAppCheckTokenListener(listener: AppCheckTokenListener) {}
+
     override fun removeAppCheckTokenListener(listener: AppCheckTokenListener) {}
   }
 
@@ -809,12 +817,12 @@ class OperationsExecutorTest {
     private val rejected: Map<String, String>,
     private val error: FirebaseSqlException? = null,
     private val maxDelayMillis: Long = 20,
-    private val firstAnswerAfter: Int = 1
+    private val firstAnswerAfter: Int = 1,
   ) : NetworkClient {
     constructor(
       header: String,
       rejectedToken: String,
-      error: FirebaseSqlException? = null
+      error: FirebaseSqlException? = null,
     ) : this(mapOf(header to rejectedToken), error)
 
     val requests = ConcurrentLinkedQueue<QueryRequest>()
@@ -826,8 +834,9 @@ class OperationsExecutorTest {
       if (arrivals.incrementAndGet() >= firstAnswerAfter) allArrived.complete(Unit)
       allArrived.await()
       delay((0L..maxDelayMillis).random())
-      val isRejected =
-        rejected.any { (header, token) -> request.headers.valuesOf(header) == listOf(token) }
+      val isRejected = rejected.any { (header, token) ->
+        request.headers.valuesOf(header) == listOf(token)
+      }
       return if (isRejected) {
         NetworkResponse(401, "Unauthorized", null, error = error)
       } else {
@@ -847,7 +856,7 @@ class OperationsExecutorTest {
         val client =
           RejectingNetworkClient(
             mapOf("x-firebase-auth-token" to "token-1", "X-Firebase-AppCheck" to "app-check-1"),
-            firstAnswerAfter = 20
+            firstAnswerAfter = 20,
           )
         val executor = executor(schema = null, auth = auth, appCheck = appCheck, client = client)
 
@@ -899,7 +908,9 @@ class OperationsExecutorTest {
             Tasks.forResult(GetTokenResult("token-${authCalls.incrementAndGet()}", mutableMapOf()))
 
           override fun getUid(): String? = null
+
           override fun addIdTokenListener(listener: IdTokenListener) {}
+
           override fun removeIdTokenListener(listener: IdTokenListener) {}
         }
       val appCheck = RotatingAppCheckProvider()
@@ -911,7 +922,7 @@ class OperationsExecutorTest {
         object : NetworkClient {
           override suspend fun sendRequest(
             serviceUrl: HttpUrl,
-            request: QueryRequest
+            request: QueryRequest,
           ): NetworkResponse {
             requests.add(request)
             // The first request is answered once the second one is sent, and the second one once
@@ -961,7 +972,9 @@ class OperationsExecutorTest {
             }
 
           override fun getUid(): String? = null
+
           override fun addIdTokenListener(listener: IdTokenListener) {}
+
           override fun removeIdTokenListener(listener: IdTokenListener) {}
         }
       val client = RejectingNetworkClient("x-firebase-auth-token", "cached-token")
@@ -987,7 +1000,7 @@ class OperationsExecutorTest {
           "The App Check token is not valid.",
           FirebaseSqlExceptionCategory.PLATFORM,
           code = "UNAUTHENTICATED",
-          status = 401
+          status = 401,
         )
       val client = RejectingNetworkClient("X-Firebase-AppCheck", "app-check-1", unauthenticated)
 
@@ -1012,7 +1025,7 @@ class OperationsExecutorTest {
           "permission denied for table products",
           FirebaseSqlExceptionCategory.POSTGREST,
           code = "42501",
-          status = 401
+          status = 401,
         )
       val client = RejectingNetworkClient("X-Firebase-AppCheck", "app-check-1", denied)
 
@@ -1034,7 +1047,7 @@ class OperationsExecutorTest {
           "JWT expired",
           FirebaseSqlExceptionCategory.POSTGREST,
           code = "PGRST303",
-          status = 401
+          status = 401,
         )
       val client = RejectingNetworkClient("x-firebase-auth-token", "token-1", expired)
       val appCheck = RotatingAppCheckProvider()
@@ -1061,7 +1074,7 @@ class OperationsExecutorTest {
         object : NetworkClient {
           override suspend fun sendRequest(
             serviceUrl: HttpUrl,
-            request: QueryRequest
+            request: QueryRequest,
           ): NetworkResponse {
             requests.add(request)
             val token = request.headers.valuesOf("x-firebase-auth-token").single()
@@ -1098,7 +1111,9 @@ class OperationsExecutorTest {
           }
 
           override fun getUid(): String? = null
+
           override fun addIdTokenListener(listener: IdTokenListener) {}
+
           override fun removeIdTokenListener(listener: IdTokenListener) {}
         }
       val client = SequenceNetworkClient(401)
@@ -1137,7 +1152,7 @@ class OperationsExecutorTest {
       "Transport Error",
       null,
       error = IOException("reset"),
-      isTransportError = true
+      isTransportError = true,
     )
 
   @Test
@@ -1210,7 +1225,7 @@ class OperationsExecutorTest {
             "Transport Error",
             null,
             error = IOException("reset ${it + 1}"),
-            isTransportError = true
+            isTransportError = true,
           )
         }
       val client = ResponsesNetworkClient(*errors.toTypedArray())
@@ -1225,7 +1240,7 @@ class OperationsExecutorTest {
       val query =
         OperationBuilderImpl(
             "products",
-            executor(client = ResponsesNetworkClient(*errors.toTypedArray()))
+            executor(client = ResponsesNetworkClient(*errors.toTypedArray())),
           )
           .select()
       val thrown = assertThrows(IOException::class.java) { runBlocking { query.execute() } }
@@ -1268,7 +1283,7 @@ class OperationsExecutorTest {
   /** Waits [delays] in order before each answer of [responses]. */
   private class SlowNetworkClient(
     private val delays: List<Long>,
-    private val responses: List<NetworkResponse>
+    private val responses: List<NetworkResponse>,
   ) : NetworkClient {
     val requests = mutableListOf<QueryRequest>()
 
@@ -1331,7 +1346,7 @@ class OperationsExecutorTest {
           retryDelayMillis = { attempt ->
             attempts.add(attempt)
             0L
-          }
+          },
         )
 
       executor.execute(request("GET"))
@@ -1373,7 +1388,7 @@ class OperationsExecutorTest {
           retryDelayMillis = {
             waiting.complete(Unit)
             60_000L
-          }
+          },
         )
       val response = async { retrying.execute(request("GET")) }
       waiting.await()
@@ -1411,7 +1426,7 @@ class OperationsExecutorTest {
     timeoutMillis: Long = 30_000L,
     maxRetries: Int = MAX_RETRIES,
     // No wait between the retries, so that the tests stay fast.
-    retryDelayMillis: (Int) -> Long = { 0L }
+    retryDelayMillis: (Int) -> Long = { 0L },
   ) =
     OperationsExecutor(
       schema,
@@ -1423,20 +1438,20 @@ class OperationsExecutorTest {
       appId = appId,
       timeoutMillis = timeoutMillis,
       maxRetries = maxRetries,
-      retryDelayMillis = retryDelayMillis
+      retryDelayMillis = retryDelayMillis,
     )
 
   private fun request(
     method: String,
     headers: Map<String, String> = emptyMap(),
-    retryEnabled: Boolean = true
+    retryEnabled: Boolean = true,
   ) =
     QueryRequest(
       httpMethod = method,
       pathSegments = listOf("table"),
       queryParams = emptyList(),
       headers = headers,
-      retryEnabled = retryEnabled
+      retryEnabled = retryEnabled,
     )
 
   private companion object {

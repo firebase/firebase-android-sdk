@@ -96,7 +96,7 @@ class FilterBuilderTest {
         "age" to "gt.18",
         "score" to "gte.9.5",
         "level" to "lt.10",
-        "rank" to "lte.5"
+        "rank" to "lte.5",
       )
       .inOrder()
   }
@@ -113,7 +113,7 @@ class FilterBuilderTest {
       .containsExactly(
         "name" to "eq.Doe, John (Jr.) \"x\"",
         "note" to "eq.a&b=c+d% e?",
-        "label" to "eq.null"
+        "label" to "eq.null",
       )
       .inOrder()
   }
@@ -142,7 +142,7 @@ class FilterBuilderTest {
         "description" to "eq.null",
         "uuid" to "eq.123e4567-e89b-12d3-a456-426614174000",
         "metadata" to "eq.{\"origin\":\"NZ\",\"organic\":true}",
-        "tags" to "eq.[\"a\",\"b\"]"
+        "tags" to "eq.[\"a\",\"b\"]",
       )
       .inOrder()
   }
@@ -203,7 +203,7 @@ class FilterBuilderTest {
         "a" to "like(all).{%x%,%y%}",
         "b" to "like(any).{%x%,%y%}",
         "c" to "ilike(all).{%x%,%y%}",
-        "d" to "ilike(any).{%x%,%y%}"
+        "d" to "ilike(any).{%x%,%y%}",
       )
       .inOrder()
   }
@@ -217,7 +217,7 @@ class FilterBuilderTest {
         filters {
           likeAny(
             "name",
-            listOf("%Doe, J%", "%a b%", "%{x}%", "%\"q\"%", "%\\%", "", "null", "%ok%")
+            listOf("%Doe, J%", "%a b%", "%{x}%", "%\"q\"%", "%\\%", "", "null", "%ok%"),
           )
         }
       )
@@ -235,7 +235,7 @@ class FilterBuilderTest {
       )
       .containsExactly(
         "name" to "match.^[A-Z][a-z]+$",
-        "email" to "imatch.^[a-z0-9._%+-]+@domain\\.com$"
+        "email" to "imatch.^[a-z0-9._%+-]+@domain\\.com$",
       )
       .inOrder()
   }
@@ -307,7 +307,7 @@ class FilterBuilderTest {
         "cities.\"offset\"" to "gt.2",
         "\"select\"" to "in.(1)",
         "\"or\"" to "eq.true",
-        "ordered" to "eq.3"
+        "ordered" to "eq.3",
       )
       .inOrder()
   }
@@ -326,7 +326,7 @@ class FilterBuilderTest {
         "tags" to """cs.{a,"b c"}""",
         "tags" to "not.ov.{x}",
         "name" to "like(any).{A%,B%}",
-        "meta" to """cs.{"a":1}"""
+        "meta" to """cs.{"a":1}""",
       )
       .inOrder()
   }
@@ -361,7 +361,7 @@ class FilterBuilderTest {
         "id" to "in.(1,2,3)",
         "id" to "not.in.(4,5)",
         "empty_col" to "in.()",
-        "empty_col" to "not.in.()"
+        "empty_col" to "not.in.()",
       )
       .inOrder()
   }
@@ -394,7 +394,7 @@ class FilterBuilderTest {
       .containsExactly(
         "tags" to "cs.{swift,ios}",
         "roles" to "cd.{admin,user}",
-        "categories" to "ov.{tech,mobile}"
+        "categories" to "ov.{tech,mobile}",
       )
       .inOrder()
   }
@@ -405,14 +405,14 @@ class FilterBuilderTest {
         filters {
           contains(
               "tags",
-              listOf("a,b", "c d", "{x}", "q\"uote", "back\\slash", "", "NULL", "plain")
+              listOf("a,b", "c d", "{x}", "q\"uote", "back\\slash", "", "NULL", "plain"),
             )
             .contains("notes", listOf("tab\there", "line\nbreak"))
         }
       )
       .containsExactly(
         "tags" to """cs.{"a,b","c d","{x}","q\"uote","back\\slash","","NULL",plain}""",
-        "notes" to "cs.{\"tab\there\",\"line\nbreak\"}"
+        "notes" to "cs.{\"tab\there\",\"line\nbreak\"}",
       )
       .inOrder()
   }
@@ -431,7 +431,7 @@ class FilterBuilderTest {
         "ints" to "cs.{1,2}",
         "matrix" to "cs.{{1,2},{3,4}}",
         "mixed" to "cs.{NULL,true,2.5}",
-        "docs" to """cs.{"{\"a\":1}"}"""
+        "docs" to """cs.{"{\"a\":1}"}""",
       )
       .inOrder()
   }
@@ -454,7 +454,7 @@ class FilterBuilderTest {
         "during2" to "sr.[2026-02-01,2026-02-15)",
         "during3" to "nxl.[2026-03-01,2026-03-15)",
         "during4" to "nxr.[2026-04-01,2026-04-15)",
-        "during5" to "adj.[2026-05-01,2026-05-15)"
+        "during5" to "adj.[2026-05-01,2026-05-15)",
       )
       .inOrder()
   }
@@ -475,7 +475,7 @@ class FilterBuilderTest {
         "a" to "plfts(english).swift concurrency",
         "b" to "phfts.swift concurrency",
         "c" to "wfts(english).swift -objc",
-        "d" to "fts.'swift' & 'actor'"
+        "d" to "fts.'swift' & 'actor'",
       )
       .inOrder()
   }
@@ -513,7 +513,7 @@ class FilterBuilderTest {
         "e" to "isdistinct.x",
         "f" to "not.is.null",
         "g" to "not.in.(3)",
-        "h" to "plfts.swift"
+        "h" to "plfts.swift",
       )
       .inOrder()
   }
@@ -564,7 +564,7 @@ class FilterBuilderTest {
         "match(any)",
         "match(all)",
         "imatch(any)",
-        "imatch(all)"
+        "imatch(all)",
       )
 
     assertThat(
@@ -590,7 +590,7 @@ class FilterBuilderTest {
         "price" to "lt(all).{2.5,3.0}",
         "name" to "imatch(any).{^a,\"b c\"}",
         "name" to "not.like(all).{A%,\"%,%\"}",
-        "tag" to "gte(any).{x,y}"
+        "tag" to "gte(any).{x,y}",
       )
       .inOrder()
   }
@@ -603,7 +603,7 @@ class FilterBuilderTest {
     assertThat(filters { or("status.eq.OFFLINE,name.eq.test").and("age.gt.21,role.eq.admin") })
       .containsExactly(
         "or" to "(status.eq.OFFLINE,name.eq.test)",
-        "and" to "(age.gt.21,role.eq.admin)"
+        "and" to "(age.gt.21,role.eq.admin)",
       )
       .inOrder()
   }
@@ -622,7 +622,7 @@ class FilterBuilderTest {
         "categories.or" to "(name.eq.A,name.eq.B)",
         "categories.and" to "(id.gt.1,id.lt.9)",
         "or" to "(a.eq.1,b.eq.2)",
-        "cities.and" to "(c.eq.3)"
+        "cities.and" to "(c.eq.3)",
       )
       .inOrder()
   }
@@ -651,7 +651,7 @@ class FilterBuilderTest {
         "tags" to "not.cs.{a,b}",
         "deleted_at" to "not.is.null",
         "archived_at" to "not.is.null",
-        "parent_id" to "is.null"
+        "parent_id" to "is.null",
       )
       .inOrder()
   }

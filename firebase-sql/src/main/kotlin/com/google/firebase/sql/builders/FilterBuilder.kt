@@ -81,13 +81,13 @@ import com.google.firebase.sql.TextSearchType
  * value is sent as its JSON text, without the quotes of a JSON string:
  * - A number, a `Boolean`, or a `Char`, for example `42`, `9.99`, or `true`.
  * - An enum, as its name. When the database stores other values, for example the `@SerialName` of
- * each constant, pass the value as a `String`.
+ *   each constant, pass the value as a `String`.
  * - A `UUID`, as its canonical form, for example `123e4567-e89b-12d3-a456-426614174000`.
  * - A `java.util.Date`, as an ISO 8601 timestamp in UTC, for example `2026-01-31T12:00:00.000Z`.
  * - A `Map`, a `List`, or a `JsonElement`, as JSON, for example `{"color":"red"}` to compare with a
- * `jsonb` column.
+ *   `jsonb` column.
  * - `null`, where a method accepts it, as the text `null`, which PostgREST reads as SQL `NULL` only
- * with the `is` operator.
+ *   with the `is` operator.
  *
  * The methods that take a list, such as [isIn] and [contains], also quote each element as needed. A
  * value that cannot be encoded, such as `Double.NaN` or an instance of your own class, makes the
@@ -96,6 +96,7 @@ import com.google.firebase.sql.TextSearchType
  * `Json.encodeToJsonElement()` first.
  *
  * **Example: read the rows that match**
+ *
  * ```kotlin
  * // PostgREST: select=*&category_id=eq.1&price=lt.2&order=price.asc
  * val cheapFruit =
@@ -110,6 +111,7 @@ import com.google.firebase.sql.TextSearchType
  * ```
  *
  * **Example: update the rows that match**
+ *
  * ```kotlin
  * val updated =
  *   sql
@@ -127,6 +129,7 @@ import com.google.firebase.sql.TextSearchType
  * ```
  *
  * **Example: delete the rows that match**
+ *
  * ```kotlin
  * // Keeps the products whose deleted_at is NULL: NULL < '2026-01-01' is not true.
  * val result =
@@ -134,6 +137,7 @@ import com.google.firebase.sql.TextSearchType
  * ```
  *
  * **Example: filter on a column of an embedded table**
+ *
  * ```kotlin
  * @Serializable
  * data class ProductWithCategory(val name: String, val categories: Category? = null)
@@ -154,6 +158,7 @@ import com.google.firebase.sql.TextSearchType
  * ```
  *
  * **Example: build a query step by step**
+ *
  * ```kotlin
  * suspend fun search(maxPrice: Double?, categoryId: Long?, cheapFirst: Boolean): List<Product> {
  *   var query = sql.from("products").select()
@@ -178,12 +183,14 @@ public interface FilterBuilder : TransformBuilder {
    * PostgREST: `column=eq.value`
    *
    * **Example: find a product by ID**
+   *
    * ```kotlin
    * val product =
    *   sql.from("products").select().eq("id", 42).single().execute().decodeSingle<Product>()
    * ```
    *
    * **Example: combine filters**
+   *
    * ```kotlin
    * // Filters are combined with AND.
    * val cheapFruit =
@@ -197,6 +204,7 @@ public interface FilterBuilder : TransformBuilder {
    * ```
    *
    * **Example: compare a field of a `jsonb` column**
+   *
    * ```kotlin
    * // details->>color is the color field of details, as text.
    * val red =
@@ -210,10 +218,10 @@ public interface FilterBuilder : TransformBuilder {
    *
    * @param column The column to compare. For a column of an embedded table, use `table.column`.
    * @param value The value to compare with, for example a `String`, a number, a `Boolean`, an enum,
-   * or a `UUID`.
+   *   or a `UUID`.
    * @return A new builder with the filter added.
    * @throws IllegalArgumentException If [value] cannot be encoded, for example `Double.NaN`, or an
-   * instance of your own class.
+   *   instance of your own class.
    * @see exact
    * @see match
    */
@@ -228,6 +236,7 @@ public interface FilterBuilder : TransformBuilder {
    * PostgREST: `column=neq.value`
    *
    * **Example: products outside a category**
+   *
    * ```kotlin
    * // Also leaves out the products without a category.
    * val notFruit =
@@ -236,10 +245,10 @@ public interface FilterBuilder : TransformBuilder {
    *
    * @param column The column to compare. For a column of an embedded table, use `table.column`.
    * @param value The value to compare with, for example a `String`, a number, a `Boolean`, or an
-   * enum.
+   *   enum.
    * @return A new builder with the filter added.
    * @throws IllegalArgumentException If [value] cannot be encoded, for example `Double.NaN`, or an
-   * instance of your own class.
+   *   instance of your own class.
    * @see isDistinct
    */
   public fun neq(column: String, value: Any): FilterBuilder
@@ -255,12 +264,14 @@ public interface FilterBuilder : TransformBuilder {
    * PostgREST: `column=gt.value`
    *
    * **Example: products that cost more than 100**
+   *
    * ```kotlin
    * val expensive =
    *   sql.from("products").select().gt("price", 100).execute().decodeList<Product>()
    * ```
    *
    * **Example: products created in the last 24 hours**
+   *
    * ```kotlin
    * val since = Date(System.currentTimeMillis() - 24 * 60 * 60 * 1000L)
    * val recent =
@@ -271,7 +282,7 @@ public interface FilterBuilder : TransformBuilder {
    * @param value The value to compare with, for example a number, a `String`, or a `Date`.
    * @return A new builder with the filter added.
    * @throws IllegalArgumentException If [value] cannot be encoded, for example `Double.NaN`, or an
-   * instance of your own class.
+   *   instance of your own class.
    */
   public fun gt(column: String, value: Any): FilterBuilder
 
@@ -284,6 +295,7 @@ public interface FilterBuilder : TransformBuilder {
    * PostgREST: `column=gte.value`
    *
    * **Example: products that cost from 10 to 20**
+   *
    * ```kotlin
    * val midRange =
    *   sql
@@ -299,7 +311,7 @@ public interface FilterBuilder : TransformBuilder {
    * @param value The value to compare with, for example a number, a `String`, or a `Date`.
    * @return A new builder with the filter added.
    * @throws IllegalArgumentException If [value] cannot be encoded, for example `Double.NaN`, or an
-   * instance of your own class.
+   *   instance of your own class.
    */
   public fun gte(column: String, value: Any): FilterBuilder
 
@@ -312,11 +324,13 @@ public interface FilterBuilder : TransformBuilder {
    * PostgREST: `column=lt.value`
    *
    * **Example: products that cost less than 5**
+   *
    * ```kotlin
    * val cheap = sql.from("products").select().lt("price", 5).execute().decodeList<Product>()
    * ```
    *
    * **Example: products created in 2025 or earlier**
+   *
    * ```kotlin
    * val older =
    *   sql
@@ -331,7 +345,7 @@ public interface FilterBuilder : TransformBuilder {
    * @param value The value to compare with, for example a number, a `String`, or a `Date`.
    * @return A new builder with the filter added.
    * @throws IllegalArgumentException If [value] cannot be encoded, for example `Double.NaN`, or an
-   * instance of your own class.
+   *   instance of your own class.
    */
   public fun lt(column: String, value: Any): FilterBuilder
 
@@ -344,6 +358,7 @@ public interface FilterBuilder : TransformBuilder {
    * PostgREST: `column=lte.value`
    *
    * **Example: products that cost at most 9.99**
+   *
    * ```kotlin
    * val affordable =
    *   sql.from("products").select().lte("price", 9.99).execute().decodeList<Product>()
@@ -353,7 +368,7 @@ public interface FilterBuilder : TransformBuilder {
    * @param value The value to compare with, for example a number, a `String`, or a `Date`.
    * @return A new builder with the filter added.
    * @throws IllegalArgumentException If [value] cannot be encoded, for example `Double.NaN`, or an
-   * instance of your own class.
+   *   instance of your own class.
    */
   public fun lte(column: String, value: Any): FilterBuilder
 
@@ -369,6 +384,7 @@ public interface FilterBuilder : TransformBuilder {
    * PostgREST: `column=like.pattern`
    *
    * **Example: names that contain a word**
+   *
    * ```kotlin
    * // Matches "Green Apple", but not "green apple".
    * val apples =
@@ -376,6 +392,7 @@ public interface FilterBuilder : TransformBuilder {
    * ```
    *
    * **Example: names that start with a word**
+   *
    * ```kotlin
    * // "Apple*" is the same as "Apple%".
    * val apples =
@@ -401,6 +418,7 @@ public interface FilterBuilder : TransformBuilder {
    * PostgREST: `column=like(all).{pattern1,pattern2}`
    *
    * **Example: names that contain two words**
+   *
    * ```kotlin
    * val organicApples =
    *   sql
@@ -429,6 +447,7 @@ public interface FilterBuilder : TransformBuilder {
    * PostgREST: `column=like(any).{pattern1,pattern2}`
    *
    * **Example: names that start with one of two words**
+   *
    * ```kotlin
    * val products =
    *   sql
@@ -455,6 +474,7 @@ public interface FilterBuilder : TransformBuilder {
    * PostgREST: `column=ilike.pattern`
    *
    * **Example: names that contain a word, in any case**
+   *
    * ```kotlin
    * // Matches "Green Apple" and "APPLE PIE".
    * val apples =
@@ -480,6 +500,7 @@ public interface FilterBuilder : TransformBuilder {
    * PostgREST: `column=ilike(all).{pattern1,pattern2}`
    *
    * **Example: names that contain two words, in any case**
+   *
    * ```kotlin
    * val organicApples =
    *   sql
@@ -507,6 +528,7 @@ public interface FilterBuilder : TransformBuilder {
    * PostgREST: `column=ilike(any).{pattern1,pattern2}`
    *
    * **Example: names that start with one of two words, in any case**
+   *
    * ```kotlin
    * val products =
    *   sql
@@ -534,6 +556,7 @@ public interface FilterBuilder : TransformBuilder {
    * PostgREST: `column=match.pattern`
    *
    * **Example: names that are one capitalized word**
+   *
    * ```kotlin
    * val products =
    *   sql
@@ -546,7 +569,7 @@ public interface FilterBuilder : TransformBuilder {
    *
    * @param column The text column to match. For a column of an embedded table, use `table.column`.
    * @param pattern The regular expression, sent as is. In a Kotlin string, write `\` as `\\`, for
-   * example `"^\\d+$"`.
+   *   example `"^\\d+$"`.
    * @return A new builder with the filter added.
    * @see regexIMatch
    */
@@ -563,6 +586,7 @@ public interface FilterBuilder : TransformBuilder {
    * PostgREST: `column=imatch.pattern`
    *
    * **Example: names that start with `apple` or `pear`, in any case**
+   *
    * ```kotlin
    * val products =
    *   sql
@@ -590,6 +614,7 @@ public interface FilterBuilder : TransformBuilder {
    * PostgREST: `column1=eq.value1&column2=eq.value2`
    *
    * **Example: find products by two columns**
+   *
    * ```kotlin
    * val apples =
    *   sql
@@ -601,6 +626,7 @@ public interface FilterBuilder : TransformBuilder {
    * ```
    *
    * **Example: update the rows that match**
+   *
    * ```kotlin
    * sql
    *   .from("products")
@@ -610,10 +636,10 @@ public interface FilterBuilder : TransformBuilder {
    * ```
    *
    * @param query The columns, each mapped to the value that it must be equal to. For a column of an
-   * embedded table, use `table.column` as the key.
+   *   embedded table, use `table.column` as the key.
    * @return A new builder with one filter added for each entry of [query].
    * @throws IllegalArgumentException If a value of [query] cannot be encoded, for example
-   * `Double.NaN`, or an instance of your own class.
+   *   `Double.NaN`, or an instance of your own class.
    */
   public fun match(query: Map<String, Any>): FilterBuilder
 
@@ -628,12 +654,14 @@ public interface FilterBuilder : TransformBuilder {
    * PostgREST: `column=is.null`, `column=is.true`, or `column=is.false`
    *
    * **Example: products that are not deleted**
+   *
    * ```kotlin
    * val products =
    *   sql.from("products").select().exact("deleted_at", null).execute().decodeList<Product>()
    * ```
    *
    * **Example: products without a category**
+   *
    * ```kotlin
    * val uncategorized =
    *   sql.from("products").select().exact("category_id", null).execute().decodeList<Product>()
@@ -641,7 +669,7 @@ public interface FilterBuilder : TransformBuilder {
    *
    * @param column The column to check. For a column of an embedded table, use `table.column`.
    * @param value `null` to keep the rows where [column] is `NULL`, or `true` or `false` to keep the
-   * rows where a `boolean` column has that value.
+   *   rows where a `boolean` column has that value.
    * @return A new builder with the filter added.
    */
   public fun exact(column: String, value: Boolean?): FilterBuilder
@@ -659,6 +687,7 @@ public interface FilterBuilder : TransformBuilder {
    * PostgREST: `column=isdistinct.value`
    *
    * **Example: products outside a category, including the ones without a category**
+   *
    * ```kotlin
    * val notFruit =
    *   sql
@@ -673,7 +702,7 @@ public interface FilterBuilder : TransformBuilder {
    * @param value The value to compare with.
    * @return A new builder with the filter added.
    * @throws IllegalArgumentException If [value] cannot be encoded, for example `Double.NaN`, or an
-   * instance of your own class.
+   *   instance of your own class.
    * @see neq
    */
   public fun isDistinct(column: String, value: Any): FilterBuilder
@@ -689,6 +718,7 @@ public interface FilterBuilder : TransformBuilder {
    * PostgREST: `column=in.(value1,value2)`
    *
    * **Example: find products by ID**
+   *
    * ```kotlin
    * val products =
    *   sql
@@ -700,6 +730,7 @@ public interface FilterBuilder : TransformBuilder {
    * ```
    *
    * **Example: values that contain a comma**
+   *
    * ```kotlin
    * // PostgREST: name=in.("Salt, coarse",Pepper)
    * val products =
@@ -712,6 +743,7 @@ public interface FilterBuilder : TransformBuilder {
    * ```
    *
    * **Example: delete several rows**
+   *
    * ```kotlin
    * sql.from("products").delete().isIn("id", listOf(4, 5, 6)).execute()
    * ```
@@ -720,7 +752,7 @@ public interface FilterBuilder : TransformBuilder {
    * @param values The values to look for.
    * @return A new builder with the filter added.
    * @throws IllegalArgumentException If an element of [values] cannot be encoded, for example
-   * `Double.NaN`, or an instance of your own class.
+   *   `Double.NaN`, or an instance of your own class.
    * @see notIn
    */
   public fun isIn(column: String, values: List<Any>): FilterBuilder
@@ -735,6 +767,7 @@ public interface FilterBuilder : TransformBuilder {
    * PostgREST: `column=not.in.(value1,value2)`
    *
    * **Example: products outside two categories**
+   *
    * ```kotlin
    * // Also leaves out the products without a category.
    * val others =
@@ -750,7 +783,7 @@ public interface FilterBuilder : TransformBuilder {
    * @param values The values to leave out.
    * @return A new builder with the filter added.
    * @throws IllegalArgumentException If an element of [values] cannot be encoded, for example
-   * `Double.NaN`, or an instance of your own class.
+   *   `Double.NaN`, or an instance of your own class.
    * @see isIn
    */
   public fun notIn(column: String, values: List<Any>): FilterBuilder
@@ -769,6 +802,7 @@ public interface FilterBuilder : TransformBuilder {
    * PostgREST: `column=cs.{value1,value2}`
    *
    * **Example: products that have both tags**
+   *
    * ```kotlin
    * val products =
    *   sql
@@ -780,6 +814,7 @@ public interface FilterBuilder : TransformBuilder {
    * ```
    *
    * **Example: a `jsonb` column that contains an object**
+   *
    * ```kotlin
    * // PostgREST: details=cs.{"color":"red"}
    * val red =
@@ -795,7 +830,7 @@ public interface FilterBuilder : TransformBuilder {
    * @param values The elements that the array must contain.
    * @return A new builder with the filter added.
    * @throws IllegalArgumentException If an element of [values] cannot be encoded, for example
-   * `Double.NaN`, or an instance of your own class.
+   *   `Double.NaN`, or an instance of your own class.
    */
   public fun contains(column: String, values: List<Any>): FilterBuilder
 
@@ -810,6 +845,7 @@ public interface FilterBuilder : TransformBuilder {
    * PostgREST: `column=cd.{value1,value2}`
    *
    * **Example: products whose tags are all in a list**
+   *
    * ```kotlin
    * val products =
    *   sql
@@ -821,6 +857,7 @@ public interface FilterBuilder : TransformBuilder {
    * ```
    *
    * **Example: reservations within a day**
+   *
    * ```kotlin
    * @Serializable data class Reservation(val id: Long, val room: String)
    *
@@ -837,7 +874,7 @@ public interface FilterBuilder : TransformBuilder {
    * @param values The elements that the array can contain.
    * @return A new builder with the filter added.
    * @throws IllegalArgumentException If an element of [values] cannot be encoded, for example
-   * `Double.NaN`, or an instance of your own class.
+   *   `Double.NaN`, or an instance of your own class.
    */
   public fun contained(column: String, values: List<Any>): FilterBuilder
 
@@ -852,6 +889,7 @@ public interface FilterBuilder : TransformBuilder {
    * PostgREST: `column=ov.{value1,value2}`
    *
    * **Example: products with at least one of two tags**
+   *
    * ```kotlin
    * val deals =
    *   sql
@@ -863,6 +901,7 @@ public interface FilterBuilder : TransformBuilder {
    * ```
    *
    * **Example: reservations that overlap a time slot**
+   *
    * ```kotlin
    * @Serializable data class Reservation(val id: Long, val room: String)
    *
@@ -879,7 +918,7 @@ public interface FilterBuilder : TransformBuilder {
    * @param values The elements to look for.
    * @return A new builder with the filter added.
    * @throws IllegalArgumentException If an element of [values] cannot be encoded, for example
-   * `Double.NaN`, or an instance of your own class.
+   *   `Double.NaN`, or an instance of your own class.
    */
   public fun overlaps(column: String, values: List<Any>): FilterBuilder
 
@@ -893,6 +932,7 @@ public interface FilterBuilder : TransformBuilder {
    * PostgREST: `column=sl.range`
    *
    * **Example: reservations that end by the start of a time slot**
+   *
    * ```kotlin
    * @Serializable data class Reservation(val id: Long, val room: String)
    *
@@ -908,9 +948,9 @@ public interface FilterBuilder : TransformBuilder {
    *
    * @param column The range column. For a column of an embedded table, use `table.column`.
    * @param range A range literal of the type of [column], sent as is: `[` or `(` for an inclusive
-   * or exclusive lower bound, the two bounds separated by a comma, then `]` or `)` for an inclusive
-   * or exclusive upper bound, for example `[2026-01-01 10:00,2026-01-01 12:00)`. Leave out a bound
-   * to make the range unbounded on that side, for example `[2026-01-01 12:00,)`.
+   *   or exclusive lower bound, the two bounds separated by a comma, then `]` or `)` for an
+   *   inclusive or exclusive upper bound, for example `[2026-01-01 10:00,2026-01-01 12:00)`. Leave
+   *   out a bound to make the range unbounded on that side, for example `[2026-01-01 12:00,)`.
    * @return A new builder with the filter added.
    */
   public fun rangeLt(column: String, range: String): FilterBuilder
@@ -925,6 +965,7 @@ public interface FilterBuilder : TransformBuilder {
    * PostgREST: `column=sr.range`
    *
    * **Example: reservations after a time slot**
+   *
    * ```kotlin
    * @Serializable data class Reservation(val id: Long, val room: String)
    *
@@ -940,9 +981,9 @@ public interface FilterBuilder : TransformBuilder {
    *
    * @param column The range column. For a column of an embedded table, use `table.column`.
    * @param range A range literal of the type of [column], sent as is: `[` or `(` for an inclusive
-   * or exclusive lower bound, the two bounds separated by a comma, then `]` or `)` for an inclusive
-   * or exclusive upper bound, for example `[2026-01-01 10:00,2026-01-01 12:00)`. Leave out a bound
-   * to make the range unbounded on that side, for example `[2026-01-01 12:00,)`.
+   *   or exclusive lower bound, the two bounds separated by a comma, then `]` or `)` for an
+   *   inclusive or exclusive upper bound, for example `[2026-01-01 10:00,2026-01-01 12:00)`. Leave
+   *   out a bound to make the range unbounded on that side, for example `[2026-01-01 12:00,)`.
    * @return A new builder with the filter added.
    */
   public fun rangeGt(column: String, range: String): FilterBuilder
@@ -958,6 +999,7 @@ public interface FilterBuilder : TransformBuilder {
    * PostgREST: `column=nxl.range`
    *
    * **Example: reservations that start at 12:00 or later**
+   *
    * ```kotlin
    * @Serializable data class Reservation(val id: Long, val room: String)
    *
@@ -973,9 +1015,9 @@ public interface FilterBuilder : TransformBuilder {
    *
    * @param column The range column. For a column of an embedded table, use `table.column`.
    * @param range A range literal of the type of [column], sent as is: `[` or `(` for an inclusive
-   * or exclusive lower bound, the two bounds separated by a comma, then `]` or `)` for an inclusive
-   * or exclusive upper bound, for example `[2026-01-01 10:00,2026-01-01 12:00)`. Leave out a bound
-   * to make the range unbounded on that side, for example `[2026-01-01 12:00,)`.
+   *   or exclusive lower bound, the two bounds separated by a comma, then `]` or `)` for an
+   *   inclusive or exclusive upper bound, for example `[2026-01-01 10:00,2026-01-01 12:00)`. Leave
+   *   out a bound to make the range unbounded on that side, for example `[2026-01-01 12:00,)`.
    * @return A new builder with the filter added.
    */
   public fun rangeGte(column: String, range: String): FilterBuilder
@@ -991,6 +1033,7 @@ public interface FilterBuilder : TransformBuilder {
    * PostgREST: `column=nxr.range`
    *
    * **Example: reservations that end by 13:00**
+   *
    * ```kotlin
    * @Serializable data class Reservation(val id: Long, val room: String)
    *
@@ -1006,9 +1049,9 @@ public interface FilterBuilder : TransformBuilder {
    *
    * @param column The range column. For a column of an embedded table, use `table.column`.
    * @param range A range literal of the type of [column], sent as is: `[` or `(` for an inclusive
-   * or exclusive lower bound, the two bounds separated by a comma, then `]` or `)` for an inclusive
-   * or exclusive upper bound, for example `[2026-01-01 10:00,2026-01-01 12:00)`. Leave out a bound
-   * to make the range unbounded on that side, for example `[2026-01-01 12:00,)`.
+   *   or exclusive lower bound, the two bounds separated by a comma, then `]` or `)` for an
+   *   inclusive or exclusive upper bound, for example `[2026-01-01 10:00,2026-01-01 12:00)`. Leave
+   *   out a bound to make the range unbounded on that side, for example `[2026-01-01 12:00,)`.
    * @return A new builder with the filter added.
    */
   public fun rangeLte(column: String, range: String): FilterBuilder
@@ -1024,6 +1067,7 @@ public interface FilterBuilder : TransformBuilder {
    * PostgREST: `column=adj.range`
    *
    * **Example: reservations right next to a time slot**
+   *
    * ```kotlin
    * @Serializable data class Reservation(val id: Long, val room: String)
    *
@@ -1039,9 +1083,9 @@ public interface FilterBuilder : TransformBuilder {
    *
    * @param column The range column. For a column of an embedded table, use `table.column`.
    * @param range A range literal of the type of [column], sent as is: `[` or `(` for an inclusive
-   * or exclusive lower bound, the two bounds separated by a comma, then `]` or `)` for an inclusive
-   * or exclusive upper bound, for example `[2026-01-01 10:00,2026-01-01 12:00)`. Leave out a bound
-   * to make the range unbounded on that side, for example `[2026-01-01 12:00,)`.
+   *   or exclusive lower bound, the two bounds separated by a comma, then `]` or `)` for an
+   *   inclusive or exclusive upper bound, for example `[2026-01-01 10:00,2026-01-01 12:00)`. Leave
+   *   out a bound to make the range unbounded on that side, for example `[2026-01-01 12:00,)`.
    * @return A new builder with the filter added.
    */
   public fun adjacent(column: String, range: String): FilterBuilder
@@ -1052,17 +1096,17 @@ public interface FilterBuilder : TransformBuilder {
    * PostgreSQL turns [query] into a `tsquery` with the function that [textSearchType] selects, and
    * keeps the rows where `column @@ tsquery` is true:
    * - [TextSearchType.NONE]: `to_tsquery`. [query] must use the `tsquery` syntax: words joined by
-   * `&` (AND), `|` (OR), or `<->` (followed by), `!` in front of a word for NOT, parentheses for
-   * grouping, and `:*` after a word for a prefix match. Two words without an operator between them
-   * make the request fail.
+   *   `&` (AND), `|` (OR), or `<->` (followed by), `!` in front of a word for NOT, parentheses for
+   *   grouping, and `:*` after a word for a prefix match. Two words without an operator between
+   *   them make the request fail.
    * - [TextSearchType.PLAINTO]: `plainto_tsquery`. Every word of [query] must match, in any order;
-   * operators and punctuation are ignored.
+   *   operators and punctuation are ignored.
    * - [TextSearchType.PHRASETO]: `phraseto_tsquery`. The words of [query] must appear next to each
-   * other, in this order.
+   *   other, in this order.
    * - [TextSearchType.WEBSEARCH]: `websearch_to_tsquery`, with the syntax of web search engines:
-   * every word must match, text in double quotes must match as a phrase, `or` between two words
-   * means OR, and `-` in front of a word excludes it. The syntax of [query] never makes the request
-   * fail.
+   *   every word must match, text in double quotes must match as a phrase, `or` between two words
+   *   means OR, and `-` in front of a word excludes it. The syntax of [query] never makes the
+   *   request fail.
    *
    * [config] names the text search configuration that splits and normalizes the words of [query].
    * For example, `english` matches `backups` with `backup`, and ignores words such as `the`. Use
@@ -1075,6 +1119,7 @@ public interface FilterBuilder : TransformBuilder {
    * set, for example `body=wfts(english).backup -cloud`
    *
    * **Example: `tsquery` syntax**
+   *
    * ```kotlin
    * @Serializable data class Article(val id: Long, val title: String)
    *
@@ -1089,6 +1134,7 @@ public interface FilterBuilder : TransformBuilder {
    * ```
    *
    * **Example: plain text**
+   *
    * ```kotlin
    * @Serializable data class Article(val id: Long, val title: String)
    *
@@ -1103,6 +1149,7 @@ public interface FilterBuilder : TransformBuilder {
    * ```
    *
    * **Example: web search syntax**
+   *
    * ```kotlin
    * @Serializable data class Article(val id: Long, val title: String)
    *
@@ -1118,6 +1165,7 @@ public interface FilterBuilder : TransformBuilder {
    * ```
    *
    * **Example: a text column**
+   *
    * ```kotlin
    * @Serializable data class Article(val id: Long, val title: String)
    *
@@ -1131,20 +1179,20 @@ public interface FilterBuilder : TransformBuilder {
    * ```
    *
    * @param column A `tsvector` column, such as `fts`, or a text column, such as `body`. For a
-   * column of an embedded table, use `table.column`.
+   *   column of an embedded table, use `table.column`.
    * @param query The text to search for, in the syntax of [textSearchType], sent as is.
    * @param textSearchType How to read [query], as described above.
    * @param config The text search configuration, a name such as `"english"` or `"simple"`, or
-   * `null` (the default) for the default configuration of the database.
+   *   `null` (the default) for the default configuration of the database.
    * @return A new builder with the filter added.
    * @throws IllegalArgumentException If [config] is not a name made of letters, digits, and
-   * underscores that does not start with a digit, such as `"english"`.
+   *   underscores that does not start with a digit, such as `"english"`.
    */
   public fun textSearch(
     column: String,
     query: String,
     textSearchType: TextSearchType,
-    config: String? = null
+    config: String? = null,
   ): FilterBuilder
 
   /**
@@ -1153,12 +1201,12 @@ public interface FilterBuilder : TransformBuilder {
    * [expr] is a comma-separated list of conditions in PostgREST syntax, which the SDK sends as is,
    * inside parentheses:
    * - A condition is `column.operator.value`, with an operator of [filter], for example
-   * `price.lt.10`, `category_id.is.null`, `id.in.(1,2,3)`, or `tags.cs.{sale,new}`.
+   *   `price.lt.10`, `category_id.is.null`, `id.in.(1,2,3)`, or `tags.cs.{sale,new}`.
    * - `not.` in front of the operator negates a condition, for example `category_id.not.eq.1`.
    * - `and(...)` and `or(...)` group conditions, and can be nested, for example
-   * `category_id.eq.1,and(price.gte.10,price.lte.20)`.
+   *   `category_id.eq.1,and(price.gte.10,price.lte.20)`.
    * - A value that contains a comma, a parenthesis, or a double quote must be in double quotes,
-   * with a backslash in front of each `"` or `\` inside, for example `name.eq."Salt, coarse"`.
+   *   with a backslash in front of each `"` or `\` inside, for example `name.eq."Salt, coarse"`.
    *
    * Each call adds one condition, combined with the other filters with AND. With [referencedTable],
    * the conditions filter the rows of that embedded table, which must be in `select()`, instead of
@@ -1168,6 +1216,7 @@ public interface FilterBuilder : TransformBuilder {
    * PostgREST: `or=(expr)`, or `referencedTable.or=(expr)` with [referencedTable]
    *
    * **Example: one condition or another**
+   *
    * ```kotlin
    * // price < 1 OR price > 100
    * val outliers =
@@ -1180,6 +1229,7 @@ public interface FilterBuilder : TransformBuilder {
    * ```
    *
    * **Example: combine with other filters**
+   *
    * ```kotlin
    * // category_id = 1 AND (price < 1 OR the tags contain "sale")
    * val deals =
@@ -1193,6 +1243,7 @@ public interface FilterBuilder : TransformBuilder {
    * ```
    *
    * **Example: nested conditions and a quoted value**
+   *
    * ```kotlin
    * // name = 'Salt, coarse' OR (category_id = 2 AND price <= 5)
    * val products =
@@ -1205,6 +1256,7 @@ public interface FilterBuilder : TransformBuilder {
    * ```
    *
    * **Example: filter the rows of an embedded table**
+   *
    * ```kotlin
    * @Serializable
    * data class ProductWithCategory(val name: String, val categories: Category? = null)
@@ -1228,7 +1280,7 @@ public interface FilterBuilder : TransformBuilder {
    *
    * @param expr The conditions, separated by commas, without the outer parentheses.
    * @param referencedTable The embedded table whose rows the conditions filter, or `null` (the
-   * default) for the top-level rows.
+   *   default) for the top-level rows.
    * @return A new builder with the condition added.
    */
   public fun or(expr: String, referencedTable: String? = null): FilterBuilder
@@ -1244,6 +1296,7 @@ public interface FilterBuilder : TransformBuilder {
    * PostgREST: `and=(expr)`, or `referencedTable.and=(expr)` with [referencedTable]
    *
    * **Example: two groups of OR conditions**
+   *
    * ```kotlin
    * // (price < 1 OR price > 100) AND (category_id IS NULL OR category_id = 1)
    * val products =
@@ -1256,6 +1309,7 @@ public interface FilterBuilder : TransformBuilder {
    * ```
    *
    * **Example: filter the rows of an embedded table**
+   *
    * ```kotlin
    * @Serializable
    * data class ProductWithCategory(val name: String, val categories: Category? = null)
@@ -1272,7 +1326,7 @@ public interface FilterBuilder : TransformBuilder {
    *
    * @param expr The conditions, separated by commas, without the outer parentheses.
    * @param referencedTable The embedded table whose rows the conditions filter, or `null` (the
-   * default) for the top-level rows.
+   *   default) for the top-level rows.
    * @return A new builder with the condition added.
    */
   public fun and(expr: String, referencedTable: String? = null): FilterBuilder
@@ -1285,19 +1339,20 @@ public interface FilterBuilder : TransformBuilder {
    * time. Each constant is the PostgREST operator with the same name in lowercase:
    * - `EQ`, `NEQ`, `GT`, `GTE`, `LT`, and `LTE`: SQL `=`, `<>`, `>`, `>=`, `<`, and `<=`.
    * - `LIKE` and `ILIKE`: SQL `LIKE` and `ILIKE`. `MATCH` and `IMATCH`: the regular expression
-   * operators `~` and `~*`.
+   *   operators `~` and `~*`.
    * - `IN`: equal to one of a list. `IS`: SQL `IS`, with `null`, `true`, `false`, or `unknown`.
-   * `ISDISTINCT`: SQL `IS DISTINCT FROM`.
+   *   `ISDISTINCT`: SQL `IS DISTINCT FROM`.
    * - `CS`, `CD`, and `OV`: `@>` (contains), `<@` (is contained by), and `&&` (overlaps), for
-   * arrays and ranges, and `CS` and `CD` for `jsonb` too.
+   *   arrays and ranges, and `CS` and `CD` for `jsonb` too.
    * - `SL`, `SR`, `NXL`, `NXR`, and `ADJ`: the range operators `<<`, `>>`, `&>`, `&<`, and `-|-`.
    * - `FTS`, `PLFTS`, `PHFTS`, and `WFTS`: full-text search. For a text search configuration, use
-   * [textSearch].
+   *   [textSearch].
    * - `EQ_ANY`, `GT_ANY`, `GTE_ANY`, `LT_ANY`, `LTE_ANY`, `LIKE_ANY`, `ILIKE_ANY`, `MATCH_ANY`, and
-   * `IMATCH_ANY`, and the same with `_ALL`: the operator followed by `(any)` or `(all)`, for
-   * example `eq(any)`. [value] is a list: `ANY` keeps a row when the comparison is true for at
-   * least one element, and `ALL` when it is true for every element. An empty list keeps every row
-   * with `_ALL` and no rows with `_ANY`. Otherwise, the rows where [column] is `NULL` are left out.
+   *   `IMATCH_ANY`, and the same with `_ALL`: the operator followed by `(any)` or `(all)`, for
+   *   example `eq(any)`. [value] is a list: `ANY` keeps a row when the comparison is true for at
+   *   least one element, and `ALL` when it is true for every element. An empty list keeps every row
+   *   with `_ALL` and no rows with `_ANY`. Otherwise, the rows where [column] is `NULL` are left
+   *   out.
    *
    * In an `update()` or a `delete()`, an `_ALL` operator with an empty list changes every row of
    * the table. [TransformBuilder.maxAffected] makes the server reject a change of more rows than
@@ -1307,19 +1362,20 @@ public interface FilterBuilder : TransformBuilder {
    *
    * [value] is formatted for [operator]:
    * - With [FilterOperator.IN], a `List` is sent as a PostgREST list, as [isIn] does, for example
-   * `(1,2,3)`.
+   *   `(1,2,3)`.
    * - With [FilterOperator.CS], [FilterOperator.CD], [FilterOperator.OV], or an operator that ends
-   * with `_ANY` or `_ALL`, a `List` is sent as a PostgreSQL array literal, as [contains] does, for
-   * example `{a,b}`.
+   *   with `_ANY` or `_ALL`, a `List` is sent as a PostgreSQL array literal, as [contains] does,
+   *   for example `{a,b}`.
    * - A `String` is sent as is, so it must use the syntax that PostgREST expects for [operator],
-   * for example `"(1,2)"` for `IN`, `"{a,b}"` for `CS` on an array, or a range literal for `OV`.
+   *   for example `"(1,2)"` for `IN`, `"{a,b}"` for `CS` on an array, or a range literal for `OV`.
    * - `null` is sent as the text `null`, which PostgREST reads as SQL `NULL` only with
-   * [FilterOperator.IS], for example `filter("deleted_at", FilterOperator.IS, null)`.
+   *   [FilterOperator.IS], for example `filter("deleted_at", FilterOperator.IS, null)`.
    * - Any other value is sent as described in [FilterBuilder], for example a `Map` as JSON.
    *
    * PostgREST: `column=operator.value`
    *
    * **Example: reservations that overlap a time slot**
+   *
    * ```kotlin
    * @Serializable data class Reservation(val id: Long, val room: String)
    *
@@ -1333,6 +1389,7 @@ public interface FilterBuilder : TransformBuilder {
    * ```
    *
    * **Example: a `jsonb` column that contains an object**
+   *
    * ```kotlin
    * // PostgREST: details=cs.{"color":"red"}
    * val red =
@@ -1345,6 +1402,7 @@ public interface FilterBuilder : TransformBuilder {
    * ```
    *
    * **Example: products cheaper than every price of a list**
+   *
    * ```kotlin
    * // PostgREST: price=lt(all).{2.5,3.0}
    * val cheapest =
@@ -1357,6 +1415,7 @@ public interface FilterBuilder : TransformBuilder {
    * ```
    *
    * **Example: choose the operator at run time**
+   *
    * ```kotlin
    * val includeTwo = true
    * val operator = if (includeTwo) FilterOperator.LTE else FilterOperator.LT
@@ -1369,7 +1428,7 @@ public interface FilterBuilder : TransformBuilder {
    * @param value The value, formatted for [operator] as described above.
    * @return A new builder with the filter added.
    * @throws IllegalArgumentException If [value], or an element of it, cannot be encoded, for
-   * example `Double.NaN`, or an instance of your own class.
+   *   example `Double.NaN`, or an instance of your own class.
    */
   public fun filter(column: String, operator: FilterOperator, value: Any?): FilterBuilder
 
@@ -1390,6 +1449,7 @@ public interface FilterBuilder : TransformBuilder {
    * PostgREST: `column=not.operator.value`
    *
    * **Example: products that have a category**
+   *
    * ```kotlin
    * // PostgREST: category_id=not.is.null
    * val categorized =
@@ -1402,6 +1462,7 @@ public interface FilterBuilder : TransformBuilder {
    * ```
    *
    * **Example: products without a tag**
+   *
    * ```kotlin
    * // PostgREST: tags=not.cs.{sale}
    * val fullPrice =
@@ -1414,6 +1475,7 @@ public interface FilterBuilder : TransformBuilder {
    * ```
    *
    * **Example: names that do not contain a word**
+   *
    * ```kotlin
    * // PostgREST: name=not.ilike.%apple%
    * val others =
@@ -1430,7 +1492,7 @@ public interface FilterBuilder : TransformBuilder {
    * @param value The value, formatted for [operator] as in [filter].
    * @return A new builder with the filter added.
    * @throws IllegalArgumentException If [value], or an element of it, cannot be encoded, for
-   * example `Double.NaN`, or an instance of your own class.
+   *   example `Double.NaN`, or an instance of your own class.
    */
   public fun filterNot(column: String, operator: FilterOperator, value: Any?): FilterBuilder
 
@@ -1443,7 +1505,7 @@ public interface FilterBuilder : TransformBuilder {
     column: String,
     order: Order,
     nullsFirst: Boolean?,
-    referencedTable: String?
+    referencedTable: String?,
   ): FilterBuilder
 
   override fun limit(count: Long, referencedTable: String?): FilterBuilder

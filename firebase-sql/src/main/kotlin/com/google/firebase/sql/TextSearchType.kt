@@ -22,6 +22,7 @@ package com.google.firebase.sql
  * Each type uses a PostgreSQL function to parse the query, and a PostgREST operator.
  *
  * **Example: search like a web search engine**
+ *
  * ```kotlin
  * val articles =
  *   sql

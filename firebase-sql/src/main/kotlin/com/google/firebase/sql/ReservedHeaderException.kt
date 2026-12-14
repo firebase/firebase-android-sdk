@@ -22,13 +22,14 @@ package com.google.firebase.sql
  * `setHeader()` and [FirebaseSql.setHeaders] throw it right away. The reserved headers, compared
  * ignoring case, are:
  * - the tokens, `x-firebase-auth-token` and `X-Firebase-AppCheck`, and `Authorization`, which the
- * server also reads as a credential;
+ *   server also reads as a credential;
  * - the schema, `Accept-Profile` and `Content-Profile`: choose the schema with
- * [ServiceConfig.schemaName] instead;
+ *   [ServiceConfig.schemaName] instead;
  * - the versions and the app ID, `x-goog-api-client`, `x-client-version`, and `x-firebase-gmpid`;
  * - `X-Retry-Count`, which numbers the retries of a request;
  * - the routing headers, `x-firebase-sqlconnect-affinity` and `x-goog-request-params`, and the
- * heartbeat headers, `x-firebase-client` and `x-firebase-client-log-type`, which Firebase reserves.
+ *   heartbeat headers, `x-firebase-client` and `x-firebase-client-log-type`, which Firebase
+ *   reserves.
  *
  * The SDK sets most of these headers itself, so that every request carries the tokens of its app
  * and the schema of its config, and the server records the real versions and app ID. It sends none
@@ -39,6 +40,7 @@ package com.google.firebase.sql
  * an app handles it.
  *
  * **Example: skip the reserved headers of a configuration**
+ *
  * ```kotlin
  * val configured = mapOf("X-Request-Source" to "sync", "Authorization" to "Bearer abc")
  * var request = sql.from("products").select()

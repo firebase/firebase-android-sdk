@@ -109,7 +109,7 @@ class CloudSqlEndToEndTest {
       val ids =
         insertProducts(
           product("Inactive Product", "description" to "Multiple", "is_active" to false),
-          product("Active Product", "description" to "Multiple", "is_active" to true)
+          product("Active Product", "description" to "Multiple", "is_active" to true),
         )
 
       val result =
@@ -162,7 +162,7 @@ class CloudSqlEndToEndTest {
           .insert(
             listOf(
               mapOf("id" to id1, "name" to "List Product 1", "is_active" to false),
-              mapOf("id" to id2, "name" to "List Product 2", "is_active" to true)
+              mapOf("id" to id2, "name" to "List Product 2", "is_active" to true),
             )
           )
           .select()
@@ -196,7 +196,7 @@ class CloudSqlEndToEndTest {
         .insert(
           listOf(
             mapOf("id" to id1, "name" to "Bulk Full", "description" to "Has description"),
-            mapOf("id" to id2, "name" to "Bulk Partial")
+            mapOf("id" to id2, "name" to "Bulk Partial"),
           )
         )
         .executeOrFail()
@@ -241,7 +241,7 @@ class CloudSqlEndToEndTest {
               buildJsonArray {
                 add("sale")
                 add("winter")
-              }
+              },
           )
         )
         .executeOrFail()
@@ -323,7 +323,7 @@ class CloudSqlEndToEndTest {
           .upsert(
             mapOf("id" to id, "name" to "Ignored Product", "is_active" to true),
             onConflict = "id",
-            ignoreDuplicates = true
+            ignoreDuplicates = true,
           )
           .select()
           .executeOrFail()
@@ -347,10 +347,10 @@ class CloudSqlEndToEndTest {
         .upsert(
           listOf(
             mapOf("id" to id1, "name" to "Bulk Upsert Full", "is_active" to true),
-            mapOf("id" to id2, "name" to "Bulk Upsert Partial")
+            mapOf("id" to id2, "name" to "Bulk Upsert Partial"),
           ),
           onConflict = "id",
-          defaultToNull = false
+          defaultToNull = false,
         )
         .executeOrFail()
 
@@ -441,10 +441,12 @@ class CloudSqlEndToEndTest {
       val result =
         fsql
           .from("products")
-          .select("""
+          .select(
+            """
             name,
             categories(name)
-            """)
+            """
+          )
           .eq("id", prodId)
           .executeOrFail()
 
@@ -452,7 +454,7 @@ class CloudSqlEndToEndTest {
         .containsExactly(
           mapOf(
             "name" to "Multiline Product",
-            "categories" to mapOf("name" to "Multiline Category")
+            "categories" to mapOf("name" to "Multiline Category"),
           )
         )
     }
@@ -469,7 +471,7 @@ class CloudSqlEndToEndTest {
       suspend fun check(
         label: String,
         expected: List<Int>,
-        filter: FilterBuilder.() -> FilterBuilder
+        filter: FilterBuilder.() -> FilterBuilder,
       ) {
         assertWithMessage(label).that(idsMatching(ids, filter)).containsExactlyElementsIn(expected)
       }
@@ -503,7 +505,7 @@ class CloudSqlEndToEndTest {
         insertProducts(
           product("Is True", "is_active" to true),
           product("Is Null", "is_active" to null),
-          product("Is False", "is_active" to false)
+          product("Is False", "is_active" to false),
         )
 
       assertThat(idsMatching(ids) { exact("is_active", true) }).containsExactly(ids[0])
@@ -525,7 +527,7 @@ class CloudSqlEndToEndTest {
           product("Doe, John"),
           product("Doe"),
           product("In (Paren)"),
-          product("In Plain")
+          product("In Plain"),
         )
       val (comma, doe, paren, plain) = ids
       val quoted = listOf("Doe, John", "In (Paren)")
@@ -533,7 +535,7 @@ class CloudSqlEndToEndTest {
       suspend fun check(
         label: String,
         expected: List<Int>,
-        filter: FilterBuilder.() -> FilterBuilder
+        filter: FilterBuilder.() -> FilterBuilder,
       ) {
         assertWithMessage(label).that(idsMatching(ids, filter)).containsExactlyElementsIn(expected)
       }
@@ -565,7 +567,7 @@ class CloudSqlEndToEndTest {
           product("Expensive Inactive", "is_active" to false, "description" to "Group B"),
           product("Cheap Inactive", "is_active" to false, "description" to "Group A"),
           // Only the `or` excludes this row.
-          product("Pricey Active", "is_active" to true, "description" to "Group A")
+          product("Pricey Active", "is_active" to true, "description" to "Group A"),
         )
 
       // Query: description == 'Group A' AND (is_active == false OR name == 'Cheap Active')
@@ -620,8 +622,8 @@ class CloudSqlEndToEndTest {
           product(
             "Advanced 2",
             "tags" to listOf("clearance", "summer"),
-            "price_range" to "[50, 100)"
-          )
+            "price_range" to "[50, 100)",
+          ),
         )
 
       assertThat(namesMatching(ids) { contains("tags", listOf("winter")) })
@@ -643,7 +645,7 @@ class CloudSqlEndToEndTest {
       val ids =
         insertProducts(
           product("Array A", "tags" to listOf("a,b", "c d")),
-          product("Array B", "tags" to listOf("a", "b"))
+          product("Array B", "tags" to listOf("a", "b")),
         )
 
       assertThat(namesMatching(ids) { contains("tags", listOf("a,b")) }).containsExactly("Array A")
@@ -662,7 +664,7 @@ class CloudSqlEndToEndTest {
       val ids =
         insertProducts(
           product("Range A", "price_range" to "[10,50)"),
-          product("Range B", "price_range" to "[50,100)")
+          product("Range B", "price_range" to "[50,100)"),
         )
 
       assertThat(namesMatching(ids) { rangeGt("price_range", "[1,5)") })
@@ -743,7 +745,7 @@ class CloudSqlEndToEndTest {
       val ids =
         insertProducts(
           product("Distinct A", "description" to "same"),
-          product("Distinct B", "description" to null)
+          product("Distinct B", "description" to null),
         )
 
       assertThat(namesMatching(ids) { isDistinct("description", "same") })
@@ -835,7 +837,7 @@ class CloudSqlEndToEndTest {
           product("Order D", "is_active" to true),
           product("Order C", "is_active" to false),
           product("Order B", "is_active" to true),
-          product("Order A", "is_active" to true)
+          product("Order A", "is_active" to true),
         )
 
       val filtersFirst =
@@ -1149,7 +1151,7 @@ class CloudSqlEndToEndTest {
               "echo_text",
               mapOf("input_text" to argument),
               method = RpcMethod.HEAD,
-              count = Count.EXACT
+              count = Count.EXACT,
             )
             .executeOrFail()
 
@@ -1205,8 +1207,10 @@ class CloudSqlEndToEndTest {
       assertThat(readProduct(id1)).containsEntry("name", "DB 1 Product")
 
       // 2. The second instance fails with the IOException of the network.
-      val error =
-        runCatching { fsql2.from("products").select().eq("id", id1).execute() }.exceptionOrNull()
+      val error = runCatching {
+        fsql2.from("products").select().eq("id", id1).execute()
+      }
+        .exceptionOrNull()
       assertThat(error).isInstanceOf(IOException::class.java)
     }
 
@@ -1369,13 +1373,13 @@ class CloudSqlEndToEndTest {
   /** Returns the ids of the products among [ids] that the filter matches. */
   private suspend fun idsMatching(
     ids: List<Int>,
-    applyFilter: FilterBuilder.() -> FilterBuilder
+    applyFilter: FilterBuilder.() -> FilterBuilder,
   ): List<Int> = ids(fsql.from("products").select("id").isIn("id", ids).applyFilter().execute())
 
   /** Returns the names of the products among [ids] that the filter matches, ordered by name. */
   private suspend fun namesMatching(
     ids: List<Int>,
-    applyFilter: FilterBuilder.() -> FilterBuilder
+    applyFilter: FilterBuilder.() -> FilterBuilder,
   ): List<Any?> =
     names(
       fsql.from("products").select("name").isIn("id", ids).applyFilter().order("name").execute()
@@ -1397,7 +1401,7 @@ class CloudSqlEndToEndTest {
       listOfNotNull(
         fsql to "products",
         fsql to "categories",
-        inventoryFsql?.let { it to "products" }
+        inventoryFsql?.let { it to "products" },
       )
     for ((client, table) in tables) {
       for (chunk in ids.chunked(MAX_IDS_PER_DELETE)) {
@@ -1422,7 +1426,7 @@ class CloudSqlEndToEndTest {
     } catch (e: FirebaseSqlException) {
       throw AssertionError(
         "HTTP ${e.status ?: 0} ${e.code}: ${e.message}" + (e.details?.let { " ($it)" } ?: ""),
-        e
+        e,
       )
     }
 

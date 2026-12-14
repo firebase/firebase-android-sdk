@@ -36,8 +36,11 @@ internal fun <T : Any> deferred(value: T): Deferred<T> = Deferred { it.handle { 
 internal fun authProvider(token: Task<GetTokenResult>): InternalAuthProvider =
   object : InternalAuthProvider {
     override fun getAccessToken(forceRefresh: Boolean) = token
+
     override fun getUid(): String? = null
+
     override fun addIdTokenListener(listener: IdTokenListener) {}
+
     override fun removeIdTokenListener(listener: IdTokenListener) {}
   }
 
@@ -45,8 +48,11 @@ internal fun authProvider(token: Task<GetTokenResult>): InternalAuthProvider =
 internal fun appCheckProvider(result: Task<AppCheckTokenResult>): InteropAppCheckTokenProvider =
   object : InteropAppCheckTokenProvider {
     override fun getToken(forceRefresh: Boolean) = result
+
     override fun getLimitedUseToken() = result
+
     override fun addAppCheckTokenListener(listener: AppCheckTokenListener) {}
+
     override fun removeAppCheckTokenListener(listener: AppCheckTokenListener) {}
   }
 
@@ -54,12 +60,16 @@ internal fun appCheckProvider(result: Task<AppCheckTokenResult>): InteropAppChec
 internal fun appCheckResult(token: String, error: Exception?): AppCheckTokenResult =
   object : AppCheckTokenResult() {
     override fun getToken() = token
+
     override fun getError() = error
   }
 
 /** Returns the values of all the headers named [name], ignoring the case of the names. */
-internal fun Map<String, String>.valuesOf(name: String): List<String> =
-  filterKeys { it.equals(name, ignoreCase = true) }.values.toList()
+internal fun Map<String, String>.valuesOf(name: String): List<String> = filterKeys {
+  it.equals(name, ignoreCase = true)
+}
+  .values
+  .toList()
 
 /** Returns the next request that the server received, and fails if none arrives in 5 seconds. */
 internal fun MockWebServer.takeRequestOrFail(): RecordedRequest =

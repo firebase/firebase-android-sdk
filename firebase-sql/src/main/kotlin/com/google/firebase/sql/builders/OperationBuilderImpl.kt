@@ -61,7 +61,7 @@ private constructor(private val executor: OperationsExecutor, private val state:
    */
   constructor(
     tableName: String,
-    executor: OperationsExecutor
+    executor: OperationsExecutor,
   ) : this(executor, tableState(tableName))
 
   /** The media type of the response. The last call to a format modifier wins. */
@@ -70,7 +70,7 @@ private constructor(private val executor: OperationsExecutor, private val state:
     SINGLE,
     MAYBE_SINGLE,
     CSV,
-    GEOJSON
+    GEOJSON,
   }
 
   /**
@@ -104,7 +104,7 @@ private constructor(private val executor: OperationsExecutor, private val state:
     /** `true` for a call of a PostgreSQL function, made with `rpc()`. */
     val isFunctionCall: Boolean = false,
     /** A case-insensitive map, which is copied for each new header. */
-    val customHeaders: Map<String, String> = emptyMap()
+    val customHeaders: Map<String, String> = emptyMap(),
   ) {
     /** `true` for a GET or HEAD request, which changes nothing. */
     val isRead: Boolean
@@ -127,7 +127,7 @@ private constructor(private val executor: OperationsExecutor, private val state:
       copy(
         selectColumns = selectColumns,
         httpMethod = if (head) "HEAD" else "GET",
-        countMode = count
+        countMode = count,
       )
     }
   }
@@ -135,20 +135,20 @@ private constructor(private val executor: OperationsExecutor, private val state:
   override fun insert(
     data: Map<String, Any?>,
     count: Count?,
-    defaultToNull: Boolean
+    defaultToNull: Boolean,
   ): FilterBuilder = insertBody(JsonValueEncoder.encode(data), count, defaultToNull)
 
   override fun insert(
     data: List<Map<String, Any?>>,
     count: Count?,
-    defaultToNull: Boolean
+    defaultToNull: Boolean,
   ): FilterBuilder = insertBody(JsonValueEncoder.encode(data), count, defaultToNull)
 
   override fun <T> insert(
     data: T,
     serializer: SerializationStrategy<T>,
     count: Count?,
-    defaultToNull: Boolean
+    defaultToNull: Boolean,
   ): FilterBuilder =
     insertBody(defaultJson.encodeToJsonElement(serializer, data), count, defaultToNull)
 
@@ -162,7 +162,7 @@ private constructor(private val executor: OperationsExecutor, private val state:
     onConflict: String?,
     ignoreDuplicates: Boolean,
     count: Count?,
-    defaultToNull: Boolean
+    defaultToNull: Boolean,
   ): FilterBuilder =
     upsertBody(JsonValueEncoder.encode(data), onConflict, ignoreDuplicates, count, defaultToNull)
 
@@ -171,7 +171,7 @@ private constructor(private val executor: OperationsExecutor, private val state:
     onConflict: String?,
     ignoreDuplicates: Boolean,
     count: Count?,
-    defaultToNull: Boolean
+    defaultToNull: Boolean,
   ): FilterBuilder =
     upsertBody(JsonValueEncoder.encode(data), onConflict, ignoreDuplicates, count, defaultToNull)
 
@@ -181,14 +181,14 @@ private constructor(private val executor: OperationsExecutor, private val state:
     onConflict: String?,
     ignoreDuplicates: Boolean,
     count: Count?,
-    defaultToNull: Boolean
+    defaultToNull: Boolean,
   ): FilterBuilder =
     upsertBody(
       defaultJson.encodeToJsonElement(serializer, data),
       onConflict,
       ignoreDuplicates,
       count,
-      defaultToNull
+      defaultToNull,
     )
 
   private fun upsertBody(
@@ -196,7 +196,7 @@ private constructor(private val executor: OperationsExecutor, private val state:
     onConflict: String?,
     ignoreDuplicates: Boolean,
     count: Count?,
-    defaultToNull: Boolean
+    defaultToNull: Boolean,
   ): FilterBuilder {
     requireRows(body)
     require(onConflict == null || onConflict.isNotBlank()) {
@@ -215,7 +215,7 @@ private constructor(private val executor: OperationsExecutor, private val state:
   override fun <T> update(
     data: T,
     serializer: SerializationStrategy<T>,
-    count: Count?
+    count: Count?,
   ): FilterBuilder = updateBody(defaultJson.encodeToJsonElement(serializer, data), count)
 
   private fun updateBody(body: Any, count: Count?): FilterBuilder {
@@ -239,38 +239,48 @@ private constructor(private val executor: OperationsExecutor, private val state:
       // PostgREST rejects a list of objects with different keys unless `columns` lists them.
       columns = columnsOf(body),
       countMode = count,
-      missingDefault = !defaultToNull
+      missingDefault = !defaultToNull,
     )
 
   // --- FilterBuilder ---
 
   override fun eq(column: String, value: Any) = append(column, "eq", value)
+
   override fun neq(column: String, value: Any) = append(column, "neq", value)
+
   override fun gt(column: String, value: Any) = append(column, "gt", value)
+
   override fun gte(column: String, value: Any) = append(column, "gte", value)
+
   override fun lt(column: String, value: Any) = append(column, "lt", value)
+
   override fun lte(column: String, value: Any) = append(column, "lte", value)
 
   override fun like(column: String, pattern: String) = append(column, "like.$pattern")
+
   override fun ilike(column: String, pattern: String) = append(column, "ilike.$pattern")
+
   override fun likeAll(column: String, patterns: List<String>) =
     append(column, "like(all).${PostgrestSyntax.arrayLiteral(patterns)}")
+
   override fun likeAny(column: String, patterns: List<String>) =
     append(column, "like(any).${PostgrestSyntax.arrayLiteral(patterns)}")
+
   override fun ilikeAll(column: String, patterns: List<String>) =
     append(column, "ilike(all).${PostgrestSyntax.arrayLiteral(patterns)}")
+
   override fun ilikeAny(column: String, patterns: List<String>) =
     append(column, "ilike(any).${PostgrestSyntax.arrayLiteral(patterns)}")
 
   override fun match(query: Map<String, Any>): FilterBuilder {
-    val expressions =
-      query.map { (column, value) ->
-        PostgrestSyntax.filterKey(column) to "eq.${PostgrestSyntax.filterValue(value)}"
-      }
+    val expressions = query.map { (column, value) ->
+      PostgrestSyntax.filterKey(column) to "eq.${PostgrestSyntax.filterValue(value)}"
+    }
     return next { copy(filters = filters + expressions) }
   }
 
   override fun regexMatch(column: String, pattern: String) = append(column, "match.$pattern")
+
   override fun regexIMatch(column: String, pattern: String) = append(column, "imatch.$pattern")
 
   override fun exact(column: String, value: Boolean?): FilterBuilder =
@@ -279,34 +289,44 @@ private constructor(private val executor: OperationsExecutor, private val state:
   override fun isDistinct(column: String, value: Any) = append(column, "isdistinct", value)
 
   override fun isIn(column: String, values: List<Any>) = append(column, "in", values)
+
   override fun notIn(column: String, values: List<Any>) = append(column, "not.in", values)
+
   override fun contains(column: String, values: List<Any>) =
     append(column, "cs.${PostgrestSyntax.arrayLiteral(values)}")
+
   override fun contained(column: String, values: List<Any>) =
     append(column, "cd.${PostgrestSyntax.arrayLiteral(values)}")
+
   override fun overlaps(column: String, values: List<Any>) =
     append(column, "ov.${PostgrestSyntax.arrayLiteral(values)}")
 
   override fun rangeLt(column: String, range: String) = append(column, "sl.$range")
+
   override fun rangeGt(column: String, range: String) = append(column, "sr.$range")
+
   override fun rangeGte(column: String, range: String) = append(column, "nxl.$range")
+
   override fun rangeLte(column: String, range: String) = append(column, "nxr.$range")
+
   override fun adjacent(column: String, range: String) = append(column, "adj.$range")
 
   override fun textSearch(
     column: String,
     query: String,
     textSearchType: TextSearchType,
-    config: String?
+    config: String?,
   ): FilterBuilder = append(column, "${textSearchType.rawValue}${configSuffix(config)}.$query")
 
   override fun or(expr: String, referencedTable: String?) =
     appendParameter(if (referencedTable != null) "$referencedTable.or" else "or", "($expr)")
+
   override fun and(expr: String, referencedTable: String?) =
     appendParameter(if (referencedTable != null) "$referencedTable.and" else "and", "($expr)")
 
   override fun filter(column: String, operator: FilterOperator, value: Any?) =
     append(column, operator.rawValue, value)
+
   override fun filterNot(column: String, operator: FilterOperator, value: Any?) =
     append(column, "not.${operator.rawValue}", value)
 
@@ -367,7 +387,7 @@ private constructor(private val executor: OperationsExecutor, private val state:
     column: String,
     order: Order,
     nullsFirst: Boolean?,
-    referencedTable: String?
+    referencedTable: String?,
   ): FilterBuilder {
     val direction =
       when (order) {
@@ -408,7 +428,7 @@ private constructor(private val executor: OperationsExecutor, private val state:
     return next {
       copy(
         offsets = offsets + (referencedTable to from),
-        limits = limits + (referencedTable to limit)
+        limits = limits + (referencedTable to limit),
       )
     }
   }
@@ -454,7 +474,7 @@ private constructor(private val executor: OperationsExecutor, private val state:
     settings: Boolean,
     buffers: Boolean,
     wal: Boolean,
-    format: ExplainFormat
+    format: ExplainFormat,
   ): TransformBuilder {
     val options = buildList {
       if (analyze) add("analyze")
@@ -508,7 +528,7 @@ private constructor(private val executor: OperationsExecutor, private val state:
       queryParams = buildQueryParams(),
       headers = headers,
       body = state.body,
-      retryEnabled = state.retryEnabled
+      retryEnabled = state.retryEnabled,
     )
   }
 
@@ -542,7 +562,7 @@ private constructor(private val executor: OperationsExecutor, private val state:
               "postgrest.pre_config() of the database.",
           status = response.status,
           // The response succeeded; the SDK detected the problem.
-          category = FirebaseSqlExceptionCategory.CLIENT
+          category = FirebaseSqlExceptionCategory.CLIENT,
         )
       }
     }
@@ -561,7 +581,7 @@ private constructor(private val executor: OperationsExecutor, private val state:
         category = FirebaseSqlExceptionCategory.POSTGREST,
         code = NOT_SINGULAR_CODE,
         status = NOT_ACCEPTABLE,
-        details = "The result contains ${rows.size} rows"
+        details = "The result contains ${rows.size} rows",
       )
     }
     return OperationResult(
@@ -569,7 +589,7 @@ private constructor(private val executor: OperationsExecutor, private val state:
       status = response.status,
       statusText = response.statusText,
       count = response.count,
-      range = response.range
+      range = response.range,
     )
   }
 
@@ -656,16 +676,16 @@ private constructor(private val executor: OperationsExecutor, private val state:
      * [com.google.firebase.sql.FirebaseSql.rpc] for the parameters.
      *
      * @param params `null`, a `Map`, or a `JsonElement` of the arguments. An object of a class
-     * annotated with `@Serializable` is encoded to a `JsonElement` with its serializer first.
+     *   annotated with `@Serializable` is encoded to a `JsonElement` with its serializer first.
      * @throws IllegalArgumentException When [params] is not an object, or when [functionName] is
-     * empty, `.`, or `..`.
+     *   empty, `.`, or `..`.
      */
     fun rpc(
       functionName: String,
       params: Any? = null,
       method: RpcMethod = RpcMethod.POST,
       count: Count? = null,
-      executor: OperationsExecutor
+      executor: OperationsExecutor,
     ): OperationBuilderImpl {
       requireOnePathSegment(functionName, "function")
       val pathSegments = listOf("rpc", functionName)
@@ -676,7 +696,7 @@ private constructor(private val executor: OperationsExecutor, private val state:
             httpMethod = method.rawValue,
             filters = params?.let { PostgrestSyntax.functionArguments(it) }.orEmpty(),
             countMode = count,
-            isFunctionCall = true
+            isFunctionCall = true,
           )
         } else {
           // A call without arguments sends an empty JSON object.
@@ -693,7 +713,7 @@ private constructor(private val executor: OperationsExecutor, private val state:
             httpMethod = "POST",
             body = body,
             countMode = count,
-            isFunctionCall = true
+            isFunctionCall = true,
           )
         }
       return OperationBuilderImpl(executor, state)

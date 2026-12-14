@@ -37,6 +37,7 @@ package com.google.firebase.sql
  * exception: a check before the call could be out of date by the time of the call.
  *
  * **Example: set the headers unless another part of the app uses the instance with others**
+ *
  * ```kotlin
  * val sql = Firebase.sql(ServiceConfig(serviceId = "my-service", location = "us-central1"))
  * try {

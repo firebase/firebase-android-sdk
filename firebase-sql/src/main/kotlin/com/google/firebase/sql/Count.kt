@@ -24,9 +24,9 @@ package com.google.firebase.sql
  * returns the total in the `Content-Range` response header, and the SDK exposes it as
  * [OperationResult.countOrNull][com.google.firebase.sql.OperationResult.countOrNull]:
  * - For a read, it is the number of rows that match the filters, on all the pages, not only the
- * rows of the response.
+ *   rows of the response.
  * - For an insert, an upsert, an update, or a delete, it is the number of rows that the request
- * changed.
+ *   changed.
  * - It is `null` when the response has no total, for example when the request asks for no count.
  *
  * With a count, a page whose offset is greater than the total fails with the status `416` and the
@@ -35,6 +35,7 @@ package com.google.firebase.sql
  * PostgREST: `Prefer: count=exact`, and the response header `Content-Range: 0-19/1234`
  *
  * **Example: count rows without reading them**
+ *
  * ```kotlin
  * // HEAD /products?select=*&category_id=eq.1 with the header Prefer: count=exact
  * val result =
@@ -47,6 +48,7 @@ package com.google.firebase.sql
  * ```
  *
  * **Example: read a page, and the total for all the pages**
+ *
  * ```kotlin
  * val pageSize = 20L
  * val page = 2L // The first page is 0.
@@ -66,6 +68,7 @@ package com.google.firebase.sql
  * Response header: `Content-Range: 40-59/1234`
  *
  * **Example: count the rows that an update changes**
+ *
  * ```kotlin
  * val result =
  *   sql

@@ -42,14 +42,14 @@ internal object JsonValueEncoder {
    * - Strings and chars become JSON strings. Booleans and numbers become JSON literals.
    * - Maps become JSON objects, in iteration order. The keys are the `toString()` of the map keys.
    * - A [ByteArray] becomes the JSON string of the hex format of PostgreSQL `bytea`, for example
-   * `"\\x01ff"`, so a `bytea` column stores the bytes. A `ByteArray` property of a `@Serializable`
-   * class uses its serializer instead, which gives a JSON array of numbers.
+   *   `"\\x01ff"`, so a `bytea` column stores the bytes. A `ByteArray` property of a
+   *   `@Serializable` class uses its serializer instead, which gives a JSON array of numbers.
    * - Other collections and arrays, including other primitive arrays, become JSON arrays.
    * - An enum becomes the JSON string of its name.
    * - A [UUID] becomes the JSON string of its canonical form.
    * - A [Date] becomes an ISO-8601 timestamp string that PostgreSQL accepts as `timestamptz`, in
-   * the proleptic Gregorian calendar that PostgreSQL uses. `java.sql.Date` and `java.sql.Time`
-   * become their SQL literals, for example `2026-10-08` and `10:20:06`.
+   *   the proleptic Gregorian calendar that PostgreSQL uses. `java.sql.Date` and `java.sql.Time`
+   *   become their SQL literals, for example `2026-10-08` and `10:20:06`.
    *
    * Any other value is rejected, including `java.time` values, which apps convert to strings, and
    * objects of classes annotated with `@Serializable`, which the builders encode with the
@@ -57,7 +57,7 @@ internal object JsonValueEncoder {
    * name, which would break with minification and core library desugaring.
    *
    * @throws IllegalArgumentException if [value] is or contains a number that is not finite, or a
-   * value that has no JSON representation.
+   *   value that has no JSON representation.
    */
   fun encode(value: Any?): JsonElement =
     when (value) {

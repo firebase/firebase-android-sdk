@@ -46,13 +46,13 @@ import kotlinx.coroutines.tasks.await
  * update, so the provider, a pending refresh, and the token request in flight always agree,
  * whatever the threads that call this class.
  * - [initialize] looks up the provider on the blocking dispatcher, because getting a provider can
- * read the disk. [getToken] waits for that lookup, so that a provider that the app links is used
- * from the first request. A provider that becomes available later, for example from a dynamic
- * feature module, is used from then on.
+ *   read the disk. [getToken] waits for that lookup, so that a provider that the app links is used
+ *   from the first request. A provider that becomes available later, for example from a dynamic
+ *   feature module, is used from then on.
  * - [getToken] returns a token that was requested after the call started, so it never returns a
- * token from before a sign-in or a sign-out.
+ *   token from before a sign-in or a sign-out.
  * - [forceRefresh] makes the next [getToken] refresh the token, after the server rejected it. The
- * requests that the server rejected with the same token cause one refresh.
+ *   requests that the server rejected with the same token cause one refresh.
  *
  * @param T The type of the provider.
  * @param deferredProvider Provides the provider, now or later.
@@ -62,7 +62,7 @@ import kotlinx.coroutines.tasks.await
 internal sealed class CredentialsTokenManager<T : Any>(
   private val deferredProvider: com.google.firebase.inject.Deferred<T>,
   private val blockingDispatcher: CoroutineDispatcher,
-  nonBlockingDispatcher: CoroutineDispatcher
+  nonBlockingDispatcher: CoroutineDispatcher,
 ) {
   private val coroutineScope = CoroutineScope(SupervisorJob() + nonBlockingDispatcher)
 
@@ -102,7 +102,7 @@ internal sealed class CredentialsTokenManager<T : Any>(
     data class Active<out T>(
       override val provider: T,
       val forceRefresh: Boolean,
-      val job: Deferred<SequencedReference<Result<String?>>>
+      val job: Deferred<SequencedReference<Result<String?>>>,
     ) : StateWithProvider<T>
   }
 
@@ -331,12 +331,12 @@ internal sealed class CredentialsTokenManager<T : Any>(
 internal class AuthTokenManager(
   deferredProvider: com.google.firebase.inject.Deferred<InternalAuthProvider>,
   blockingDispatcher: CoroutineDispatcher,
-  nonBlockingDispatcher: CoroutineDispatcher
+  nonBlockingDispatcher: CoroutineDispatcher,
 ) :
   CredentialsTokenManager<InternalAuthProvider>(
     deferredProvider,
     blockingDispatcher,
-    nonBlockingDispatcher
+    nonBlockingDispatcher,
   ) {
   override suspend fun fetchToken(provider: InternalAuthProvider, forceRefresh: Boolean): String? =
     try {
@@ -353,16 +353,16 @@ internal class AuthTokenManager(
 internal class AppCheckTokenManager(
   deferredProvider: com.google.firebase.inject.Deferred<InteropAppCheckTokenProvider>,
   blockingDispatcher: CoroutineDispatcher,
-  nonBlockingDispatcher: CoroutineDispatcher
+  nonBlockingDispatcher: CoroutineDispatcher,
 ) :
   CredentialsTokenManager<InteropAppCheckTokenProvider>(
     deferredProvider,
     blockingDispatcher,
-    nonBlockingDispatcher
+    nonBlockingDispatcher,
   ) {
   override suspend fun fetchToken(
     provider: InteropAppCheckTokenProvider,
-    forceRefresh: Boolean
+    forceRefresh: Boolean,
   ): String? {
     val result = provider.getToken(forceRefresh).await()
     return result.token.takeUnless { it.isEmpty() }

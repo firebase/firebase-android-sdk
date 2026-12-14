@@ -77,7 +77,7 @@ class MockServerEndToEndTest {
         deferred(auth),
         deferred(appCheck),
         Dispatchers.IO,
-        Dispatchers.Default
+        Dispatchers.Default,
       )
   }
 
@@ -360,7 +360,7 @@ class MockServerEndToEndTest {
     schemaName: String? = null,
     host: String = server.hostName,
     port: Int = server.port,
-    headers: Map<String, String> = emptyMap()
+    headers: Map<String, String> = emptyMap(),
   ): FirebaseSql {
     val sql =
       component.get(
@@ -370,7 +370,7 @@ class MockServerEndToEndTest {
           schemaName = schemaName,
           host = host,
           port = port,
-          sslEnabled = false
+          sslEnabled = false,
         )
       )
     if (headers.isNotEmpty()) sql.setHeaders(headers)

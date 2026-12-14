@@ -110,7 +110,7 @@ internal object PostgrestSyntax {
    * list is sent as a PostgreSQL array literal, and an object as its JSON text.
    *
    * @throws IllegalArgumentException if [arguments] is not encoded as a JSON object, that is if it
-   * is not a `Map` or a class annotated with `@Serializable`.
+   *   is not a `Map` or a class annotated with `@Serializable`.
    */
   fun functionArguments(arguments: Any): List<Pair<String, String>> {
     val encoded = encode(arguments)

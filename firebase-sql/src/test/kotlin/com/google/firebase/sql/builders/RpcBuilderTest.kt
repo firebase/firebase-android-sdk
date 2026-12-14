@@ -45,7 +45,7 @@ class RpcBuilderTest {
           "search",
           mapOf("q" to "kiwi"),
           method = RpcMethod.GET,
-          executor = executor
+          executor = executor,
         )
         .maxAffected(10)
 
@@ -62,7 +62,7 @@ class RpcBuilderTest {
       OperationBuilderImpl.rpc(
           "my_rpc",
           mapOf("name" to "Doe, John", "n" to 2),
-          executor = executor
+          executor = executor,
         )
         .toRequest()
 
@@ -127,10 +127,10 @@ class RpcBuilderTest {
             "n" to 2,
             "flag" to true,
             "season" to Season.WINTER,
-            "price" to 12.5
+            "price" to 12.5,
           ),
           method = RpcMethod.GET,
-          executor = executor
+          executor = executor,
         )
         .toRequest()
 
@@ -142,7 +142,7 @@ class RpcBuilderTest {
         "n" to "2",
         "flag" to "true",
         "season" to "WINTER",
-        "price" to "12.5"
+        "price" to "12.5",
       )
       .inOrder()
     assertThat(req.headers).isEmpty()
@@ -156,7 +156,7 @@ class RpcBuilderTest {
           "my_rpc",
           mapOf("ids" to listOf(1, 2), "tags" to listOf("a b", "c,d", "e")),
           method = RpcMethod.GET,
-          executor = executor
+          executor = executor,
         )
         .toRequest()
 
@@ -172,7 +172,7 @@ class RpcBuilderTest {
           "my_rpc",
           mapOf("filter" to mapOf("status" to "active")),
           method = RpcMethod.GET,
-          executor = executor
+          executor = executor,
         )
         .toRequest()
 
@@ -188,7 +188,7 @@ class RpcBuilderTest {
           "my_rpc",
           mapOf("a" to null, "b" to "x"),
           method = RpcMethod.GET,
-          executor = executor
+          executor = executor,
         )
         .toRequest()
 
@@ -225,7 +225,7 @@ class RpcBuilderTest {
           "my_rpc",
           mapOf("a" to 1),
           method = RpcMethod.GET,
-          executor = executor
+          executor = executor,
         )
         .eq("b", 2)
         .toRequest()
@@ -242,7 +242,7 @@ class RpcBuilderTest {
           "my_rpc",
           mapOf("\$a" to 1),
           method = RpcMethod.GET,
-          executor = executor
+          executor = executor,
         )
         .toRequest()
     }
@@ -260,7 +260,7 @@ class RpcBuilderTest {
           mapOf("input_text" to listOf("a", "b"), "filter" to mapOf("k" to 1)),
           method = RpcMethod.HEAD,
           count = Count.EXACT,
-          executor = executor
+          executor = executor,
         )
         .toRequest()
 
@@ -301,7 +301,7 @@ class RpcBuilderTest {
         "my_rpc",
         mapOf("a" to 1),
         method = RpcMethod.POST,
-        executor = executor
+        executor = executor,
       )
 
     assertThat(post.toRequest()).isEqualTo(default.toRequest())

@@ -58,11 +58,11 @@ internal class FirebaseSqlRegistrar : ComponentRegistrar {
             container.getDeferred(InternalAuthProvider::class.java),
             container.getDeferred(InteropAppCheckTokenProvider::class.java),
             blockingDispatcher = container.get(blockingExecutor).asCoroutineDispatcher(),
-            nonBlockingDispatcher = container.get(lightweightExecutor).asCoroutineDispatcher()
+            nonBlockingDispatcher = container.get(lightweightExecutor).asCoroutineDispatcher(),
           )
         }
         .build(),
-      LibraryVersionComponent.create(LIBRARY_NAME, BuildConfig.VERSION_NAME)
+      LibraryVersionComponent.create(LIBRARY_NAME, BuildConfig.VERSION_NAME),
     )
 
   private companion object {

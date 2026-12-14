@@ -59,7 +59,7 @@ class ServiceConfigTest {
         config.copy(port = 8080),
         config.copy(port = null),
         config.copy(sslEnabled = true),
-        config.copy(sslEnabled = null)
+        config.copy(sslEnabled = null),
       )
 
     for (other in others) {
@@ -79,7 +79,7 @@ class ServiceConfigTest {
           schemaName = "other_schema",
           host = HOST,
           port = PORT,
-          sslEnabled = false
+          sslEnabled = false,
         )
       )
   }
@@ -105,7 +105,7 @@ class ServiceConfigTest {
         "schemaName=inventory",
         "host=$HOST",
         "port=$PORT",
-        "sslEnabled=false"
+        "sslEnabled=false",
       )) {
       assertWithMessage(value).that(text).contains(value)
     }
@@ -118,7 +118,7 @@ class ServiceConfigTest {
       schemaName = "inventory",
       host = HOST,
       port = PORT,
-      sslEnabled = false
+      sslEnabled = false,
     )
 
   private companion object {

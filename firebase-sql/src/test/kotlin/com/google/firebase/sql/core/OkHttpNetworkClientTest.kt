@@ -146,7 +146,7 @@ class OkHttpNetworkClientTest {
       send(
         method = "POST",
         headers = mapOf("content-type" to "text/csv"),
-        body = "id,name\n1,Apple"
+        body = "id,name\n1,Apple",
       )
 
     assertThat(recorded.headers.values("Content-Type")).containsExactly("text/csv")
@@ -180,7 +180,7 @@ class OkHttpNetworkClientTest {
       send(
         method = "DELETE",
         headers = mapOf("Content-Type" to "application/json"),
-        response = MockResponse()
+        response = MockResponse(),
       )
 
     assertThat(recorded.bodySize).isEqualTo(0)
@@ -204,7 +204,7 @@ class OkHttpNetworkClientTest {
         val response =
           client.sendRequest(
             server.url("/"),
-            QueryRequest(method, listOf("products"), emptyList(), emptyMap())
+            QueryRequest(method, listOf("products"), emptyList(), emptyMap()),
           )
 
         assertWithMessage(method).that(response.status).isEqualTo(408)
@@ -231,7 +231,7 @@ class OkHttpNetworkClientTest {
         val response =
           client.sendRequest(
             server.url("/"),
-            QueryRequest(method, listOf("products"), emptyList(), emptyMap())
+            QueryRequest(method, listOf("products"), emptyList(), emptyMap()),
           )
 
         assertWithMessage(method).that(response.status).isEqualTo(503)
@@ -247,7 +247,7 @@ class OkHttpNetworkClientTest {
       server.enqueue(MockResponse().setBody("[]"))
       client.sendRequest(
         server.url("/v1/services/default/"),
-        QueryRequest("GET", listOf(name), listOf("select" to "*"), emptyMap())
+        QueryRequest("GET", listOf(name), listOf("select" to "*"), emptyMap()),
       )
       val tableReq = server.takeRequestOrFail()
       assertThat(tableReq.requestUrl!!.pathSegments)
@@ -258,7 +258,7 @@ class OkHttpNetworkClientTest {
       server.enqueue(MockResponse().setBody("[]"))
       client.sendRequest(
         server.url("/v1/services/default/"),
-        QueryRequest("POST", listOf("rpc", name), emptyList(), emptyMap())
+        QueryRequest("POST", listOf("rpc", name), emptyList(), emptyMap()),
       )
       val rpcReq = server.takeRequestOrFail()
       assertThat(rpcReq.requestUrl!!.pathSegments)
@@ -288,7 +288,7 @@ class OkHttpNetworkClientTest {
       send(
         method = "PATCH",
         body = "{}",
-        response = MockResponse().setStatus("HTTP/1.1 204 No Content")
+        response = MockResponse().setStatus("HTTP/1.1 204 No Content"),
       )
 
     assertThat(response.status).isEqualTo(204)
@@ -305,13 +305,13 @@ class OkHttpNetworkClientTest {
         "*/0" to 0L,
         "0-24/3573458" to 3573458L,
         "0-0/1" to 1L,
-        "0-24/*" to null
+        "0-24/*" to null,
       )
     for ((contentRange, count) in cases) {
       val (response, _) =
         send(
           headers = mapOf("prefer" to "count=exact"),
-          response = MockResponse().setBody("[]").setHeader("Content-Range", contentRange)
+          response = MockResponse().setBody("[]").setHeader("Content-Range", contentRange),
         )
 
       assertThat(response.count).isEqualTo(count)
@@ -336,7 +336,7 @@ class OkHttpNetworkClientTest {
         "*/0" to null,
         "*/*" to null,
         "5-4/10" to null,
-        "garbage" to null
+        "garbage" to null,
       )
     for ((contentRange, range) in ranges) {
       val (response, _) =
@@ -359,7 +359,7 @@ class OkHttpNetworkClientTest {
           MockResponse()
             .setStatus("HTTP/1.1 201 Created")
             .setHeader("Preference-Applied", "return=representation, tx=rollback")
-            .setBody("""[{"id":1}]""")
+            .setBody("""[{"id":1}]"""),
       )
 
     assertThat(response.preferenceApplied).isEqualTo("return=representation, tx=rollback")
@@ -472,7 +472,7 @@ class OkHttpNetworkClientTest {
         response =
           MockResponse()
             .setStatus("HTTP/1.1 406 Not Acceptable")
-            .setHeader("Proxy-Status", "PostgREST; error=PGRST116")
+            .setHeader("Proxy-Status", "PostgREST; error=PGRST116"),
       )
 
     val error = response.error as FirebaseSqlException
@@ -642,7 +642,7 @@ class OkHttpNetworkClientTest {
       val responses =
         listOf(
           MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE),
-          MockResponse().setBody("0123456789").throttleBody(1, 500, TimeUnit.MILLISECONDS)
+          MockResponse().setBody("0123456789").throttleBody(1, 500, TimeUnit.MILLISECONDS),
         )
       for (mockResponse in responses) {
         server.enqueue(mockResponse)
@@ -650,7 +650,7 @@ class OkHttpNetworkClientTest {
         val response =
           shortReadTimeout.sendRequest(
             server.url("/"),
-            QueryRequest("GET", listOf("products"), emptyList(), emptyMap())
+            QueryRequest("GET", listOf("products"), emptyList(), emptyMap()),
           )
         server.takeRequestOrFail()
 
@@ -683,7 +683,7 @@ class OkHttpNetworkClientTest {
           OkHttpNetworkClient(okHttpClient)
             .sendRequest(
               server.url("/"),
-              QueryRequest("GET", listOf("products"), emptyList(), emptyMap())
+              QueryRequest("GET", listOf("products"), emptyList(), emptyMap()),
             )
         }
 
@@ -697,13 +697,13 @@ class OkHttpNetworkClientTest {
     queryParams: List<Pair<String, String>> = emptyList(),
     headers: Map<String, String> = emptyMap(),
     body: Any? = null,
-    response: MockResponse = MockResponse().setBody("[]")
+    response: MockResponse = MockResponse().setBody("[]"),
   ): Pair<NetworkResponse, RecordedRequest> = runBlocking {
     server.enqueue(response)
     val networkResponse =
       client.sendRequest(
         server.url("/v1/services/default/"),
-        QueryRequest(method, listOf("products"), queryParams, headers, body)
+        QueryRequest(method, listOf("products"), queryParams, headers, body),
       )
     networkResponse to server.takeRequestOrFail()
   }

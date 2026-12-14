@@ -93,32 +93,32 @@ import okhttp3.HttpUrl
  * .
  *
  * @param schemaName The schema of the requests. PostgREST reads the schema from the
- * `Content-Profile` header of POST, PUT, PATCH, and DELETE requests, and from the `Accept-Profile`
- * header of the other requests. `null`, the default of [ServiceConfig], sends no header, and the
- * server uses its first exposed schema: the schema of the service, which is the only one that
- * Firebase SQL exposes by default. A header that names a schema that the server does not expose
- * fails with a `PGRST106` error, so `public` is not a safe default.
+ *   `Content-Profile` header of POST, PUT, PATCH, and DELETE requests, and from the
+ *   `Accept-Profile` header of the other requests. `null`, the default of [ServiceConfig], sends no
+ *   header, and the server uses its first exposed schema: the schema of the service, which is the
+ *   only one that Firebase SQL exposes by default. A header that names a schema that the server
+ *   does not expose fails with a `PGRST106` error, so `public` is not a safe default.
  * @param serviceUrl The URL of the service, to which the path of each request is appended.
  * @param authDeferred Provides the Firebase Authentication token of the requests, or `null` to send
- * none.
+ *   none.
  * @param appCheckDeferred Provides the Firebase App Check token of the requests, or `null` to send
- * none.
+ *   none.
  * @param networkClient Sends the requests.
  * @param headers Returns the global headers, which are sent with every request, unless the request
- * sets the same header: the headers in the [InstanceSettings] of the instance, which
- * `FirebaseSql.setHeaders()` sets. It is called each time a request is sent.
+ *   sets the same header: the headers in the [InstanceSettings] of the instance, which
+ *   `FirebaseSql.setHeaders()` sets. It is called each time a request is sent.
  * @param appId The Firebase app ID, which is sent in the `x-firebase-gmpid` header, or `null` to
- * send none.
+ *   send none.
  * @param timeoutMillis The longest time in milliseconds that each attempt can take on the network:
- * [ATTEMPT_TIMEOUT_MILLIS], which tests make shorter.
+ *   [ATTEMPT_TIMEOUT_MILLIS], which tests make shorter.
  * @param maxRetries How many times a GET or HEAD request is sent again after a transient failure:
- * [MAX_RETRIES], which tests change.
+ *   [MAX_RETRIES], which tests change.
  * @param retryDelayMillis Returns how long to wait before the retry after the attempt number
- * `attempt`, from 0: [defaultRetryDelayMillis], which tests replace.
+ *   `attempt`, from 0: [defaultRetryDelayMillis], which tests replace.
  * @param blockingDispatcher Looks up the token providers, which can read the disk: the blocking
- * executor of Firebase in the app.
+ *   executor of Firebase in the app.
  * @param nonBlockingDispatcher Runs the requests and their token requests: the lightweight executor
- * of Firebase in the app.
+ *   of Firebase in the app.
  */
 internal open class OperationsExecutor(
   val schemaName: String?,
@@ -132,14 +132,16 @@ internal open class OperationsExecutor(
   private val maxRetries: Int = MAX_RETRIES,
   private val retryDelayMillis: (attempt: Int) -> Long = ::defaultRetryDelayMillis,
   blockingDispatcher: CoroutineDispatcher = Dispatchers.IO,
-  nonBlockingDispatcher: CoroutineDispatcher = Dispatchers.Default
+  nonBlockingDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) {
 
-  private val authTokens: AuthTokenManager? =
-    authDeferred?.let { AuthTokenManager(it, blockingDispatcher, nonBlockingDispatcher) }
+  private val authTokens: AuthTokenManager? = authDeferred?.let {
+    AuthTokenManager(it, blockingDispatcher, nonBlockingDispatcher)
+  }
 
-  private val appCheckTokens: AppCheckTokenManager? =
-    appCheckDeferred?.let { AppCheckTokenManager(it, blockingDispatcher, nonBlockingDispatcher) }
+  private val appCheckTokens: AppCheckTokenManager? = appCheckDeferred?.let {
+    AppCheckTokenManager(it, blockingDispatcher, nonBlockingDispatcher)
+  }
 
   /**
    * The parent of the requests in flight, which run on the non-blocking dispatcher. [close] cancels
@@ -300,8 +302,7 @@ internal open class OperationsExecutor(
     val response =
       withTimeoutOrNull(timeoutMillis) {
         networkClient.sendRequest(serviceUrl, request.copy(headers = finalHeaders))
-      }
-        ?: timedOut()
+      } ?: timedOut()
     return response to SentTokens(authToken, appCheckToken)
   }
 
@@ -351,7 +352,7 @@ internal open class OperationsExecutor(
       status = 0,
       statusText = "Timeout",
       body = null,
-      error = InterruptedIOException("The request did not complete within $timeoutMillis ms.")
+      error = InterruptedIOException("The request did not complete within $timeoutMillis ms."),
     )
 
   /** The response of a request that [close] stopped. */
@@ -360,7 +361,7 @@ internal open class OperationsExecutor(
       status = 0,
       statusText = "Closed",
       body = null,
-      error = IllegalStateException(CLOSED_MESSAGE)
+      error = IllegalStateException(CLOSED_MESSAGE),
     )
 
   /**
@@ -389,9 +390,9 @@ internal open class OperationsExecutor(
     /**
      * The transient statuses, after which a read is worth a retry:
      * - 502, which the Google API layer in front of PostgREST answers when it gets no valid
-     * response from PostgREST, for example while a server restarts during a rollout.
+     *   response from PostgREST, for example while a server restarts during a rollout.
      * - 503, which PostgREST answers when it cannot reach the database or while it loads its schema
-     * cache, and which the service answers when a backend that it needs is unavailable.
+     *   cache, and which the service answers when a backend that it needs is unavailable.
      *
      * Not the other errors. 504 is a timeout, for example when no connection to the database is
      * free (`PGRST003`), so a retry would add load where there is too much already. 429 is a quota,
@@ -498,7 +499,7 @@ internal val RESERVED_HEADERS: Set<String> =
     "x-firebase-sqlconnect-affinity",
     "x-goog-request-params",
     "x-firebase-client",
-    "x-firebase-client-log-type"
+    "x-firebase-client-log-type",
   )
 
 /**
@@ -511,7 +512,7 @@ internal fun requireNotReservedHeader(name: String, source: String) {
   if (name.lowercase(Locale.ROOT) in RESERVED_HEADERS) {
     throw ReservedHeaderException(
       name,
-      "The header '$name' is reserved by the SDK and cannot be set with $source."
+      "The header '$name' is reserved by the SDK and cannot be set with $source.",
     )
   }
 }

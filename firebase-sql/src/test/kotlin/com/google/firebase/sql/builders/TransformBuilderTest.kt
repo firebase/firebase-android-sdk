@@ -101,7 +101,7 @@ class TransformBuilderTest {
       .containsExactly(
         "select" to "name, cities(name)",
         "order" to "name.asc",
-        "cities.order" to "name.desc"
+        "cities.order" to "name.desc",
       )
       .inOrder()
   }
@@ -120,7 +120,7 @@ class TransformBuilderTest {
         "select" to "*, comments(*)",
         "limit" to "10",
         "comments.limit" to "2",
-        "offset" to "5"
+        "offset" to "5",
       )
       .inOrder()
   }
@@ -192,7 +192,7 @@ class TransformBuilderTest {
         "name" to "eq.Apple",
         "limit" to "5",
         "offset" to "10",
-        "order" to "id.asc"
+        "order" to "id.asc",
       )
       .inOrder()
   }
@@ -221,7 +221,7 @@ class TransformBuilderTest {
       listOf(
         from().insert(mapOf("id" to 1)).select().maybeSingle().toRequest(),
         from().update(mapOf("name" to "Apple")).eq("id", 1).select().maybeSingle().toRequest(),
-        from().delete().eq("id", 1).select().maybeSingle().toRequest()
+        from().delete().eq("id", 1).select().maybeSingle().toRequest(),
       )
 
     for (req in requests) {
@@ -230,7 +230,7 @@ class TransformBuilderTest {
           "Accept",
           "application/vnd.pgrst.object+json",
           "Prefer",
-          "return=representation"
+          "return=representation",
         )
     }
   }
@@ -273,7 +273,7 @@ class TransformBuilderTest {
     val errors =
       listOf(
         assertThrows(IllegalStateException::class.java) { from().select().csv().stripNulls() },
-        assertThrows(IllegalStateException::class.java) { from().select().stripNulls().csv() }
+        assertThrows(IllegalStateException::class.java) { from().select().stripNulls().csv() },
       )
 
     for (error in errors) {
@@ -328,7 +328,7 @@ class TransformBuilderTest {
     assertThat(upsert.headers)
       .containsExactly(
         "Prefer",
-        "return=representation,count=exact,missing=default,resolution=merge-duplicates,tx=rollback"
+        "return=representation,count=exact,missing=default,resolution=merge-duplicates,tx=rollback",
       )
     assertThat(update.headers)
       .containsExactly("Prefer", "count=planned,tx=rollback,handling=strict,max-affected=2")
@@ -367,7 +367,7 @@ class TransformBuilderTest {
               settings = true,
               buffers = true,
               wal = true,
-              format = ExplainFormat.JSON
+              format = ExplainFormat.JSON,
             )
         }
       )
@@ -444,7 +444,7 @@ class TransformBuilderTest {
         "X-Firebase-SQLConnect-Affinity",
         "x-goog-request-params",
         "X-Firebase-Client",
-        "x-firebase-client-log-type"
+        "x-firebase-client-log-type",
       )
 
     for (name in reservedHeaders) {
@@ -468,7 +468,7 @@ class TransformBuilderTest {
         "" to "value",
         "X Custom" to "value",
         "X-Custom" to "line\nbreak",
-        "X-Custom" to "Jos\u00e9"
+        "X-Custom" to "Jos\u00e9",
       )
 
     for ((name, value) in invalidHeaders) {
@@ -509,7 +509,7 @@ class TransformBuilderTest {
       .containsExactly(
         "select" to "*, cities(name)",
         "order" to "price.desc,name.asc.nullsfirst,stock.desc.nullslast",
-        "cities.order" to "name.desc"
+        "cities.order" to "name.desc",
       )
       .inOrder()
   }
@@ -538,13 +538,13 @@ class TransformBuilderTest {
     val mutations =
       mapOf(
         "update" to from().update(mapOf("name" to "Apple")).eq("id", 1),
-        "delete" to from().delete().eq("id", 1)
+        "delete" to from().delete().eq("id", 1),
       )
     val calls =
       mapOf<String, (FilterBuilder) -> Any>(
         "limit" to { it.limit(10) },
         "range" to { it.range(0, 9) },
-        "range(LongRange)" to { it.range(0L..9L) }
+        "range(LongRange)" to { it.range(0L..9L) },
       )
     for ((kind, mutation) in mutations) {
       for ((name, call) in calls) {
@@ -567,7 +567,7 @@ class TransformBuilderTest {
       mapOf(
         "select" to from().select(),
         "insert" to from().insert(mapOf("id" to 1)),
-        "upsert" to from().upsert(mapOf("id" to 1))
+        "upsert" to from().upsert(mapOf("id" to 1)),
       )
     for ((name, builder) in others) {
       val error = assertThrows(name, IllegalStateException::class.java) { builder.maxAffected(1) }
@@ -624,7 +624,7 @@ class TransformBuilderTest {
         "failed to parse filter",
         FirebaseSqlExceptionCategory.POSTGREST,
         code = "PGRST100",
-        status = 400
+        status = 400,
       )
     executor.response = NetworkResponse(400, "Bad Request", null, error = error)
 
@@ -702,7 +702,7 @@ class TransformBuilderTest {
           406,
           "Not Acceptable",
           null,
-          error = notSingular("The result contains 0 rows")
+          error = notSingular("The result contains 0 rows"),
         )
 
       val result =
@@ -775,7 +775,7 @@ class TransformBuilderTest {
           status = 201,
           statusText = "Created",
           body = "[{\"id\":1}]",
-          preferenceApplied = "return=representation, tx=rollback"
+          preferenceApplied = "return=representation, tx=rollback",
         )
 
       val result = from().insert(mapOf("id" to 1)).select().dryRun().execute()
@@ -793,7 +793,7 @@ class TransformBuilderTest {
         status = 201,
         statusText = "Created",
         body = "[{\"id\":1}]",
-        preferenceApplied = "return=representation"
+        preferenceApplied = "return=representation",
       )
 
     val error =
@@ -849,7 +849,7 @@ class TransformBuilderTest {
           406,
           "Not Acceptable",
           null,
-          error = notSingular("The result contains 0 rows")
+          error = notSingular("The result contains 0 rows"),
         )
 
       val result =
@@ -900,7 +900,7 @@ class TransformBuilderTest {
         "select" to "*",
         "category_id" to "eq.1",
         "limit" to "10",
-        "order" to "price.asc"
+        "order" to "price.asc",
       )
       .inOrder()
     assertThat(filtersLast).isEqualTo(filtersFirst)
@@ -921,7 +921,7 @@ class TransformBuilderTest {
         "noRetry" to read.noRetry(),
         "setHeader" to read.setHeader("X-Source", "search"),
         "dryRun" to update.dryRun(),
-        "maxAffected" to update.maxAffected(1)
+        "maxAffected" to update.maxAffected(1),
       )
 
     for ((modifier, builder) in modified) {
@@ -949,7 +949,7 @@ class TransformBuilderTest {
         "price" to "lte.5",
         "category_id" to "eq.1",
         "limit" to "20",
-        "order" to "price.asc"
+        "order" to "price.asc",
       )
       .inOrder()
   }
@@ -960,6 +960,6 @@ class TransformBuilderTest {
       category = FirebaseSqlExceptionCategory.POSTGREST,
       status = 406,
       code = "PGRST116",
-      details = details
+      details = details,
     )
 }

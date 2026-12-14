@@ -35,7 +35,7 @@ class ConstantsTest {
         listOf(
             FirebaseSqlExceptionCategory.POSTGREST,
             FirebaseSqlExceptionCategory.PLATFORM,
-            FirebaseSqlExceptionCategory.CLIENT
+            FirebaseSqlExceptionCategory.CLIENT,
           )
           .map { it.toString() }
       )
@@ -52,7 +52,7 @@ class ConstantsTest {
         constantsOf<FirebaseSqlExceptionCategory>(),
         constantsOf<RpcMethod>(),
         constantsOf<TextSearchType>(),
-        constantsOf<ExplainFormat>()
+        constantsOf<ExplainFormat>(),
       )
 
     assertThat(constants.map { it.size }).containsExactly(3, 43, 3, 3, 4, 2).inOrder()
