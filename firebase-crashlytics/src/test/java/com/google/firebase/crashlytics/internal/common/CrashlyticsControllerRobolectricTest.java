@@ -275,7 +275,7 @@ public class CrashlyticsControllerRobolectricTest {
   }
 
   @Test
-  public void testWriteProfilingManagerInfo_dataCollectionDisabled_disablesHeapDumpQueueing() {
+  public void testWriteProfilingManagerInfo_dataCollectionDisabled_preservesSettingsFlag() {
     when(mockDataCollectionArbiter.isAutomaticDataCollectionEnabled()).thenReturn(false);
     mockSettingsProvider(false, false, /* heapDumpCollectionEnabled= */ true);
     CrashlyticsController controller = createController();
@@ -289,11 +289,12 @@ public class CrashlyticsControllerRobolectricTest {
             any(LogFileManager.class),
             any(UserMetadata.class),
             any(),
+            eq(true),
             eq(false));
   }
 
   @Test
-  public void testWriteProfilingManagerInfo_dataCollectionEnabled_forwardsSettingsFlag() {
+  public void testWriteProfilingManagerInfo_dataCollectionEnabled_forwardsSettingsAndConsent() {
     when(mockDataCollectionArbiter.isAutomaticDataCollectionEnabled()).thenReturn(true);
     mockSettingsProvider(false, false, /* heapDumpCollectionEnabled= */ true);
     CrashlyticsController controller = createController();
@@ -307,6 +308,7 @@ public class CrashlyticsControllerRobolectricTest {
             any(LogFileManager.class),
             any(UserMetadata.class),
             any(),
+            eq(true),
             eq(true));
   }
 

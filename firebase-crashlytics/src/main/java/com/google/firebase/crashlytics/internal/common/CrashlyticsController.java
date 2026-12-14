@@ -1125,9 +1125,7 @@ class CrashlyticsController {
 
     Settings currentSettings = settingsProvider.getSettingsSync();
     boolean isHeapDumpCollectionEnabled =
-        dataCollectionArbiter.isAutomaticDataCollectionEnabled()
-            && currentSettings != null
-            && currentSettings.profiling.heapDumpCollectionEnabled;
+        currentSettings != null && currentSettings.profiling.heapDumpCollectionEnabled;
 
     reportingCoordinator.persistProfilingManagerInfo(
         context.getFilesDir(),
@@ -1135,7 +1133,8 @@ class CrashlyticsController {
         relevantSessionLogManager,
         relevantUserMetadata,
         appExits,
-        isHeapDumpCollectionEnabled);
+        isHeapDumpCollectionEnabled,
+        dataCollectionArbiter.isAutomaticDataCollectionEnabled());
   }
 
   @SuppressLint({"WrongConstant", "DefaultLocale"}) // TRIGGER_TYPE_OOM, TRIGGER_TYPE_ANOMALY
