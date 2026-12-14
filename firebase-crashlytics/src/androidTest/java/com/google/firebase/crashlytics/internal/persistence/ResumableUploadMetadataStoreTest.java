@@ -605,7 +605,7 @@ public class ResumableUploadMetadataStoreTest extends CrashlyticsTestCase {
 
   @Test
   @SdkSuppress(minSdkVersion = 37)
-  public void testClearInProgressUploads_clearsMemoryAndDeletesFile() throws IOException {
+  public void testClearInProgressUploads_clearsMemoryAndFlushesEmptyFile() throws IOException {
     Path metadataFilePath = Files.createTempFile("test", ".test");
     File metadataFile = metadataFilePath.toFile();
     metadataFile.deleteOnExit();
@@ -616,11 +616,12 @@ public class ResumableUploadMetadataStoreTest extends CrashlyticsTestCase {
     store.addInProgressUpload("sessionId1", ProfilingTrigger.TRIGGER_TYPE_OOM, "path1");
     store.addInProgressUpload("sessionId2", ProfilingTrigger.TRIGGER_TYPE_ANOMALY, "path2");
     assertThat(store.getUpload().isPresent()).isTrue();
-    assertThat(metadataFile.exists()).isTrue();
+    assertThat(metadataFile.length()).isGreaterThan(0L);
 
     assertThat(store.clearInProgressUploads()).isTrue();
     assertThat(store.getUpload().isPresent()).isFalse();
-    assertThat(metadataFile.exists()).isFalse();
+    assertThat(metadataFile.exists()).isTrue();
+    assertThat(metadataFile.length()).isEqualTo(0L);
 
     // Clearing again when already empty is a safe no-op.
     assertThat(store.clearInProgressUploads()).isTrue();

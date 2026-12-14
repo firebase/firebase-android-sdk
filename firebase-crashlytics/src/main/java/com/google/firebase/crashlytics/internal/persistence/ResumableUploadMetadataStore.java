@@ -202,11 +202,12 @@ public class ResumableUploadMetadataStore {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
       return locked(
           () -> {
-            uploads.clear();
-            File metadata = fileStore.getCommonFile(METADATA_FILENAME);
-            if (metadata.exists() && !metadata.delete() && !flush(fileStore, uploads)) {
-              Logger.getLogger().e("Unable to clear in-progress upload metadata file");
-              return false;
+            if (!uploads.isEmpty()) {
+              uploads.clear();
+              if (!flush(fileStore, uploads)) {
+                Logger.getLogger().e("Unable to clear and flush in progress uploads");
+                return false;
+              }
             }
 
             return true;
