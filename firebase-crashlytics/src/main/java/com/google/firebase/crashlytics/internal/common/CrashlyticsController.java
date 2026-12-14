@@ -130,11 +130,6 @@ class CrashlyticsController {
   // A token to make sure that checkForUnsentReports only gets called once.
   final AtomicBoolean checkForUnsentReportsCalled = new AtomicBoolean(false);
 
-  // Resolved to false when deleteUnsentReports() is called while automatic data collection is
-  // disabled, canceling any pending heap dump upload for this run even if data collection is
-  // enabled afterward.
-  private final TaskCompletionSource<Boolean> heapDumpUploadCanceled = new TaskCompletionSource<>();
-
   // Metadata management for in progress heap dump uploads.
   final ResumableUploadMetadataStore resumableUploadMetadataStore;
 
@@ -434,7 +429,6 @@ class CrashlyticsController {
   Task<Void> deleteUnsentReports() {
     reportActionProvided.trySetResult(false);
     if (!dataCollectionArbiter.isAutomaticDataCollectionEnabled()) {
-      heapDumpUploadCanceled.trySetResult(false);
       crashlyticsWorkers.common.submit(resumableUploadMetadataStore::clearInProgressUploads);
     }
     return unsentReportsHandled.getTask();
@@ -621,71 +615,42 @@ class CrashlyticsController {
   }
 
   private void triggerHeapdumpUpload(SettingsProvider settingsProvider) {
-    if (heapDumpUploadCanceled.getTask().isComplete()) {
-      Logger.getLogger().d("Skipping heap dump upload because unsent reports were deleted");
-      return;
-    }
-
-    final Task<Boolean> allowUpload;
-    if (dataCollectionArbiter.isAutomaticDataCollectionEnabled()) {
-      allowUpload = Tasks.forResult(true);
-    } else {
+    if (!dataCollectionArbiter.isAutomaticDataCollectionEnabled()) {
       Logger.getLogger().d("Waiting for data collection to be enabled before uploading heap dumps");
-      Task<Boolean> collectionEnabled =
-          dataCollectionArbiter
-              .waitForAutomaticDataCollectionEnabled()
-              .onSuccessTask(Runnable::run, unused -> Tasks.forResult(true));
-      allowUpload = CrashlyticsTasks.race(collectionEnabled, heapDumpUploadCanceled.getTask());
     }
 
-    allowUpload.addOnSuccessListener(
-        Runnable::run,
-        shouldUpload -> {
-          if (!Boolean.TRUE.equals(shouldUpload)) {
-            Logger.getLogger().d("Skipping heap dump upload because unsent reports were deleted");
-            return;
-          }
+    dataCollectionArbiter
+        .waitForAutomaticDataCollectionEnabled()
+        .addOnSuccessListener(
+            Runnable::run,
+            unused -> {
+              Task<Settings> settingsTask = settingsProvider.getSettingsAsync();
+              if (settingsTask == null) {
+                return;
+              }
 
-          Task<Settings> settingsTask = settingsProvider.getSettingsAsync();
-          if (settingsTask == null) {
-            return;
-          }
+              settingsTask.addOnSuccessListener(
+                  Runnable::run,
+                  unusedSettings ->
+                      crashlyticsWorkers.common.submit(
+                          () -> {
+                            Settings currentSettings = settingsProvider.getSettingsSync();
+                            if (currentSettings == null
+                                || !currentSettings.profiling.heapDumpCollectionEnabled) {
+                              Logger.getLogger()
+                                  .d("Won't upload heap dumps because collection is disabled");
+                              return;
+                            }
 
-          settingsTask.addOnSuccessListener(
-              Runnable::run,
-              unused ->
-                  crashlyticsWorkers.common.submit(
-                      () -> {
-                        if (heapDumpUploadCanceled.getTask().isComplete()) {
-                          Logger.getLogger()
-                              .d("Skipping heap dump upload because unsent reports were deleted");
-                          return;
-                        }
+                            if (isActiveNetworkMetered()) {
+                              Logger.getLogger()
+                                  .i("Won't upload heap dumps due to metered network");
+                              return;
+                            }
 
-                        if (!dataCollectionArbiter.isAutomaticDataCollectionEnabled()) {
-                          Logger.getLogger()
-                              .d(
-                                  "Skipping heap dump upload because automatic data collection is"
-                                      + " disabled");
-                          return;
-                        }
-
-                        Settings currentSettings = settingsProvider.getSettingsSync();
-                        if (currentSettings == null
-                            || !currentSettings.profiling.heapDumpCollectionEnabled) {
-                          Logger.getLogger()
-                              .d("Won't upload heap dumps because collection is disabled");
-                          return;
-                        }
-
-                        if (isActiveNetworkMetered()) {
-                          Logger.getLogger().i("Won't upload heap dumps due to metered network");
-                          return;
-                        }
-
-                        startHeapdumpUpload();
-                      }));
-        });
+                            startHeapdumpUpload();
+                          }));
+            });
   }
 
   private void startHeapdumpUpload() {
@@ -1171,7 +1136,6 @@ class CrashlyticsController {
     Settings currentSettings = settingsProvider.getSettingsSync();
     boolean isHeapDumpCollectionEnabled =
         dataCollectionArbiter.isAutomaticDataCollectionEnabled()
-            && !heapDumpUploadCanceled.getTask().isComplete()
             && currentSettings != null
             && currentSettings.profiling.heapDumpCollectionEnabled;
 

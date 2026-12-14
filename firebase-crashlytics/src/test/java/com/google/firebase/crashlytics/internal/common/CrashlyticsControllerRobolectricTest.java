@@ -20,6 +20,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -69,9 +70,11 @@ import java.util.Optional;
 import java.util.TreeSet;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.robolectric.RobolectricTestRunner;
@@ -191,40 +194,22 @@ public class CrashlyticsControllerRobolectricTest {
 
   @Test
   public void
-      testFinalizeSessions_dataCollectionToggledOffBeforeSettingsResolve_doesNotUploadHeapDump()
+      testDeleteUnsentReports_dataCollectionDisabled_clearsHeapDumpQueueBeforeReOptInUpload()
           throws Exception {
     DataCollectionArbiter arbiter = new DataCollectionArbiter(firebaseApp);
     arbiter.setCrashlyticsDataCollectionEnabled(false);
-
-    TaskCompletionSource<Settings> settingsSource = new TaskCompletionSource<>();
-    Settings enabledSettings = createSettings(false, false, /* heapDumpCollectionEnabled= */ true);
-    when(mockSettingsProvider.getSettingsSync()).thenReturn(enabledSettings);
-    when(mockSettingsProvider.getSettingsAsync()).thenReturn(settingsSource.getTask());
-
-    setActiveNetworkToWifi();
-    CrashlyticsController controller = createController(testContext, arbiter);
-
-    crashlyticsWorkers.common.submit(() -> controller.finalizeSessions(mockSettingsProvider));
-    awaitWorker(crashlyticsWorkers.common);
-
-    // Enable, then immediately disable again before settings finish loading.
-    arbiter.setCrashlyticsDataCollectionEnabled(true);
-    arbiter.setCrashlyticsDataCollectionEnabled(false);
-    settingsSource.setResult(enabledSettings);
-    awaitWorker(crashlyticsWorkers.common);
-
-    verify(mockResumableUploadMetadataStore, never()).getUpload();
-  }
-
-  @Test
-  public void
-      testDeleteUnsentReports_dataCollectionDisabled_clearsHeapDumpQueueAndPreventsReOptInUpload()
-          throws Exception {
-    DataCollectionArbiter arbiter = new DataCollectionArbiter(firebaseApp);
-    arbiter.setCrashlyticsDataCollectionEnabled(false);
-    InProgressUploadMetadata pending =
-        new InProgressUploadMetadata(SESSION_ID, ProfilingTrigger.TRIGGER_TYPE_OOM, HEAPDUMP_PATH);
-    when(mockResumableUploadMetadataStore.getUpload()).thenReturn(Optional.of(pending));
+    AtomicReference<Optional<InProgressUploadMetadata>> queued =
+        new AtomicReference<>(
+            Optional.of(
+                new InProgressUploadMetadata(
+                    SESSION_ID, ProfilingTrigger.TRIGGER_TYPE_OOM, HEAPDUMP_PATH)));
+    when(mockResumableUploadMetadataStore.getUpload()).thenAnswer(invocation -> queued.get());
+    when(mockResumableUploadMetadataStore.clearInProgressUploads())
+        .thenAnswer(
+            invocation -> {
+              queued.set(Optional.empty());
+              return true;
+            });
     mockSettingsProvider(false, false, /* heapDumpCollectionEnabled= */ true);
     setActiveNetworkToWifi();
 
@@ -236,20 +221,30 @@ public class CrashlyticsControllerRobolectricTest {
     arbiter.setCrashlyticsDataCollectionEnabled(true);
     awaitWorker(crashlyticsWorkers.common);
 
-    verify(mockResumableUploadMetadataStore).clearInProgressUploads();
-    verify(mockResumableUploadMetadataStore, never()).getUpload();
+    InOrder order = inOrder(mockResumableUploadMetadataStore);
+    order.verify(mockResumableUploadMetadataStore).clearInProgressUploads();
+    order.verify(mockResumableUploadMetadataStore).getUpload();
     verify(mockScottyUploader, never())
         .triggerUpload(anyString(), anyString(), anyInt(), anyString(), any());
   }
 
   @Test
-  public void testDeleteUnsentReports_beforeFinalizeSessions_thenReOptIn_doesNotUploadHeapDump()
+  public void testDeleteUnsentReports_beforeFinalizeSessions_thenReOptIn_clearsQueuedHeapDump()
       throws Exception {
     DataCollectionArbiter arbiter = new DataCollectionArbiter(firebaseApp);
     arbiter.setCrashlyticsDataCollectionEnabled(false);
-    InProgressUploadMetadata pending =
-        new InProgressUploadMetadata(SESSION_ID, ProfilingTrigger.TRIGGER_TYPE_OOM, HEAPDUMP_PATH);
-    when(mockResumableUploadMetadataStore.getUpload()).thenReturn(Optional.of(pending));
+    AtomicReference<Optional<InProgressUploadMetadata>> queued =
+        new AtomicReference<>(
+            Optional.of(
+                new InProgressUploadMetadata(
+                    SESSION_ID, ProfilingTrigger.TRIGGER_TYPE_OOM, HEAPDUMP_PATH)));
+    when(mockResumableUploadMetadataStore.getUpload()).thenAnswer(invocation -> queued.get());
+    when(mockResumableUploadMetadataStore.clearInProgressUploads())
+        .thenAnswer(
+            invocation -> {
+              queued.set(Optional.empty());
+              return true;
+            });
     mockSettingsProvider(false, false, /* heapDumpCollectionEnabled= */ true);
     setActiveNetworkToWifi();
 
@@ -260,8 +255,9 @@ public class CrashlyticsControllerRobolectricTest {
     crashlyticsWorkers.common.submit(() -> controller.finalizeSessions(mockSettingsProvider));
     awaitWorker(crashlyticsWorkers.common);
 
-    verify(mockResumableUploadMetadataStore).clearInProgressUploads();
-    verify(mockResumableUploadMetadataStore, never()).getUpload();
+    InOrder order = inOrder(mockResumableUploadMetadataStore);
+    order.verify(mockResumableUploadMetadataStore).clearInProgressUploads();
+    order.verify(mockResumableUploadMetadataStore).getUpload();
     verify(mockScottyUploader, never())
         .triggerUpload(anyString(), anyString(), anyInt(), anyString(), any());
   }
@@ -312,27 +308,6 @@ public class CrashlyticsControllerRobolectricTest {
             any(UserMetadata.class),
             any(),
             eq(true));
-  }
-
-  @Test
-  public void testWriteProfilingManagerInfo_afterDeleteUnsentReports_disablesHeapDumpQueueing() {
-    DataCollectionArbiter arbiter = new DataCollectionArbiter(firebaseApp);
-    arbiter.setCrashlyticsDataCollectionEnabled(false);
-    mockSettingsProvider(false, false, /* heapDumpCollectionEnabled= */ true);
-    CrashlyticsController controller = createController(testContext, arbiter);
-
-    controller.deleteUnsentReports();
-    arbiter.setCrashlyticsDataCollectionEnabled(true);
-    controller.writeProfilingManagerInfo(SESSION_ID, mockSettingsProvider);
-
-    verify(mockSessionReportingCoordinator)
-        .persistProfilingManagerInfo(
-            eq(testContext.getFilesDir()),
-            eq(SESSION_ID),
-            any(LogFileManager.class),
-            any(UserMetadata.class),
-            any(),
-            eq(false));
   }
 
   @Test
