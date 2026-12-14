@@ -1,6 +1,8 @@
 # Unreleased
 
-- [changed] Guard gRPC `call was cancelled exceptions` (#8608). Fixes #8601.
+- [fixed] Fixed a crash (`IllegalStateException: call was cancelled`) when
+  sending requests, closing streams, or draining pending gRPC calls after a
+  gRPC call was cancelled. (#8608, #8601)
 
 # 27.3.0
 
@@ -32,6 +34,7 @@
   ([#8524](https://github.com/firebase/firebase-android-sdk/pull/8524))
 
 # 27.0.1
+
 - [fixed] Fixed an issue where test-only dependencies (`truth`, `junit`, `mockito-core`, and
   `jackson-databind`) were inadvertently included as runtime dependencies in the published Maven POM
   (#8696).
