@@ -1,5 +1,8 @@
 # Unreleased
 
+- [feature] Added `usageMetadata` (`UsageMetadata`) to `LiveServerMessage`
+  and its subtypes to report token usage in the Live API. (#8918)
+
 # 18.3.0
 
 - [feature] Added `thinkingConfig` (`ThinkingConfig`) to
