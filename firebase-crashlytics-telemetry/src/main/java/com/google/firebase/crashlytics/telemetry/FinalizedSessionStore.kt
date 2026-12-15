@@ -19,6 +19,7 @@ package com.google.firebase.crashlytics.telemetry
 import android.util.Log
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 /**
@@ -38,42 +39,23 @@ internal class FinalizedSessionStore(
   private val finalizedSessionsDir = File(storageRoot, FINALIZED_SESSIONS_DIR_NAME)
 
   /**
-   * Saves [session] and returns whether a readable finalized file is safely on disk.
-   *
-   * Returns `true` right away if `<telemetrySessionId>.spans` already exists and is readable, such
-   * as when a prior launch died after saving the file and before deleting the folder in
-   * [OpenSessionStore]. Otherwise the store writes to a temporary file, calls `sync`, and renames
-   * it so a process death partway through never leaves a partial `.spans` file that
-   * [pruneAndReadSessions] would read.
+   * Takes responsibility for [session], returning `true` once the caller can delete its copy: the
+   * session was saved, or it is empty or invalid and not worth keeping. Returns `false` only when
+   * writing fails in a way worth retrying on a later launch.
    */
-  fun save(session: TelemetrySession): Boolean {
+  fun accept(session: TelemetrySession): Boolean {
     if (session.spans.isEmpty()) {
-      return false
-    }
-    val target = sessionFile(session.id)
-    if (target.isFile && readSession(target, session.id) != null) {
       return true
     }
-
-    val temp = File(finalizedSessionsDir, "${session.id.value}$TEMP_SUFFIX")
-    try {
-      finalizedSessionsDir.mkdirs()
-      if (target.isDirectory) {
-        target.deleteRecursively()
-      }
-      val encoded = serializer.encode(session)
-      FileOutputStream(temp).use { file ->
-        file.write(encoded)
-        file.fd.sync()
-      }
-      if (temp.renameTo(target)) {
+    val encoded =
+      try {
+        serializer.encode(session)
+      } catch (e: IllegalArgumentException) {
+        // kotlinx.serialization.SerializationException extends IllegalArgumentException.
+        Log.d(LOG_TAG, "Discarding invalid session ${session.id}", e)
         return true
       }
-    } catch (e: Exception) {
-      Log.d(LOG_TAG, "Could not save finalized session ${session.id}", e)
-    }
-    temp.delete()
-    return false
+    return writeAtomically(session.id, encoded)
   }
 
   /**
@@ -123,6 +105,31 @@ internal class FinalizedSessionStore(
 
   private fun sessionFile(sessionId: TelemetrySessionId): File =
     File(finalizedSessionsDir, "${sessionId.value}$SPANS_SUFFIX")
+
+  /**
+   * Writes [bytes] to a synced temporary file and renames it over the session file, so a process
+   * death partway through never leaves a partial `.spans` file for [pruneAndReadSessions] to read.
+   */
+  private fun writeAtomically(sessionId: TelemetrySessionId, bytes: ByteArray): Boolean {
+    val temp = File(finalizedSessionsDir, "${sessionId.value}$TEMP_SUFFIX")
+    val saved =
+      try {
+        finalizedSessionsDir.mkdirs()
+        FileOutputStream(temp).use { file ->
+          file.write(bytes)
+          file.fd.sync()
+        }
+        // Rename atomically replaces any existing file, including a corrupt one.
+        temp.renameTo(sessionFile(sessionId))
+      } catch (e: IOException) {
+        Log.d(LOG_TAG, "Could not save finalized session $sessionId", e)
+        false
+      }
+    if (!saved) {
+      temp.delete()
+    }
+    return saved
+  }
 
   private fun readSession(file: File, expectedId: TelemetrySessionId): TelemetrySession? {
     return try {

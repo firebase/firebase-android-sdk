@@ -30,7 +30,7 @@ class FinalizedSessionStoreTest {
   private val store by lazy { FinalizedSessionStore(storageRoot, clockMillis = { nowMillis }) }
 
   @Test
-  fun save_pruneAndReadSessions_andDelete_roundTripsSpansWithoutDeletingValidFiles() {
+  fun accept_pruneAndReadSessions_andDelete_roundTripsSpansWithoutDeletingValidFiles() {
     val checkout =
       Span(
         traceId = "0123456789abcdef0123456789abcdef",
@@ -42,7 +42,8 @@ class FinalizedSessionStoreTest {
       )
     val sessionId = newSessionId()
 
-    assertThat(store.save(TelemetrySession(sessionId, listOf(checkout, testSpan("tap"))))).isTrue()
+    assertThat(store.accept(TelemetrySession(sessionId, listOf(checkout, testSpan("tap")))))
+      .isTrue()
 
     val loaded = store.pruneAndReadSessions()
     assertThat(loaded.single().id).isEqualTo(sessionId)
@@ -56,48 +57,77 @@ class FinalizedSessionStoreTest {
   }
 
   @Test
-  fun save_whenSessionAlreadyFinalized_returnsTrueWithoutDuplicating() {
+  fun accept_whenSessionAlreadyFinalized_overwritesWithoutDuplicating() {
     val sessionId = newSessionId()
-    assertThat(store.save(TelemetrySession(sessionId, listOf(testSpan("first"))))).isTrue()
-    assertThat(store.save(TelemetrySession(sessionId, listOf(testSpan("second"))))).isTrue()
+    assertThat(store.accept(TelemetrySession(sessionId, listOf(testSpan("first"))))).isTrue()
+    assertThat(store.accept(TelemetrySession(sessionId, listOf(testSpan("second"))))).isTrue()
 
     val loaded = store.pruneAndReadSessions()
     assertThat(loaded.map { it.id }).containsExactly(sessionId)
-    assertThat(loaded.single().spans.map { it.name }).containsExactly("first")
+    assertThat(loaded.single().spans.map { it.name }).containsExactly("second")
     assertThat(finalizedFiles()).containsExactly("${sessionId.value}.spans")
   }
 
   @Test
-  fun save_whenExistingTargetIsCorruptOrDirectory_overwritesAtomically() {
+  fun accept_whenExistingTargetIsCorrupt_overwritesAtomically() {
     val finalizedDir = File(storageRoot, "finalized-sessions").apply { mkdirs() }
     val corruptId = newSessionId()
     File(finalizedDir, "${corruptId.value}.spans").writeBytes(ByteArray(16))
 
-    assertThat(store.save(TelemetrySession(corruptId, listOf(testSpan("recovered"))))).isTrue()
+    assertThat(store.accept(TelemetrySession(corruptId, listOf(testSpan("recovered"))))).isTrue()
     assertThat(store.pruneAndReadSessions().single().spans.map { it.name })
       .containsExactly("recovered")
+  }
 
-    nowMillis += 1_000L
-    val dirId = newSessionId()
-    val strayDir = File(finalizedDir, "${dirId.value}.spans").apply { mkdirs() }
+  @Test
+  fun accept_whenTargetIsDirectory_returnsFalseUntilPruned() {
+    val finalizedDir = File(storageRoot, "finalized-sessions").apply { mkdirs() }
+    val sessionId = newSessionId()
+    val strayDir = File(finalizedDir, "${sessionId.value}.spans").apply { mkdirs() }
     File(strayDir, "nested").writeText("stray")
+    val session = TelemetrySession(sessionId, listOf(testSpan("replaced-dir")))
 
-    assertThat(store.save(TelemetrySession(dirId, listOf(testSpan("replaced-dir"))))).isTrue()
-    assertThat(store.pruneAndReadSessions().first().spans.map { it.name })
+    assertThat(store.accept(session)).isFalse()
+
+    assertThat(store.pruneAndReadSessions()).isEmpty()
+    assertThat(store.accept(session)).isTrue()
+    assertThat(store.pruneAndReadSessions().single().spans.map { it.name })
       .containsExactly("replaced-dir")
   }
 
   @Test
-  fun save_emptySpans_returnsFalseWithoutWritingFile() {
-    assertThat(store.save(TelemetrySession(newSessionId(), emptyList()))).isFalse()
+  fun accept_emptySpans_returnsTrueWithoutWritingFile() {
+    assertThat(store.accept(TelemetrySession(newSessionId(), emptyList()))).isTrue()
     assertThat(finalizedFiles()).isEmpty()
   }
 
   @Test
-  fun save_cannotWriteFile_returnsFalse() {
+  fun accept_cannotWriteFile_returnsFalse() {
     File(storageRoot, "finalized-sessions").createNewFile()
 
-    assertThat(store.save(TelemetrySession(newSessionId(), listOf(testSpan("tap"))))).isFalse()
+    assertThat(store.accept(TelemetrySession(newSessionId(), listOf(testSpan("tap"))))).isFalse()
+  }
+
+  @Test
+  fun accept_whenSerializationFails_returnsTrueWithoutWritingFile() {
+    val delegate = JsonSessionSerializer()
+    val failingStore =
+      FinalizedSessionStore(
+        storageRoot,
+        clockMillis = { nowMillis },
+        serializer =
+          object : SessionSerializer {
+            override fun encode(session: TelemetrySession): ByteArray {
+              throw IllegalArgumentException("unserializable session")
+            }
+
+            override fun decode(bytes: ByteArray): TelemetrySession = delegate.decode(bytes)
+          },
+      )
+
+    assertThat(failingStore.accept(TelemetrySession(newSessionId(), listOf(testSpan("bad")))))
+      .isTrue()
+    assertThat(finalizedFiles()).isEmpty()
   }
 
   @Test
@@ -152,7 +182,7 @@ class FinalizedSessionStoreTest {
         serializer = countingSerializer
       )
     val good = newSessionId()
-    countingStore.save(TelemetrySession(good, listOf(testSpan("good"))))
+    countingStore.accept(TelemetrySession(good, listOf(testSpan("good"))))
     nowMillis += 1_000L
     val corruptId = newSessionId()
     File(storageRoot, "finalized-sessions/${corruptId.value}.spans").writeText("{truncated")
@@ -182,7 +212,7 @@ class FinalizedSessionStoreTest {
     val ids =
       List(6) {
         nowMillis += 1_000L
-        newSessionId().also { id -> store.save(TelemetrySession(id, listOf(testSpan("tap")))) }
+        newSessionId().also { id -> store.accept(TelemetrySession(id, listOf(testSpan("tap")))) }
       }
 
     val remainingIds = store.pruneAndReadSessions().map { it.id }
@@ -196,7 +226,7 @@ class FinalizedSessionStoreTest {
       List(4) { index ->
         nowMillis += 1_000L
         newSessionId().also { id ->
-          store.save(TelemetrySession(id, listOf(testSpan("valid-$index"))))
+          store.accept(TelemetrySession(id, listOf(testSpan("valid-$index"))))
         }
       }
     val finalizedDir = File(storageRoot, "finalized-sessions")
@@ -217,10 +247,10 @@ class FinalizedSessionStoreTest {
   @Test
   fun pruneAndReadSessions_deletesSessionsOlderThanFourteenDays() {
     val old = newSessionId()
-    store.save(TelemetrySession(old, listOf(testSpan("tap"))))
+    store.accept(TelemetrySession(old, listOf(testSpan("tap"))))
     nowMillis += TimeUnit.DAYS.toMillis(15)
     val recent = newSessionId()
-    store.save(TelemetrySession(recent, listOf(testSpan("tap"))))
+    store.accept(TelemetrySession(recent, listOf(testSpan("tap"))))
 
     assertThat(store.pruneAndReadSessions().map { it.id }).containsExactly(recent)
     assertThat(finalizedFiles()).containsExactly("${recent.value}.spans")
@@ -229,7 +259,7 @@ class FinalizedSessionStoreTest {
   @Test
   fun pruneAndReadSessions_deletesTemporarySubdirectoriesAndMalformedCorpusFiles() {
     val good = newSessionId()
-    store.save(TelemetrySession(good, listOf(testSpan("good"))))
+    store.accept(TelemetrySession(good, listOf(testSpan("good"))))
     val finalizedDir = File(storageRoot, "finalized-sessions")
     File(finalizedDir, "${newSessionId().value}.tmp").writeText("partial")
     File(finalizedDir, "stray-subdir").apply {

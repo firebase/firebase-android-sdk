@@ -26,6 +26,7 @@ import java.io.File
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
@@ -86,6 +87,74 @@ class CrashTelemetryUploaderTest {
     }
 
   @Test
+  fun uploadPendingSessions_whenSerializationFails_deletesBadOpenFolderAndContinues(): Unit =
+    runBlocking {
+      val badLaunch = launchOpenStore()
+      val tooManyAttributes =
+        (1..(MmapSize.LARGE.config.maxAttributes + 1)).associate { "k$it" to "v$it" }
+      savedSpans[badLaunch.currentSessionId] =
+        listOf(testSpan("invalid").copy(attributes = tooManyAttributes))
+
+      nowMillis += 1_000L
+      val goodLaunch = launchOpenStore(previousCrashed = true)
+      savedSpans[goodLaunch.currentSessionId] = listOf(testSpan("valid"))
+
+      nowMillis += 1_000L
+      val currentLaunch = launchOpenStore(previousCrashed = true)
+      val finalizedStore = FinalizedSessionStore(storageRoot, clockMillis = { nowMillis })
+      val exporter = RecordingSessionExporter(shouldSucceed = true)
+
+      CrashTelemetryUploader(
+          currentLaunch,
+          finalizedStore,
+          exporter,
+          isCollectionEnabled = { true },
+        )
+        .uploadPendingSessions()
+
+      assertThat(exporter.exported.map { it.id }).containsExactly(goodLaunch.currentSessionId)
+      assertThat(openSessionDirNames()).containsExactly(currentLaunch.currentSessionId.value)
+      assertThat(finalizedFiles()).isEmpty()
+    }
+
+  @Test
+  fun uploadPendingSessions_whenSaveThrowsUnexpectedException_rethrowsAndRetainsOpenFolder() {
+    val crashedLaunch = launchOpenStore()
+    savedSpans[crashedLaunch.currentSessionId] = listOf(testSpan("checkout"))
+    nowMillis += 1_000L
+    val currentLaunch = launchOpenStore(previousCrashed = true)
+    val delegate = JsonSessionSerializer()
+    val finalizedStore =
+      FinalizedSessionStore(
+        storageRoot,
+        clockMillis = { nowMillis },
+        serializer =
+          object : SessionSerializer {
+            override fun encode(session: TelemetrySession): ByteArray {
+              throw IllegalStateException("unexpected bug")
+            }
+
+            override fun decode(bytes: ByteArray): TelemetrySession = delegate.decode(bytes)
+          },
+      )
+    val exporter = RecordingSessionExporter(shouldSucceed = true)
+    val uploader =
+      CrashTelemetryUploader(
+        currentLaunch,
+        finalizedStore,
+        exporter,
+        isCollectionEnabled = { true },
+      )
+
+    assertThrows(IllegalStateException::class.java) {
+      runBlocking { uploader.uploadPendingSessions() }
+    }
+    assertThat(exporter.exported).isEmpty()
+    assertThat(openSessionDirNames())
+      .containsExactly(crashedLaunch.currentSessionId.value, currentLaunch.currentSessionId.value)
+  }
+
+  @Test
   fun uploadPendingSessions_whenCrashedSessionHasNoSpans_deletesOpenFolderWithoutSavingOrExporting():
     Unit = runBlocking {
     launchOpenStore()
@@ -137,7 +206,7 @@ class CrashTelemetryUploaderTest {
         List(3) { index ->
           nowMillis += 1_000L
           TelemetrySessionId.create(nowMillis).also { id ->
-            finalizedStore.save(TelemetrySession(id, listOf(testSpan("crash-$index"))))
+            finalizedStore.accept(TelemetrySession(id, listOf(testSpan("crash-$index"))))
           }
         }
       val openStore = launchOpenStore()
@@ -161,7 +230,7 @@ class CrashTelemetryUploaderTest {
       List(3) { index ->
         nowMillis += 1_000L
         TelemetrySessionId.create(nowMillis).also { id ->
-          finalizedStore.save(TelemetrySession(id, listOf(testSpan("crash-$index"))))
+          finalizedStore.accept(TelemetrySession(id, listOf(testSpan("crash-$index"))))
         }
       }
     val openStore = launchOpenStore()

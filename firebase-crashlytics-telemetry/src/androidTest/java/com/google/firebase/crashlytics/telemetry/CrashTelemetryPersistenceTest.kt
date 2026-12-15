@@ -174,7 +174,7 @@ class CrashTelemetryPersistenceTest {
     // Save to finalized-sessions/, then simulate dying before deleting the open folder.
     launch2Store.prune()
     val firstRecovered = launch2Store.readCrashedSessions().single()
-    assertThat(finalizedStore.save(firstRecovered)).isTrue()
+    assertThat(finalizedStore.accept(firstRecovered)).isTrue()
     PersistenceContext.shutdown()
 
     nowMillis += 1_000L

@@ -84,7 +84,7 @@ class CrashTelemetryThreadingTest {
     nowMillis += SESSION_STEP_MILLIS
     val olderId = TelemetrySessionId.create(nowMillis)
     check(
-      finalizedStore.save(
+      finalizedStore.accept(
         TelemetrySession(
           olderId,
           listOf(testSpan(id = 2, name = "older-crash", attributes = mapOf("screen.id" to "home")))

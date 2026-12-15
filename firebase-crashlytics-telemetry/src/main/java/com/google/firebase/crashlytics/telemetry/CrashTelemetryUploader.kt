@@ -38,7 +38,7 @@ internal class CrashTelemetryUploader(
   private fun finalizeCrashedSessions() {
     openSessionStore.prune()
     for (session in openSessionStore.readCrashedSessions()) {
-      if (session.spans.isEmpty() || finalizedSessionStore.save(session)) {
+      if (finalizedSessionStore.accept(session)) {
         openSessionStore.delete(session.id)
       }
     }
