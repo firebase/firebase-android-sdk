@@ -622,25 +622,21 @@ class CrashlyticsController {
     dataCollectionArbiter
         .waitForAutomaticDataCollectionEnabled()
         .addOnSuccessListener(
-            Runnable::run,
-            unused ->
-                crashlyticsWorkers.common.submit(
-                    () -> {
-                      Settings currentSettings = settingsProvider.getSettingsSync();
-                      if (currentSettings == null
-                          || !currentSettings.profiling.heapDumpCollectionEnabled) {
-                        Logger.getLogger()
-                            .d("Won't upload heap dumps because collection is disabled");
-                        return;
-                      }
+            crashlyticsWorkers.common::submit,
+            unused -> {
+              Settings currentSettings = settingsProvider.getSettingsSync();
+              if (currentSettings == null || !currentSettings.profiling.heapDumpCollectionEnabled) {
+                Logger.getLogger().d("Won't upload heap dumps because collection is disabled");
+                return;
+              }
 
-                      if (isActiveNetworkMetered()) {
-                        Logger.getLogger().i("Won't upload heap dumps due to metered network");
-                        return;
-                      }
+              if (isActiveNetworkMetered()) {
+                Logger.getLogger().i("Won't upload heap dumps due to metered network");
+                return;
+              }
 
-                      startHeapdumpUpload();
-                    }));
+              startHeapdumpUpload();
+            });
   }
 
   private void startHeapdumpUpload() {
