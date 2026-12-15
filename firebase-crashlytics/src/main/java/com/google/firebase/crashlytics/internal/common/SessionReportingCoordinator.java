@@ -194,7 +194,8 @@ public class SessionReportingCoordinator {
       LogFileManager logFileManagerForSession,
       UserMetadata userMetadataForSession,
       List<ApplicationExitInfo> applicationExitInfoList,
-      boolean isHeapDumpCollectionEnabled) {
+      boolean isHeapDumpCollectionEnabled,
+      boolean isAutomaticDataCollectionEnabled) {
     TriggerReasonPair triggerReason = getTriggerAndReason(sessionId, applicationExitInfoList);
 
     if (triggerReason.trigger == ProfilingTrigger.TRIGGER_TYPE_NONE) {
@@ -206,7 +207,7 @@ public class SessionReportingCoordinator {
         heapDumpForSessionTime(
             filesDir, Instant.ofEpochMilli(reportPersistence.getStartTimestampMillis(sessionId)));
 
-    if (isHeapDumpCollectionEnabled) {
+    if (isHeapDumpCollectionEnabled && isAutomaticDataCollectionEnabled) {
       heapDump
           .map(File::getName)
           .ifPresent(

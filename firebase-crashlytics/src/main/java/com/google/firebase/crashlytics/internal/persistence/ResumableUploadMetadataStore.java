@@ -198,6 +198,25 @@ public class ResumableUploadMetadataStore {
     return false;
   }
 
+  public boolean clearInProgressUploads() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
+      return locked(
+          () -> {
+            if (!uploads.isEmpty()) {
+              uploads.clear();
+              if (!flush(fileStore, uploads)) {
+                Logger.getLogger().e("Unable to clear and flush in progress uploads");
+                return false;
+              }
+            }
+
+            return true;
+          });
+    }
+
+    return false;
+  }
+
   @RequiresApi(api = 37)
   private static void trim(List<InProgressUploadMetadata> uploads) {
     if (uploads.size() <= 10) {

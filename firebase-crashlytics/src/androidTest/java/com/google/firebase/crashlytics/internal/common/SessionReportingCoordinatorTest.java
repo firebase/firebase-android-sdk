@@ -26,6 +26,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -33,6 +34,7 @@ import static org.mockito.Mockito.when;
 import android.app.ApplicationExitInfo;
 import android.content.Context;
 import android.os.Parcel;
+import android.os.ProfilingTrigger;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 import com.google.android.gms.tasks.Task;
@@ -46,12 +48,14 @@ import com.google.firebase.crashlytics.internal.metadata.RolloutAssignment;
 import com.google.firebase.crashlytics.internal.metadata.UserMetadata;
 import com.google.firebase.crashlytics.internal.model.CrashlyticsReport;
 import com.google.firebase.crashlytics.internal.model.CrashlyticsReport.CustomAttribute;
+import com.google.firebase.crashlytics.internal.model.CrashlyticsReport.ProfilingManagerInfo;
 import com.google.firebase.crashlytics.internal.persistence.CrashlyticsReportPersistence;
 import com.google.firebase.crashlytics.internal.persistence.FileStore;
 import com.google.firebase.crashlytics.internal.persistence.ResumableUploadMetadataStore;
 import com.google.firebase.crashlytics.internal.send.DataTransportCrashlyticsReportSender;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -730,6 +734,102 @@ public class SessionReportingCoordinatorTest extends CrashlyticsTestCase {
         SessionReportingCoordinator.isProfilingTriggerHeapdump(
             "profile_trigger-type-7_2026-10-21-16-30-31-270_uid-10531.perfetto-java-heap-dump"));
     assertFalse(SessionReportingCoordinator.isProfilingTriggerHeapdump("some-other-filename"));
+  }
+
+  @SdkSuppress(minSdkVersion = 37)
+  @Test
+  public void testPersistProfilingManagerInfo_dataCollectionDisabled_persistsSettingWithoutQueue()
+      throws IOException {
+    File filesDir = Files.createTempDirectory("crashlytics-files").toFile();
+    File profilingDir = new File(filesDir, "profiling");
+    assertTrue(profilingDir.mkdirs());
+    File heapDump = new File(profilingDir, "profile_trigger-type-7.perfetto-java-heap-dump");
+    assertTrue(heapDump.createNewFile());
+
+    ResumableUploadMetadataStore mockStore = mock(ResumableUploadMetadataStore.class);
+    SessionReportingCoordinator coordinator =
+        new SessionReportingCoordinator(
+            dataCapture,
+            reportPersistence,
+            reportSender,
+            logFileManager,
+            reportMetadata,
+            idManager,
+            crashlyticsWorkers,
+            mockStore);
+    when(reportPersistence.hasOomMarker(TEST_SESSION_ID)).thenReturn(true);
+    when(reportPersistence.getStartTimestampMillis(TEST_SESSION_ID)).thenReturn(0L);
+
+    coordinator.persistProfilingManagerInfo(
+        filesDir,
+        TEST_SESSION_ID,
+        logFileManager,
+        reportMetadata,
+        Collections.emptyList(),
+        /* isHeapDumpCollectionEnabled= */ true,
+        /* isAutomaticDataCollectionEnabled= */ false);
+
+    verify(mockStore, never()).addInProgressUpload(anyString(), anyInt(), anyString());
+    verify(reportPersistence)
+        .persistProfilingManagerInfo(
+            ProfilingManagerInfo.builder()
+                .setProfilingTrigger(
+                    ProfilingManagerInfo.ProfilingTrigger.builder()
+                        .setTrigger(ProfilingTrigger.TRIGGER_TYPE_OOM)
+                        .setIsHeapDumpCollectionEnabled(true)
+                        .setWasHeapDumpGenerated(true)
+                        .build())
+                .build(),
+            TEST_SESSION_ID);
+  }
+
+  @SdkSuppress(minSdkVersion = 37)
+  @Test
+  public void testPersistProfilingManagerInfo_dataCollectionEnabled_queuesAndPersistsSetting()
+      throws IOException {
+    final String filename = "profile_trigger-type-7.perfetto-java-heap-dump";
+    File filesDir = Files.createTempDirectory("crashlytics-files").toFile();
+    File profilingDir = new File(filesDir, "profiling");
+    assertTrue(profilingDir.mkdirs());
+    File heapDump = new File(profilingDir, filename);
+    assertTrue(heapDump.createNewFile());
+
+    ResumableUploadMetadataStore mockStore = mock(ResumableUploadMetadataStore.class);
+    SessionReportingCoordinator coordinator =
+        new SessionReportingCoordinator(
+            dataCapture,
+            reportPersistence,
+            reportSender,
+            logFileManager,
+            reportMetadata,
+            idManager,
+            crashlyticsWorkers,
+            mockStore);
+    when(reportPersistence.hasOomMarker(TEST_SESSION_ID)).thenReturn(true);
+    when(reportPersistence.getStartTimestampMillis(TEST_SESSION_ID)).thenReturn(0L);
+
+    coordinator.persistProfilingManagerInfo(
+        filesDir,
+        TEST_SESSION_ID,
+        logFileManager,
+        reportMetadata,
+        Collections.emptyList(),
+        /* isHeapDumpCollectionEnabled= */ true,
+        /* isAutomaticDataCollectionEnabled= */ true);
+
+    verify(mockStore)
+        .addInProgressUpload(TEST_SESSION_ID, ProfilingTrigger.TRIGGER_TYPE_OOM, filename);
+    verify(reportPersistence)
+        .persistProfilingManagerInfo(
+            ProfilingManagerInfo.builder()
+                .setProfilingTrigger(
+                    ProfilingManagerInfo.ProfilingTrigger.builder()
+                        .setTrigger(ProfilingTrigger.TRIGGER_TYPE_OOM)
+                        .setIsHeapDumpCollectionEnabled(true)
+                        .setWasHeapDumpGenerated(true)
+                        .build())
+                .build(),
+            TEST_SESSION_ID);
   }
 
   private ApplicationExitInfo makeApplicationExitInfo(int reason, int subreason, int status) {
