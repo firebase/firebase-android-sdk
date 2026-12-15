@@ -24,6 +24,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -272,6 +273,12 @@ internal class OkHttpNetworkClient(private val okHttpClient: OkHttpClient) : Net
     /**
      * Returns the error of an HTTP error response with the given [status] and [body].
      *
+     * The code of the error is the code that the response gives: the PostgREST code, the status of
+     * a Google API error, or the PostgREST code in the `Proxy-Status` header of a response without
+     * body. A response that gives none, for example the error page of a proxy, gets the code of its
+     * HTTP status, as [codeForHttpStatus] maps it, so that every error response has a code. The
+     * other Firebase SQL SDKs give the same codes.
+     *
      * @param proxyStatus The `Proxy-Status` header. The server strips the body of the response to a
      *   HEAD request, but still names the PostgREST error code in this header.
      * @param statusText The status text of the response, which is empty over HTTP/2. An error
@@ -297,33 +304,42 @@ internal class OkHttpNetworkClient(private val okHttpClient: OkHttpClient) : Net
           category = FirebaseSqlExceptionCategory.POSTGREST,
         )
       }
-      // A body that is not a JSON object, for example the error page of a proxy, does not come
-      // from PostgREST, which always answers an error with a JSON object.
-      val json =
-        runCatching { Json.parseToJsonElement(body) }.getOrNull() as? JsonObject
-          ?: return FirebaseSqlException(
-            message = fallbackMessage,
-            status = status,
-            details = fallbackDetails,
-            category = FirebaseSqlExceptionCategory.PLATFORM,
-          )
+      val parsed = runCatching { Json.parseToJsonElement(body) }.getOrNull()
       // The Google API layer in front of PostgREST, which checks the tokens and the quotas for
-      // example, answers with {"error": {"code", "message", "status", "details"}}.
-      val googleError = json["error"] as? JsonObject
+      // example, answers with {"error": {"code", "message", "status", "details"}}, sometimes in an
+      // array of one element.
+      val envelope = (parsed as? JsonArray)?.singleOrNull() ?: parsed
+      val googleError = (envelope as? JsonObject)?.get("error") as? JsonObject
       if (googleError != null) {
         return FirebaseSqlException(
           message = googleError.message() ?: fallbackMessage,
           status = status,
-          code = googleError.text("status"),
+          code = googleError.statusCode() ?: codeForHttpStatus(status),
           details = googleError.text("details") ?: fallbackDetails,
           category = FirebaseSqlExceptionCategory.PLATFORM,
         )
       }
-      val isPostgrestError = json.containsKey("message") || json.containsKey("code")
+      // A body that is not a JSON object, for example the error page of a proxy, does not come
+      // from PostgREST, which always answers an error with a JSON object.
+      val json =
+        parsed as? JsonObject
+          ?: return FirebaseSqlException(
+            message = fallbackMessage,
+            status = status,
+            code = codeForHttpStatus(status),
+            details = fallbackDetails,
+            category = FirebaseSqlExceptionCategory.PLATFORM,
+          )
+      // A PostgREST error always has a string code. An OAuth error, {"error": "<text>"}, and a
+      // body with a string status come from another server.
+      val postgrestCode = json.nonBlankString("code")
+      val isPostgrestError =
+        postgrestCode != null && json.nonBlankString("error") == null && !json.isString("status")
       return FirebaseSqlException(
         message = json.message() ?: fallbackMessage,
         status = status,
-        code = json.text("code"),
+        code =
+          if (isPostgrestError) postgrestCode else json.statusCode() ?: codeForHttpStatus(status),
         details = json.text("details") ?: fallbackDetails,
         hint = json.text("hint"),
         category =
@@ -331,6 +347,36 @@ internal class OkHttpNetworkClient(private val okHttpClient: OkHttpClient) : Net
           else FirebaseSqlExceptionCategory.PLATFORM,
       )
     }
+
+    /**
+     * Returns the code of an error response that gives no code, from its HTTP [status]:
+     * `INVALID_ARGUMENT` for 400, `UNAUTHENTICATED` for 401, `PERMISSION_DENIED` for 403,
+     * `NOT_FOUND` for 404, `RESOURCE_EXHAUSTED` for 429, `INTERNAL` for 500, `UNIMPLEMENTED` for
+     * 501, `UNAVAILABLE` for 503, `DEADLINE_EXCEEDED` for 504, and `OTHER` for the other statuses.
+     */
+    fun codeForHttpStatus(status: Int): String =
+      when (status) {
+        400 -> "INVALID_ARGUMENT"
+        401 -> "UNAUTHENTICATED"
+        403 -> "PERMISSION_DENIED"
+        404 -> "NOT_FOUND"
+        429 -> "RESOURCE_EXHAUSTED"
+        500 -> "INTERNAL"
+        501 -> "UNIMPLEMENTED"
+        503 -> "UNAVAILABLE"
+        504 -> "DEADLINE_EXCEEDED"
+        else -> "OTHER"
+      }
+
+    /** The value of [key] when it is a JSON string that is not blank, or `null`. */
+    fun JsonObject.nonBlankString(key: String): String? =
+      (get(key) as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }
+
+    /** Whether the value of [key] is a JSON string. */
+    fun JsonObject.isString(key: String): Boolean = (get(key) as? JsonPrimitive)?.isString == true
+
+    /** The `status` string of an error body, such as `PERMISSION_DENIED`, or `null`. */
+    fun JsonObject.statusCode(): String? = nonBlankString("status")?.trim()
 
     fun JsonObject.text(key: String): String? =
       when (val value = get(key)) {

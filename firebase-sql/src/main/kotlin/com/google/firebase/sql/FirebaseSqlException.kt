@@ -37,7 +37,7 @@ import com.google.firebase.FirebaseException
  *   rejected the request, for example because of a token, App Check, a quota, or a disabled
  *   service; or an HTTP error response did not come from PostgREST, for example the error page of a
  *   proxy. The error has the HTTP [status], and its [code] is the status of the platform error, for
- *   example `PERMISSION_DENIED`, or `null`.
+ *   example `PERMISSION_DENIED`, or the code of the HTTP status when the response gives none.
  * - [FirebaseSqlExceptionCategory.CLIENT]: the SDK found the error itself. A header that the SDK
  *   reserves, in `setHeader()` or [FirebaseSql.setHeaders], gives the code `RESERVED_HEADER`; a
  *   change to the headers of an instance that is in use, in [FirebaseSql.setHeaders], gives the
@@ -53,9 +53,13 @@ import com.google.firebase.FirebaseException
  *   body, so the server sends the [code] in the `Proxy-Status` header instead.
  * - The Firebase SQL service gives its `message`, its `status` as the [code], and its `details` as
  *   JSON text in [details].
- * - Another body, for example the error page of a proxy or an empty body, gives no [code], and the
- *   message `HTTP <status>: <body>`, or `HTTP <status>` for an empty body. A body of more than
- *   1,000 characters is cut to its first 1,000 characters, followed by `…`.
+ * - Another body, for example the error page of a proxy or an empty body, gives the code of the
+ *   HTTP status: `INVALID_ARGUMENT` for `400`, `UNAUTHENTICATED` for `401`, `PERMISSION_DENIED` for
+ *   `403`, `NOT_FOUND` for `404`, `RESOURCE_EXHAUSTED` for `429`, `INTERNAL` for `500`,
+ *   `UNIMPLEMENTED` for `501`, `UNAVAILABLE` for `503`, `DEADLINE_EXCEEDED` for `504`, and `OTHER`
+ *   for the other statuses. So does a Firebase SQL service error without `status`. Its message is
+ *   `HTTP <status>: <body>`, or `HTTP <status>` for an empty body. A body of more than 1,000
+ *   characters is cut to its first 1,000 characters, followed by `…`.
  *
  * An error response without details gets its status text, for example `Not Found`, as [details].
  *
@@ -151,10 +155,11 @@ import com.google.firebase.FirebaseException
  * @param message The message of the error. It must not be empty.
  * @property category Where the error comes from. See [FirebaseSqlExceptionCategory].
  * @property code The error code, or `null` when there is none, the default: a PostgREST code such
- *   as `PGRST116`, a PostgreSQL SQLSTATE such as `23505`, or the status of a platform error such as
- *   `PERMISSION_DENIED`. The errors of the [FirebaseSqlExceptionCategory.CLIENT] category have the
- *   code `RESERVED_HEADER`, `ALREADY_INITIALIZED`, or `TERMINATED`, or no code for a response that
- *   the SDK could not read.
+ *   as `PGRST116`, a PostgreSQL SQLSTATE such as `23505`, the status of a platform error such as
+ *   `PERMISSION_DENIED`, or, for an HTTP error response that gives no code, the code of its HTTP
+ *   status, such as `UNAVAILABLE` for `503`. The errors of the
+ *   [FirebaseSqlExceptionCategory.CLIENT] category have the code `RESERVED_HEADER`,
+ *   `ALREADY_INITIALIZED`, or `TERMINATED`, or no code for a response that the SDK could not read.
  * @property status The HTTP status of the response, for example `400`, `404`, `406`, or `409`, or
  *   `null`, the default, for an error without a response. The errors that `execute()` throws have
  *   one, except the `TERMINATED` error of a terminated instance; the errors that `setHeader()`,

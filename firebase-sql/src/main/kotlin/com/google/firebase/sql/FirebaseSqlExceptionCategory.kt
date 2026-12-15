@@ -39,7 +39,9 @@ public class FirebaseSqlExceptionCategory private constructor(internal val rawVa
     /**
      * The Firebase SQL service in front of PostgREST rejected the request, for example because of a
      * token or a quota, or an HTTP error response did not come from PostgREST. The error has the
-     * HTTP [FirebaseSqlException.status].
+     * HTTP [FirebaseSqlException.status], and its [FirebaseSqlException.code] is the status of the
+     * platform error, for example `PERMISSION_DENIED`, or the code of the HTTP status when the
+     * response gives none, for example `UNAVAILABLE` for `503`.
      */
     public val PLATFORM: FirebaseSqlExceptionCategory = FirebaseSqlExceptionCategory("sql-platform")
 

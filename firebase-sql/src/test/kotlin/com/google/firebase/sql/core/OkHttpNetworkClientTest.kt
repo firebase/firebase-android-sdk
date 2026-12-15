@@ -524,14 +524,14 @@ class OkHttpNetworkClientTest {
 
     val error = response.error as FirebaseSqlException
     assertThat(error).hasMessageThat().isEqualTo("HTTP 503: $body")
-    assertThat(error.code).isNull()
+    assertThat(error.code).isEqualTo("UNAVAILABLE")
     assertThat(error.category).isEqualTo(FirebaseSqlExceptionCategory.PLATFORM)
   }
 
   @Test
-  fun returnsAnErrorWithoutCodeForABodyThatIsNotAJsonObject() {
+  fun returnsAnErrorWithTheCodeOfItsStatusForABodyThatIsNotAJsonObject() {
     // A proxy or load balancer can answer with any body. Every HTTP error response gives an error
-    // with its status, so that callers can always read it.
+    // with its status, so that callers can always read it, and a code from that status.
     for (body in listOf("<html>Bad Gateway</html>", "[1,2]")) {
       val (response, _) =
         send(response = MockResponse().setStatus("HTTP/1.1 502 Bad Gateway").setBody(body))
@@ -541,11 +541,164 @@ class OkHttpNetworkClientTest {
       val error = response.error as FirebaseSqlException
       assertThat(error).hasMessageThat().isEqualTo("HTTP 502: $body")
       assertThat(error.status).isEqualTo(502)
-      assertThat(error.code).isNull()
+      assertThat(error.code).isEqualTo("OTHER")
       assertThat(error.details).isEqualTo("Bad Gateway")
       assertThat(error.hint).isNull()
       assertThat(error.category).isEqualTo(FirebaseSqlExceptionCategory.PLATFORM)
     }
+  }
+
+  @Test
+  fun anErrorResponseWithoutCodeGetsTheCodeOfItsHttpStatus() {
+    val codes =
+      listOf(
+        400 to "INVALID_ARGUMENT",
+        401 to "UNAUTHENTICATED",
+        403 to "PERMISSION_DENIED",
+        404 to "NOT_FOUND",
+        429 to "RESOURCE_EXHAUSTED",
+        500 to "INTERNAL",
+        501 to "UNIMPLEMENTED",
+        503 to "UNAVAILABLE",
+        504 to "DEADLINE_EXCEEDED",
+        409 to "OTHER",
+        422 to "OTHER",
+        502 to "OTHER",
+      )
+    for ((status, code) in codes) {
+      val (response, _) =
+        send(response = MockResponse().setStatus("HTTP/1.1 $status").setBody("Rejected"))
+
+      val error = response.error as FirebaseSqlException
+      assertWithMessage("status $status").that(error.code).isEqualTo(code)
+      assertWithMessage("status $status").that(error.status).isEqualTo(status)
+      assertWithMessage("status $status")
+        .that(error.category)
+        .isEqualTo(FirebaseSqlExceptionCategory.PLATFORM)
+    }
+  }
+
+  @Test
+  fun bodiesThatAreNotJsonObjectsGetTheCodeOfTheirHttpStatus() {
+    // A JSON array, a JSON string, JSON null, and plain text, for example from a firewall.
+    val cases =
+      listOf(
+        Triple(400, """[{"field":"limit","issue":"must be positive"},2]""", "INVALID_ARGUMENT"),
+        Triple(429, """"Too Many Requests"""", "RESOURCE_EXHAUSTED"),
+        Triple(500, "null", "INTERNAL"),
+        Triple(403, "Forbidden by WAF", "PERMISSION_DENIED"),
+      )
+    for ((status, body, code) in cases) {
+      val (response, _) =
+        send(response = MockResponse().setStatus("HTTP/1.1 $status").setBody(body))
+
+      val error = response.error as FirebaseSqlException
+      assertWithMessage(body).that(error.code).isEqualTo(code)
+      assertWithMessage(body).that(error).hasMessageThat().isEqualTo("HTTP $status: $body")
+      assertWithMessage(body).that(error.category).isEqualTo(FirebaseSqlExceptionCategory.PLATFORM)
+    }
+  }
+
+  @Test
+  fun readsAGoogleApiErrorInAnArrayOfOneElement() {
+    val (response, _) =
+      send(
+        response =
+          MockResponse()
+            .setStatus("HTTP/1.1 500 Internal Server Error")
+            .setBody(
+              """[{"error":{"code":500,"message":"Method not implemented by backend.",""" +
+                """"status":"UNIMPLEMENTED","details":[{"reason":"API_DISABLED"}]}}]"""
+            )
+      )
+
+    val error = response.error as FirebaseSqlException
+    assertThat(error.status).isEqualTo(500)
+    assertThat(error).hasMessageThat().isEqualTo("Method not implemented by backend.")
+    assertThat(error.code).isEqualTo("UNIMPLEMENTED")
+    assertThat(error.details).isEqualTo("""[{"reason":"API_DISABLED"}]""")
+    assertThat(error.category).isEqualTo(FirebaseSqlExceptionCategory.PLATFORM)
+  }
+
+  @Test
+  fun aGoogleApiErrorWithoutStatusGetsTheCodeOfItsHttpStatus() {
+    val (response, _) =
+      send(
+        response =
+          MockResponse()
+            .setStatus("HTTP/1.1 403 Forbidden")
+            .setBody("""{"error":{"code":403,"message":"Denied."}}""")
+      )
+
+    val error = response.error as FirebaseSqlException
+    assertThat(error).hasMessageThat().isEqualTo("Denied.")
+    assertThat(error.code).isEqualTo("PERMISSION_DENIED")
+    assertThat(error.category).isEqualTo(FirebaseSqlExceptionCategory.PLATFORM)
+  }
+
+  @Test
+  fun anOAuthErrorIsAPlatformErrorWithItsStatusOrTheCodeOfItsHttpStatus() {
+    // An OAuth error, {"error": "<text>"}, comes from another server than PostgREST, even with a
+    // code or a message.
+    val onlyError =
+      send(
+          response =
+            MockResponse()
+              .setStatus("HTTP/1.1 503 Service Unavailable")
+              .setBody("""{"error":"temporarily_unavailable"}""")
+        )
+        .first
+        .error as FirebaseSqlException
+    assertThat(onlyError.code).isEqualTo("UNAVAILABLE")
+    assertThat(onlyError.category).isEqualTo(FirebaseSqlExceptionCategory.PLATFORM)
+
+    val withStatus =
+      send(
+          response =
+            MockResponse()
+              .setStatus("HTTP/1.1 422 Unprocessable Entity")
+              .setBody(
+                """{"error":"invalid_request","message":"Malformed header",""" +
+                  """"status":"INVALID_ARGUMENT"}"""
+              )
+        )
+        .first
+        .error as FirebaseSqlException
+    assertThat(withStatus.code).isEqualTo("INVALID_ARGUMENT")
+    assertThat(withStatus).hasMessageThat().isEqualTo("Malformed header")
+    assertThat(withStatus.category).isEqualTo(FirebaseSqlExceptionCategory.PLATFORM)
+
+    val withCode =
+      send(
+          response =
+            MockResponse()
+              .setStatus("HTTP/1.1 401 Unauthorized")
+              .setBody(
+                """{"error":"invalid_token","error_description":"Token expired",""" +
+                  """"code":"oauth_401","details":{"scope":"sql"},"hint":"Refresh token"}"""
+              )
+        )
+        .first
+        .error as FirebaseSqlException
+    assertThat(withCode.code).isEqualTo("UNAUTHENTICATED")
+    assertThat(withCode.details).isEqualTo("""{"scope":"sql"}""")
+    assertThat(withCode.hint).isEqualTo("Refresh token")
+    assertThat(withCode.category).isEqualTo(FirebaseSqlExceptionCategory.PLATFORM)
+  }
+
+  @Test
+  fun aJsonObjectWithAMessageButNoCodeIsAPlatformError() {
+    // PostgREST always gives a string code, so a body without one comes from another server.
+    val (response, _) =
+      send(
+        response =
+          MockResponse().setStatus("HTTP/1.1 404 Not Found").setBody("""{"message":"Failed"}""")
+      )
+
+    val error = response.error as FirebaseSqlException
+    assertThat(error).hasMessageThat().isEqualTo("Failed")
+    assertThat(error.code).isEqualTo("NOT_FOUND")
+    assertThat(error.category).isEqualTo(FirebaseSqlExceptionCategory.PLATFORM)
   }
 
   @Test
@@ -556,7 +709,7 @@ class OkHttpNetworkClientTest {
     val error = response.error as FirebaseSqlException
     assertThat(error).hasMessageThat().isEqualTo("HTTP 500")
     assertThat(error.status).isEqualTo(500)
-    assertThat(error.code).isNull()
+    assertThat(error.code).isEqualTo("INTERNAL")
     assertThat(error.details).isEqualTo("Internal Server Error")
     assertThat(error.category).isEqualTo(FirebaseSqlExceptionCategory.PLATFORM)
   }
@@ -574,7 +727,7 @@ class OkHttpNetworkClientTest {
       val error = response.error as FirebaseSqlException
       assertWithMessage("body '$body'").that(error).hasMessageThat().isEqualTo(message)
       assertWithMessage("body '$body'").that(error.status).isEqualTo(404)
-      assertWithMessage("body '$body'").that(error.code).isNull()
+      assertWithMessage("body '$body'").that(error.code).isEqualTo("NOT_FOUND")
       assertWithMessage("body '$body'")
         .that(error.category)
         .isEqualTo(FirebaseSqlExceptionCategory.PLATFORM)
