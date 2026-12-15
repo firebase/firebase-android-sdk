@@ -258,7 +258,7 @@ internal class InequalityTests {
       doc(
         "users/charlie",
         1000,
-        mapOf("score" to 97L, "rank" to 1L)
+        mapOf("score" to 97L, "rank" to 1L),
       ) // score > 80, rank < 2 -> Match
     val documents = listOf(doc1, doc2, doc3)
 
@@ -279,7 +279,7 @@ internal class InequalityTests {
       doc(
         "users/charlie",
         1000,
-        mapOf("score" to 97L)
+        mapOf("score" to 97L),
       ) // score > 80, score in [50, 80, 97] -> Match
     val documents = listOf(doc1, doc2, doc3)
 
@@ -298,14 +298,14 @@ internal class InequalityTests {
       doc(
         "users/bob",
         1000,
-        mapOf("score" to 90L, "rank" to 2L)
+        mapOf("score" to 90L, "rank" to 2L),
       ) // rank < 3, score not in [50, 80, 97]
     val doc2 = doc("users/alice", 1000, mapOf("score" to 50L, "rank" to 3L)) // rank !< 3
     val doc3 =
       doc(
         "users/charlie",
         1000,
-        mapOf("score" to 97L, "rank" to 1L)
+        mapOf("score" to 97L, "rank" to 1L),
       ) // rank < 3, score in [50, 80, 97] -> Match
     val documents = listOf(doc1, doc2, doc3)
 
@@ -370,7 +370,7 @@ internal class InequalityTests {
       doc(
         "users/charlie",
         1000,
-        mapOf("score" to 97L, "rank" to 1L)
+        mapOf("score" to 97L, "rank" to 1L),
       ) // rank < 3, score not in [90, 95] -> Match
     val documents = listOf(doc1, doc2, doc3)
 
@@ -409,7 +409,7 @@ internal class InequalityTests {
       doc(
         "users/bob",
         1000,
-        mapOf("score" to 90L, "rank" to 3L)
+        mapOf("score" to 90L, "rank" to 3L),
       ) // rank in [2,3,4], score > 80 -> Match
     val doc2 = doc("users/alice", 1000, mapOf("score" to 50L, "rank" to 4L)) // score !> 80
     val doc3 =
@@ -418,7 +418,7 @@ internal class InequalityTests {
       doc(
         "users/david",
         1000,
-        mapOf("score" to 91L, "rank" to 2L)
+        mapOf("score" to 91L, "rank" to 2L),
       ) // rank in [2,3,4], score > 80 -> Match
     val documents = listOf(doc1, doc2, doc3, doc4)
 
@@ -438,19 +438,19 @@ internal class InequalityTests {
       doc(
         "users/bob",
         1000,
-        mapOf("scores" to listOf(80L, 85L, 90L), "rounds" to listOf(1L, 2L, 3L))
+        mapOf("scores" to listOf(80L, 85L, 90L), "rounds" to listOf(1L, 2L, 3L)),
       ) // scores <= [90,90,90], rounds > [1,2] -> Match
     val doc2 =
       doc(
         "users/alice",
         1000,
-        mapOf("scores" to listOf(50L, 65L), "rounds" to listOf(1L, 2L))
+        mapOf("scores" to listOf(50L, 65L), "rounds" to listOf(1L, 2L)),
       ) // rounds !> [1,2]
     val doc3 =
       doc(
         "users/charlie",
         1000,
-        mapOf("scores" to listOf(90L, 95L, 97L), "rounds" to listOf(1L, 2L, 4L))
+        mapOf("scores" to listOf(90L, 95L, 97L), "rounds" to listOf(1L, 2L, 4L)),
       ) // scores !<= [90,90,90]
     val documents = listOf(doc1, doc2, doc3)
 
@@ -460,7 +460,7 @@ internal class InequalityTests {
         .where(
           and(
             field("scores").lessThanOrEqual(array(90L, 90L, 90L)),
-            field("rounds").greaterThan(array(1L, 2L))
+            field("rounds").greaterThan(array(1L, 2L)),
           )
         )
 
@@ -474,19 +474,19 @@ internal class InequalityTests {
       doc(
         "users/bob",
         1000,
-        mapOf("scores" to listOf(80L, 85L, 90L), "rounds" to listOf(1L, 2L, 3L))
+        mapOf("scores" to listOf(80L, 85L, 90L), "rounds" to listOf(1L, 2L, 3L)),
       ) // scores <= [90,90,90], rounds contains 3 -> Match
     val doc2 =
       doc(
         "users/alice",
         1000,
-        mapOf("scores" to listOf(50L, 65L), "rounds" to listOf(1L, 2L))
+        mapOf("scores" to listOf(50L, 65L), "rounds" to listOf(1L, 2L)),
       ) // rounds does not contain 3
     val doc3 =
       doc(
         "users/charlie",
         1000,
-        mapOf("scores" to listOf(90L, 95L, 97L), "rounds" to listOf(1L, 2L, 4L))
+        mapOf("scores" to listOf(90L, 95L, 97L), "rounds" to listOf(1L, 2L, 4L)),
       ) // scores !<= [90,90,90]
     val documents = listOf(doc1, doc2, doc3)
 
@@ -496,7 +496,7 @@ internal class InequalityTests {
         .where(
           and(
             field("scores").lessThanOrEqual(array(90L, 90L, 90L)),
-            field("rounds").arrayContains(3L) // C++ used ArrayContainsExpr
+            field("rounds").arrayContains(3L), // C++ used ArrayContainsExpr
           )
         )
     // In Kotlin, arrayContains is the equivalent of C++ ArrayContainsExpr for a single element.
@@ -549,7 +549,7 @@ internal class InequalityTests {
       doc(
         "users/charlie",
         1000,
-        mapOf("score" to 97L, "rank" to 1L)
+        mapOf("score" to 97L, "rank" to 1L),
       ) // score > 90, rank < 2 -> Match
     val documents = listOf(doc1, doc2, doc3)
 
@@ -571,7 +571,7 @@ internal class InequalityTests {
       doc(
         "users/charlie",
         1000,
-        mapOf("score" to 97L, "rank" to 1L)
+        mapOf("score" to 97L, "rank" to 1L),
       ) // score > 80, rank < 3 -> Match
     val documents = listOf(doc1, doc2, doc3)
 
@@ -594,7 +594,7 @@ internal class InequalityTests {
       doc(
         "users/charlie",
         1000,
-        mapOf("score" to 97L, "rank" to 1L)
+        mapOf("score" to 97L, "rank" to 1L),
       ) // score > 40, rank < 4 -> Match
     val documents = listOf(doc1, doc2, doc3)
 
@@ -629,7 +629,7 @@ internal class InequalityTests {
       doc(
         "users/bob",
         1000,
-        mapOf("score" to 90L, "rank" to 2L)
+        mapOf("score" to 90L, "rank" to 2L),
       ) // rank > 0 & < 4, score > 80 & < 95 -> Match
     val doc2 = doc("users/alice", 1000, mapOf("score" to 50L, "rank" to 4L)) // rank !< 4
     val doc3 = doc("users/charlie", 1000, mapOf("score" to 97L, "rank" to 1L)) // score !< 95
@@ -644,7 +644,7 @@ internal class InequalityTests {
             field("rank").greaterThan(0L),
             field("rank").lessThan(4L),
             field("score").greaterThan(80L),
-            field("score").lessThan(95L)
+            field("score").lessThan(95L),
           )
         )
 

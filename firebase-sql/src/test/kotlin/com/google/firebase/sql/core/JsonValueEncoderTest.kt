@@ -92,7 +92,7 @@ class JsonValueEncoderTest {
         Double.POSITIVE_INFINITY,
         Double.NEGATIVE_INFINITY,
         Float.NaN,
-        Float.NEGATIVE_INFINITY
+        Float.NEGATIVE_INFINITY,
       )
     for (value in values) {
       assertThrows(IllegalArgumentException::class.java) { JsonValueEncoder.encode(value) }
@@ -134,7 +134,7 @@ class JsonValueEncoderTest {
         "tags" to listOf("a", mapOf("k" to listOf(1, null))),
         "empty" to emptyMap<String, Any>(),
         "product" to mapOf("id" to 2, "product_name" to "Lime"),
-        "json" to JsonPrimitive(3)
+        "json" to JsonPrimitive(3),
       )
 
     assertThat(encode(value))
@@ -185,7 +185,7 @@ class JsonValueEncoderTest {
         OffsetDateTime.parse("2026-10-08T10:20:06.123+05:30"),
         instant.atZone(ZoneId.of("Asia/Kolkata")),
         java.net.URI("https://example.com"),
-        1 to 2
+        1 to 2,
       )
 
     for (value in values) {
@@ -295,7 +295,7 @@ class JsonValueEncoderTest {
     val id: Int,
     @SerialName("product_name") val name: String,
     val tags: List<String> = emptyList(),
-    val season: Season? = null
+    val season: Season? = null,
   )
 
   enum class Season {

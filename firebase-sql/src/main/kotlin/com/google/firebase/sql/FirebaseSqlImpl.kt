@@ -47,7 +47,7 @@ internal class FirebaseSqlImpl(
   override val schemaName: String?,
   override val restUrl: String,
   private val settings: InstanceSettings,
-  private val executor: OperationsExecutor
+  private val executor: OperationsExecutor,
 ) : FirebaseSql {
 
   override fun setHeaders(headers: Map<String, String>) {
@@ -72,7 +72,7 @@ internal class FirebaseSqlImpl(
     functionName: String,
     params: Map<String, Any?>,
     method: RpcMethod,
-    count: Count?
+    count: Count?,
   ): FilterBuilder = rpcBuilder(functionName, params, method, count)
 
   override fun <T> rpc(
@@ -80,7 +80,7 @@ internal class FirebaseSqlImpl(
     params: T,
     serializer: SerializationStrategy<T>,
     method: RpcMethod,
-    count: Count?
+    count: Count?,
   ): FilterBuilder {
     checkNotTerminated()
     // A null object calls the function without arguments, like an empty map.
@@ -94,7 +94,7 @@ internal class FirebaseSqlImpl(
     functionName: String,
     params: Any?,
     method: RpcMethod,
-    count: Count?
+    count: Count?,
   ): FilterBuilder {
     checkNotTerminated()
     return OperationBuilderImpl.rpc(functionName, params, method, count, executor).also {

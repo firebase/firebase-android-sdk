@@ -26,5 +26,5 @@ internal fun <Data> MutationRef<Data, *>.withVariables(
     operationName = operationName,
     variables = variables,
     dataDeserializer = dataDeserializer,
-    variablesSerializer = DataConnectUntypedVariables
+    variablesSerializer = DataConnectUntypedVariables,
   )

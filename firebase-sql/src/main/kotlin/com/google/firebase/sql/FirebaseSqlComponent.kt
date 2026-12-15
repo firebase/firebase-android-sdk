@@ -46,7 +46,7 @@ import okhttp3.OkHttpClient
  * and connections.
  *
  * @param blockingDispatcher Looks up the token providers of the instances, which can read the disk,
- * and shuts down the [OkHttpClient] after the app is deleted.
+ *   and shuts down the [OkHttpClient] after the app is deleted.
  * @param nonBlockingDispatcher Runs the token requests of the instances.
  */
 internal class FirebaseSqlComponent(
@@ -54,7 +54,7 @@ internal class FirebaseSqlComponent(
   private val authDeferred: Deferred<InternalAuthProvider>,
   private val appCheckDeferred: Deferred<InteropAppCheckTokenProvider>,
   private val blockingDispatcher: CoroutineDispatcher,
-  private val nonBlockingDispatcher: CoroutineDispatcher
+  private val nonBlockingDispatcher: CoroutineDispatcher,
 ) {
 
   init {
@@ -68,7 +68,7 @@ internal class FirebaseSqlComponent(
   private data class FirebaseSqlInstanceKey(
     val appName: String,
     val schemaName: String?,
-    val restUrl: HttpUrl
+    val restUrl: HttpUrl,
   )
 
   private sealed interface State {
@@ -78,7 +78,7 @@ internal class FirebaseSqlComponent(
      */
     data class Open(
       val instances: Map<FirebaseSqlInstanceKey, FirebaseSqlImpl>,
-      val okHttpClient: OkHttpClient?
+      val okHttpClient: OkHttpClient?,
     ) : State
 
     /**
@@ -117,7 +117,7 @@ internal class FirebaseSqlComponent(
    * of the config that created it, and the headers that `FirebaseSql.setHeaders()` sets on it.
    *
    * @throws IllegalArgumentException When the config does not name a valid service, or has an empty
-   * schema name, or when the options of the [app] have no project ID.
+   *   schema name, or when the options of the [app] have no project ID.
    * @throws IllegalStateException When the [app] was deleted.
    */
   fun get(config: ServiceConfig): FirebaseSqlImpl {
@@ -131,15 +131,15 @@ internal class FirebaseSqlComponent(
       serviceUrlOf(
         config.copy(
           serviceId = config.serviceId.lowercase(Locale.ROOT),
-          location = config.location.lowercase(Locale.ROOT)
+          location = config.location.lowercase(Locale.ROOT),
         ),
-        projectId.lowercase(Locale.ROOT)
+        projectId.lowercase(Locale.ROOT),
       )
     val key =
       FirebaseSqlInstanceKey(
         app.name.lowercase(Locale.ROOT),
         schemaName?.lowercase(Locale.ROOT),
-        keyUrl
+        keyUrl,
       )
 
     while (true) {
@@ -166,7 +166,7 @@ internal class FirebaseSqlComponent(
   private fun newInstance(
     config: ServiceConfig,
     restUrl: HttpUrl,
-    okHttpClient: OkHttpClient
+    okHttpClient: OkHttpClient,
   ): FirebaseSqlImpl {
     // The setters of FirebaseSql change the settings until the instance is used, and the executor
     // reads the headers when it sends a request.
@@ -182,7 +182,7 @@ internal class FirebaseSqlComponent(
         headers = settings::headers,
         appId = app.options.applicationId,
         blockingDispatcher = blockingDispatcher,
-        nonBlockingDispatcher = nonBlockingDispatcher
+        nonBlockingDispatcher = nonBlockingDispatcher,
       )
     return FirebaseSqlImpl(this, app, config.schemaName, restUrl.toString(), settings, executor)
   }
@@ -275,15 +275,15 @@ private const val PROD_HOST = "firebasedataconnect.googleapis.com"
  * `/v1/projects/<projectId>/locations/<location>/services/<serviceId>/postgrest`.
  *
  * - Without a host, the production host is used. OkHttp parses `<scheme>://<host>`, and the host
- * must give only a host name or an IP address, with an optional port.
+ *   must give only a host name or an IP address, with an optional port.
  * - The scheme is `http` when [ServiceConfig.sslEnabled] is `false`, and `https` otherwise. `http`
- * is not allowed with the production host, because it would send the tokens in plain text.
+ *   is not allowed with the production host, because it would send the tokens in plain text.
  * - The port, when set, replaces the port of the host.
  *
  * Each ID is percent-encoded as one path segment.
  *
  * @throws IllegalArgumentException When the config does not name a valid service, or turns SSL off
- * for the production host.
+ *   for the production host.
  */
 internal fun serviceUrlOf(config: ServiceConfig, projectId: String): HttpUrl {
   require(config.serviceId.isNotEmpty()) { "ServiceConfig.serviceId must not be empty" }

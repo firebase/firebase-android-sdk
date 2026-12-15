@@ -47,7 +47,7 @@ internal object Globals {
         append(
           this@toScrubbedAccessToken,
           this@toScrubbedAccessToken.length - 6,
-          this@toScrubbedAccessToken.length
+          this@toScrubbedAccessToken.length,
         )
       }
     }

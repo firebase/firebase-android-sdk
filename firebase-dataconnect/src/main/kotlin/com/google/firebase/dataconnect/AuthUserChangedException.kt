@@ -23,7 +23,6 @@ package com.google.firebase.dataconnect
  * user logging in or a logged-in user logging out while a realtime subscription flow is active.
  *
  * To automatically reconnect under the new auth credentials, the `retryWhen` operator can be used:
- *
  * ```
  * import kotlinx.coroutines.flow.retryWhen
  *

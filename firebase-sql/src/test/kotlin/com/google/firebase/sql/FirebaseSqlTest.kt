@@ -137,7 +137,7 @@ class FirebaseSqlTest {
         config(host = null, port = 8443, sslEnabled = null) to
           "https://firebasedataconnect.googleapis.com:8443",
         // The port replaces the port of the host.
-        config(host = "127.0.0.1:8080", port = 9399, sslEnabled = false) to "http://127.0.0.1:9399"
+        config(host = "127.0.0.1:8080", port = 9399, sslEnabled = false) to "http://127.0.0.1:9399",
       )
 
     for ((config, baseUrl) in baseUrls) {
@@ -155,7 +155,7 @@ class FirebaseSqlTest {
         config(host = null, sslEnabled = false),
         config(host = null, port = 8080, sslEnabled = false),
         config(host = "FirebaseDataConnect.googleapis.com", sslEnabled = false),
-        config(host = "firebasedataconnect.googleapis.com.:80", sslEnabled = false)
+        config(host = "firebasedataconnect.googleapis.com.:80", sslEnabled = false),
       )
 
     for (config in configs) {
@@ -185,7 +185,7 @@ class FirebaseSqlTest {
         "us/central1",
         "services",
         "my service",
-        "postgrest"
+        "postgrest",
       )
       .inOrder()
   }
@@ -203,7 +203,7 @@ class FirebaseSqlTest {
         base.copy(host = "firebasedataconnect.googleapis.com"),
         base.copy(host = "FirebaseDataConnect.googleapis.com"),
         base.copy(port = 443),
-        base.copy()
+        base.copy(),
       )
 
     for (equivalent in equivalents) {
@@ -218,7 +218,7 @@ class FirebaseSqlTest {
         serviceId = "My-Service",
         location = "US-Central1",
         schemaName = "Inventory",
-        host = "Custom.Example.Com"
+        host = "Custom.Example.Com",
       )
     val instance = component.get(base)
     val equivalents =
@@ -233,8 +233,8 @@ class FirebaseSqlTest {
           serviceId = "my-service",
           location = "us-central1",
           schemaName = "inventory",
-          host = "custom.example.com"
-        )
+          host = "custom.example.com",
+        ),
       )
 
     for (equivalent in equivalents) {
@@ -260,7 +260,7 @@ class FirebaseSqlTest {
         "port" to config(port = 8080),
         "sslEnabled" to config(sslEnabled = true),
         "location" to config(location = "europe-west1"),
-        "serviceId" to config(serviceId = "other-service")
+        "serviceId" to config(serviceId = "other-service"),
       )
 
     for ((property, other) in others) {
@@ -300,7 +300,7 @@ class FirebaseSqlTest {
         assertThrows(FirebaseSqlException::class.java) { fsql.rpc("my_function") },
         assertThrows(FirebaseSqlException::class.java) {
           fsql.rpc("my_function", mapOf("a" to 1), method = RpcMethod.GET)
-        }
+        },
       )
     for (error in errors) {
       assertTerminatedError(error)
@@ -320,7 +320,7 @@ class FirebaseSqlTest {
             "update" to fsql.from("products").update(mapOf("name" to "x")).eq("id", 1),
             "delete" to fsql.from("products").delete().eq("id", 1),
             "rpc" to fsql.rpc("my_function"),
-            "noRetry" to fsql.from("products").select().noRetry()
+            "noRetry" to fsql.from("products").select().noRetry(),
           )
 
         fsql.terminate()
@@ -693,7 +693,7 @@ class FirebaseSqlTest {
         "x-firebase-sqlconnect-affinity",
         "X-Goog-Request-Params",
         "x-firebase-client",
-        "X-Firebase-Client-Log-Type"
+        "X-Firebase-Client-Log-Type",
       )
     val fsql = component.get(config())
 
@@ -750,7 +750,7 @@ class FirebaseSqlTest {
         mapOf("" to "value"),
         mapOf("X Custom" to "value"),
         mapOf("X-Custom" to "line\nbreak"),
-        mapOf("X-Custom" to "Jos\u00e9")
+        mapOf("X-Custom" to "Jos\u00e9"),
       )
     val fsql = component.get(config())
 
@@ -835,7 +835,7 @@ class FirebaseSqlTest {
           CUSTOM,
           emptyMap(),
           mapOf("Authorization" to "Bearer x"),
-          mapOf("X Custom" to "value")
+          mapOf("X Custom" to "value"),
         )
       for (instance in listOf(terminated, suspendingTerminated)) {
         for (headers in allHeaders) {
@@ -843,7 +843,7 @@ class FirebaseSqlTest {
             assertThrows("$headers", FirebaseSqlException::class.java) {
               instance.setHeaders(headers)
             },
-            "$headers"
+            "$headers",
           )
         }
       }
@@ -873,7 +873,7 @@ class FirebaseSqlTest {
             mapOf("X-Custom" to "2"),
             mapOf("X-Custom" to "1", "X-Other" to "1"),
             mapOf("X-Other" to "1"),
-            emptyMap()
+            emptyMap(),
           )
         for (other in others) {
           val error =
@@ -1031,7 +1031,7 @@ class FirebaseSqlTest {
         "custom.url\\prefix",
         "custom.url?key=value",
         "custom.url#top",
-        "user@custom.url"
+        "user@custom.url",
       )
     for (host in withMoreThanAHost) {
       val error =
@@ -1085,7 +1085,7 @@ class FirebaseSqlTest {
     val optionsByAppName =
       mapOf(
         "no-project" to withoutProject,
-        "blank-project" to FirebaseOptions.Builder(withoutProject).setProjectId(" ").build()
+        "blank-project" to FirebaseOptions.Builder(withoutProject).setProjectId(" ").build(),
       )
 
     for ((name, options) in optionsByAppName) {
@@ -1216,7 +1216,7 @@ class FirebaseSqlTest {
     sslEnabled: Boolean? = false,
     location: String = LOCATION,
     serviceId: String = SERVICE_ID,
-    schemaName: String? = null
+    schemaName: String? = null,
   ) =
     ServiceConfig(
       serviceId = serviceId,
@@ -1224,7 +1224,7 @@ class FirebaseSqlTest {
       schemaName = schemaName,
       host = host,
       port = port,
-      sslEnabled = sslEnabled
+      sslEnabled = sslEnabled,
     )
 
   /**
@@ -1266,7 +1266,7 @@ class FirebaseSqlTest {
         LOCATION,
         "services",
         SERVICE_ID,
-        "postgrest"
+        "postgrest",
       )
 
     /**

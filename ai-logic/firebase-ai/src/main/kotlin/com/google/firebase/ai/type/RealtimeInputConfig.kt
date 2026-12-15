@@ -27,7 +27,7 @@ public class RealtimeInputConfig
 private constructor(
   internal val automaticActivityDetection: ActivityDetectionConfig?,
   internal val activityHandling: ActivityHandling?,
-  internal val turnCoverage: TurnCoverage?
+  internal val turnCoverage: TurnCoverage?,
 ) {
 
   /** How a model handles user input activity. */
@@ -106,14 +106,14 @@ private constructor(
     Internal(
       automaticActivityDetection = automaticActivityDetection?.toInternal(),
       activityHandling = activityHandling?.value,
-      turnCoverage = turnCoverage?.value
+      turnCoverage = turnCoverage?.value,
     )
 
   @Serializable
   internal data class Internal(
     val automaticActivityDetection: ActivityDetectionConfig.Internal? = null,
     val activityHandling: String? = null,
-    val turnCoverage: String? = null
+    val turnCoverage: String? = null,
   )
 
   public companion object {

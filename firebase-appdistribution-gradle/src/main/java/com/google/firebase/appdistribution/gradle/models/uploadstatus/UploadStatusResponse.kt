@@ -20,5 +20,5 @@ import com.google.gson.annotations.SerializedName
 data class UploadStatusResponse(
   @SerializedName("done") val isDone: Boolean,
   @SerializedName("response") val response: WrappedResponse? = null,
-  @SerializedName("error") val error: UploadStatusError? = null
+  @SerializedName("error") val error: UploadStatusError? = null,
 )

@@ -1,5 +1,9 @@
 # Unreleased
 
+# 20.1.1
+
+- [unchanged] Updated to keep [app_check] SDK versions aligned.
+
 # 20.1.0
 
 - [unchanged] Updated to keep [app_check] SDK versions aligned. (#8791)

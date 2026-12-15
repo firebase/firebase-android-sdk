@@ -70,7 +70,7 @@ class QueryBuilderTest {
       mapOf(
         Count.EXACT to "count=exact",
         Count.PLANNED to "count=planned",
-        Count.ESTIMATED to "count=estimated"
+        Count.ESTIMATED to "count=estimated",
       )
 
     assertThat(preferences.keys).containsExactlyElementsIn(constantsOf<Count>().values)
@@ -152,7 +152,7 @@ class QueryBuilderTest {
         .insert(
           listOf(
             mapOf("id" to 1, "name" to "Apple"),
-            mapOf("id" to 2, "description" to "Green", "name" to "Pear")
+            mapOf("id" to 2, "description" to "Green", "name" to "Pear"),
           )
         )
         .toRequest()
@@ -173,7 +173,7 @@ class QueryBuilderTest {
               "with space" to 2,
               "dash-name" to 3,
               "quote\"back\\slash" to 4,
-              "comma,name" to 5
+              "comma,name" to 5,
             )
           )
         )
@@ -347,7 +347,7 @@ class QueryBuilderTest {
         .upsert(
           listOf(mapOf("id" to 1, "name" to "Apple"), mapOf("id" to 2, "is_active" to true)),
           onConflict = "id",
-          defaultToNull = false
+          defaultToNull = false,
         )
         .toRequest()
 
@@ -365,7 +365,7 @@ class QueryBuilderTest {
           onConflict = "id",
           ignoreDuplicates = true,
           count = Count.PLANNED,
-          defaultToNull = false
+          defaultToNull = false,
         )
         .toRequest()
 
@@ -444,12 +444,12 @@ class QueryBuilderTest {
     val id: Int,
     @SerialName("product_name") val name: String,
     val tags: List<String> = emptyList(),
-    val category: Category = Category.FRUIT
+    val category: Category = Category.FRUIT,
   )
 
   enum class Category {
     FRUIT,
-    VEGETABLE
+    VEGETABLE,
   }
 
   @OptIn(ExperimentalSerializationApi::class)

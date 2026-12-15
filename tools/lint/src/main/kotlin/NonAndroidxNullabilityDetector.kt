@@ -42,7 +42,7 @@ private val ANDROIDX_ANNOTATIONS =
     "androidx.annotation.Nullable",
     "androidx.annotation.NonNull",
     "android.support.annotation.Nullable",
-    "android.support.annotation.NonNull"
+    "android.support.annotation.NonNull",
   )
 
 @Suppress("DetectorIsMissingAnnotations")
@@ -61,7 +61,7 @@ class NonAndroidxNullabilityDetector : Detector(), SourceCodeScanner {
         priority = 1,
         severity = Severity.ERROR,
         enabledByDefault = false,
-        implementation = IMPLEMENTATION
+        implementation = IMPLEMENTATION,
       )
   }
 
@@ -128,7 +128,7 @@ class NonAndroidxNullabilityDetector : Detector(), SourceCodeScanner {
         NON_ANDROIDX_NULLABILITY,
         context.getLocation(annotation),
         "Use androidx nullability annotations",
-        fix
+        fix,
       )
     }
 

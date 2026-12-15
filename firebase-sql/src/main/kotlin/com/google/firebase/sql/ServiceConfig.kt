@@ -40,11 +40,13 @@ import java.util.Objects
  * are equal when all their properties are equal.
  *
  * **Example: the production service**
+ *
  * ```kotlin
  * val sql = Firebase.sql(ServiceConfig(serviceId = "my-service", location = "us-central1"))
  * ```
  *
  * **Example: a local server, from the Android emulator**
+ *
  * ```kotlin
  * // 10.0.2.2 is the address of the computer that runs the Android emulator.
  * val local =
@@ -65,27 +67,27 @@ import java.util.Objects
  * @property serviceId The ID of the Firebase SQL service. It must not be empty.
  * @property location The region of the service, for example `us-central1`. It must not be empty.
  * @property schemaName The PostgreSQL schema of the requests. If `null`, the default, no schema
- * header is sent, and the server uses the default schema of the service. Otherwise every request
- * names the schema in the `Accept-Profile` header (GET and HEAD) or in the `Content-Profile` header
- * (POST, PATCH, PUT, and DELETE). The server must expose that schema; otherwise it answers every
- * request with the status `406` and the code `PGRST106`. It must not be empty. `null` and
- * `"public"` give two different instances, even when they reach the same schema. To query another
- * schema, call [FirebaseSql.getInstance] with a copy of the config, for example
- * `config.copy(schemaName = "inventory")`.
+ *   header is sent, and the server uses the default schema of the service. Otherwise every request
+ *   names the schema in the `Accept-Profile` header (GET and HEAD) or in the `Content-Profile`
+ *   header (POST, PATCH, PUT, and DELETE). The server must expose that schema; otherwise it answers
+ *   every request with the status `406` and the code `PGRST106`. It must not be empty. `null` and
+ *   `"public"` give two different instances, even when they reach the same schema. To query another
+ *   schema, call [FirebaseSql.getInstance] with a copy of the config, for example
+ *   `config.copy(schemaName = "inventory")`.
  * @property host The host of the service: a host name or an IP address, with an optional port, for
- * example `10.0.2.2:9399` or `localhost`. Write an IPv6 address in brackets, for example `[::1]`.
- * If `null`, the default, the production host `firebasedataconnect.googleapis.com` is used. It must
- * not be empty, and must not have a scheme, a path, a query, or a fragment: [sslEnabled] chooses
- * between `https` and `http`.
+ *   example `10.0.2.2:9399` or `localhost`. Write an IPv6 address in brackets, for example `[::1]`.
+ *   If `null`, the default, the production host `firebasedataconnect.googleapis.com` is used. It
+ *   must not be empty, and must not have a scheme, a path, a query, or a fragment: [sslEnabled]
+ *   chooses between `https` and `http`.
  * @property port The port of the service, from 1 to 65535. If `null`, the default, the port in
- * [host] is used, or else the default port of the scheme: 443 for `https`, and 80 for `http`. When
- * [host] has a port too, this port replaces it.
+ *   [host] is used, or else the default port of the scheme: 443 for `https`, and 80 for `http`.
+ *   When [host] has a port too, this port replaces it.
  * @property sslEnabled Whether the requests use `https` (`true`) or `http` (`false`). If `null`,
- * the default, they use `https`. Turn SSL off only for a local server, because `http` sends the
- * Firebase Authentication and Firebase App Check tokens in plain text: it must not be `false` with
- * the production host, which is the default [host]. On Android 9 (API level 28) and higher, the app
- * must also allow cleartext traffic to that host, for example in its network security
- * configuration; otherwise the requests fail with a status of `0`.
+ *   the default, they use `https`. Turn SSL off only for a local server, because `http` sends the
+ *   Firebase Authentication and Firebase App Check tokens in plain text: it must not be `false`
+ *   with the production host, which is the default [host]. On Android 9 (API level 28) and higher,
+ *   the app must also allow cleartext traffic to that host, for example in its network security
+ *   configuration; otherwise the requests fail with a status of `0`.
  */
 public class ServiceConfig(
   public val serviceId: String,
@@ -93,7 +95,7 @@ public class ServiceConfig(
   public val schemaName: String? = null,
   public val host: String? = null,
   public val port: Int? = null,
-  public val sslEnabled: Boolean? = null
+  public val sslEnabled: Boolean? = null,
 ) {
   /**
    * Compares this config with another object.
@@ -103,7 +105,7 @@ public class ServiceConfig(
    *
    * @param other The object to compare with this config.
    * @return `true` if, and only if, [other] is a [ServiceConfig] whose properties are all equal to
-   * the properties of this config.
+   *   the properties of this config.
    */
   override fun equals(other: Any?): Boolean =
     other is ServiceConfig &&
@@ -130,6 +132,7 @@ public class ServiceConfig(
  * [FirebaseSql.getInstance] checks the copy like any other config.
  *
  * **Example: the same service in another schema**
+ *
  * ```kotlin
  * val config = ServiceConfig(serviceId = "my-service", location = "us-central1")
  * val inventory = Firebase.sql(config.copy(schemaName = "inventory"))
@@ -142,7 +145,7 @@ public class ServiceConfig(
  * @param port The [ServiceConfig.port] of the copy.
  * @param sslEnabled The [ServiceConfig.sslEnabled] of the copy.
  * @return A config with the given properties, and with the properties of this config for the
- * others.
+ *   others.
  */
 public fun ServiceConfig.copy(
   serviceId: String = this.serviceId,
@@ -150,7 +153,7 @@ public fun ServiceConfig.copy(
   schemaName: String? = this.schemaName,
   host: String? = this.host,
   port: Int? = this.port,
-  sslEnabled: Boolean? = this.sslEnabled
+  sslEnabled: Boolean? = this.sslEnabled,
 ): ServiceConfig =
   ServiceConfig(
     serviceId = serviceId,
@@ -158,5 +161,5 @@ public fun ServiceConfig.copy(
     schemaName = schemaName,
     host = host,
     port = port,
-    sslEnabled = sslEnabled
+    sslEnabled = sslEnabled,
   )

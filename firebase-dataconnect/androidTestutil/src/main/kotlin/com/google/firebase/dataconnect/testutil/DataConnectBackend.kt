@@ -43,16 +43,18 @@ import java.net.URL
  * - `autopush` ([Autopush]) - the Firebase Data Connect _autopush_ server.
  * - `emulator` ([Emulator]) - the Firebase Data Connect _emulator_, running on the default port.
  * - `emulator://[host][:port]` ([Emulator]) - the Firebase Data Connect _emulator_, running on the
- * given host and/or port (uses the default host and/or port, if not specified).
+ *   given host and/or port (uses the default host and/or port, if not specified).
  * - `http://host[:port]` ([Custom]) - the Firebase Data Connect server running on the given host,
- * optionally on the given port (default: 80) with sslEnabled=false.
+ *   optionally on the given port (default: 80) with sslEnabled=false.
  * - `https://host[:port]` ([Custom]) - the Firebase Data Connect server running on the given host,
- * optionally on the given port (default: 443) with sslEnabled=true.
+ *   optionally on the given port (default: 443) with sslEnabled=true.
  *
  * The instrumentation test argument can be set on the Gradle command-line by specifying
+ *
  * ```
  * -Pandroid.testInstrumentationRunnerArguments.DATA_CONNECT_BACKEND=[backend]
  * ```
+ *
  * where `backend` is one of the values specified above. For example, to run against production, the
  * tests could be run as follows:
  * ```
@@ -64,7 +66,6 @@ import java.net.URL
  * open the run configuration for the integration tests whose backend you want to customize and add
  * the `DATA_CONNECT_BACKEND` key/value pair to the "instrumentation arguments". See the following
  * screenshots for a walkthrough:
- *
  * -
  * https://github.com/firebase/firebase-android-sdk/assets/61283819/2bcb272b-16cc-4715-ad69-a4654e08b02e
  * -
@@ -93,7 +94,7 @@ sealed interface DataConnectBackend {
   fun getDataConnect(
     app: FirebaseApp,
     config: ConnectorConfig,
-    cacheSettings: CacheSettings?
+    cacheSettings: CacheSettings?,
   ): FirebaseDataConnect =
     FirebaseDataConnect.getInstance(app, config, getDataConnectSettings(cacheSettings))
 
@@ -163,7 +164,7 @@ sealed interface DataConnectBackend {
     override fun getDataConnect(
       app: FirebaseApp,
       config: ConnectorConfig,
-      cacheSettings: CacheSettings?
+      cacheSettings: CacheSettings?,
     ): FirebaseDataConnect =
       super.getDataConnect(app, config, cacheSettings).apply {
         if (host !== null && port !== null) {
@@ -199,6 +200,7 @@ sealed interface DataConnectBackend {
     }
 
     private fun URL.hostOrNull(): String? = host.ifEmpty { null }
+
     private fun URL.portOrNull(): Int? = port.let { if (it > 0) it else null }
 
     @VisibleForTesting
@@ -222,7 +224,7 @@ sealed interface DataConnectBackend {
             INSTRUMENTATION_ARGUMENT,
             arg,
             "cannot be parsed as a URI",
-            e
+            e,
           )
         }
 
@@ -235,7 +237,7 @@ sealed interface DataConnectBackend {
               INSTRUMENTATION_ARGUMENT,
               arg,
               "invalid 'emulator' URI",
-              e
+              e,
             )
           }
         return Emulator(host = url.hostOrNull(), port = url.portOrNull())
@@ -249,7 +251,7 @@ sealed interface DataConnectBackend {
             INSTRUMENTATION_ARGUMENT,
             arg,
             "cannot be parsed as a URL",
-            e
+            e,
           )
         }
 
@@ -264,7 +266,7 @@ sealed interface DataConnectBackend {
               INSTRUMENTATION_ARGUMENT,
               arg,
               "unsupported protocol: ${url.protocol}",
-              null
+              null,
             )
         }
 
@@ -280,7 +282,7 @@ sealed interface DataConnectBackend {
             INSTRUMENTATION_ARGUMENT,
             arg,
             "a host and/or a port must be specified",
-            null
+            null,
           )
         }
 

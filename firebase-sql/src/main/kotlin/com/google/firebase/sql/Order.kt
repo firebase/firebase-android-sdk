@@ -20,6 +20,7 @@ package com.google.firebase.sql
  * The direction of a sort key in `order()`.
  *
  * **Example: the most expensive products first**
+ *
  * ```kotlin
  * val products =
  *   sql
@@ -35,5 +36,5 @@ public enum class Order {
   ASCENDING,
 
   /** From the largest value to the smallest: `desc` in PostgREST. */
-  DESCENDING
+  DESCENDING,
 }

@@ -107,7 +107,7 @@ internal sealed class DataConnectCredentialsTokenManager<T : Any, R : GetTokenRe
       override val provider: T,
 
       /** The job that is performing the "get token" request. */
-      val job: Deferred<SequencedReference<Result<R>>>
+      val job: Deferred<SequencedReference<Result<R>>>,
     ) : StateWithProvider<T, R>
   }
 
@@ -236,33 +236,32 @@ internal sealed class DataConnectCredentialsTokenManager<T : Any, R : GetTokenRe
    */
   fun forceRefresh() {
     logger.debug { "forceRefresh()" }
-    val oldState =
-      state.getAndUpdate { currentState ->
-        val newState =
-          when (currentState) {
-            is State.Closed -> State.Closed
-            is State.New -> currentState
-            is State.Initialized -> currentState.copy(forceTokenRefresh = true)
-            is State.Idle -> currentState.copy(forceTokenRefresh = true)
-            is State.Active -> State.Idle(currentState.provider, forceTokenRefresh = true)
-          }
-
-        check(
-          newState is State.New ||
-            newState is State.Closed ||
-            newState is State.StateWithForceTokenRefresh<T>
-        ) {
-          "internal error gbazc7qr66: newState should have been Closed or " +
-            "StateWithForceTokenRefresh, but got: $newState"
-        }
-        if (newState is State.StateWithForceTokenRefresh<T>) {
-          check(newState.forceTokenRefresh) {
-            "internal error fnzwyrsez2: newState.forceTokenRefresh should have been true"
-          }
+    val oldState = state.getAndUpdate { currentState ->
+      val newState =
+        when (currentState) {
+          is State.Closed -> State.Closed
+          is State.New -> currentState
+          is State.Initialized -> currentState.copy(forceTokenRefresh = true)
+          is State.Idle -> currentState.copy(forceTokenRefresh = true)
+          is State.Active -> State.Idle(currentState.provider, forceTokenRefresh = true)
         }
 
-        newState
+      check(
+        newState is State.New ||
+          newState is State.Closed ||
+          newState is State.StateWithForceTokenRefresh<T>
+      ) {
+        "internal error gbazc7qr66: newState should have been Closed or " +
+          "StateWithForceTokenRefresh, but got: $newState"
       }
+      if (newState is State.StateWithForceTokenRefresh<T>) {
+        check(newState.forceTokenRefresh) {
+          "internal error fnzwyrsez2: newState.forceTokenRefresh should have been true"
+        }
+      }
+
+      newState
+    }
 
     when (oldState) {
       is State.Closed -> {}
@@ -280,7 +279,7 @@ internal sealed class DataConnectCredentialsTokenManager<T : Any, R : GetTokenRe
   private fun newActiveState(
     invocationId: String,
     provider: T,
-    forceRefresh: Boolean
+    forceRefresh: Boolean,
   ): State.Active<T, R> {
     val coroutineName =
       CoroutineName(
@@ -301,7 +300,7 @@ internal sealed class DataConnectCredentialsTokenManager<T : Any, R : GetTokenRe
    * Gets the access token, force-refreshing it if [forceRefresh] has been called.
    *
    * @throws DataConnectException if [close] has been called or is called while the operation is in
-   * progress.
+   *   progress.
    */
   suspend fun getToken(requestId: String): SequencedReference<R?> {
     val invocationId = idStringGenerator.next("gat")
@@ -397,7 +396,7 @@ internal sealed class DataConnectCredentialsTokenManager<T : Any, R : GetTokenRe
               logger.warn(exception) { "$invocationId getToken() failed unexpectedly: $exception" }
               throw exception
             }
-          }
+          },
         )
 
       val sequencedTokenResult = SequencedReference(sequencedResult.sequenceNumber, tokenResult)
@@ -407,7 +406,9 @@ internal sealed class DataConnectCredentialsTokenManager<T : Any, R : GetTokenRe
   }
 
   private sealed class GetTokenRetry(message: String) : Exception(message)
+
   private class ForceRefresh(message: String) : GetTokenRetry(message)
+
   private class NewProvider(message: String) : GetTokenRetry(message)
 
   @DeferredApi
@@ -415,16 +416,15 @@ internal sealed class DataConnectCredentialsTokenManager<T : Any, R : GetTokenRe
     logger.debug { "onProviderAvailable(newProvider=$newProvider)" }
     addTokenListener(newProvider)
 
-    val oldState =
-      state.getAndUpdate { currentState ->
-        when (currentState) {
-          is State.New -> currentState
-          is State.Closed -> State.Closed
-          is State.Initialized -> State.Idle(newProvider, currentState.forceTokenRefresh)
-          is State.Idle -> State.Idle(newProvider, currentState.forceTokenRefresh)
-          is State.Active -> State.Idle(newProvider, forceTokenRefresh = false)
-        }
+    val oldState = state.getAndUpdate { currentState ->
+      when (currentState) {
+        is State.New -> currentState
+        is State.Closed -> State.Closed
+        is State.Initialized -> State.Idle(newProvider, currentState.forceTokenRefresh)
+        is State.Idle -> State.Idle(newProvider, currentState.forceTokenRefresh)
+        is State.Active -> State.Idle(newProvider, forceTokenRefresh = false)
       }
+    }
 
     when (oldState) {
       is State.New ->

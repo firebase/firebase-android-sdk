@@ -152,7 +152,7 @@ internal class RequestFormatTests {
         RequestOptions(
           timeout = 5.seconds,
           endpoint = "https://my.custom.endpoint",
-          autoFunctionCallingTurnLimit = 10
+          autoFunctionCallingTurnLimit = 10,
         ),
         mockEngine,
         TEST_CLIENT_ID,
@@ -257,11 +257,11 @@ internal class RequestFormatTests {
               ToolConfig.Internal(
                 FunctionCallingConfig.Internal(
                   mode = FunctionCallingConfig.Internal.Mode.ANY,
-                  allowedFunctionNames = listOf("allowedFunctionName")
+                  allowedFunctionNames = listOf("allowedFunctionName"),
                 ),
-                null
-              )
-          ),
+                null,
+              ),
+          )
         )
         .collect { channel.close() }
     }
@@ -523,15 +523,14 @@ internal class RequestFormatTests {
           GenerateContentRequest(
             model = "unused",
             contents = listOf(Content.Internal(parts = listOf(TextPart.Internal("Arbitrary")))),
-            generationConfig =
-              generationConfig {
-                  imageConfig = imageConfig {
-                    aspectRatio = AspectRatio.LANDSCAPE_21x9
-                    imageSize = ImageSize.SIZE_2K
-                  }
+            generationConfig = generationConfig {
+                imageConfig = imageConfig {
+                  aspectRatio = AspectRatio.LANDSCAPE_21x9
+                  imageSize = ImageSize.SIZE_2K
                 }
-                .toInternal()
-          ),
+              }
+                .toInternal(),
+          )
         )
         .collect { channel.close() }
     }

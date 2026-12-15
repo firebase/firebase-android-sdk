@@ -74,7 +74,7 @@ object Values {
           .putFields(TYPE_KEY, VECTOR_VALUE_TYPE)
           .putFields(
             VECTOR_MAP_VECTORS_KEY,
-            Value.newBuilder().setArrayValue(ArrayValue.newBuilder()).build()
+            Value.newBuilder().setArrayValue(ArrayValue.newBuilder()).build(),
           )
       )
       .build()
@@ -90,14 +90,14 @@ object Values {
                 MapValue.newBuilder()
                   .putFields(
                     RESERVED_BSON_TIMESTAMP_SECONDS_KEY,
-                    Value.newBuilder().setIntegerValue(0L).build()
+                    Value.newBuilder().setIntegerValue(0L).build(),
                   )
                   .putFields(
                     RESERVED_BSON_TIMESTAMP_INCREMENT_KEY,
-                    Value.newBuilder().setIntegerValue(0L).build()
+                    Value.newBuilder().setIntegerValue(0L).build(),
                   )
               )
-              .build()
+              .build(),
           )
       )
       .build()
@@ -121,14 +121,14 @@ object Values {
                 MapValue.newBuilder()
                   .putFields(
                     RESERVED_REGEX_PATTERN_KEY,
-                    Value.newBuilder().setStringValue("").build()
+                    Value.newBuilder().setStringValue("").build(),
                   )
                   .putFields(
                     RESERVED_REGEX_OPTIONS_KEY,
-                    Value.newBuilder().setStringValue("").build()
+                    Value.newBuilder().setStringValue("").build(),
                   )
               )
-              .build()
+              .build(),
           )
       )
       .build()
@@ -140,7 +140,7 @@ object Values {
         MapValue.newBuilder()
           .putFields(
             RESERVED_MIN_KEY,
-            Value.newBuilder().setNullValue(NullValue.NULL_VALUE).build()
+            Value.newBuilder().setNullValue(NullValue.NULL_VALUE).build(),
           )
       )
       .build()
@@ -152,7 +152,7 @@ object Values {
         MapValue.newBuilder()
           .putFields(
             RESERVED_MAX_KEY,
-            Value.newBuilder().setNullValue(NullValue.NULL_VALUE).build()
+            Value.newBuilder().setNullValue(NullValue.NULL_VALUE).build(),
           )
       )
       .build()
@@ -312,7 +312,7 @@ object Values {
       LESS_THAN,
       EQUAL,
       GREATER_THAN,
-      TYPE_MISMATCH
+      TYPE_MISMATCH,
     }
 
     internal fun strictCompare(left: Value?, right: Value?): CompareResult {
@@ -380,7 +380,7 @@ object Values {
       TYPE_ORDER_SERVER_TIMESTAMP ->
         compareTimestamps(
           ServerTimestamps.getLocalWriteTime(left),
-          ServerTimestamps.getLocalWriteTime(right)
+          ServerTimestamps.getLocalWriteTime(right),
         )
       TYPE_ORDER_STRING -> Util.compareUtf8Strings(left.stringValue, right.stringValue)
       TYPE_ORDER_BLOB -> compareBinaries(left, right)
@@ -399,7 +399,7 @@ object Values {
     left: Value,
     leftInclusive: Boolean,
     right: Value,
-    rightInclusive: Boolean
+    rightInclusive: Boolean,
   ): Int {
     val cmp = compare(left, right)
     if (cmp != 0) {
@@ -420,7 +420,7 @@ object Values {
     left: Value,
     leftInclusive: Boolean,
     right: Value,
-    rightInclusive: Boolean
+    rightInclusive: Boolean,
   ): Int {
     val cmp = compare(left, right)
     if (cmp != 0) {
@@ -516,14 +516,14 @@ object Values {
     val cmp =
       Util.compareUtf8Strings(
         leftFields[RESERVED_REGEX_PATTERN_KEY]!!.stringValue,
-        rightFields[RESERVED_REGEX_PATTERN_KEY]!!.stringValue
+        rightFields[RESERVED_REGEX_PATTERN_KEY]!!.stringValue,
       )
     if (cmp != 0) {
       return cmp
     }
     return Util.compareUtf8Strings(
       leftFields[RESERVED_REGEX_OPTIONS_KEY]!!.stringValue,
-      rightFields[RESERVED_REGEX_OPTIONS_KEY]!!.stringValue
+      rightFields[RESERVED_REGEX_OPTIONS_KEY]!!.stringValue,
     )
   }
 
@@ -741,7 +741,7 @@ object Values {
             "projects/%s/databases/%s/documents/%s",
             databaseId.projectId,
             databaseId.databaseId,
-            key.toString()
+            key.toString(),
           )
         )
         .build()
@@ -1049,10 +1049,11 @@ object Values {
       "Timestamp seconds out of range: $seconds"
     }
   }
+
   private fun isMapWithSingleFieldOfType(
     value: Value?,
     key: String,
-    typeCase: ValueTypeCase
+    typeCase: ValueTypeCase,
   ): Boolean {
     if (value == null || !value.hasMapValue()) {
       return false
@@ -1130,7 +1131,7 @@ object Values {
     INTERNAL_MAX,
     VECTOR,
     SERVER_TIMESTAMP,
-    REGULAR_MAP
+    REGULAR_MAP,
   }
 
   @JvmStatic

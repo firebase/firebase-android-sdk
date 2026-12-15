@@ -44,23 +44,23 @@ import okio.BufferedSink
  * The HTTP response to a request, or the error of a request that got no HTTP response.
  *
  * @property status The HTTP status code, for example 200 or 404. It is 0 when the request got no
- * HTTP response.
+ *   HTTP response.
  * @property statusText The HTTP status text, for example "OK" or "Not Found". It is empty for an
- * HTTP/2 response. When the request got no HTTP response, it names the failure, for example
- * "Timeout".
+ *   HTTP/2 response. When the request got no HTTP response, it names the failure, for example
+ *   "Timeout".
  * @property body The raw response body of a successful response, or `null` for an error.
  * @property count The total number of rows, read from the `Content-Range` header. It is `null` when
- * the server did not count the rows.
+ *   the server did not count the rows.
  * @property range The positions of the returned rows, read from the `Content-Range` header, for
- * example `0..19` for `0-19/250`. It is `null` when the header has no positions, for example `*`.
+ *   example `0..19` for `0-19/250`. It is `null` when the header has no positions, for example `*`.
  * @property error The error to throw for a request that failed: a [FirebaseSqlException] with the
- * HTTP status for an error response or for a response that could not be read, or with the code
- * `TERMINATED` for a request of a terminated instance; or the error of a request that got no HTTP
- * response, as it is: the [IOException] of the network, an `InterruptedIOException` for a timeout,
- * or the error of Firebase Authentication.
+ *   HTTP status for an error response or for a response that could not be read, or with the code
+ *   `TERMINATED` for a request of a terminated instance; or the error of a request that got no HTTP
+ *   response, as it is: the [IOException] of the network, an `InterruptedIOException` for a
+ *   timeout, or the error of Firebase Authentication.
  * @property isTransportError `true` when the request got no HTTP response because of a network
- * error or a timeout, and `false` for an HTTP response, a Firebase Authentication token error, or a
- * terminated instance.
+ *   error or a timeout, and `false` for an HTTP response, a Firebase Authentication token error, or
+ *   a terminated instance.
  */
 internal data class NetworkResponse(
   val status: Int,
@@ -69,7 +69,7 @@ internal data class NetworkResponse(
   val count: Long? = null,
   val range: LongRange? = null,
   val error: Exception? = null,
-  val isTransportError: Boolean = false
+  val isTransportError: Boolean = false,
 )
 
 /** Abstract interface for the HTTP transport layer. */
@@ -80,7 +80,7 @@ internal interface NetworkClient {
    * @param serviceUrl The URL of the service, to which the path segments of [request] are appended.
    * @param request The request, including the headers to send.
    * @return The HTTP response, or a response with a status of 0 and an error when the request got
-   * no HTTP response.
+   *   no HTTP response.
    */
   suspend fun sendRequest(serviceUrl: HttpUrl, request: QueryRequest): NetworkResponse
 }
@@ -116,7 +116,7 @@ internal interface NetworkClient {
  * Cancelling the coroutine of a request cancels its HTTP call.
  *
  * @param okHttpClient Sends the requests. The instances of one `FirebaseApp` share one client,
- * which is shut down when the app is deleted.
+ *   which is shut down when the app is deleted.
  */
 internal class OkHttpNetworkClient(private val okHttpClient: OkHttpClient) : NetworkClient {
 
@@ -214,7 +214,7 @@ internal class OkHttpNetworkClient(private val okHttpClient: OkHttpClient) : Net
         503 to "Service Unavailable",
         504 to "Gateway Timeout",
         505 to "HTTP Version Not Supported",
-        511 to "Network Authentication Required"
+        511 to "Network Authentication Required",
       )
 
     fun requestBody(request: QueryRequest): RequestBody? {
@@ -256,14 +256,15 @@ internal class OkHttpNetworkClient(private val okHttpClient: OkHttpClient) : Net
           statusText = response.message,
           body = body,
           count = response.header("Content-Range")?.substringAfterLast('/', "")?.toLongOrNull(),
-          range = rangeOf(response.header("Content-Range"))
+          range = rangeOf(response.header("Content-Range")),
         )
       } else {
         NetworkResponse(
           status = response.code,
           statusText = response.message,
           body = null,
-          error = parseError(response.code, body, response.header("Proxy-Status"), response.message)
+          error =
+            parseError(response.code, body, response.header("Proxy-Status"), response.message),
         )
       }
     }
@@ -272,15 +273,15 @@ internal class OkHttpNetworkClient(private val okHttpClient: OkHttpClient) : Net
      * Returns the error of an HTTP error response with the given [status] and [body].
      *
      * @param proxyStatus The `Proxy-Status` header. The server strips the body of the response to a
-     * HEAD request, but still names the PostgREST error code in this header.
+     *   HEAD request, but still names the PostgREST error code in this header.
      * @param statusText The status text of the response, which is empty over HTTP/2. An error
-     * without details gets it as its details, or the standard text of [status] when it is empty.
+     *   without details gets it as its details, or the standard text of [status] when it is empty.
      */
     fun parseError(
       status: Int,
       body: String,
       proxyStatus: String? = null,
-      statusText: String = ""
+      statusText: String = "",
     ): FirebaseSqlException {
       val excerpt =
         if (body.length <= MAX_ERROR_BODY_CHARS) body else body.take(MAX_ERROR_BODY_CHARS) + "…"
@@ -293,7 +294,7 @@ internal class OkHttpNetworkClient(private val okHttpClient: OkHttpClient) : Net
           status = status,
           code = proxyStatusCode,
           details = fallbackDetails,
-          category = FirebaseSqlExceptionCategory.POSTGREST
+          category = FirebaseSqlExceptionCategory.POSTGREST,
         )
       }
       // A body that is not a JSON object, for example the error page of a proxy, does not come
@@ -304,7 +305,7 @@ internal class OkHttpNetworkClient(private val okHttpClient: OkHttpClient) : Net
             message = fallbackMessage,
             status = status,
             details = fallbackDetails,
-            category = FirebaseSqlExceptionCategory.PLATFORM
+            category = FirebaseSqlExceptionCategory.PLATFORM,
           )
       // The Google API layer in front of PostgREST, which checks the tokens and the quotas for
       // example, answers with {"error": {"code", "message", "status", "details"}}.
@@ -315,7 +316,7 @@ internal class OkHttpNetworkClient(private val okHttpClient: OkHttpClient) : Net
           status = status,
           code = googleError.text("status"),
           details = googleError.text("details") ?: fallbackDetails,
-          category = FirebaseSqlExceptionCategory.PLATFORM
+          category = FirebaseSqlExceptionCategory.PLATFORM,
         )
       }
       val isPostgrestError = json.containsKey("message") || json.containsKey("code")
@@ -327,7 +328,7 @@ internal class OkHttpNetworkClient(private val okHttpClient: OkHttpClient) : Net
         hint = json.text("hint"),
         category =
           if (isPostgrestError) FirebaseSqlExceptionCategory.POSTGREST
-          else FirebaseSqlExceptionCategory.PLATFORM
+          else FirebaseSqlExceptionCategory.PLATFORM,
       )
     }
 
@@ -362,8 +363,8 @@ internal class OkHttpNetworkClient(private val okHttpClient: OkHttpClient) : Net
             message = "The response could not be read: $e",
             status = response.code,
             category = FirebaseSqlExceptionCategory.CLIENT,
-            cause = e
-          )
+            cause = e,
+          ),
       )
 
     /**
@@ -378,7 +379,7 @@ internal class OkHttpNetworkClient(private val okHttpClient: OkHttpClient) : Net
         statusText = if (e is InterruptedIOException) "Timeout" else "Transport Error",
         body = null,
         error = e,
-        isTransportError = true
+        isTransportError = true,
       )
   }
 }

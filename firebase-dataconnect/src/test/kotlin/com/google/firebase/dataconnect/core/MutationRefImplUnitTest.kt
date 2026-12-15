@@ -86,8 +86,11 @@ import org.junit.Test
 class MutationRefImplUnitTest {
 
   @Serializable private data class TestData(val foo: String)
+
   private interface TestVariables
+
   private interface TestData2
+
   private interface TestVariables2
 
   @Test
@@ -236,7 +239,7 @@ class MutationRefImplUnitTest {
     checkAll(
       propTestConfig,
       Arb.dataConnect.mutationRefImpl(),
-      Arb.mock<FirebaseDataConnectInternal>()
+      Arb.mock<FirebaseDataConnectInternal>(),
     ) { mutationRefImpl1, newDataConnect ->
       assume(mutationRefImpl1.dataConnect.hashCode() != newDataConnect.hashCode())
       val mutationRefImpl2 = mutationRefImpl1.withDataConnect(newDataConnect)
@@ -271,7 +274,7 @@ class MutationRefImplUnitTest {
     checkAll(
       propTestConfig,
       Arb.dataConnect.mutationRefImpl(),
-      Arb.mock<DeserializationStrategy<TestData>>()
+      Arb.mock<DeserializationStrategy<TestData>>(),
     ) { mutationRefImpl1, newDataDeserializer ->
       assume(mutationRefImpl1.dataDeserializer.hashCode() != newDataDeserializer.hashCode())
       val mutationRefImpl2 = mutationRefImpl1.copy(dataDeserializer = newDataDeserializer)
@@ -284,7 +287,7 @@ class MutationRefImplUnitTest {
     checkAll(
       propTestConfig,
       Arb.dataConnect.mutationRefImpl(),
-      Arb.mock<SerializationStrategy<TestVariables>>()
+      Arb.mock<SerializationStrategy<TestVariables>>(),
     ) { mutationRefImpl1, newVariablesSerializer ->
       assume(mutationRefImpl1.variablesSerializer.hashCode() != newVariablesSerializer.hashCode())
       val mutationRefImpl2 = mutationRefImpl1.copy(variablesSerializer = newVariablesSerializer)
@@ -299,7 +302,7 @@ class MutationRefImplUnitTest {
     checkAll(
       propTestConfig.copy(maxDiscardPercentage = 70),
       Arb.dataConnect.mutationRefImpl(),
-      Arb.enum<CallerSdkType>()
+      Arb.enum<CallerSdkType>(),
     ) { mutationRefImpl1, newCallerSdkType ->
       assume(mutationRefImpl1.callerSdkType.hashCode() != newCallerSdkType.hashCode())
       val mutationRefImpl2 = mutationRefImpl1.copy(callerSdkType = newCallerSdkType)
@@ -312,7 +315,7 @@ class MutationRefImplUnitTest {
     checkAll(
       propTestConfig,
       Arb.dataConnect.mutationRefImpl(),
-      Arb.dataConnect.serializersModule()
+      Arb.dataConnect.serializersModule(),
     ) { mutationRefImpl1, newDataSerializersModule ->
       assume(
         mutationRefImpl1.dataSerializersModule.hashCode() != newDataSerializersModule.hashCode()
@@ -327,7 +330,7 @@ class MutationRefImplUnitTest {
     checkAll(
       propTestConfig,
       Arb.dataConnect.mutationRefImpl(),
-      Arb.dataConnect.serializersModule()
+      Arb.dataConnect.serializersModule(),
     ) { mutationRefImpl1, newVariablesSerializersModule ->
       assume(
         mutationRefImpl1.variablesSerializersModule.hashCode() !=
@@ -381,7 +384,7 @@ class MutationRefImplUnitTest {
     checkAll(
       propTestConfig,
       Arb.dataConnect.mutationRefImpl(),
-      Arb.mock<FirebaseDataConnectInternal>()
+      Arb.mock<FirebaseDataConnectInternal>(),
     ) { mutationRefImpl1, newDataConnect ->
       assume(mutationRefImpl1.dataConnect != newDataConnect)
       val mutationRefImpl2 = mutationRefImpl1.withDataConnect(newDataConnect)
@@ -416,7 +419,7 @@ class MutationRefImplUnitTest {
     checkAll(
       propTestConfig,
       Arb.dataConnect.mutationRefImpl(),
-      Arb.mock<DeserializationStrategy<TestData>>()
+      Arb.mock<DeserializationStrategy<TestData>>(),
     ) { mutationRefImpl1, newDataDeserializer ->
       assume(mutationRefImpl1.dataDeserializer != newDataDeserializer)
       val mutationRefImpl2 = mutationRefImpl1.copy(dataDeserializer = newDataDeserializer)
@@ -429,7 +432,7 @@ class MutationRefImplUnitTest {
     checkAll(
       propTestConfig,
       Arb.dataConnect.mutationRefImpl(),
-      Arb.mock<SerializationStrategy<TestVariables>>()
+      Arb.mock<SerializationStrategy<TestVariables>>(),
     ) { mutationRefImpl1, newVariablesSerializer ->
       assume(mutationRefImpl1.variablesSerializer != newVariablesSerializer)
       val mutationRefImpl2 = mutationRefImpl1.copy(variablesSerializer = newVariablesSerializer)
@@ -444,7 +447,7 @@ class MutationRefImplUnitTest {
     checkAll(
       propTestConfig.copy(maxDiscardPercentage = 70),
       Arb.dataConnect.mutationRefImpl(),
-      Arb.enum<CallerSdkType>()
+      Arb.enum<CallerSdkType>(),
     ) { mutationRefImpl1, newCallerSdkType ->
       assume(mutationRefImpl1.callerSdkType != newCallerSdkType)
       val mutationRefImpl2 = mutationRefImpl1.copy(callerSdkType = newCallerSdkType)
@@ -457,7 +460,7 @@ class MutationRefImplUnitTest {
     checkAll(
       propTestConfig,
       Arb.dataConnect.mutationRefImpl(),
-      Arb.dataConnect.serializersModule()
+      Arb.dataConnect.serializersModule(),
     ) { mutationRefImpl1, newDataSerializersModule ->
       assume(mutationRefImpl1.dataSerializersModule != newDataSerializersModule)
       val mutationRefImpl2 = mutationRefImpl1.copy(dataSerializersModule = newDataSerializersModule)
@@ -470,7 +473,7 @@ class MutationRefImplUnitTest {
     checkAll(
       propTestConfig,
       Arb.dataConnect.mutationRefImpl(),
-      Arb.dataConnect.serializersModule()
+      Arb.dataConnect.serializersModule(),
     ) { mutationRefImpl1, newVariablesSerializersModule ->
       assume(mutationRefImpl1.variablesSerializersModule != newVariablesSerializersModule)
       val mutationRefImpl2 =
@@ -536,7 +539,7 @@ class MutationRefImplUnitTest {
       checkAll(
         propTestConfig,
         Arb.dataConnect.mutationRefImpl(),
-        Arb.dataConnect.operationRefConstructorArguments<TestData?, TestVariables>()
+        Arb.dataConnect.operationRefConstructorArguments<TestData?, TestVariables>(),
       ) { mutationRefImpl1, newValues ->
         val mutationRefImpl2 =
           mutationRefImpl1.copy(
@@ -563,7 +566,7 @@ class MutationRefImplUnitTest {
         propTestConfig,
         Arb.dataConnect.mutationRefImpl(),
         Arb.mock<TestVariables2>(),
-        Arb.mock<SerializationStrategy<TestVariables2>>()
+        Arb.mock<SerializationStrategy<TestVariables2>>(),
       ) { mutationRefImpl1, newVariables, newVariablesSerializer ->
         val mutationRefImpl2 =
           mutationRefImpl1.withVariablesSerializer(
@@ -586,7 +589,7 @@ class MutationRefImplUnitTest {
         Arb.dataConnect.mutationRefImpl(),
         Arb.mock<TestVariables2>(),
         Arb.mock<SerializationStrategy<TestVariables2>>(),
-        Arb.mock<SerializersModule>()
+        Arb.mock<SerializersModule>(),
       ) { mutationRefImpl1, newVariables, newVariablesSerializer, newVariablesSerializersModule ->
         val mutationRefImpl2 =
           mutationRefImpl1.withVariablesSerializer(
@@ -609,7 +612,7 @@ class MutationRefImplUnitTest {
       checkAll(
         propTestConfig,
         Arb.dataConnect.mutationRefImpl(),
-        Arb.mock<DeserializationStrategy<TestData2>>()
+        Arb.mock<DeserializationStrategy<TestData2>>(),
       ) { mutationRefImpl1, newDataDeserializer ->
         val mutationRefImpl2 =
           mutationRefImpl1.withDataDeserializer(dataDeserializer = newDataDeserializer)
@@ -628,12 +631,12 @@ class MutationRefImplUnitTest {
         propTestConfig,
         Arb.dataConnect.mutationRefImpl(),
         Arb.mock<DeserializationStrategy<TestData2>>(),
-        Arb.mock<SerializersModule>()
+        Arb.mock<SerializersModule>(),
       ) { mutationRefImpl1, newDataDeserializer, newDataSerializersModule ->
         val mutationRefImpl2 =
           mutationRefImpl1.withDataDeserializer(
             dataDeserializer = newDataDeserializer,
-            dataSerializersModule = newDataSerializersModule
+            dataSerializersModule = newDataSerializersModule,
           )
 
         val expected =

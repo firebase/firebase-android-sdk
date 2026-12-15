@@ -126,7 +126,7 @@ private fun calculateExpectedSha512(value: Value, out: DataOutputStream) {
 private data class TestCase(
   val operationName: String,
   val variables: Struct,
-  val queryId: QueryId
+  val queryId: QueryId,
 ) {
 
   @Suppress("unused")

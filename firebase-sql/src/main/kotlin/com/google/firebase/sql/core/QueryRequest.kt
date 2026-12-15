@@ -20,10 +20,10 @@ package com.google.firebase.sql.core
  * A PostgREST request that a builder describes, without the URL of the service.
  *
  * @property pathSegments The segments that the network client appends to the URL of the service,
- * for example `products`, or `rpc` and the function name. Each one is percent-encoded as a single
- * segment, so a table named `rpc/x` is not mistaken for the function `x`.
+ *   for example `products`, or `rpc` and the function name. Each one is percent-encoded as a single
+ *   segment, so a table named `rpc/x` is not mistaken for the function `x`.
  * @property retryEnabled Whether a GET or HEAD request is sent again after a transient failure. See
- * [OperationsExecutor].
+ *   [OperationsExecutor].
  */
 internal data class QueryRequest(
   val httpMethod: String,
@@ -31,5 +31,5 @@ internal data class QueryRequest(
   val queryParams: List<Pair<String, String>>,
   val headers: Map<String, String>,
   val body: Any? = null,
-  val retryEnabled: Boolean = true
+  val retryEnabled: Boolean = true,
 )

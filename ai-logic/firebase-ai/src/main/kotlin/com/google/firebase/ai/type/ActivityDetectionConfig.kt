@@ -27,7 +27,7 @@ private constructor(
   internal val endSensitivity: Sensitivity?,
   internal val prefixPaddingMs: Int?,
   internal val silenceDurationMs: Int?,
-  internal val disabled: Boolean?
+  internal val disabled: Boolean?,
 ) {
 
   /** How sensitive the model interprets speech activity. */
@@ -99,7 +99,7 @@ private constructor(
         endSensitivity,
         prefixPaddingMs,
         silenceDurationMs,
-        null
+        null,
       )
   }
 
@@ -109,7 +109,7 @@ private constructor(
       endSensitivity = endSensitivity?.let { "END_SENSITIVITY_${it.value}" },
       prefixPaddingMs = prefixPaddingMs,
       silenceDurationMs = silenceDurationMs,
-      disabled = disabled
+      disabled = disabled,
     )
 
   @Serializable
@@ -118,7 +118,7 @@ private constructor(
     @SerialName("endOfSpeechSensitivity") val endSensitivity: String? = null,
     val prefixPaddingMs: Int? = null,
     val silenceDurationMs: Int? = null,
-    val disabled: Boolean? = null
+    val disabled: Boolean? = null,
   )
 
   public companion object {
@@ -138,7 +138,7 @@ private constructor(
         endSensitivity = null,
         prefixPaddingMs = null,
         silenceDurationMs = null,
-        disabled = true
+        disabled = true,
       )
   }
 }

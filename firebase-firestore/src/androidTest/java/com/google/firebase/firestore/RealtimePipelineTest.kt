@@ -210,7 +210,7 @@ private val eventDocs: Map<String, Map<String, Any>> =
         "timestamp" to Timestamp(1698228000, 0), // 2023-10-26T10:00:00Z
         "unix_seconds" to 1698228000L,
         "unix_millis" to 1698228000000L,
-        "unix_micros" to 1698228000000000L
+        "unix_micros" to 1698228000000000L,
       )
   )
 
@@ -224,12 +224,12 @@ class RealtimePipelineTest {
   fun setUp() {
     org.junit.Assume.assumeTrue(
       "Skip RealtimePipelineTest on prod",
-      IntegrationTestUtil.isRunningAgainstEmulator()
+      IntegrationTestUtil.isRunningAgainstEmulator(),
     )
 
     org.junit.Assume.assumeTrue(
       "Skip RealtimePipelineTest on standard backend",
-      IntegrationTestUtil.getBackendEdition() == IntegrationTestUtil.BackendEdition.ENTERPRISE
+      IntegrationTestUtil.getBackendEdition() == IntegrationTestUtil.BackendEdition.ENTERPRISE,
     )
 
     collRef = IntegrationTestUtil.testCollection()
@@ -867,8 +867,8 @@ class RealtimePipelineTest {
               "Romance",
               "Magical Realism",
               "Psychological Thriller",
-              "Southern Gothic"
-            )
+              "Southern Gothic",
+            ),
           )
         )
         .sort(ascending("published"))
@@ -1658,8 +1658,8 @@ class RealtimePipelineTest {
   @Test
   fun testSqrt() = runBlocking {
     val pipeline =
-    // published since 1952
-    db.realtimePipeline().collection(collRef.path).where(sqrt("published").greaterThan(44.18))
+      // published since 1952
+      db.realtimePipeline().collection(collRef.path).where(sqrt("published").greaterThan(44.18))
 
     val options = ListenOptions().withMetadataChanges(MetadataChanges.INCLUDE)
     val channel = Channel<RealtimePipeline.Snapshot>(Channel.UNLIMITED)

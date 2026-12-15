@@ -27,7 +27,7 @@ class TesterManagementOptions(
   emailsValue: String? = null,
   emailsFile: String? = null,
   serviceCredentialsFile: String? = null,
-  credentialsRetriever: CredentialsRetriever = CredentialsRetriever()
+  credentialsRetriever: CredentialsRetriever = CredentialsRetriever(),
 ) {
   val emails = splitCommaOrNewlineSeparatedString(getValueFromStringOrFile(emailsValue, emailsFile))
   val credential: HttpCredentialsAdapter? =

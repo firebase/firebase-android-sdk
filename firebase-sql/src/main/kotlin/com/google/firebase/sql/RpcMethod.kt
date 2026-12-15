@@ -21,13 +21,14 @@ package com.google.firebase.sql
  *
  * The method decides where the arguments go and whether the function can change data:
  * - [POST], the default, sends the arguments as a JSON object in the request body. It is the only
- * method that can call a function that changes data.
+ *   method that can call a function that changes data.
  * - [GET] and [HEAD] send each argument as a query parameter, and PostgREST runs the function in a
- * read-only transaction, so a function that changes data fails with the PostgreSQL error `25006`.
- * The SDK retries them after a transient failure, like the other GET and HEAD requests; it never
- * retries a POST request.
+ *   read-only transaction, so a function that changes data fails with the PostgreSQL error `25006`.
+ *   The SDK retries them after a transient failure, like the other GET and HEAD requests; it never
+ *   retries a POST request.
  *
  * **Example: call a function that only reads, with GET**
+ *
  * ```kotlin
  * // GET /rpc/products_under?max_price=10
  * val cheap =
@@ -38,6 +39,7 @@ package com.google.firebase.sql
  * ```
  *
  * **Example: count the rows of a function without reading them, with HEAD**
+ *
  * ```kotlin
  * // HEAD /rpc/products_under?max_price=10 with the header Prefer: count=exact
  * val numberOfProducts =

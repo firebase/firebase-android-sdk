@@ -16,12 +16,9 @@
 
 package com.google.firebase.storage
 
-import androidx.annotation.Keep
 import com.google.android.gms.tasks.OnCompleteListener
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
-import com.google.firebase.components.Component
-import com.google.firebase.components.ComponentRegistrar
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.channels.trySendBlocking
@@ -137,7 +134,7 @@ operator fun ListResult.component3(): String? = pageToken
  * Starts listening to this task's progress and emits its values via a [Flow].
  *
  * - When the returned flow starts being collected, it attaches the following listeners:
- * [OnProgressListener], [OnPausedListener], [OnCompleteListener].
+ *   [OnProgressListener], [OnPausedListener], [OnCompleteListener].
  * - When the flow completes the listeners will be removed.
  */
 val <T : StorageTask<T>.SnapshotBase> StorageTask<T>.taskState: Flow<TaskState<T>>
@@ -176,9 +173,3 @@ val <T : StorageTask<T>.SnapshotBase> StorageTask<T>.taskState: Flow<TaskState<T
       removeOnCompleteListener(completionListener)
     }
   }
-
-/** @suppress */
-@Keep
-class FirebaseStorageKtxRegistrar : ComponentRegistrar {
-  override fun getComponents(): List<Component<*>> = listOf()
-}

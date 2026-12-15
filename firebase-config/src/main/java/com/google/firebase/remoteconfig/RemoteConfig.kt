@@ -16,11 +16,8 @@
 
 package com.google.firebase.remoteconfig
 
-import androidx.annotation.Keep
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
-import com.google.firebase.components.Component
-import com.google.firebase.components.ComponentRegistrar
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.channels.trySendBlocking
@@ -57,7 +54,7 @@ fun customSignals(builder: CustomSignals.Builder.() -> Unit) =
  *
  * - When the returned flow starts being collected, an [ConfigUpdateListener] will be attached.
  * - When the flow completes, the listener will be removed. If there are no attached listeners, the
- * connection to the Remote Config backend will be closed.
+ *   connection to the Remote Config backend will be closed.
  */
 val FirebaseRemoteConfig.configUpdates
   get() = callbackFlow {
@@ -75,9 +72,3 @@ val FirebaseRemoteConfig.configUpdates
       )
     awaitClose { registration.remove() }
   }
-
-/** @suppress */
-@Keep
-class FirebaseRemoteConfigKtxRegistrar : ComponentRegistrar {
-  override fun getComponents(): List<Component<*>> = listOf()
-}

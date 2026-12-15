@@ -36,7 +36,7 @@ public class FunctionCallPart
 constructor(
   public val name: String,
   public val args: Map<String, Any?>,
-  public val id: String? = null
+  public val id: String? = null,
 ) : Part {
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
@@ -58,7 +58,7 @@ public class FunctionResponsePart
 constructor(
   public val name: String,
   public val response: Map<String, Any?>,
-  public val id: String? = null
+  public val id: String? = null,
 ) : Part {
   override fun equals(other: Any?): Boolean {
     if (this === other) return true

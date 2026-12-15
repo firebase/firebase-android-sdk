@@ -28,14 +28,14 @@ internal constructor(
   internal val endpoint: String = "https://firebasevertexai.googleapis.com",
   internal val apiVersion: String = "v1beta",
   internal val autoFunctionCallingTurnLimit: Int,
-  internal val customApiClientHeader: String? = null
+  internal val customApiClientHeader: String? = null,
 ) {
 
   /**
    * Constructor for RequestOptions.
    *
    * @param timeoutInMillis the maximum amount of time, in milliseconds, for a request to take, from
-   * the first request to first response.
+   *   the first request to first response.
    */
   @JvmOverloads
   public constructor(
@@ -44,6 +44,6 @@ internal constructor(
   ) : this(
     timeout = timeoutInMillis.toDuration(DurationUnit.MILLISECONDS),
     autoFunctionCallingTurnLimit = autoFunctionCallingTurnLimit,
-    customApiClientHeader = null
+    customApiClientHeader = null,
   )
 }

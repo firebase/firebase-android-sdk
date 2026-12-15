@@ -31,7 +31,7 @@ import com.google.firebase.dataconnect.testutil.TestFirebaseAppFactory
  */
 class TestDemoConnectorFactory(
   firebaseAppFactory: TestFirebaseAppFactory,
-  dataConnectFactory: TestDataConnectFactory
+  dataConnectFactory: TestDataConnectFactory,
 ) : TestConnectorFactory<DemoConnector>(firebaseAppFactory, dataConnectFactory) {
   override fun createConnector(firebaseApp: FirebaseApp, settings: DataConnectSettings) =
     DemoConnector.getInstance(firebaseApp, settings)

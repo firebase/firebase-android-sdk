@@ -115,7 +115,7 @@ class BuilderImmutabilityTest {
         "search",
         mapOf("q" to "kiwi"),
         method = RpcMethod.GET,
-        executor = executor
+        executor = executor,
       )
 
     val filtered = call.eq("id", 1).limit(1)

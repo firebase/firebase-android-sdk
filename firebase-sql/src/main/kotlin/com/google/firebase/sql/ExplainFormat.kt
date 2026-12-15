@@ -22,6 +22,7 @@ package com.google.firebase.sql
  * Later versions can add formats, so give a `when` expression over the format an `else` branch.
  *
  * **Example: get the plan as JSON**
+ *
  * ```kotlin
  * val plan =
  *   sql

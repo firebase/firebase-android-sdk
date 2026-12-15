@@ -44,18 +44,21 @@ public interface GeneratedOperation<Connector : GeneratedConnector<Connector>, D
 
   /**
    * The name of the operation, as defined in GraphQL.
+   *
    * @see OperationRef.operationName
    */
   public val operationName: String
 
   /**
    * The deserializer to use to deserialize the response data for this operation.
+   *
    * @see OperationRef.dataDeserializer
    */
   public val dataDeserializer: DeserializationStrategy<Data>
 
   /**
    * The serializer to use to serialize the variables for this operation.
+   *
    * @see OperationRef.variablesSerializer
    */
   public val variablesSerializer: SerializationStrategy<Variables>
@@ -93,7 +96,7 @@ public interface GeneratedOperation<Connector : GeneratedConnector<Connector>, D
    */
   @ExperimentalFirebaseDataConnect
   public fun <NewVariables> withVariablesSerializer(
-    variablesSerializer: SerializationStrategy<NewVariables>,
+    variablesSerializer: SerializationStrategy<NewVariables>
   ): GeneratedOperation<Connector, Data, NewVariables>
 
   /**
@@ -105,7 +108,7 @@ public interface GeneratedOperation<Connector : GeneratedConnector<Connector>, D
    */
   @ExperimentalFirebaseDataConnect
   public fun <NewData> withDataDeserializer(
-    dataDeserializer: DeserializationStrategy<NewData>,
+    dataDeserializer: DeserializationStrategy<NewData>
   ): GeneratedOperation<Connector, NewData, Variables>
 
   /**
@@ -115,7 +118,6 @@ public interface GeneratedOperation<Connector : GeneratedConnector<Connector>, D
    * should have the same side effects as accessing the same property or invoking the same method
    * with the same arguments on `other`, respectively. The implementation checks for _logical_
    * equality, rather than _referential_ equality. A likely implementation looks like this:
-   *
    * ```
    * override fun equals(other: Any?): Boolean =
    *   other is DemoConnectorGeneratedQueryImpl<*,*> &&
@@ -147,7 +149,7 @@ public interface GeneratedOperation<Connector : GeneratedConnector<Connector>, D
    * changes.
    *
    * @return a string representation of this object, which includes the class name and the values of
-   * all public properties.
+   *   all public properties.
    */
   override fun toString(): String
 }

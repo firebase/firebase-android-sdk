@@ -63,7 +63,7 @@ internal constructor(
   private val systemInstruction: Content? = null,
   private val location: String,
   private val firebaseApp: FirebaseApp,
-  private val controller: APIController
+  private val controller: APIController,
 ) {
   internal constructor(
     modelName: String,
@@ -91,18 +91,19 @@ internal constructor(
       apiKey,
       modelName,
       requestOptions,
-      "gl-kotlin/${KotlinVersion.CURRENT}-ai fire/${BuildConfig.VERSION_NAME}".let { base ->
-        if (requestOptions.customApiClientHeader.isNullOrEmpty()) base
-        else "$base ${requestOptions.customApiClientHeader}"
-      },
+      "gl-kotlin/${KotlinVersion.CURRENT}-ai fire/${BuildConfig.VERSION_NAME}"
+        .let { base ->
+          if (requestOptions.customApiClientHeader.isNullOrEmpty()) base
+          else "$base ${requestOptions.customApiClientHeader}"
+        },
       firebaseApp,
       AppCheckHeaderProvider(
         TAG,
         useLimitedUseAppCheckTokens,
         appCheckTokenProvider,
-        internalAuthProvider
+        internalAuthProvider,
       ),
-      generativeBackend
+      generativeBackend,
     ),
   )
 
@@ -111,7 +112,7 @@ internal constructor(
    *
    * @return A [LiveSession] that you can use to stream messages to and from the server.
    * @throws [ServiceConnectionHandshakeFailedException] If the client was not able to establish a
-   * connection with the server.
+   *   connection with the server.
    */
   @JvmOverloads
   @OptIn(ExperimentalSerializationApi::class)
@@ -128,7 +129,7 @@ internal constructor(
               config?.outputAudioTranscription?.toInternal(),
               resumption?.toInternal(),
               config?.contextWindowCompression?.toInternal(),
-              config?.realtimeInputConfig?.toInternal()
+              config?.realtimeInputConfig?.toInternal(),
             )
             .toInternal()
         val data: String = JSON.encodeToString(clientMessage)
@@ -158,7 +159,7 @@ internal constructor(
       firebaseApp = firebaseApp,
       connectionFactory = connectFactory,
       hasFunction = ::hasFunction,
-      executeFunction = ::executeFunction
+      executeFunction = ::executeFunction,
     )
   }
 
@@ -179,14 +180,14 @@ internal constructor(
     return executeFunction<Any, Any>(
       call,
       declaration as AutoFunctionDeclaration<Any, Any>,
-      JsonObject(call.args).toString()
+      JsonObject(call.args).toString(),
     )
   }
 
   internal suspend fun <I : Any, O : Any> executeFunction(
     functionCall: FunctionCallPart,
     functionDeclaration: AutoFunctionDeclaration<I, O>,
-    parameter: String
+    parameter: String,
   ): FunctionResponsePart {
     val inputDeserializer = functionDeclaration.inputSchema.getSerializer()
     val input = JSON.decodeFromString(inputDeserializer, parameter)

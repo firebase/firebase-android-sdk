@@ -37,6 +37,7 @@ public class HarmCategory private constructor(public val ordinal: Int) {
       UNKNOWN -> Internal.UNKNOWN
       else -> throw makeMissingCaseException("HarmCategory", ordinal)
     }
+
   @Serializable(Internal.Serializer::class)
   internal enum class Internal {
     UNKNOWN,
@@ -66,6 +67,7 @@ public class HarmCategory private constructor(public val ordinal: Int) {
         else -> HarmCategory.UNKNOWN
       }
   }
+
   public companion object {
     /** A new and not yet supported value. */
     @JvmField public val UNKNOWN: HarmCategory = HarmCategory(0)

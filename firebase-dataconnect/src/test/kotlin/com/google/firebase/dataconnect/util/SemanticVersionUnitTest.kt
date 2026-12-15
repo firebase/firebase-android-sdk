@@ -119,7 +119,7 @@ class SemanticVersionUnitTest {
     val propTestConfig =
       PropTestConfig(
         iterations = 1000,
-        edgeConfig = EdgeConfig(edgecasesGenerationProbability = 0.2)
+        edgeConfig = EdgeConfig(edgecasesGenerationProbability = 0.2),
       )
   }
 }

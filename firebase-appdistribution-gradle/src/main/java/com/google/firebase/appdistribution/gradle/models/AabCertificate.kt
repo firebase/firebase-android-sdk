@@ -20,5 +20,5 @@ import com.google.gson.annotations.SerializedName
 data class AabCertificate(
   @SerializedName("hashMd5") val certificateHashMd5: String,
   @SerializedName("hashSha1") val certificateHashSha1: String,
-  @SerializedName("hashSha256") val certificateHashSha256: String
+  @SerializedName("hashSha256") val certificateHashSha256: String,
 )

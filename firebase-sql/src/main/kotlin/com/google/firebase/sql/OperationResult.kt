@@ -40,10 +40,10 @@ import kotlinx.serialization.serializer
  * annotated with `@Serializable`:
  * - [decodeList] decodes rows.
  * - [decodeSingle] decodes one row: the JSON object that `single()` returns, or the only row of a
- * JSON array. [decodeSingleOrNull] does the same, or gives `null` when there is no row, for example
- * after `maybeSingle()`.
+ *   JSON array. [decodeSingleOrNull] does the same, or gives `null` when there is no row, for
+ *   example after `maybeSingle()`.
  * - [decodeAs] decodes any JSON value, for example the result of a function, and [decodeAsOrNull]
- * gives `null` instead of an error.
+ *   gives `null` instead of an error.
  * - To read rows without a class, decode them as JSON objects: `decodeList<JsonObject>()`.
  *
  * Each decode function takes the type as a type argument, for example `decodeList<Product>()`, or a
@@ -55,11 +55,13 @@ import kotlinx.serialization.serializer
  * that the server counted, and [rangeOrNull] the positions of the returned rows.
  *
  * **Example: read rows**
+ *
  * ```kotlin
  * val products = sql.from("products").select().lt("price", 2).execute().decodeList<Product>()
  * ```
  *
  * **Example: read a page and the total number of rows**
+ *
  * ```kotlin
  * val result = sql.from("products").select(count = Count.EXACT).order("id").range(0, 19).execute()
  * val products = result.decodeList<Product>() // At most 20 products.
@@ -67,6 +69,7 @@ import kotlinx.serialization.serializer
  * ```
  *
  * **Example: handle an error**
+ *
  * ```kotlin
  * try {
  *   val products = sql.from("products").select().execute().decodeList<Product>()
@@ -78,12 +81,12 @@ import kotlinx.serialization.serializer
  * ```
  *
  * @property data The body of the response, as text: JSON by default, CSV after `csv()`, GeoJSON
- * after `geojson()`, or the plan after `explain()`. It is empty when the response has no body, for
- * example for a HEAD request, or for a mutation without `select()`. After `maybeSingle()`, it is
- * the JSON object of the row, or `null` when no row matches.
+ *   after `geojson()`, or the plan after `explain()`. It is empty when the response has no body,
+ *   for example for a HEAD request, or for a mutation without `select()`. After `maybeSingle()`, it
+ *   is the JSON object of the row, or `null` when no row matches.
  * @property status The HTTP status code of the response, for example `200`, `201`, `204`, or `206`.
  * @property statusText The HTTP status text of the response, for example `OK`. It is empty for an
- * HTTP/2 response, which has no status text.
+ *   HTTP/2 response, which has no status text.
  */
 public class OperationResult
 internal constructor(
@@ -91,7 +94,7 @@ internal constructor(
   public val status: Int,
   public val statusText: String,
   private val count: Long? = null,
-  private val range: LongRange? = null
+  private val range: LongRange? = null,
 ) {
 
   /**
@@ -103,6 +106,7 @@ internal constructor(
    * server sends it in the `Content-Range` header.
    *
    * **Example: count the rows without reading them**
+   *
    * ```kotlin
    * val total =
    *   sql.from("products").select(head = true, count = Count.EXACT).execute().countOrNull()
@@ -120,6 +124,7 @@ internal constructor(
    * second page of 20 rows out of 250, which gives `20..39`.
    *
    * **Example: find out where a page ends**
+   *
    * ```kotlin
    * val result = sql.from("products").select().order("id").range(20, 39).execute()
    * val positions = result.rangeOrNull() // 20..39, or fewer rows on the last page.
@@ -139,6 +144,7 @@ internal constructor(
    * [T] that is missing from the JSON must have a default value.
    *
    * **Example: decode rows**
+   *
    * ```kotlin
    * val products =
    *   sql
@@ -156,6 +162,7 @@ internal constructor(
    * ```
    *
    * **Example: decode rows with the row that they reference**
+   *
    * ```kotlin
    * @Serializable data class ProductName(val name: String, val categories: Category? = null)
    *
@@ -174,6 +181,7 @@ internal constructor(
    * ```
    *
    * **Example: decode the rows that a mutation changed**
+   *
    * ```kotlin
    * val discounted =
    *   sql
@@ -187,10 +195,10 @@ internal constructor(
    *
    * @return The decoded rows, in the order of the response.
    * @throws IllegalStateException When the response has no body, for example for a HEAD request or
-   * for a mutation without `select()`.
+   *   for a mutation without `select()`.
    * @throws SerializationException When the data is not a JSON array of [T], for example the object
-   * of `single()`. kotlinx.serialization also throws an [IllegalArgumentException], of which
-   * [SerializationException] is a subclass, for some values that do not fit [T].
+   *   of `single()`. kotlinx.serialization also throws an [IllegalArgumentException], of which
+   *   [SerializationException] is a subclass, for some values that do not fit [T].
    */
   public inline fun <reified T> decodeList(): List<T> = decodeList(serializer<T>())
 
@@ -202,6 +210,7 @@ internal constructor(
    * serializer other than the one of their class.
    *
    * **Example: decode rows in a generic class**
+   *
    * ```kotlin
    * class Table<T>(private val name: String, private val deserializer: KSerializer<T>) {
    *   suspend fun all(): List<T> = sql.from(name).select().execute().decodeList(deserializer)
@@ -213,9 +222,9 @@ internal constructor(
    * @param deserializer The deserializer of one row, for example `Product.serializer()`.
    * @return The decoded rows, in the order of the response.
    * @throws IllegalStateException When the response has no body, for example for a HEAD request or
-   * for a mutation without `select()`.
+   *   for a mutation without `select()`.
    * @throws SerializationException When the data is not a JSON array, for example the object of
-   * `single()`, or when [deserializer] cannot decode one of its elements.
+   *   `single()`, or when [deserializer] cannot decode one of its elements.
    */
   public fun <T> decodeList(deserializer: DeserializationStrategy<T>): List<T> {
     check(data.isNotBlank()) { noDataMessage("decodeList()") }
@@ -250,6 +259,7 @@ internal constructor(
    * `null` instead of an error.
    *
    * **Example: read one row by its ID**
+   *
    * ```kotlin
    * val product =
    *   sql.from("products").select().eq("id", 42).single().execute().decodeSingle<Product>()
@@ -270,11 +280,13 @@ internal constructor(
    * ```
    *
    * **Example: read one row without single()**
+   *
    * ```kotlin
    * val product = sql.from("products").select().eq("id", 42).execute().decodeSingle<Product>()
    * ```
    *
    * **Example: insert a row and read it back**
+   *
    * ```kotlin
    * val kiwi =
    *   sql
@@ -290,7 +302,7 @@ internal constructor(
    * @throws NoSuchElementException When the data has no row: the JSON `null`, or an empty array.
    * @throws IllegalArgumentException When the data has several rows.
    * @throws IllegalStateException When the response has no body, for example for a mutation without
-   * `select()`.
+   *   `select()`.
    * @throws SerializationException When the row cannot be decoded into a [T].
    */
   public inline fun <reified T> decodeSingle(): T = decodeSingle(serializer<T>())
@@ -303,6 +315,7 @@ internal constructor(
    * known at compile time, or to decode the row with a serializer other than the one of its class.
    *
    * **Example: read one row with the serializer of its class**
+   *
    * ```kotlin
    * val product =
    *   sql
@@ -319,7 +332,7 @@ internal constructor(
    * @throws NoSuchElementException When the data has no row: the JSON `null`, or an empty array.
    * @throws IllegalArgumentException When the data has several rows.
    * @throws IllegalStateException When the response has no body, for example for a mutation without
-   * `select()`.
+   *   `select()`.
    * @throws SerializationException When [deserializer] cannot decode the row.
    */
   public fun <T> decodeSingle(deserializer: DeserializationStrategy<T>): T {
@@ -341,6 +354,7 @@ internal constructor(
    * decoded, so that a mistake in [T] does not look like a missing row.
    *
    * **Example: read a row that may not exist**
+   *
    * ```kotlin
    * val product =
    *   sql
@@ -355,7 +369,7 @@ internal constructor(
    * @return The decoded row, or `null` when there is no row.
    * @throws IllegalArgumentException When the data has several rows.
    * @throws IllegalStateException When the response has no body, for example for a mutation without
-   * `select()`.
+   *   `select()`.
    * @throws SerializationException When the row cannot be decoded into a [T].
    */
   public inline fun <reified T> decodeSingleOrNull(): T? = decodeSingleOrNull(serializer<T>())
@@ -367,6 +381,7 @@ internal constructor(
    * `decodeSingleOrNull<T>()` calls it with the serializer of [T], and follows the same rules.
    *
    * **Example: read a row that may not exist, with the serializer of its class**
+   *
    * ```kotlin
    * val product =
    *   sql
@@ -382,7 +397,7 @@ internal constructor(
    * @return The decoded row, or `null` when there is no row.
    * @throws IllegalArgumentException When the data has several rows.
    * @throws IllegalStateException When the response has no body, for example for a mutation without
-   * `select()`.
+   *   `select()`.
    * @throws SerializationException When [deserializer] cannot decode the row.
    */
   public fun <T> decodeSingleOrNull(deserializer: DeserializationStrategy<T>): T? {
@@ -426,6 +441,7 @@ internal constructor(
    * JSON value, for example `5`. A JSON string decodes into a `String` without its quotes.
    *
    * **Example: the result of a function**
+   *
    * ```kotlin
    * val sum = sql.rpc("add_numbers", mapOf("a" to 2, "b" to 3)).execute().decodeAs<Int>()
    * ```
@@ -436,6 +452,7 @@ internal constructor(
    * ```
    *
    * **Example: a row as a map**
+   *
    * ```kotlin
    * val row =
    *   sql
@@ -450,8 +467,8 @@ internal constructor(
    *
    * @return The decoded value.
    * @throws SerializationException When the data cannot be decoded into a [T], for example when the
-   * response has no body. kotlinx.serialization also throws an [IllegalArgumentException], of which
-   * [SerializationException] is a subclass, for some values that do not fit [T].
+   *   response has no body. kotlinx.serialization also throws an [IllegalArgumentException], of
+   *   which [SerializationException] is a subclass, for some values that do not fit [T].
    */
   public inline fun <reified T> decodeAs(): T = decodeAs(serializer<T>())
 
@@ -462,6 +479,7 @@ internal constructor(
    * known at compile time, or to decode the value with a serializer that you build.
    *
    * **Example: the IDs that a function returns**
+   *
    * ```kotlin
    * val ids = sql.rpc("product_ids").execute().decodeAs(ListSerializer(Long.serializer()))
    * ```
@@ -474,7 +492,7 @@ internal constructor(
    * @param deserializer The deserializer of the value, for example `Long.serializer()`.
    * @return The decoded value.
    * @throws SerializationException When [deserializer] cannot decode the data, for example when the
-   * response has no body.
+   *   response has no body.
    */
   public fun <T> decodeAs(deserializer: DeserializationStrategy<T>): T =
     defaultJson.decodeFromString(deserializer, data)
@@ -486,6 +504,7 @@ internal constructor(
    * It hides the reason: use [decodeAs] to get the decoding error.
    *
    * **Example: a value that may be missing**
+   *
    * ```kotlin
    * val sum = sql.rpc("add_numbers", mapOf("a" to 2, "b" to 3)).execute().decodeAsOrNull<Int>()
    * ```
@@ -499,6 +518,7 @@ internal constructor(
    * it cannot be decoded. It does not throw.
    *
    * **Example: a list of IDs that may be missing**
+   *
    * ```kotlin
    * val ids = sql.rpc("product_ids").execute().decodeAsOrNull(ListSerializer(Long.serializer()))
    * ```
@@ -518,7 +538,7 @@ internal constructor(
    *
    * @param other The object to compare with this result.
    * @return `true` if, and only if, [other] is an [OperationResult] whose [data], [status],
-   * [statusText], count, and range are equal to the ones of this result.
+   *   [statusText], count, and range are equal to the ones of this result.
    */
   override fun equals(other: Any?): Boolean =
     other is OperationResult &&

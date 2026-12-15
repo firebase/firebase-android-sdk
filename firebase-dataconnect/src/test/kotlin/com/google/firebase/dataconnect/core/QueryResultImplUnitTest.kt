@@ -184,8 +184,7 @@ class QueryResultImplUnitTest {
         Arb.dataConnect.queryRefImpl(),
         Arb.dataConnect.testData(),
         Arb.enum<DataSource>(),
-      ) { query, data, dataSource,
-        ->
+      ) { query, data, dataSource ->
         val queryResult1 = query.QueryResultImpl(null, dataSource)
         val queryResult2 = query.QueryResultImpl(data, dataSource)
         queryResult1.equals(queryResult2) shouldBe false
@@ -199,9 +198,8 @@ class QueryResultImplUnitTest {
         propTestConfig,
         Arb.dataConnect.queryRefImpl(),
         Arb.dataConnect.testData(),
-        Arb.enum<DataSource>()
-      ) { query, data, dataSource,
-        ->
+        Arb.enum<DataSource>(),
+      ) { query, data, dataSource ->
         val queryResult1 = query.QueryResultImpl(data, dataSource)
         val queryResult2 = query.QueryResultImpl(null, dataSource)
         queryResult1.equals(queryResult2) shouldBe false
@@ -225,9 +223,8 @@ class QueryResultImplUnitTest {
       propTestConfig,
       Arb.dataConnect.queryRefImpl(),
       Arb.dataConnect.testData(),
-      Arb.enum<DataSource>()
-    ) { query, data, dataSource,
-      ->
+      Arb.enum<DataSource>(),
+    ) { query, data, dataSource ->
       val queryResult1 = query.QueryResultImpl(data, dataSource)
       val queryResult2 = query.QueryResultImpl(data, dataSource)
       queryResult1.hashCode() shouldBe queryResult2.hashCode()
@@ -241,8 +238,7 @@ class QueryResultImplUnitTest {
       Arb.dataConnect.queryRefImpl(),
       Arb.dataConnect.testData().distinctPair(),
       Arb.enum<DataSource>(),
-    ) { query, (data1, data2), dataSource,
-      ->
+    ) { query, (data1, data2), dataSource ->
       assume(data1.hashCode() != data2.hashCode())
       val queryResult1 = query.QueryResultImpl(data1, dataSource)
       val queryResult2 = query.QueryResultImpl(data2, dataSource)
@@ -257,8 +253,7 @@ class QueryResultImplUnitTest {
       Arb.dataConnect.queryRefImpl(),
       Arb.dataConnect.testData(),
       Arb.enum<DataSource>().distinctPair(),
-    ) { query, data, (dataSource1, dataSource2),
-      ->
+    ) { query, data, (dataSource1, dataSource2) ->
       assume(dataSource1.hashCode() != dataSource2.hashCode())
       val queryResult1 = query.QueryResultImpl(data, dataSource1)
       val queryResult2 = query.QueryResultImpl(data, dataSource2)
@@ -297,10 +292,13 @@ class QueryResultImplUnitTest {
       )
 
     fun DataConnectArb.testVariables(string: Arb<String> = string()): Arb<TestVariables> =
-      string.map { TestVariables(it) }
+      string.map {
+        TestVariables(it)
+      }
 
-    fun DataConnectArb.testData(string: Arb<String> = string()): Arb<TestData> =
-      string.map { TestData(it) }
+    fun DataConnectArb.testData(string: Arb<String> = string()): Arb<TestData> = string.map {
+      TestData(it)
+    }
 
     fun DataConnectArb.queryResultImpl(
       query: Arb<QueryRefImpl<TestData?, TestVariables>> = queryRefImpl(),

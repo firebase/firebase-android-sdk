@@ -127,7 +127,7 @@ class MutationResultImplUnitTest {
       propTestConfig,
       Arb.dataConnect.mutationRefImpl(),
       Arb.dataConnect.testData(),
-      Arb.dataConnect.testData()
+      Arb.dataConnect.testData(),
     ) { mutation, data1, data2 ->
       assume(data1 != data2)
       val mutationResult1 = mutation.MutationResultImpl(data1)
@@ -142,9 +142,8 @@ class MutationResultImplUnitTest {
       propTestConfig,
       Arb.dataConnect.mutationRefImpl(),
       Arb.dataConnect.mutationRefImpl(),
-      Arb.dataConnect.testData()
-    ) { mutation1, mutation2, data,
-      ->
+      Arb.dataConnect.testData(),
+    ) { mutation1, mutation2, data ->
       assume(mutation1 != mutation2)
       val mutationResult1 = mutation1.MutationResultImpl(data)
       val mutationResult2 = mutation2.MutationResultImpl(data)
@@ -157,8 +156,7 @@ class MutationResultImplUnitTest {
     runTest {
       checkAll(propTestConfig, Arb.dataConnect.mutationRefImpl(), Arb.dataConnect.testData()) {
         mutation,
-        data,
-        ->
+        data ->
         val mutationResult1 = mutation.MutationResultImpl(null)
         val mutationResult2 = mutation.MutationResultImpl(data)
         mutationResult1.equals(mutationResult2) shouldBe false
@@ -170,8 +168,7 @@ class MutationResultImplUnitTest {
     runTest {
       checkAll(propTestConfig, Arb.dataConnect.mutationRefImpl(), Arb.dataConnect.testData()) {
         mutation,
-        data,
-        ->
+        data ->
         val mutationResult1 = mutation.MutationResultImpl(data)
         val mutationResult2 = mutation.MutationResultImpl(null)
         mutationResult1.equals(mutationResult2) shouldBe false
@@ -193,8 +190,7 @@ class MutationResultImplUnitTest {
   fun `hashCode() should return the same value on equal objects`() = runTest {
     checkAll(propTestConfig, Arb.dataConnect.mutationRefImpl(), Arb.dataConnect.testData()) {
       mutation,
-      data,
-      ->
+      data ->
       val mutationResult1 = mutation.MutationResultImpl(data)
       val mutationResult2 = mutation.MutationResultImpl(data)
       mutationResult1.hashCode() shouldBe mutationResult2.hashCode()
@@ -207,9 +203,8 @@ class MutationResultImplUnitTest {
       propTestConfig,
       Arb.dataConnect.mutationRefImpl(),
       Arb.dataConnect.testData(),
-      Arb.dataConnect.testData()
-    ) { mutation, data1, data2,
-      ->
+      Arb.dataConnect.testData(),
+    ) { mutation, data1, data2 ->
       assume(data1.hashCode() != data2.hashCode())
       val mutationResult1 = mutation.MutationResultImpl(data1)
       val mutationResult2 = mutation.MutationResultImpl(data2)
@@ -223,9 +218,8 @@ class MutationResultImplUnitTest {
       propTestConfig,
       Arb.dataConnect.mutationRefImpl(),
       Arb.dataConnect.mutationRefImpl(),
-      Arb.dataConnect.testData()
-    ) { mutation1, mutation2, data,
-      ->
+      Arb.dataConnect.testData(),
+    ) { mutation1, mutation2, data ->
       assume(mutation1.hashCode() != mutation2.hashCode())
       val mutationResult1 = mutation1.MutationResultImpl(data)
       val mutationResult2 = mutation2.MutationResultImpl(data)
@@ -251,7 +245,7 @@ class MutationResultImplUnitTest {
 
     fun DataConnectArb.mutationResultImpl(
       mutation: Arb<MutationRefImpl<TestData?, TestVariables>> = mutationRefImpl(),
-      data: Arb<TestData> = testData()
+      data: Arb<TestData> = testData(),
     ): Arb<MutationRefImpl<TestData?, TestVariables>.MutationResultImpl> = arbitrary {
       mutation.bind().MutationResultImpl(data.bind())
     }

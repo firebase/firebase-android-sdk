@@ -157,7 +157,7 @@ internal inline fun unaryFunction(crossinline function: (Timestamp) -> EvaluateR
  * - Validates there is exactly 1 parameter.
  * - Short circuits UNSET and ERROR parameter to return ERROR.
  * - Short circuits NULL [Value] parameter to return NULL [Value], however NULL [Value]s can appear
- * inside of array.
+ *   inside of array.
  * - Extracts Timestamp from [Value] for evaluation.
  * - All other parameter types return ERROR.
  * - Catches evaluation exceptions and returns them as an ERROR.
@@ -181,13 +181,13 @@ internal inline fun unaryFunction(crossinline function: (List<Value>) -> Evaluat
  * - Short circuits UNSET and ERROR parameter to return ERROR.
  * - Short circuits NULL [Value] parameter to return NULL [Value].
  * - Depending on [Value] type, either the Timestamp or String is extracted and evaluated by either
- * [byteOp] or [stringOp].
+ *   [byteOp] or [stringOp].
  * - All other parameter types return ERROR.
  * - Catches evaluation exceptions and returns them as an ERROR.
  */
 internal inline fun unaryFunction(
   crossinline byteOp: (ByteString) -> EvaluateResult,
-  crossinline stringOp: (String) -> EvaluateResult
+  crossinline stringOp: (String) -> EvaluateResult,
 ) =
   unaryFunctionType(
     ValueTypeCase.BYTES_VALUE,
@@ -210,7 +210,7 @@ internal inline fun unaryFunction(
 internal inline fun <T> unaryFunctionType(
   valueTypeCase: ValueTypeCase,
   crossinline valueExtractor: (Value) -> T,
-  crossinline function: (T) -> EvaluateResult
+  crossinline function: (T) -> EvaluateResult,
 ): EvaluateFunction = unaryFunction { r: EvaluateResult ->
   if (r.isError) return@unaryFunction EvaluateResultError
 
@@ -239,7 +239,7 @@ internal inline fun <T1, T2> unaryFunctionType(
   crossinline function1: (T1) -> EvaluateResult,
   valueTypeCase2: ValueTypeCase,
   crossinline valueExtractor2: (Value) -> T2,
-  crossinline function2: (T2) -> EvaluateResult
+  crossinline function2: (T2) -> EvaluateResult,
 ): EvaluateFunction = { params ->
   if (params.size != 1)
     throw Assert.fail("Function should have exactly 1 params, but %d were given.", params.size)
@@ -289,7 +289,7 @@ internal inline fun binaryFunction(
  * - Validates there is exactly 2 parameters.
  * - First, short circuits UNSET and ERROR parameters to return ERROR.
  * - Second short circuits NULL [Value] parameters to return NULL [Value], however NULL [Value]s can
- * appear inside of Array.
+ *   appear inside of Array.
  * - Extracts Value and Array for [function] evaluation.
  * - All other parameter types return ERROR.
  * - Catches evaluation exceptions and returns them as an ERROR.
@@ -311,7 +311,7 @@ internal inline fun binaryFunction(
  * - Validates there is exactly 2 parameters.
  * - First, short circuits UNSET and ERROR parameters to return ERROR.
  * - Second short circuits NULL [Value] parameters to return NULL [Value], however NULL [Value]s can
- * appear inside of Array.
+ *   appear inside of Array.
  * - Extracts Array and Value for [function] evaluation.
  * - All other parameter types return ERROR.
  * - Catches evaluation exceptions and returns them as an ERROR.
@@ -333,7 +333,7 @@ internal inline fun binaryFunction(
  * - Validates there is exactly 2 parameters.
  * - First, short circuits UNSET and ERROR parameters to return ERROR.
  * - Second short circuits NULL [Value] parameters to return NULL [Value], however NULL [Value]s can
- * appear inside of Array.
+ *   appear inside of Array.
  * - Extracts vectors for [function] evaluation.
  * - All other parameter types return ERROR.
  * - Catches evaluation exceptions and returns them as an ERROR.
@@ -377,7 +377,7 @@ internal inline fun binaryFunction(crossinline function: (String, String) -> Eva
     Value::getStringValue,
     ValueTypeCase.STRING_VALUE,
     Value::getStringValue,
-    function
+    function,
   )
 
 /** Simple one entry cache. */
@@ -398,7 +398,7 @@ internal inline fun <T> cache(crossinline ifAbsent: (String) -> T): (String) -> 
  * - Validates there is exactly 2 parameters.
  * - First, short circuits UNSET and ERROR parameters to return ERROR.
  * - Second short circuits NULL [Value] parameters to return NULL [Value], however NULL [Value]s can
- * appear inside of Array.
+ *   appear inside of Array.
  * - Extracts Array and Array for [function] evaluation.
  * - All other parameter types return ERROR.
  * - Catches evaluation exceptions and returns them as an ERROR.
@@ -456,7 +456,7 @@ internal inline fun <T1, T2> binaryFunctionType(
   crossinline valueExtractor1: (Value) -> T1,
   valueTypeCase2: ValueTypeCase,
   crossinline valueExtractor2: (Value) -> T2,
-  crossinline function: (T1, T2) -> EvaluateResult
+  crossinline function: (T1, T2) -> EvaluateResult,
 ): EvaluateFunction = { params ->
   if (params.size != 2)
     throw Assert.fail("Function should have exactly 2 params, but %d were given.", params.size)
@@ -500,7 +500,7 @@ internal inline fun <T1, T2> binaryFunctionConstructorType(
   crossinline valueExtractor1: (Value) -> T1,
   valueTypeCase2: ValueTypeCase,
   crossinline valueExtractor2: (Value) -> T2,
-  crossinline functionConstructor: () -> (T1, T2) -> EvaluateResult
+  crossinline functionConstructor: () -> (T1, T2) -> EvaluateResult,
 ): EvaluateFunction = { params ->
   if (params.size != 2)
     throw Assert.fail("Function should have exactly 2 params, but %d were given.", params.size)
@@ -735,11 +735,11 @@ internal inline fun comparison(crossinline f: (Value?, Value?) -> Boolean): Eval
  */
 internal inline fun arithmeticPrimitive(
   crossinline intOp: (Long) -> Long,
-  crossinline doubleOp: (Double) -> Double
+  crossinline doubleOp: (Double) -> Double,
 ): EvaluateFunction =
   arithmetic(
     { x: Long -> EvaluateResult.long(intOp(x)) },
-    { x: Double -> EvaluateResult.double(doubleOp(x)) }
+    { x: Double -> EvaluateResult.double(doubleOp(x)) },
   )
 
 /**
@@ -749,18 +749,18 @@ internal inline fun arithmeticPrimitive(
  * - Short circuits NULL [Value] parameter to return NULL [Value].
  * - If both parameter types are Integer then [intOp] will be used for evaluation.
  * - Otherwise if both parameters are either Integer or Double, then the values are converted to
- * Double, and then [doubleOp] will be used for evaluation.
+ *   Double, and then [doubleOp] will be used for evaluation.
  * - All other parameter types return ERROR.
  * - Primitive result is wrapped as EvaluateResult.
  * - Catches evaluation exceptions and returns them as an ERROR.
  */
 internal inline fun arithmeticPrimitive(
   crossinline intOp: (Long, Long) -> Long,
-  crossinline doubleOp: (Double, Double) -> Double
+  crossinline doubleOp: (Double, Double) -> Double,
 ): EvaluateFunction =
   arithmetic(
     { x: Long, y: Long -> EvaluateResult.long(intOp(x, y)) },
-    { x: Double, y: Double -> EvaluateResult.double(doubleOp(x, y)) }
+    { x: Double, y: Double -> EvaluateResult.double(doubleOp(x, y)) },
   )
 
 /**
@@ -788,7 +788,7 @@ internal inline fun arithmetic(crossinline function: (Double) -> EvaluateResult)
  */
 internal inline fun arithmetic(
   crossinline intOp: (Long) -> EvaluateResult,
-  crossinline doubleOp: (Double) -> EvaluateResult
+  crossinline doubleOp: (Double) -> EvaluateResult,
 ): EvaluateFunction =
   unaryFunctionType(
     ValueTypeCase.INTEGER_VALUE,
@@ -813,7 +813,7 @@ internal inline fun arithmetic(
 @JvmName("arithmeticNumberLong")
 internal inline fun arithmetic(
   crossinline intOp: (Long, Long) -> EvaluateResult,
-  crossinline doubleOp: (Double, Long) -> EvaluateResult
+  crossinline doubleOp: (Double, Long) -> EvaluateResult,
 ): EvaluateFunction = binaryFunction { p1: Value?, p2: Value? ->
   val n1: FirestoreNumber? =
     when (p1?.valueTypeCase) {
@@ -847,13 +847,13 @@ internal inline fun arithmetic(
  * - Short circuits NULL [Value] parameter to return NULL [Value].
  * - If both parameter types are Integer then [intOp] will be used for evaluation.
  * - Otherwise if both parameters are either Integer or Double, then the values are converted to
- * Double, and then [doubleOp] will be used for evaluation.
+ *   Double, and then [doubleOp] will be used for evaluation.
  * - All other parameter types return ERROR.
  * - Catches evaluation exceptions and returns them as an ERROR.
  */
 internal inline fun arithmetic(
   crossinline intOp: (Long, Long) -> EvaluateResult,
-  crossinline doubleOp: (Double, Double) -> EvaluateResult
+  crossinline doubleOp: (Double, Double) -> EvaluateResult,
 ): EvaluateFunction = binaryFunction { p1: Value?, p2: Value? ->
   val n1: FirestoreNumber? =
     when (p1?.valueTypeCase) {

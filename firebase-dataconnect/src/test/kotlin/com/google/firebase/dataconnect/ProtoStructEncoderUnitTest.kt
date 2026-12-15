@@ -131,7 +131,7 @@ class ProtoStructEncoderUnitTest {
       val dv: List<Double>,
       val bv: List<Boolean>,
       val sv: List<String>,
-      val svn: List<String?>
+      val svn: List<String?>,
     )
     val arb: Arb<Pair<TestData, Struct>> = arbitrary {
       val iv = Arb.list(Arb.int()).bind()
@@ -179,8 +179,7 @@ class ProtoStructEncoderUnitTest {
 
   @Test
   fun `encodeToStruct() should support OptionalVariable Value when T is not nullable`() = runTest {
-    @Serializable
-    data class TestData(val s: OptionalVariable<String>, val i: OptionalVariable<Int>)
+    @Serializable data class TestData(val s: OptionalVariable<String>, val i: OptionalVariable<Int>)
     val arb = arbitrary {
       val s = OptionalVariable.Value(Arb.string().bind())
       val i = OptionalVariable.Value(Arb.int().bind())

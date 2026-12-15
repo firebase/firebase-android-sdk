@@ -50,37 +50,37 @@ internal class CharLengthTests {
     assertEvaluatesTo(
       evaluate(charLength(constant("1234"))),
       encodeValue(4L),
-      "charLength(\"1234\")"
+      "charLength(\"1234\")",
     )
     assertEvaluatesTo(
       evaluate(charLength(constant("abc123!@"))),
       encodeValue(8L),
-      "charLength(\"abc123!@\")"
+      "charLength(\"abc123!@\")",
     )
     assertEvaluatesTo(
       evaluate(charLength(constant("你好世界"))),
       encodeValue(4L),
-      "charLength(\"你好世界\")"
+      "charLength(\"你好世界\")",
     )
     assertEvaluatesTo(
       evaluate(charLength(constant("cafétéria"))),
       encodeValue(9L),
-      "charLength(\"cafétéria\")"
+      "charLength(\"cafétéria\")",
     )
     assertEvaluatesTo(
       evaluate(charLength(constant("абвгд"))),
       encodeValue(5L),
-      "charLength(\"абвгд\")"
+      "charLength(\"абвгд\")",
     )
     assertEvaluatesTo(
       evaluate(charLength(constant("¡Hola! ¿Cómo estás?"))),
       encodeValue(19L),
-      "charLength(\"¡Hola! ¿Cómo estás?\")"
+      "charLength(\"¡Hola! ¿Cómo estás?\")",
     )
     assertEvaluatesTo(
       evaluate(charLength(constant("☺"))),
       encodeValue(1L),
-      "charLength(\"☺\")"
+      "charLength(\"☺\")",
     ) // U+263A
   }
 
@@ -104,7 +104,7 @@ internal class CharLengthTests {
     assertEvaluatesTo(
       evaluate(charLength(constant("Hello😊"))),
       encodeValue(6L),
-      "charLength(\"Hello😊\")"
+      "charLength(\"Hello😊\")",
     )
   }
 
@@ -114,7 +114,7 @@ internal class CharLengthTests {
     assertEvaluatesTo(
       evaluate(charLength(constant("🍓🍑"))),
       encodeValue(2L),
-      "charLength(\"🍓🍑\")"
+      "charLength(\"🍓🍑\")",
     )
   }
 
@@ -135,7 +135,7 @@ internal class CharLengthTests {
     assertEvaluatesTo(
       evaluate(charLength(constant("\uD83C"))),
       encodeValue(1L),
-      "charLength(\"\\uD83C\") - lone high surrogate"
+      "charLength(\"\\uD83C\") - lone high surrogate",
     )
   }
 
@@ -145,7 +145,7 @@ internal class CharLengthTests {
     assertEvaluatesTo(
       evaluate(charLength(constant("\uDF53"))),
       encodeValue(1L),
-      "charLength(\"\\uDF53\") - lone low surrogate"
+      "charLength(\"\\uDF53\") - lone low surrogate",
     )
   }
 
@@ -155,7 +155,7 @@ internal class CharLengthTests {
     assertEvaluatesTo(
       evaluate(charLength(constant("\uDF53\uD83C"))),
       encodeValue(2L),
-      "charLength(\"\\uDF53\\uD83C\") - swapped surrogates"
+      "charLength(\"\\uDF53\\uD83C\") - swapped surrogates",
     )
   }
 
@@ -171,12 +171,12 @@ internal class CharLengthTests {
     assertEvaluatesTo(
       evaluate(charLength(constant(largeA))),
       encodeValue(1500L),
-      "charLength(largeA)"
+      "charLength(largeA)",
     )
     assertEvaluatesTo(
       evaluate(charLength(constant(largeAb))),
       encodeValue(3000L),
-      "charLength(largeAb)"
+      "charLength(largeAb)",
     )
   }
 }

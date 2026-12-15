@@ -43,7 +43,7 @@ import com.google.firebase.sql.Order
  * - The order and the range of the rows: [order], [limit], and [range].
  * - The columns of the rows, and their `null` values: [select] and [stripNulls].
  * - The type of the response, instead of a JSON array of rows: one object with [single] and
- * [maybeSingle], CSV with [csv], GeoJSON with [geojson], or the plan of the query with [explain].
+ *   [maybeSingle], CSV with [csv], GeoJSON with [geojson], or the plan of the query with [explain].
  * - How a mutation runs: [maxAffected].
  * - How the request is sent: [setHeader] and [noRetry].
  *
@@ -89,6 +89,7 @@ public interface TransformBuilder {
    * an update, a delete, or a function call with POST.
    *
    * **Example: get the values that the database filled in**
+   *
    * ```kotlin
    * @Serializable
    * data class NewProduct(val id: Long, @SerialName("created_at") val createdAt: String)
@@ -102,12 +103,14 @@ public interface TransformBuilder {
    *     .execute()
    *     .decodeSingle<NewProduct>()
    * ```
+   *
    * Response:
    * ```json
    * {"id": 11, "created_at": "2026-10-13T18:49:24.123456+00:00"}
    * ```
    *
    * **Example: update rows and return them with their category**
+   *
    * ```kotlin
    * val moved =
    *   sql
@@ -117,13 +120,14 @@ public interface TransformBuilder {
    *     .select("name, categories(name)")
    *     .execute()
    * ```
+   *
    * Response:
    * ```json
    * [{"name": "Cherry", "categories": {"name": "Berries"}}]
    * ```
    *
    * @param columns The columns to return, in the syntax of [QueryBuilder.select]. `*` (the default)
-   * returns every column.
+   *   returns every column.
    * @return A new builder that returns the rows, on which filters can still be added.
    */
   public fun select(columns: String = "*"): FilterBuilder
@@ -144,6 +148,7 @@ public interface TransformBuilder {
    * in `<referencedTable>.order`.
    *
    * **Example: sort by several columns**
+   *
    * ```kotlin
    * // order=price.desc,name.asc
    * val products =
@@ -157,6 +162,7 @@ public interface TransformBuilder {
    * ```
    *
    * **Example: put the `NULL` values first**
+   *
    * ```kotlin
    * // order=deleted_at.asc.nullsfirst: the products that are not deleted come first.
    * val products =
@@ -164,6 +170,7 @@ public interface TransformBuilder {
    * ```
    *
    * **Example: sort the rows of an embedded table**
+   *
    * ```kotlin
    * // order=name.asc&products.order=price.desc
    * val categories =
@@ -174,6 +181,7 @@ public interface TransformBuilder {
    *     .order("price", Order.DESCENDING, referencedTable = "products")
    *     .execute()
    * ```
+   *
    * Response:
    * ```json
    * [
@@ -185,19 +193,20 @@ public interface TransformBuilder {
    * ```
    *
    * @param column The column to sort by, or a path inside a JSON column, such as `details->>color`.
-   * With [referencedTable], a column of the embedded table.
+   *   With [referencedTable], a column of the embedded table.
    * @param order [Order.ASCENDING] (the default) or [Order.DESCENDING].
    * @param nullsFirst `true` to put the `NULL` values first, `false` to put them last, or `null`
-   * (the default) for the order of PostgreSQL: last in ascending order, first in descending order.
+   *   (the default) for the order of PostgreSQL: last in ascending order, first in descending
+   *   order.
    * @param referencedTable The embedded table whose rows to sort, as named in the `select` columns,
-   * or its alias. `null` (the default) sorts the top-level rows.
+   *   or its alias. `null` (the default) sorts the top-level rows.
    * @return A new builder with the sort key added.
    */
   public fun order(
     column: String,
     order: Order = Order.ASCENDING,
     nullsFirst: Boolean? = null,
-    referencedTable: String? = null
+    referencedTable: String? = null,
   ): TransformBuilder
 
   /**
@@ -215,12 +224,14 @@ public interface TransformBuilder {
    * PostgREST: `limit=<count>`, or `<referencedTable>.limit=<count>`.
    *
    * **Example: the five cheapest products**
+   *
    * ```kotlin
    * val cheapest =
    *   sql.from("products").select().order("price").limit(5).execute().decodeList<Product>()
    * ```
    *
    * **Example: at most three products in each category**
+   *
    * ```kotlin
    * val categories =
    *   sql
@@ -232,11 +243,11 @@ public interface TransformBuilder {
    *
    * @param count The maximum number of rows, `0` or more.
    * @param referencedTable The embedded table whose rows to limit, as named in the `select`
-   * columns, or its alias. `null` (the default) limits the top-level rows.
+   *   columns, or its alias. `null` (the default) limits the top-level rows.
    * @return A new builder with the limit set.
    * @throws IllegalArgumentException If [count] is negative.
    * @throws IllegalStateException If the request is an update or a delete, and [referencedTable] is
-   * `null`.
+   *   `null`.
    */
   public fun limit(count: Long, referencedTable: String? = null): TransformBuilder
 
@@ -257,6 +268,7 @@ public interface TransformBuilder {
    * `<referencedTable>.offset`.
    *
    * **Example: page through the products**
+   *
    * ```kotlin
    * val pageSize = 20L
    *
@@ -274,6 +286,7 @@ public interface TransformBuilder {
    * ```
    *
    * **Example: get a page and the total number of rows**
+   *
    * ```kotlin
    * val result =
    *   sql
@@ -289,12 +302,12 @@ public interface TransformBuilder {
    * @param from The position of the first row, from 0.
    * @param to The position of the last row, which is included. It must not be less than [from].
    * @param referencedTable The embedded table whose rows to return, as named in the `select`
-   * columns, or its alias. `null` (the default) applies the range to the top-level rows.
+   *   columns, or its alias. `null` (the default) applies the range to the top-level rows.
    * @return A new builder with the offset and the limit set.
    * @throws IllegalArgumentException If [from] is negative, if [to] is less than [from], or for
-   * `range(0, Long.MAX_VALUE)`, whose number of rows does not fit in a `Long`.
+   *   `range(0, Long.MAX_VALUE)`, whose number of rows does not fit in a `Long`.
    * @throws IllegalStateException If the request is an update or a delete, and [referencedTable] is
-   * `null`.
+   *   `null`.
    */
   public fun range(from: Long, to: Long, referencedTable: String? = null): TransformBuilder
 
@@ -304,18 +317,19 @@ public interface TransformBuilder {
    * Same as `range(range.first, range.last, referencedTable)`.
    *
    * **Example: the second page of 20 products**
+   *
    * ```kotlin
    * val page = sql.from("products").select().order("id").range(20L..39L).execute()
    * ```
    *
    * @param range The positions of the first and the last row, for example `0L..19L`.
    * @param referencedTable The embedded table whose rows to return, as named in the `select`
-   * columns, or its alias. `null` (the default) applies the range to the top-level rows.
+   *   columns, or its alias. `null` (the default) applies the range to the top-level rows.
    * @return A new builder with the offset and the limit set.
    * @throws IllegalArgumentException If [range] is empty, starts below 0, or is
-   * `0L..Long.MAX_VALUE`, whose number of rows does not fit in a `Long`.
+   *   `0L..Long.MAX_VALUE`, whose number of rows does not fit in a `Long`.
    * @throws IllegalStateException If the request is an update or a delete, and [referencedTable] is
-   * `null`.
+   *   `null`.
    */
   public fun range(range: LongRange, referencedTable: String? = null): TransformBuilder
 
@@ -333,6 +347,7 @@ public interface TransformBuilder {
    * PostgREST: `Accept: application/vnd.pgrst.object+json`
    *
    * **Example: read a product by its ID**
+   *
    * ```kotlin
    * val product =
    *   sql
@@ -343,12 +358,14 @@ public interface TransformBuilder {
    *     .execute()
    *     .decodeSingle<Product>()
    * ```
+   *
    * Response:
    * ```json
    * {"id": 1, "name": "Apple", "price": 1.5}
    * ```
    *
    * **Example: handle a missing row**
+   *
    * ```kotlin
    * try {
    *   val result = sql.from("products").select().eq("id", 99).single().execute()
@@ -359,7 +376,7 @@ public interface TransformBuilder {
    * ```
    *
    * @return A new builder that returns one object. It has no filter methods, so add the filters
-   * first.
+   *   first.
    */
   public fun single(): TransformBuilder
 
@@ -370,12 +387,12 @@ public interface TransformBuilder {
    * than one row, the request fails like with [single], with a `406` error with the code
    * `PGRST116`:
    * - On a read, the SDK asks for a JSON array and keeps its only element. For more than one row,
-   * [execute] throws a [FirebaseSqlException] with the status `406`, the code `PGRST116`, and the
-   * number of rows in its `details`. The server sends every row that matches, so filter on a unique
-   * column.
+   *   [execute] throws a [FirebaseSqlException] with the status `406`, the code `PGRST116`, and the
+   *   number of rows in its `details`. The server sends every row that matches, so filter on a
+   *   unique column.
    * - On an insert, an upsert, an update, a delete, or a function call with POST, the SDK asks
-   * PostgREST for one object, like [single]: PostgREST rolls back a mutation that affects more than
-   * one row, and the SDK turns the error for no row into the data `null`.
+   *   PostgREST for one object, like [single]: PostgREST rolls back a mutation that affects more
+   *   than one row, and the SDK turns the error for no row into the data `null`.
    *
    * Decode the response with `decodeSingleOrNull<T>()`, which returns `null` for the data `null`,
    * and also when the data cannot be decoded into `T`.
@@ -384,6 +401,7 @@ public interface TransformBuilder {
    * application/vnd.pgrst.object+json` otherwise.
    *
    * **Example: read a product that may not exist**
+   *
    * ```kotlin
    * val product =
    *   sql
@@ -395,12 +413,14 @@ public interface TransformBuilder {
    *     .decodeSingleOrNull<Product>()
    * if (product == null) println("No product 42")
    * ```
+   *
    * Response, when no row matches:
    * ```json
    * null
    * ```
    *
    * **Example: update a row that may not exist**
+   *
    * ```kotlin
    * val renamed =
    *   sql
@@ -414,7 +434,7 @@ public interface TransformBuilder {
    * ```
    *
    * @return A new builder that returns one object, or `null`. It has no filter methods, so add the
-   * filters first.
+   *   filters first.
    */
   public fun maybeSingle(): TransformBuilder
 
@@ -430,9 +450,11 @@ public interface TransformBuilder {
    * PostgREST: `Accept: text/csv`
    *
    * **Example: export the products as CSV**
+   *
    * ```kotlin
    * val csvText = sql.from("products").select("id, name").order("id").csv().execute().data
    * ```
+   *
    * Response:
    * ```text
    * id,name
@@ -442,7 +464,7 @@ public interface TransformBuilder {
    *
    * @return A new builder that returns CSV. It has no filter methods, so add the filters first.
    * @throws IllegalStateException If [stripNulls] was called earlier in the chain, because nulls
-   * are stripped only from JSON.
+   *   are stripped only from JSON.
    */
   public fun csv(): TransformBuilder
 
@@ -456,11 +478,13 @@ public interface TransformBuilder {
    * PostgREST: `Accept: application/geo+json`
    *
    * **Example: read the locations as GeoJSON**
+   *
    * ```kotlin
    * // Assumes: alter table products add column location geometry(Point, 4326);
    * val featureCollection =
    *   sql.from("products").select("id, name, location").geojson().execute().data
    * ```
+   *
    * Response:
    * ```json
    * {
@@ -498,6 +522,7 @@ public interface TransformBuilder {
    * options=<options>`, with the options joined by `|`, for example `options=analyze|verbose`.
    *
    * **Example: check how a filter runs**
+   *
    * ```kotlin
    * val result =
    *   sql
@@ -510,17 +535,17 @@ public interface TransformBuilder {
    * ```
    *
    * @param analyze Whether to run the query, and show its real run times and row counts. The query
-   * really runs, so an insert, an upsert, an update, or a delete is committed.
+   *   really runs, so an insert, an upsert, an update, or a delete is committed.
    * @param verbose Whether to show more details, such as the output columns of each step.
    * @param settings Whether to show the configuration parameters that affect the plan and differ
-   * from their defaults.
+   *   from their defaults.
    * @param buffers Whether to show the buffer usage.
    * @param wal Whether to show the write-ahead log records that the query generates. PostgreSQL
-   * requires [analyze] with it.
+   *   requires [analyze] with it.
    * @param format The format of the plan: [ExplainFormat.TEXT], the default, or
-   * [ExplainFormat.JSON].
+   *   [ExplainFormat.JSON].
    * @return A new builder that returns the plan. It has no filter methods, so add the filters
-   * first.
+   *   first.
    */
   public fun explain(
     analyze: Boolean = false,
@@ -528,7 +553,7 @@ public interface TransformBuilder {
     settings: Boolean = false,
     buffers: Boolean = false,
     wal: Boolean = false,
-    format: ExplainFormat = ExplainFormat.TEXT
+    format: ExplainFormat = ExplainFormat.TEXT,
   ): TransformBuilder
 
   /**
@@ -555,6 +580,7 @@ public interface TransformBuilder {
    * rejects the token before it runs the request.
    *
    * **Example: fail fast**
+   *
    * ```kotlin
    * val result = sql.from("products").select().noRetry().execute()
    * ```
@@ -574,6 +600,7 @@ public interface TransformBuilder {
    * application/vnd.pgrst.object+json;nulls=stripped` for one object.
    *
    * **Example: read the products without their `null` values**
+   *
    * ```kotlin
    * val products =
    *   sql
@@ -583,6 +610,7 @@ public interface TransformBuilder {
    *     .execute()
    *     .decodeList<Product>() // categoryId has a default value, so its key can be missing.
    * ```
+   *
    * Response:
    * ```json
    * [
@@ -593,7 +621,7 @@ public interface TransformBuilder {
    *
    * @return A new builder that strips the `null` values.
    * @throws IllegalStateException If the response format is CSV, that is if [csv] is the last
-   * format modifier called, because nulls are stripped only from JSON.
+   *   format modifier called, because nulls are stripped only from JSON.
    */
   public fun stripNulls(): TransformBuilder
 
@@ -617,6 +645,7 @@ public interface TransformBuilder {
    * PostgREST: `Prefer: handling=strict,max-affected=<count>`
    *
    * **Example: refuse to delete more rows than expected**
+   *
    * ```kotlin
    * try {
    *   sql.from("products").delete().eq("category_id", 3).maxAffected(10).execute()
@@ -648,6 +677,7 @@ public interface TransformBuilder {
    * with a space, makes [setHeader] throw an `IllegalArgumentException`.
    *
    * **Example: get the timestamps in another time zone**
+   *
    * ```kotlin
    * val products =
    *   sql
@@ -658,20 +688,20 @@ public interface TransformBuilder {
    * ```
    *
    * @param name The name of the header. It must not be one of the headers that the SDK reserves;
-   * see below.
+   *   see below.
    * @param value The value of the header.
    * @return A new builder with the header set.
    * @throws FirebaseSqlException With the category `CLIENT` and the code `RESERVED_HEADER` if
-   * [name] is, in any case, `Authorization`, a header that the SDK sets itself, or a header that
-   * Firebase reserves: the tokens (`x-firebase-auth-token` and `X-Firebase-AppCheck`), the schema
-   * (`Accept-Profile` and `Content-Profile`), the versions and the app ID (`x-goog-api-client`,
-   * `x-client-version`, and `x-firebase-gmpid`), `X-Retry-Count`, the routing headers
-   * (`x-firebase-sqlconnect-affinity` and `x-goog-request-params`), and the heartbeat headers
-   * (`x-firebase-client` and `x-firebase-client-log-type`). To choose the schema, use
-   * `ServiceConfig.schemaName`.
+   *   [name] is, in any case, `Authorization`, a header that the SDK sets itself, or a header that
+   *   Firebase reserves: the tokens (`x-firebase-auth-token` and `X-Firebase-AppCheck`), the schema
+   *   (`Accept-Profile` and `Content-Profile`), the versions and the app ID (`x-goog-api-client`,
+   *   `x-client-version`, and `x-firebase-gmpid`), `X-Retry-Count`, the routing headers
+   *   (`x-firebase-sqlconnect-affinity` and `x-goog-request-params`), and the heartbeat headers
+   *   (`x-firebase-client` and `x-firebase-client-log-type`). To choose the schema, use
+   *   `ServiceConfig.schemaName`.
    * @throws IllegalArgumentException If HTTP does not allow [name] or [value]: an empty name, a
-   * name with a space or a character outside visible ASCII, or a value with a line break or a
-   * character outside ASCII, such as an accented letter.
+   *   name with a space or a character outside visible ASCII, or a value with a line break or a
+   *   character outside ASCII, such as an accented letter.
    */
   public fun setHeader(name: String, value: String): TransformBuilder
 
@@ -687,19 +717,19 @@ public interface TransformBuilder {
    *
    * It throws when the request fails:
    * - The server answers with an HTTP error status: a [FirebaseSqlException] with the HTTP
-   * `status`, and the `code`, `message`, `details`, and `hint` of the server, for example the code
-   * `23505` for a duplicate key. Its `category` tells whether PostgREST or the Firebase SQL
-   * platform in front of it rejected the request.
+   *   `status`, and the `code`, `message`, `details`, and `hint` of the server, for example the
+   *   code `23505` for a duplicate key. Its `category` tells whether PostgREST or the Firebase SQL
+   *   platform in front of it rejected the request.
    * - The SDK detects an error in a successful response: a [FirebaseSqlException] for more than one
-   * row with [maybeSingle].
+   *   row with [maybeSingle].
    * - The `FirebaseSql` instance that created this builder is terminated, before the call or while
-   * the request runs: a [FirebaseSqlException] with the `category` `CLIENT` and the `code`
-   * `TERMINATED`, and no `status`.
+   *   the request runs: a [FirebaseSqlException] with the `category` `CLIENT` and the `code`
+   *   `TERMINATED`, and no `status`.
    * - No HTTP response arrives: the `IOException` of the network, for example an
-   * `UnknownHostException` when the device is offline, or an `InterruptedIOException` when an
-   * attempt times out.
+   *   `UnknownHostException` when the device is offline, or an `InterruptedIOException` when an
+   *   attempt times out.
    * - The Firebase Authentication token of the signed-in user cannot be retrieved: the error of
-   * Firebase Authentication, and the request is not sent.
+   *   Firebase Authentication, and the request is not sent.
    *
    * **Timeouts and retries.** Each attempt of the request can take at most 100 seconds, longer than
    * the 90 seconds after which the server cancels a request. An attempt that takes longer is
@@ -717,6 +747,7 @@ public interface TransformBuilder {
    * Each call sends a new request, so a builder can be executed more than once.
    *
    * **Example: handle the errors**
+   *
    * ```kotlin
    * try {
    *   val products =
@@ -732,6 +763,7 @@ public interface TransformBuilder {
    * ```
    *
    * **Example: give up after 5 seconds, retries included**
+   *
    * ```kotlin
    * val result = withTimeoutOrNull(5_000) { sql.from("products").select().execute() }
    * if (result == null) println("No result within 5 seconds")
@@ -739,14 +771,14 @@ public interface TransformBuilder {
    *
    * @return The response of the request.
    * @throws FirebaseSqlException When the server rejects the request, with its HTTP `status`; when
-   * the SDK detects an error in a successful response; or with the code `TERMINATED` when the
-   * `FirebaseSql` instance that created this builder was terminated before the call, or while the
-   * request runs.
+   *   the SDK detects an error in a successful response; or with the code `TERMINATED` when the
+   *   `FirebaseSql` instance that created this builder was terminated before the call, or while the
+   *   request runs.
    * @throws java.io.IOException When no HTTP response arrives, for example because the network is
-   * unreachable; an `InterruptedIOException` when an attempt times out.
+   *   unreachable; an `InterruptedIOException` when an attempt times out.
    * @throws IllegalArgumentException If the request cannot be built: a query parameter name that
-   * starts with `$`, such as a filter on a column whose name starts with `$`, which the server
-   * would ignore, or a `ServiceConfig.schemaName` that HTTP does not allow in a header.
+   *   starts with `$`, such as a filter on a column whose name starts with `$`, which the server
+   *   would ignore, or a `ServiceConfig.schemaName` that HTTP does not allow in a header.
    * @throws kotlin.coroutines.cancellation.CancellationException If the coroutine is cancelled.
    */
   public suspend fun execute(): OperationResult

@@ -21,6 +21,7 @@ import java.lang.reflect.Field
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
@@ -62,11 +63,11 @@ internal inline fun <reified T : Annotation> Field.getAnnotation() = getAnnotati
  *
  * @param minSize The minimum about of bytes the array should have before being sent down-stream
  * @param emitLeftOvers If the flow completes and there are bytes left over that don't meet the
- * [minSize], send them anyways.
+ *   [minSize], send them anyways.
  */
 internal fun Flow<ByteArray>.accumulateUntil(
   minSize: Int,
-  emitLeftOvers: Boolean = false
+  emitLeftOvers: Boolean = false,
 ): Flow<ByteArray> = flow {
   val remaining =
     fold(ByteArrayOutputStream()) { buffer, it ->
@@ -85,15 +86,19 @@ internal fun Flow<ByteArray>.accumulateUntil(
 }
 
 /**
- * Create a [Job] that is a child of the [currentCoroutineContext], if any.
+ * Create a [SupervisorJob] that is a child of the [currentCoroutineContext], if any.
  *
  * This is useful when you want a coroutine scope to be canceled when its parent scope is canceled,
- * and you don't have full control over the parent scope, but you don't want the cancellation of the
- * child to impact the parent.
+ * and you don't have full control over the parent scope, but you don't want the cancellation or the
+ * failure of the child to impact the parent.
  *
- * If the parent coroutine context does not have a job, an empty one will be created.
+ * A [SupervisorJob] doesn't propagate the failure of one of its children, so a scope that uses it
+ * needs an exception handler. Otherwise, the exception goes to the uncaught exception handler of
+ * the thread, which crashes an Android app.
+ *
+ * If the [currentCoroutineContext] does not have a job, the [SupervisorJob] has no parent.
  */
-internal suspend inline fun childJob() = Job(currentCoroutineContext()[Job] ?: Job())
+internal suspend inline fun childSupervisorJob() = SupervisorJob(currentCoroutineContext()[Job])
 
 /**
  * A constant value pointing to a cancelled [CoroutineScope].

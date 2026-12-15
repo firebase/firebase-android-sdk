@@ -362,16 +362,16 @@ class QueryCachingIntegrationTest : DataConnectIntegrationTestBase() {
    * performs the following steps within a property-based test:
    * 1. Inserts a row into a table with a randomly-generated `string1`.
    * 2. Executes a query to retrieve the newly-inserted row asserts its data and data source equal
-   * `string1` and [DataSource.SERVER], respectively.
+   *    `string1` and [DataSource.SERVER], respectively.
    * 3. Updates the row's string to `string2`.
    * 4. Executes the same query again asserts its data and data source equal
-   * [CreateQueryUpdateQueryTestConfig.query2String] and
-   * [CreateQueryUpdateQueryTestConfig.query2DataSource], respectively.
+   *    [CreateQueryUpdateQueryTestConfig.query2String] and
+   *    [CreateQueryUpdateQueryTestConfig.query2DataSource], respectively.
    *
    * @param cacheSettings The [CacheSettings] to use for the [FirebaseDataConnect] instance; this
-   * value is passed directly to [getInstance].
+   *   value is passed directly to [getInstance].
    * @param configBlock A lambda that configures a [CreateQueryUpdateQueryTestConfig.Builder]
-   * instance..
+   *   instance..
    */
   private fun executeCreateQueryUpdateQueryTest(
     cacheSettings: CacheSettings?,
@@ -382,12 +382,11 @@ class QueryCachingIntegrationTest : DataConnectIntegrationTestBase() {
     val fetchPolicy2Arb = Arb.of(null, FetchPolicy.PREFER_CACHE)
     val fetchPoliciesArb = Arb.pair(fetchPolicy1Arb, fetchPolicy2Arb)
     val stringsArb = alphanumericStringArb().distinctPair()
-    val stringsAndConfigArb =
-      stringsArb.map { (string1, string2) ->
-        val configBuilder = CreateQueryUpdateQueryTestConfig.Builder()
-        configBlock(configBuilder, ExecuteCreateQueryUpdateQueryTestStrings(string1, string2))
-        Triple(string1, string2, configBuilder.build())
-      }
+    val stringsAndConfigArb = stringsArb.map { (string1, string2) ->
+      val configBuilder = CreateQueryUpdateQueryTestConfig.Builder()
+      configBlock(configBuilder, ExecuteCreateQueryUpdateQueryTestStrings(string1, string2))
+      Triple(string1, string2, configBuilder.build())
+    }
 
     var connector = newCachingConnector(cacheSettings = cacheSettings)
 
@@ -410,7 +409,7 @@ class QueryCachingIntegrationTest : DataConnectIntegrationTestBase() {
             connector.dataConnect.suspendingClose()
             newCachingConnector(
               firebaseApp = connector.dataConnect.app,
-              cacheSettings = cacheSettings
+              cacheSettings = cacheSettings,
             )
           }
         }
@@ -424,18 +423,17 @@ class QueryCachingIntegrationTest : DataConnectIntegrationTestBase() {
 
   private fun newCachingConnector(
     cacheSettings: CacheSettings? = CacheSettings(maxAge = 1.hours),
-    firebaseApp: FirebaseApp? = null
+    firebaseApp: FirebaseApp? = null,
   ): CachingConnector {
     val connectorConfig = testConnectorConfig.copy(connector = CachingConnector.CONNECTOR_NAME)
 
-    val dataConnect =
-      dataConnectFactory.run {
-        if (firebaseApp === null) {
-          newInstance(connectorConfig, cacheSettings)
-        } else {
-          newInstance(firebaseApp, connectorConfig, cacheSettings)
-        }
+    val dataConnect = dataConnectFactory.run {
+      if (firebaseApp === null) {
+        newInstance(connectorConfig, cacheSettings)
+      } else {
+        newInstance(firebaseApp, connectorConfig, cacheSettings)
       }
+    }
 
     return CachingConnector(dataConnect)
   }
@@ -449,26 +447,27 @@ class QueryCachingIntegrationTest : DataConnectIntegrationTestBase() {
    *
    * @param T The raw data type being tested (e.g., [String], [Float]).
    * @param D The data type returned by single-item queries (e.g. [CachingConnector.Data.StringGet]
-   * ).
+   *   ).
    * @param DMany The data type returned by multi-item queries (e.g.
-   * [CachingConnector.Data.StringGetMany]).
+   *   [CachingConnector.Data.StringGetMany]).
    * @param valueArb An [Arb] that generates random values of type [T].
    * @param insertValue A function that inserts a value of type [T] with a given tag into the
-   * database and returns its [CachingConnector.Key].
+   *   database and returns its [CachingConnector.Key].
    * @param updateValue A function that updates the record associated with a [CachingConnector.Key]
-   * to a new value of type [T].
+   *   to a new value of type [T].
    * @param getValue A function that retrieves a single record by its [CachingConnector.Key] using
-   * the first "get by key" query operation.
+   *   the first "get by key" query operation.
    * @param getValue2 A function that retrieves a single record by its [CachingConnector.Key] using
-   * the second "get by key" query operation.
+   *   the second "get by key" query operation.
    * @param getValuesByTag A function that retrieves all records associated with a tag using the
-   * first "get by tag" query operation.
+   *   first "get by tag" query operation.
    * @param getValuesByTag2 A function that retrieves all records associated with a tag using the
-   * second "get by tag" query operation.
+   *   second "get by tag" query operation.
    * @param shouldBe An assertion function that verifies a [QueryResult] of type [D] matches the
-   * expected value of type [T] and came from the expected [DataSource].
+   *   expected value of type [T] and came from the expected [DataSource].
    * @param shouldBeMany An assertion function that verifies a [QueryResult] of type [DMany]
-   * contains the expected collection of values of type [T] and came from the expected [DataSource].
+   *   contains the expected collection of values of type [T] and came from the expected
+   *   [DataSource].
    */
   private fun <T, D, DMany> testNormalizedValue(
     valueArb: Arb<T>,
@@ -509,7 +508,7 @@ class QueryCachingIntegrationTest : DataConnectIntegrationTestBase() {
 
       suspend fun getAndVerifyValues(
         expectedValues: Collection<T>,
-        expectedDataSource: DataSource
+        expectedDataSource: DataSource,
       ) {
         val fetchPolicy = fetchPolicyArbFor(expectedDataSource).bind()
         val result = connector.getValuesByTag(tag, fetchPolicy)
@@ -518,7 +517,7 @@ class QueryCachingIntegrationTest : DataConnectIntegrationTestBase() {
 
       suspend fun getAndVerifyValues2(
         expectedValues: Collection<T>,
-        expectedDataSource: DataSource
+        expectedDataSource: DataSource,
       ) {
         val fetchPolicy = fetchPolicyArbFor(expectedDataSource).bind()
         val result = connector.getValuesByTag2(tag, fetchPolicy)
@@ -895,7 +894,7 @@ private fun mixedArb(
     floatListArb,
     booleanListArb,
     anyListArb,
-    ::MixedArbSample
+    ::MixedArbSample,
   )
 
 private fun maxAgeArb(): Arb<Duration> = Arb.duration((0.seconds)..Int.MAX_VALUE.seconds)

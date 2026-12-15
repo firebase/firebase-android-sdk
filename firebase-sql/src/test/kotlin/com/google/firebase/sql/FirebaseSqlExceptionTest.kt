@@ -38,7 +38,7 @@ class FirebaseSqlExceptionTest {
       FirebaseSqlException(
         "Test message",
         FirebaseSqlExceptionCategory.CLIENT,
-        cause = IllegalArgumentException("cause")
+        cause = IllegalArgumentException("cause"),
       )
 
     // Callers that handle the errors of every Firebase SDK in one place catch FirebaseException.
@@ -66,7 +66,7 @@ class FirebaseSqlExceptionTest {
         "Test message",
         FirebaseSqlExceptionCategory.PLATFORM,
         "UNAVAILABLE",
-        cause = cause
+        cause = cause,
       )
 
     assertThat(exception.category).isEqualTo(FirebaseSqlExceptionCategory.PLATFORM)
@@ -86,7 +86,7 @@ class FirebaseSqlExceptionTest {
         code = "PGRST205",
         status = 404,
         details = "Table not found",
-        hint = "Check schema"
+        hint = "Check schema",
       )
 
     assertThat(exception.message).isEqualTo("Postgrest error")
@@ -104,7 +104,7 @@ class FirebaseSqlExceptionTest {
       FirebaseSqlException(
         message = "HTTP 502: Bad Gateway",
         category = FirebaseSqlExceptionCategory.PLATFORM,
-        status = 502
+        status = 502,
       )
 
     assertThat(exception.status).isEqualTo(502)
@@ -123,7 +123,7 @@ class FirebaseSqlExceptionTest {
         category = FirebaseSqlExceptionCategory.POSTGREST,
         code = "XX000",
         status = 500,
-        cause = cause
+        cause = cause,
       )
 
     assertThat(exception.status).isEqualTo(500)

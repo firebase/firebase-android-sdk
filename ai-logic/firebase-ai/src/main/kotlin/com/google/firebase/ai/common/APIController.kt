@@ -102,7 +102,7 @@ internal val JSON = Json {
  * This class handles making HTTP requests to the API and streaming the responses back.
  *
  * @param httpEngine The HTTP client engine to be used for making requests. Defaults to CIO engine.
- * Exposed primarily for DI in tests.
+ *   Exposed primarily for DI in tests.
  * @property key The API key used for authentication.
  * @property model The model to use for generation.
  * @property apiClient The value to pass in the `x-goog-api-client` header.
@@ -120,7 +120,7 @@ internal constructor(
   private val appVersion: Int = 0,
   private val googleAppId: String,
   private val headerProvider: HeaderProvider?,
-  private val backend: GenerativeBackend? = null
+  private val backend: GenerativeBackend? = null,
 ) {
 
   constructor(
@@ -141,7 +141,7 @@ internal constructor(
     getVersionNumber(firebaseApp),
     firebaseApp.options.applicationId,
     headerProvider,
-    backend
+    backend,
   )
 
   private val model = fullModelName(model)
@@ -184,7 +184,7 @@ internal constructor(
 
   suspend fun templateGenerateContent(
     templateId: String,
-    request: TemplateGenerateContentRequest
+    request: TemplateGenerateContentRequest,
   ): GenerateContentResponse.Internal =
     try {
       client
@@ -203,7 +203,7 @@ internal constructor(
 
   fun templateGenerateContentStream(
     templateId: String,
-    request: TemplateGenerateContentRequest
+    request: TemplateGenerateContentRequest,
   ): Flow<GenerateContentResponse.Internal> =
     client
       .postStream<GenerateContentResponse.Internal>(
@@ -273,6 +273,7 @@ internal constructor(
       header("X-Firebase-AppVersion", appVersion)
     }
   }
+
   private fun HttpRequestBuilder.applyCommonConfiguration(request: Request) {
     when (request) {
       is GenerateContentRequest -> setBody<GenerateContentRequest>(request)
@@ -366,7 +367,7 @@ internal constructor(
         try {
           firebaseApp.applicationContext.packageManager.getPackageInfo(
             packageName,
-            PackageManager.GET_SIGNATURES
+            PackageManager.GET_SIGNATURES,
           )
         } catch (e: PackageManager.NameNotFoundException) {
           Log.d(TAG, "PackageManager couldn't find the package \"$packageName\"")
@@ -376,7 +377,7 @@ internal constructor(
       if (signatures.size > 1) {
         Log.d(
           TAG,
-          "Multiple certificates found. On Android < P, certificate order is non-deterministic; an rotated/old cert may be used."
+          "Multiple certificates found. On Android < P, certificate order is non-deterministic; an rotated/old cert may be used.",
         )
       }
       return signatures.firstOrNull()
@@ -385,7 +386,7 @@ internal constructor(
       try {
         firebaseApp.applicationContext.packageManager.getPackageInfo(
           packageName,
-          PackageManager.GET_SIGNING_CERTIFICATES
+          PackageManager.GET_SIGNING_CERTIFICATES,
         )
       } catch (e: PackageManager.NameNotFoundException) {
         Log.d(TAG, "PackageManager couldn't find the package \"$packageName\"")

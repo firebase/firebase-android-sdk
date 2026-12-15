@@ -43,6 +43,7 @@ public class HarmSeverity private constructor(public val ordinal: Int) {
         else -> HarmSeverity.UNKNOWN
       }
   }
+
   public companion object {
     /** A new and not yet supported value. */
     @JvmField public val UNKNOWN: HarmSeverity = HarmSeverity(0)

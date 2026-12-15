@@ -65,7 +65,7 @@ internal class SqlTestService(val serviceId: String, val location: String) {
       val arguments = InstrumentationRegistry.getArguments()
       return SqlTestService(
         serviceId = requireProperty("targetServiceId", arguments.getString("targetServiceId")),
-        location = requireProperty("targetLocation", arguments.getString("targetLocation"))
+        location = requireProperty("targetLocation", arguments.getString("targetLocation")),
       )
     }
 

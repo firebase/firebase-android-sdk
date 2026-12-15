@@ -86,12 +86,14 @@ internal sealed interface AtomicReferenceUpdateResult<out T, out R> {
 
   object NotUpdated : AtomicReferenceUpdateResult<Nothing, Nothing> {
     override val updated = false
+
     override fun toString() = "NoChange"
   }
 
   class Updated<out T, out R>(val oldValue: T, val newValue: R) :
     AtomicReferenceUpdateResult<T, R> {
     override val updated = true
+
     override fun toString() = "Updated"
   }
 }

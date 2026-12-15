@@ -173,7 +173,7 @@ class SQLiteArbsUnitTest {
     val propTestConfig =
       PropTestConfig(
         iterations = 1000,
-        edgeConfig = EdgeConfig(edgecasesGenerationProbability = 0.5)
+        edgeConfig = EdgeConfig(edgecasesGenerationProbability = 0.5),
       )
   }
 }

@@ -43,7 +43,7 @@ fun createRemoteConfig(
   getHandler: ConfigGetParameterHandler,
   frcSharedPrefs: ConfigSharedPrefsClient,
   realtimeHandler: ConfigRealtimeHandler,
-  rolloutsStateSubscriptionsHandler: RolloutsStateSubscriptionsHandler
+  rolloutsStateSubscriptionsHandler: RolloutsStateSubscriptionsHandler,
 ): FirebaseRemoteConfig {
   return FirebaseRemoteConfig(
     context,
@@ -58,6 +58,6 @@ fun createRemoteConfig(
     getHandler,
     frcSharedPrefs,
     realtimeHandler,
-    rolloutsStateSubscriptionsHandler
+    rolloutsStateSubscriptionsHandler,
   )
 }

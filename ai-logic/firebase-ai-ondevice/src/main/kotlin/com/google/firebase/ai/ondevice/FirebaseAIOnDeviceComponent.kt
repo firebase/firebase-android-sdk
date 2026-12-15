@@ -30,7 +30,7 @@ internal class FirebaseAIOnDeviceComponent : FirebaseAIOnDeviceGenerativeModelFa
 
   @Deprecated(
     "Use newGenerativeModel(GenerationConfig?) instead",
-    replaceWith = ReplaceWith("newGenerativeModel(null)")
+    replaceWith = ReplaceWith("newGenerativeModel(null)"),
   )
   override fun newGenerativeModel(): GenerativeModel = newGenerativeModel(null)
 

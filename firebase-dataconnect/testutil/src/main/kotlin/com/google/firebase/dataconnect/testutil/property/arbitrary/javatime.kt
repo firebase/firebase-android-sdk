@@ -156,7 +156,7 @@ private fun Instant.toFdcFieldRegex(): Regex {
 data class Nanoseconds(
   val nanoseconds: Int,
   val string: String,
-  val digitCounts: JavaTimeArbs.NanosecondComponents
+  val digitCounts: JavaTimeArbs.NanosecondComponents,
 )
 
 sealed interface TimeOffset {
@@ -291,7 +291,7 @@ object JavaTimeArbs {
         } else {
           TimeOffset.HhMm.forSeconds(
             numSecondsBelowMaxEpochSecond.toInt(),
-            TimeOffset.HhMm.Sign.Negative
+            TimeOffset.HhMm.Sign.Negative,
           )
         }
 
@@ -306,7 +306,7 @@ object JavaTimeArbs {
         } else {
           TimeOffset.HhMm.forSeconds(
             numSecondsAboveMinEpochSecond.toInt(),
-            TimeOffset.HhMm.Sign.Positive
+            TimeOffset.HhMm.Sign.Positive,
           )
         }
 
@@ -321,7 +321,7 @@ object JavaTimeArbs {
             minute,
             second,
             nanosecond?.nanoseconds ?: 0,
-            timeOffset.zoneOffset
+            timeOffset.zoneOffset,
           )
           .toInstant()
 
@@ -378,9 +378,9 @@ object JavaTimeArbs {
     max: TimeOffset.HhMm?,
   ): Arb<TimeOffset> = Arb.choice(timeOffsetUtc(), timeOffsetHhMm(min = min, max = max))
 
-  fun timeOffsetUtc(
-    case: Arb<TimeOffset.Utc.Case> = Arb.enum(),
-  ): Arb<TimeOffset.Utc> = arbitrary { TimeOffset.Utc(case.bind()) }
+  fun timeOffsetUtc(case: Arb<TimeOffset.Utc.Case> = Arb.enum()): Arb<TimeOffset.Utc> = arbitrary {
+    TimeOffset.Utc(case.bind())
+  }
 
   fun timeOffsetHhMm(
     sign: Arb<TimeOffset.HhMm.Sign> = Arb.enum(),
@@ -470,7 +470,7 @@ object JavaTimeArbs {
               "internal error qbdgapmye2: " +
                 "failed to parse nanosecondsStringTrimmed as an int: " +
                 "\"$nanosecondsStringTrimmed\" (digitCounts=$digitCounts)",
-              exception
+              exception,
             )
           }
           toIntResult.getOrThrow()

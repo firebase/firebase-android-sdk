@@ -32,6 +32,7 @@ package com.google.firebase.sql
  * reject a change of more rows than expected.
  *
  * **Example: choose the operator at run time**
+ *
  * ```kotlin
  * val includeTwo = true
  * val operator = if (includeTwo) FilterOperator.LTE else FilterOperator.LT
@@ -40,6 +41,7 @@ package com.google.firebase.sql
  * ```
  *
  * **Example: names that match one of several regular expressions**
+ *
  * ```kotlin
  * // PostgREST: name=match(any).{^Kiwi,^Mango}
  * val products =

@@ -13,11 +13,45 @@
 # limitations under the License.
 
 import click
-import github
 import os
+import re
+import requests
 
 from fireci import gradle
 from fireci import ci_command
+
+_GITHUB_API_URL = 'https://api.github.com'
+_GITHUB_API_VERSION = '2022-11-28'
+_REQUEST_TIMEOUT_SECONDS = 30
+_REPO_NAME_PATTERN = re.compile(r'^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$')
+
+
+def _post_pr_comment(auth_token: str, repo_name: str, issue_number: int,
+                     body: str) -> None:
+  """Posts a comment to the specified GitHub pull request or issue."""
+  if not auth_token or '\r' in auth_token or '\n' in auth_token:
+    raise ValueError('Invalid GitHub auth token.')
+  if not _REPO_NAME_PATTERN.fullmatch(repo_name):
+    raise ValueError(f'Invalid GitHub repository name: {repo_name!r}')
+  owner, repo = repo_name.split('/', 1)
+  if owner in ('.', '..') or repo in ('.', '..'):
+    raise ValueError(f'Invalid GitHub repository name: {repo_name!r}')
+  if type(issue_number) is not int or issue_number <= 0:
+    raise ValueError(f'Invalid issue number: {issue_number}')
+
+  url = f'{_GITHUB_API_URL}/repos/{repo_name}/issues/{issue_number}/comments'
+  headers = {
+      'Authorization': f'Bearer {auth_token}',
+      'Accept': 'application/vnd.github+json',
+      'X-GitHub-Api-Version': _GITHUB_API_VERSION,
+  }
+  response = requests.post(
+      url,
+      headers=headers,
+      json={'body': body},
+      timeout=_REQUEST_TIMEOUT_SECONDS,
+  )
+  response.raise_for_status()
 
 
 @click.option('--issue_number', 'issue_number', required=True)
@@ -50,8 +84,5 @@ def api_information(auth_token, repo_name, issue_number):
     comment_string += ('Please update the api.txt files for the subprojects being affected by this change '
                        'by running ./gradlew ${subproject}:generateApiTxtFile. Also perform a major/minor bump accordingly.\n')
     # Comment to github.
-    github_client = github.Github(auth_token)
-    repo = github_client.get_repo(repo_name)
-    pr = repo.get_pull(int(issue_number))
-    pr.create_issue_comment(comment_string)
+    _post_pr_comment(auth_token, repo_name, int(issue_number), comment_string)
     exit(1)

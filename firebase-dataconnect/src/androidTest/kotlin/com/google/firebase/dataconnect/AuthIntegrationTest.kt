@@ -364,7 +364,7 @@ private fun getFirebaseAuth(app: FirebaseApp): FirebaseAuth =
 
 private suspend inline fun <T> signIn(
   dataConnect: FirebaseDataConnect,
-  signIn: FirebaseAuth.() -> T
+  signIn: FirebaseAuth.() -> T,
 ): T {
   dataConnect.awaitAuthReady()
   val auth = getFirebaseAuth(dataConnect.app)
