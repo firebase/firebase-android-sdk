@@ -290,4 +290,210 @@ internal class LiveServerMessageTests {
     VoiceActivityType.ACTIVITY_END.toString() shouldBe "VoiceActivityType(ACTIVITY_END)"
     VoiceActivityType.UNKNOWN.toString() shouldBe "VoiceActivityType(TYPE_UNSPECIFIED)"
   }
+
+  // ===== LiveServerMessage UsageMetadata Deserialization Tests =====
+
+  @Test
+  fun `LiveServerContent parses Agent Platform usageMetadata with candidatesTokenCount`() {
+    val json =
+      """
+      {
+        "serverContent": {
+          "modelTurn": null,
+          "interrupted": false,
+          "turnComplete": true
+        },
+        "usageMetadata": {
+          "promptTokenCount": 6,
+          "candidatesTokenCount": 22,
+          "totalTokenCount": 28,
+          "thoughtsTokenCount": 4,
+          "promptTokensDetails": [
+            {"modality": "TEXT", "tokenCount": 6}
+          ],
+          "candidatesTokensDetails": [
+            {"modality": "AUDIO", "tokenCount": 22}
+          ]
+        }
+      }
+      """
+        .trimIndent()
+
+    val message = JSON.decodeFromString<InternalLiveServerMessage>(json).toPublic()
+
+    message.shouldBeInstanceOf<LiveServerContent>()
+    message.turnComplete shouldBe true
+    val usage = message.usageMetadata.shouldNotBeNull()
+    usage.promptTokenCount shouldBe 6
+    usage.candidatesTokenCount shouldBe 22
+    usage.totalTokenCount shouldBe 28
+    usage.thoughtsTokenCount shouldBe 4
+    usage.promptTokensDetails.size shouldBe 1
+    usage.promptTokensDetails[0].modality shouldBe ContentModality.TEXT
+    usage.promptTokensDetails[0].tokenCount shouldBe 6
+    usage.candidatesTokensDetails.size shouldBe 1
+    usage.candidatesTokensDetails[0].modality shouldBe ContentModality.AUDIO
+    usage.candidatesTokensDetails[0].tokenCount shouldBe 22
+  }
+
+  @Test
+  fun `LiveServerContent normalizes Gemini Developer API responseTokenCount and responseTokensDetails`() {
+    val json =
+      """
+      {
+        "serverContent": {
+          "turnComplete": true
+        },
+        "usageMetadata": {
+          "promptTokenCount": 1120,
+          "responseTokenCount": 31,
+          "totalTokenCount": 1151,
+          "thoughtsTokenCount": 29,
+          "promptTokensDetails": [
+            {"modality": "TEXT", "tokenCount": 1120}
+          ],
+          "responseTokensDetails": [
+            {"modality": "AUDIO", "tokenCount": 31}
+          ]
+        }
+      }
+      """
+        .trimIndent()
+
+    val message = JSON.decodeFromString<InternalLiveServerMessage>(json).toPublic()
+
+    message.shouldBeInstanceOf<LiveServerContent>()
+    val usage = message.usageMetadata.shouldNotBeNull()
+    usage.promptTokenCount shouldBe 1120
+    usage.candidatesTokenCount shouldBe 31
+    usage.totalTokenCount shouldBe 1151
+    usage.thoughtsTokenCount shouldBe 29
+    usage.candidatesTokensDetails.size shouldBe 1
+    usage.candidatesTokensDetails[0].modality shouldBe ContentModality.AUDIO
+    usage.candidatesTokensDetails[0].tokenCount shouldBe 31
+  }
+
+  @Test
+  fun `Standalone usageMetadata frame returns LiveServerUnknownMessage with usageMetadata`() {
+    val json =
+      """
+      {
+        "usageMetadata": {
+          "promptTokenCount": 120,
+          "responseTokenCount": 95,
+          "totalTokenCount": 215
+        }
+      }
+      """
+        .trimIndent()
+
+    val message = JSON.decodeFromString<InternalLiveServerMessage>(json).toPublic()
+
+    message.shouldBeInstanceOf<LiveServerUnknownMessage>()
+    val usage = message.usageMetadata.shouldNotBeNull()
+    usage.promptTokenCount shouldBe 120
+    usage.candidatesTokenCount shouldBe 95
+    usage.totalTokenCount shouldBe 215
+  }
+
+  @Test
+  fun `LiveServerMessage omits usageMetadata cleanly when absent or null`() {
+    val absentJson = """{"serverContent": {"turnComplete": false}}"""
+    val nullJson = """{"serverContent": {"turnComplete": true}, "usageMetadata": null}"""
+
+    JSON.decodeFromString<InternalLiveServerMessage>(absentJson)
+      .toPublic()
+      .usageMetadata
+      .shouldBeNull()
+    JSON.decodeFromString<InternalLiveServerMessage>(nullJson)
+      .toPublic()
+      .usageMetadata
+      .shouldBeNull()
+    LiveServerSetupComplete.usageMetadata.shouldBeNull()
+  }
+
+  @Test
+  fun `LiveServerVoiceActivity and LiveServerToolCall preserve top-level usageMetadata`() {
+    val voiceJson =
+      """
+      {
+        "voiceActivity": {"type": "ACTIVITY_END", "audioOffset": "1.25s"},
+        "usageMetadata": {"promptTokenCount": 10, "totalTokenCount": 10}
+      }
+      """
+        .trimIndent()
+
+    val message = JSON.decodeFromString<InternalLiveServerMessage>(voiceJson).toPublic()
+    message.shouldBeInstanceOf<LiveServerVoiceActivity>()
+    val usage = message.usageMetadata.shouldNotBeNull()
+    usage.promptTokenCount shouldBe 10
+    usage.totalTokenCount shouldBe 10
+
+    val toolCallJson =
+      """
+      {
+        "toolCall": {
+          "functionCalls": [{"name": "getWeather", "args": {}, "id": "call-1"}]
+        },
+        "usageMetadata": {"promptTokenCount": 14, "responseTokenCount": 8, "totalTokenCount": 22}
+      }
+      """
+        .trimIndent()
+
+    val toolCallMessage = JSON.decodeFromString<InternalLiveServerMessage>(toolCallJson).toPublic()
+    toolCallMessage.shouldBeInstanceOf<LiveServerToolCall>()
+    val toolUsage = toolCallMessage.usageMetadata.shouldNotBeNull()
+    toolUsage.promptTokenCount shouldBe 14
+    toolUsage.candidatesTokenCount shouldBe 8
+    toolUsage.totalTokenCount shouldBe 22
+  }
+
+  @Test
+  fun `UsageMetadata handles explicit null vs zero candidatesTokenCount fallback`() {
+    val explicitNullJson =
+      """
+      {
+        "serverContent": {"turnComplete": true},
+        "usageMetadata": {
+          "promptTokenCount": 10,
+          "candidatesTokenCount": null,
+          "responseTokenCount": 31,
+          "candidatesTokensDetails": null,
+          "responseTokensDetails": [{"modality": "AUDIO", "tokenCount": 31}],
+          "totalTokenCount": 41
+        }
+      }
+      """
+        .trimIndent()
+
+    val nullFallback =
+      JSON.decodeFromString<InternalLiveServerMessage>(explicitNullJson)
+        .toPublic()
+        .usageMetadata
+        .shouldNotBeNull()
+    nullFallback.candidatesTokenCount shouldBe 31
+    nullFallback.candidatesTokensDetails.size shouldBe 1
+    nullFallback.candidatesTokensDetails[0].modality shouldBe ContentModality.AUDIO
+
+    val explicitZeroJson =
+      """
+      {
+        "serverContent": {"turnComplete": true},
+        "usageMetadata": {
+          "promptTokenCount": 10,
+          "candidatesTokenCount": 0,
+          "responseTokenCount": 31,
+          "totalTokenCount": 10
+        }
+      }
+      """
+        .trimIndent()
+
+    val zeroPreserved =
+      JSON.decodeFromString<InternalLiveServerMessage>(explicitZeroJson)
+        .toPublic()
+        .usageMetadata
+        .shouldNotBeNull()
+    zeroPreserved.candidatesTokenCount shouldBe 0
+  }
 }
