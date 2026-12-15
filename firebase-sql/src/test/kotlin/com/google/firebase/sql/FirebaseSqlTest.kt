@@ -28,6 +28,7 @@ import com.google.firebase.inject.Deferred
 import com.google.firebase.platforminfo.UserAgentPublisher
 import com.google.firebase.sql.builders.OperationBuilderImpl
 import com.google.firebase.sql.core.QueryRequest
+import com.google.firebase.sql.core.RESERVED_HEADERS
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -694,7 +695,10 @@ class FirebaseSqlTest {
         "X-Goog-Request-Params",
         "x-firebase-client",
         "X-Firebase-Client-Log-Type",
+        "X-Firebase-Auth-Impersonate",
       )
+    // The list above covers every reserved header.
+    assertThat(reservedHeaders.map { it.lowercase() }).containsExactlyElementsIn(RESERVED_HEADERS)
     val fsql = component.get(config())
 
     for (name in reservedHeaders) {

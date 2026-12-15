@@ -510,10 +510,11 @@ internal fun terminatedError(): FirebaseSqlException =
 
 /**
  * The headers that the SDK reserves, in lowercase: the headers that it sets itself,
- * `Authorization`, which the server also reads as a credential, and the routing and heartbeat
- * headers that Firebase reserves. A developer cannot set them, so that the tokens and the schema of
- * a request always come from the app and the config, the server records the real versions and app
- * ID, and a request reaches the service of its URL.
+ * `Authorization`, which the server also reads as a credential, `X-Firebase-Auth-Impersonate`, with
+ * which the Admin SDKs run a request as another user, and the routing and heartbeat headers that
+ * Firebase reserves. A developer cannot set them, so that the tokens and the schema of a request
+ * always come from the app and the config, the server records the real versions and app ID, and a
+ * request reaches the service of its URL.
  */
 internal val RESERVED_HEADERS: Set<String> =
   setOf(
@@ -521,6 +522,9 @@ internal val RESERVED_HEADERS: Set<String> =
     // The server rejects a request that has both this header and the token of a signed-in user,
     // and reads an OAuth token in it as an administrator.
     "authorization",
+    // Only the Admin SDKs set it, to run a request as another user; the server rejects it from
+    // other callers.
+    "x-firebase-auth-impersonate",
     "x-firebase-appcheck",
     "x-goog-api-client",
     "x-client-version",

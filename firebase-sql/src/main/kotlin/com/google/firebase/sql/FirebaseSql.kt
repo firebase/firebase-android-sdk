@@ -186,13 +186,14 @@ public interface FirebaseSql {
    * }
    * ```
    *
-   * @param headers The custom headers, by name. `Authorization`, the headers that the SDK sets
-   *   itself, and the headers that Firebase reserves are not allowed, in any case: the tokens
-   *   (`x-firebase-auth-token` and `X-Firebase-AppCheck`), the schema (`Accept-Profile` and
-   *   `Content-Profile`), the versions and the app ID (`x-goog-api-client`, `x-client-version`, and
-   *   `x-firebase-gmpid`), `X-Retry-Count`, the routing headers (`x-firebase-sqlconnect-affinity`
-   *   and `x-goog-request-params`), and the heartbeat headers (`x-firebase-client` and
-   *   `x-firebase-client-log-type`). Choose the schema with [ServiceConfig.schemaName].
+   * @param headers The custom headers, by name. `Authorization`, `X-Firebase-Auth-Impersonate`, the
+   *   headers that the SDK sets itself, and the headers that Firebase reserves are not allowed, in
+   *   any case: the tokens (`x-firebase-auth-token` and `X-Firebase-AppCheck`), the schema
+   *   (`Accept-Profile` and `Content-Profile`), the versions and the app ID (`x-goog-api-client`,
+   *   `x-client-version`, and `x-firebase-gmpid`), `X-Retry-Count`, the routing headers
+   *   (`x-firebase-sqlconnect-affinity` and `x-goog-request-params`), and the heartbeat headers
+   *   (`x-firebase-client` and `x-firebase-client-log-type`). Choose the schema with
+   *   [ServiceConfig.schemaName].
    * @throws FirebaseSqlException With the category `CLIENT` and the code `TERMINATED` if this
    *   instance is terminated; with the code `RESERVED_HEADER` if [headers] has a header that the
    *   SDK reserves, whether or not the settings are frozen; or with the code `ALREADY_INITIALIZED`

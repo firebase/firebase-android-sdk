@@ -24,6 +24,7 @@ import com.google.firebase.sql.FirebaseSqlException
 import com.google.firebase.sql.FirebaseSqlExceptionCategory
 import com.google.firebase.sql.Order
 import com.google.firebase.sql.core.NetworkResponse
+import com.google.firebase.sql.core.RESERVED_HEADERS
 import java.io.IOException
 import java.lang.reflect.Modifier
 import kotlinx.coroutines.runBlocking
@@ -419,7 +420,7 @@ class TransformBuilderTest {
   fun setHeaderRejectsTheReservedHeaders() {
     // The tokens, the telemetry headers, and the schema headers are reserved, so a request always
     // carries the tokens of the app and the schema of the config. So are the routing and heartbeat
-    // headers, which the SDK does not send.
+    // headers, which the SDK does not send, and the impersonation header of the Admin SDKs.
     val reservedHeaders =
       listOf(
         "x-firebase-auth-token",
@@ -435,7 +436,10 @@ class TransformBuilderTest {
         "x-goog-request-params",
         "X-Firebase-Client",
         "x-firebase-client-log-type",
+        "x-firebase-auth-impersonate",
       )
+    // The list above covers every reserved header.
+    assertThat(reservedHeaders.map { it.lowercase() }).containsExactlyElementsIn(RESERVED_HEADERS)
 
     for (name in reservedHeaders) {
       val error =

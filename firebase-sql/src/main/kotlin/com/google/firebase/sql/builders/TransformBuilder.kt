@@ -692,13 +692,13 @@ public interface TransformBuilder {
    * @param value The value of the header.
    * @return A new builder with the header set.
    * @throws FirebaseSqlException With the category `CLIENT` and the code `RESERVED_HEADER` if
-   *   [name] is, in any case, `Authorization`, a header that the SDK sets itself, or a header that
-   *   Firebase reserves: the tokens (`x-firebase-auth-token` and `X-Firebase-AppCheck`), the schema
-   *   (`Accept-Profile` and `Content-Profile`), the versions and the app ID (`x-goog-api-client`,
-   *   `x-client-version`, and `x-firebase-gmpid`), `X-Retry-Count`, the routing headers
-   *   (`x-firebase-sqlconnect-affinity` and `x-goog-request-params`), and the heartbeat headers
-   *   (`x-firebase-client` and `x-firebase-client-log-type`). To choose the schema, use
-   *   `ServiceConfig.schemaName`.
+   *   [name] is, in any case, `Authorization`, `X-Firebase-Auth-Impersonate`, a header that the SDK
+   *   sets itself, or a header that Firebase reserves: the tokens (`x-firebase-auth-token` and
+   *   `X-Firebase-AppCheck`), the schema (`Accept-Profile` and `Content-Profile`), the versions and
+   *   the app ID (`x-goog-api-client`, `x-client-version`, and `x-firebase-gmpid`),
+   *   `X-Retry-Count`, the routing headers (`x-firebase-sqlconnect-affinity` and
+   *   `x-goog-request-params`), and the heartbeat headers (`x-firebase-client` and
+   *   `x-firebase-client-log-type`). To choose the schema, use `ServiceConfig.schemaName`.
    * @throws IllegalArgumentException If HTTP does not allow [name] or [value]: an empty name, a
    *   name with a space or a character outside visible ASCII, or a value with a line break or a
    *   character outside ASCII, such as an accented letter.
