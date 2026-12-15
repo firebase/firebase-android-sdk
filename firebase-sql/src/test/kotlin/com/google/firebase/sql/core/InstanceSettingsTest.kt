@@ -18,18 +18,24 @@ package com.google.firebase.sql.core
 
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
-import com.google.firebase.sql.FirebaseSqlMutationException
+import com.google.firebase.sql.FirebaseSqlException
+import com.google.firebase.sql.FirebaseSqlExceptionCategory
 import java.util.concurrent.Callable
 import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.Executors
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /**
  * Tests that [InstanceSettings] compares and changes a setting in one step, so that the settings of
  * an instance never change once it is in use. `FirebaseSqlTest` tests `setHeaders()` through the
  * public API.
  */
+// Robolectric, because the error of a frozen setting is a FirebaseException, which uses the
+// Android framework.
+@RunWith(RobolectricTestRunner::class)
 class InstanceSettingsTest {
 
   @Test
@@ -57,7 +63,7 @@ class InstanceSettingsTest {
               try {
                 settings.setHeaders(CUSTOM)
                 true
-              } catch (e: FirebaseSqlMutationException) {
+              } catch (e: FirebaseSqlException) {
                 false
               }
             }
@@ -79,9 +85,11 @@ class InstanceSettingsTest {
     val settings = InstanceSettings()
     settings.freeze()
 
-    val error =
-      assertThrows(FirebaseSqlMutationException::class.java) { settings.setHeaders(CUSTOM) }
+    val error = assertThrows(FirebaseSqlException::class.java) { settings.setHeaders(CUSTOM) }
 
+    assertThat(error.category).isEqualTo(FirebaseSqlExceptionCategory.CLIENT)
+    assertThat(error.code).isEqualTo("ALREADY_INITIALIZED")
+    assertThat(error.status).isNull()
     assertThat(error).hasMessageThat().contains("setHeaders()")
     assertThat(error).hasMessageThat().contains("setHeader()")
   }

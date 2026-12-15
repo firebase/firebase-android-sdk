@@ -170,10 +170,6 @@ package com.google.firebase.sql {
     method public static inline <reified T> com.google.firebase.sql.builders.FilterBuilder rpc(com.google.firebase.sql.FirebaseSql, String functionName, T params, com.google.firebase.sql.RpcMethod method = RpcMethod.POST, com.google.firebase.sql.Count? count = null);
   }
 
-  public final class FirebaseSqlMutationException extends java.lang.IllegalStateException {
-    ctor public FirebaseSqlMutationException(String message);
-  }
-
   public final class OperationResult {
     method public Long? countOrNull();
     method public inline <reified T> T decodeAs();
@@ -198,12 +194,6 @@ package com.google.firebase.sql {
   public enum Order {
     enum_constant public static final com.google.firebase.sql.Order ASCENDING;
     enum_constant public static final com.google.firebase.sql.Order DESCENDING;
-  }
-
-  public final class ReservedHeaderException extends java.lang.IllegalArgumentException {
-    ctor public ReservedHeaderException(String headerName, String message);
-    method public String getHeaderName();
-    property public final String headerName;
   }
 
   public final class RpcMethod {
@@ -268,7 +258,6 @@ package com.google.firebase.sql.builders {
     method public com.google.firebase.sql.builders.FilterBuilder and(String expr, String? referencedTable = null);
     method public com.google.firebase.sql.builders.FilterBuilder contained(String column, java.util.List<?> values);
     method public com.google.firebase.sql.builders.FilterBuilder contains(String column, java.util.List<?> values);
-    method public com.google.firebase.sql.builders.FilterBuilder dryRun();
     method public com.google.firebase.sql.builders.FilterBuilder eq(String column, Object value);
     method public com.google.firebase.sql.builders.FilterBuilder exact(String column, Boolean? value);
     method public com.google.firebase.sql.builders.FilterBuilder filter(String column, com.google.firebase.sql.FilterOperator operator, Object? value);
@@ -328,7 +317,6 @@ package com.google.firebase.sql.builders {
 
   @kotlin.SubclassOptInRequired public interface TransformBuilder {
     method public com.google.firebase.sql.builders.TransformBuilder csv();
-    method public com.google.firebase.sql.builders.TransformBuilder dryRun();
     method public suspend Object? execute(kotlin.coroutines.Continuation<? super com.google.firebase.sql.OperationResult>);
     method public com.google.firebase.sql.builders.TransformBuilder explain(boolean analyze = false, boolean verbose = false, boolean settings = false, boolean buffers = false, boolean wal = false, com.google.firebase.sql.ExplainFormat format = ExplainFormat.TEXT);
     method public com.google.firebase.sql.builders.TransformBuilder geojson();

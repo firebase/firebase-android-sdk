@@ -180,31 +180,6 @@ class MockServerEndToEndTest {
     }
 
   @Test
-  fun dryRunDetectsAWriteThatTheServerCommitted() =
-    runBlocking<Unit> {
-      // A server with db-tx-end = "commit" ignores tx=rollback and leaves it out of the header, so
-      // the insert was committed.
-      server.enqueue(
-        MockResponse()
-          .setStatus("HTTP/1.1 201 Created")
-          .setHeader("Preference-Applied", "return=representation")
-          .setBody("""[{"id":1}]""")
-      )
-
-      val error =
-        assertThrows(FirebaseSqlException::class.java) {
-          runBlocking {
-            sql().from("products").insert(mapOf("id" to 1)).select().dryRun().execute()
-          }
-        }
-
-      assertThat(server.takeRequestOrFail().getHeader("Prefer"))
-        .isEqualTo("return=representation,tx=rollback")
-      assertThat(error).hasMessageThat().contains("tx=rollback")
-      assertThat(error.category).isEqualTo(FirebaseSqlExceptionCategory.CLIENT)
-    }
-
-  @Test
   fun aPostgrestErrorIsThrown() {
     server.enqueue(
       MockResponse()

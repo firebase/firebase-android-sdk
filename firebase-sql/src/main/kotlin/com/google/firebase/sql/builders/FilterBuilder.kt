@@ -1516,8 +1516,6 @@ public interface FilterBuilder : TransformBuilder {
 
   override fun stripNulls(): FilterBuilder
 
-  override fun dryRun(): FilterBuilder
-
   override fun maxAffected(count: Long): FilterBuilder
 
   override fun setHeader(name: String, value: String): FilterBuilder

@@ -374,11 +374,14 @@ class QueryBuilderTest {
   }
 
   @Test
-  fun upsertRejectsABlankOnConflict() {
+  fun upsertLeavesABlankOnConflictToTheServer() {
+    // PostgREST rejects it with PGRST100.
     for (onConflict in listOf("", " ")) {
-      assertThrows("'$onConflict'", IllegalArgumentException::class.java) {
-        from().upsert(mapOf("id" to 1), onConflict = onConflict)
-      }
+      val req = from().upsert(mapOf("id" to 1), onConflict = onConflict).toRequest()
+
+      assertWithMessage("'$onConflict'")
+        .that(req.queryParams)
+        .containsExactly("on_conflict" to onConflict)
     }
   }
 
