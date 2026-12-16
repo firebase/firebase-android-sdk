@@ -113,9 +113,8 @@ class SyncTask implements Runnable {
    * Refreshes the token if needed
    *
    * @return {@code true} if successful, {@code false} if needs to be rescheduled.
-   * @throws IOException on a hard failure that should not be retried. Hard failures are failures
-   *     except {@link GmsRpc#ERROR_SERVICE_NOT_AVAILABLE} and {@link
-   *     GmsRpc#ERROR_INTERNAL_SERVER_ERROR}
+   * @throws IOException on a hard failure that should not be retried, see {@link
+   *     GmsRegistrationClient#isRetryableRegistrationFailure}.
    */
   @VisibleForTesting
   boolean maybeRefreshToken() throws IOException {
@@ -131,7 +130,7 @@ class SyncTask implements Runnable {
       return true;
     } catch (IOException e) {
       // Retry failed registration requests only if errors from backend are "soft failures"
-      if (GmsRpc.isErrorMessageForRetryableError(e.getMessage())) {
+      if (GmsRegistrationClient.isRetryableRegistrationFailure(e)) {
         Log.w(TAG, "Token retrieval failed: " + e.getMessage() + ". Will retry token retrieval");
         return false;
       } else if (e.getMessage() == null) {

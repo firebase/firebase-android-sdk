@@ -30,6 +30,7 @@ import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
 import com.google.firebase.installations.FirebaseInstallationsApi;
+import com.google.firebase.installations.FirebaseInstallationsException;
 import com.google.firebase.installations.InstallationTokenResult;
 import com.google.firebase.messaging.shadows.ShadowPreconditions;
 import com.google.firebase.messaging.testing.FakeScheduledExecutorService;
@@ -38,6 +39,7 @@ import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.ExecutionException;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -224,6 +226,43 @@ public class TopicsSubscriberRoboTest {
     assertThat(task.isComplete()).isFalse();
     assertThat(topicsSubscriber.hasPendingOperation()).isTrue();
     assertThat(store.getNextTopicOperation()).isEqualTo(TopicOperation.subscribe(TEST_TOPIC));
+  }
+
+  @Test
+  public void testSingleSubscribe_transientFisOrRegistrationFailure_retries() throws Exception {
+    // These are wrapped by TopicSubscriptionClient and FirebaseMessaging#blockingRegister.
+    doThrow(
+            new IOException(
+                new ExecutionException(
+                    new FirebaseInstallationsException(
+                        FirebaseInstallationsException.Status.UNAVAILABLE))))
+        .doThrow(
+            new IOException(
+                "FCM Registration failed!",
+                new ExecutionException(new IOException("SERVICE_NOT_AVAILABLE"))))
+        .doNothing()
+        .when(mockTopicSubscriptionClient)
+        .subscribe(anyString());
+
+    Task<Void> task = topicsSubscriber.subscribeToTopic(TEST_TOPIC);
+
+    // execute immediately
+    fakeExecutor.simulateNormalOperationFor(/* timeout= */ 0, SECONDS);
+
+    assertThat(task.isComplete()).isFalse();
+    assertThat(store.getNextTopicOperation()).isEqualTo(TopicOperation.subscribe(TEST_TOPIC));
+
+    // execute the first retry
+    fakeExecutor.simulateNormalOperationFor(/* timeout= */ 30, SECONDS);
+
+    assertThat(task.isComplete()).isFalse();
+    assertThat(store.getNextTopicOperation()).isEqualTo(TopicOperation.subscribe(TEST_TOPIC));
+
+    // execute the second retry
+    fakeExecutor.simulateNormalOperationFor(/* timeout= */ 60, SECONDS);
+
+    assertThat(task.isSuccessful()).isTrue();
+    assertThat(store.getNextTopicOperation()).isNull();
   }
 
   @Test
