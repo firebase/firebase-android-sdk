@@ -101,26 +101,26 @@ internal object ProtoPrune {
    * given [predicate].
    *
    * This function performs a depth-first traversal of the [Struct]. For each [Struct] and
-   * [ListValue] value encountered that is the value of a field (i.e. not a direct element of a
+   * [ListValue] value encountered that is the value of a field (that is, not a direct element of a
    * [ListValue]), the [predicate] is invoked.
    *
    * If the [predicate] returns `true`:
    * 1. The descendant [Struct] or [ListValue] is "pruned" (removed) from its parent [Struct].
    * 2. The pruned value is added to the [PruneStructResult.prunedValueByPath] map in the result,
-   * keyed by its [DataConnectPath].
+   *    keyed by its [DataConnectPath].
    * 3. The traversal descends further into the pruned [Struct] or [ListValue] to find more
-   * descendant values to prune.
+   *    descendant values to prune.
    *
    * **Note:** The [predicate] is *not* invoked for:
    * * The receiver [Struct] itself.
    * * Any value that are direct elements of a [ListValue].
    *
    * @param predicate A function that determines whether a descendant value should be pruned; see
-   * [WithPrunedDescendantsPredicate] for details.
+   *   [WithPrunedDescendantsPredicate] for details.
    * @return The pruned receiver [Struct] and a map of pruned values, or `null` if no pruning
-   * occurred. The keys of the map are the paths for which the given [predicate] returned `true`,
-   * and the associated values are the objects that were pruned, they themselves being pruned if one
-   * or more of their descendants were pruned.
+   *   occurred. The keys of the map are the paths for which the given [predicate] returned `true`,
+   *   and the associated values are the objects that were pruned, they themselves being pruned if
+   *   one or more of their descendants were pruned.
    */
   fun Struct.withPrunedDescendants(predicate: WithPrunedDescendantsPredicate): PruneStructResult? {
     val prunedValueByPath: MutableMap<DataConnectPath, PrunedValue> = mutableMapOf()
@@ -144,25 +144,25 @@ internal object ProtoPrune {
    * the given [predicate].
    *
    * This function performs a depth-first traversal of the [ListValue]. For each [Struct] and
-   * [ListValue] value encountered that is the value of a field (i.e. not a direct element of a
+   * [ListValue] value encountered that is the value of a field (that is, not a direct element of a
    * [ListValue]), the [predicate] is invoked.
    *
    * If the [predicate] returns `true`:
    * 1. The descendant [Struct] or [ListValue] is "pruned" (removed) from its parent [Struct].
    * 2. The pruned value is added to the [PruneListValueResult.prunedValueByPath] map in the result,
-   * keyed by its [DataConnectPath].
+   *    keyed by its [DataConnectPath].
    * 3. The traversal descends further into the pruned [Struct] or [ListValue] to find more
-   * descendant values to prune.
+   *    descendant values to prune.
    *
    * **Note:** The [predicate] is *not* invoked for any value that is a direct element of a
    * [ListValue].
    *
    * @param predicate A function that determines whether a descendant value should be pruned; see
-   * [WithPrunedDescendantsPredicate] for details.
+   *   [WithPrunedDescendantsPredicate] for details.
    * @return The pruned receiver [ListValue] and a map of pruned values, or `null` if no pruning
-   * occurred. The keys of the map are the paths for which the given [predicate] returned `true`,
-   * and the associated values are the objects that were pruned, they themselves being pruned if one
-   * or more of their descendants were pruned.
+   *   occurred. The keys of the map are the paths for which the given [predicate] returned `true`,
+   *   and the associated values are the objects that were pruned, they themselves being pruned if
+   *   one or more of their descendants were pruned.
    */
   fun ListValue.withPrunedDescendants(
     predicate: WithPrunedDescendantsPredicate

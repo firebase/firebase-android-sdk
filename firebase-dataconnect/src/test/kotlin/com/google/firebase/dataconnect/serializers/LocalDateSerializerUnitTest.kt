@@ -89,7 +89,7 @@ class LocalDateSerializerUnitTest {
           .toYYYYMMDDWithZeroPadding(
             yearPadding = yearPadding,
             monthPadding = monthPadding,
-            dayPadding = dayPadding
+            dayPadding = dayPadding,
           )
           .toValueProto()
 
@@ -111,7 +111,7 @@ class LocalDateSerializerUnitTest {
     val propTestConfig =
       PropTestConfig(
         iterations = 500,
-        edgeConfig = EdgeConfig(edgecasesGenerationProbability = 0.2)
+        edgeConfig = EdgeConfig(edgecasesGenerationProbability = 0.2),
       )
 
     fun LocalDate.toYYYYMMDDWithZeroPadding(
@@ -158,7 +158,7 @@ class LocalDateSerializerUnitTest {
           val dayInt = if (rs.random.nextBoolean()) day.next(rs) else day.edgecase(rs)!!
           LocalDate(year = yearInt, month = monthInt, day = dayInt)
         },
-        sampleFn = { LocalDate(year = year.bind(), month = month.bind(), day = day.bind()) }
+        sampleFn = { LocalDate(year = year.bind(), month = month.bind(), day = day.bind()) },
       )
     }
 

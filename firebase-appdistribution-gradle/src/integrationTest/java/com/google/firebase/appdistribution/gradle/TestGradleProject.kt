@@ -130,7 +130,7 @@ class TestGradleProject : ExternalResource() {
             <application/>
           </manifest>
          """
-        .trimIndent()
+        .trimIndent(),
     )
 
   @Throws(IOException::class)
@@ -162,7 +162,7 @@ class TestGradleProject : ExternalResource() {
           "configuration_version": "1"
         }
       """
-        .trimIndent()
+        .trimIndent(),
     )
 
   /**

@@ -32,7 +32,6 @@ import kotlinx.serialization.encoding.Encoder
  * [OptionalVariable.Value], which may be `null` if the type parameter is nullable.
  *
  * Here is an example of such a variables class:
- *
  * ```
  * @Serializable
  * data class UpdatePersonVariables(
@@ -44,6 +43,7 @@ import kotlinx.serialization.encoding.Encoder
  *
  * with this "variables" class, to clear a person's age but not modify their name, the instance
  * could be created as follows
+ *
  * ```
  * val variables = UpdatePersonVariables(
  *   key=key,
@@ -93,8 +93,7 @@ public sealed interface OptionalVariable<out T> {
      */
     override fun toString(): String = "undefined"
 
-    private class UndefinedValueException :
-      IllegalStateException("Undefined does not have a value")
+    private class UndefinedValueException : IllegalStateException("Undefined does not have a value")
   }
 
   /**
@@ -120,7 +119,7 @@ public sealed interface OptionalVariable<out T> {
      *
      * @param other The object to compare to this for equality.
      * @return true if, and only if, the other object is an instance of [Value] whose encapsulated
-     * value compares equal to this object's encapsulated value using the `==` operator.
+     *   value compares equal to this object's encapsulated value using the `==` operator.
      */
     override fun equals(other: Any?): Boolean = other is Value<*> && value == other.value
 

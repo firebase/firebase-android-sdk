@@ -16,7 +16,6 @@
 
 package com.google.firebase.ai.type
 
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
@@ -54,7 +53,7 @@ private constructor(
      * depends on the model.
      * - To disable thinking, when supported by the model, set this value to `0`.
      * - To use dynamic thinking, allowing the model to decide on the thinking budget based on the
-     * task, set this value to `-1`.
+     *   task, set this value to `-1`.
      */
     public fun setThinkingBudget(thinkingBudget: Int): Builder = apply {
       this.thinkingBudget = thinkingBudget
@@ -68,11 +67,11 @@ private constructor(
      * level.
      *
      * > Important: Gemini 2.5 series models do not support thinking levels; use [setThinkingBudget]
-     * to set a thinking budget instead.
+     * > to set a thinking budget instead.
      *
      * @param thinkingLevel A preset that controls the model's "thinking" process. Use
-     * [ThinkingLevel.LOW] for faster responses on less complex tasks, and [ThinkingLevel.HIGH] for
-     * better reasoning on more complex tasks.
+     *   [ThinkingLevel.LOW] for faster responses on less complex tasks, and [ThinkingLevel.HIGH]
+     *   for better reasoning on more complex tasks.
      */
     public fun setThinkingLevel(thinkingLevel: ThinkingLevel): Builder = apply {
       this.thinkingLevel = thinkingLevel
@@ -98,7 +97,7 @@ private constructor(
       return ThinkingConfig(
         thinkingBudget = thinkingBudget,
         includeThoughts = includeThoughts,
-        thinkingLevel = thinkingLevel
+        thinkingLevel = thinkingLevel,
       )
     }
   }
@@ -107,9 +106,9 @@ private constructor(
 
   @Serializable
   internal data class Internal(
-    @SerialName("thinking_budget") val thinkingBudget: Int? = null,
+    val thinkingBudget: Int? = null,
     val includeThoughts: Boolean? = null,
-    @SerialName("thinking_level") val thinkingLevel: ThinkingLevel.Internal? = null,
+    val thinkingLevel: ThinkingLevel.Internal? = null,
   )
 }
 

@@ -26,7 +26,7 @@ internal object AppDistributionExtensionCombiner {
 
   fun coalesce(
     primary: AppDistributionExtension,
-    default: AppDistributionExtension
+    default: AppDistributionExtension,
   ): AppDistributionExtension {
     val returnExtension = createDefault()
     returnExtension.artifactPath = primary.artifactPath ?: default.artifactPath
@@ -52,13 +52,14 @@ internal object AppDistributionExtensionCombiner {
     returnExtension.testNonBlocking = primary.testNonBlocking ?: default.testNonBlocking
     returnExtension.testCases = primary.testCases ?: default.testCases
     returnExtension.testCasesFile = primary.testCasesFile ?: default.testCasesFile
+    returnExtension.resultsBucket = primary.resultsBucket ?: default.resultsBucket
     return returnExtension
   }
 
   fun getMergedProperties(
     projectExtension: AppDistributionExtension,
     buildType: BuildType,
-    productFlavors: List<ProductFlavor>
+    productFlavors: List<ProductFlavor>,
   ): AppDistributionExtension {
     var extension = projectExtension
 
@@ -89,7 +90,7 @@ internal object AppDistributionExtensionCombiner {
 
   fun coalesce(
     preferred: AppDistributionExtension,
-    default: AppDistributionVariantExtension
+    default: AppDistributionVariantExtension,
   ): AppDistributionVariantExtension {
     coalesce(preferred.artifactPath, default.artifactPath)
     coalesce(preferred.artifactType, default.artifactType)
@@ -111,6 +112,7 @@ internal object AppDistributionExtensionCombiner {
     coalesce(preferred.testNonBlocking, default.testNonBlocking)
     coalesce(preferred.testCases, default.testCases)
     coalesce(preferred.testCasesFile, default.testCasesFile)
+    coalesce(preferred.resultsBucket, default.resultsBucket)
     // default has been mutated.
     return default
   }
@@ -123,7 +125,7 @@ internal object AppDistributionExtensionCombiner {
    */
   fun coalesce(
     preferred: AppDistributionVariantExtension,
-    default: AppDistributionExtension
+    default: AppDistributionExtension,
   ): AppDistributionVariantExtension {
     coalesce(preferred.artifactPath, default.artifactPath)
     coalesce(preferred.artifactType, default.artifactType)
@@ -145,6 +147,7 @@ internal object AppDistributionExtensionCombiner {
     coalesce(preferred.testNonBlocking, default.testNonBlocking)
     coalesce(preferred.testCases, default.testCases)
     coalesce(preferred.testCasesFile, default.testCasesFile)
+    coalesce(preferred.resultsBucket, default.resultsBucket)
     // Preferred has been mutated
     return preferred
   }
@@ -152,12 +155,15 @@ internal object AppDistributionExtensionCombiner {
   private fun coalesce(preferred: String?, default: Property<String?>): Unit {
     default.set(preferred ?: default.getOrNull())
   }
+
   private fun coalesce(preferred: Boolean?, default: Property<Boolean?>): Unit {
     default.set(preferred ?: default.getOrNull())
   }
+
   private fun coalesce(preferred: Property<String?>, default: String?): Unit {
     preferred.set(preferred.getOrNull() ?: default)
   }
+
   private fun coalesce(preferred: Property<Boolean?>, default: Boolean?): Unit {
     preferred.set(preferred.getOrNull() ?: default)
   }

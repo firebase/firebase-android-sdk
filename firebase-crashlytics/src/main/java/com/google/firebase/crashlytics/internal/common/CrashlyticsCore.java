@@ -15,12 +15,15 @@
 package com.google.firebase.crashlytics.internal.common;
 
 import android.content.Context;
+import android.os.Build.VERSION;
+import android.os.Build.VERSION_CODES;
 import android.text.TextUtils;
 import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 import com.google.android.gms.tasks.Task;
+import com.google.android.gms.tasks.Tasks;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.crashlytics.BuildConfig;
@@ -33,6 +36,7 @@ import com.google.firebase.crashlytics.internal.concurrency.CrashlyticsWorkers;
 import com.google.firebase.crashlytics.internal.metadata.LogFileManager;
 import com.google.firebase.crashlytics.internal.metadata.UserMetadata;
 import com.google.firebase.crashlytics.internal.persistence.FileStore;
+import com.google.firebase.crashlytics.internal.persistence.ResumableUploadMetadataStore;
 import com.google.firebase.crashlytics.internal.settings.Settings;
 import com.google.firebase.crashlytics.internal.settings.SettingsProvider;
 import com.google.firebase.crashlytics.internal.stacktrace.MiddleOutFallbackStrategy;
@@ -56,7 +60,9 @@ public class CrashlyticsCore {
   static final int NUM_STACK_REPETITIONS_ALLOWED = 10;
 
   // Build ID related constants
-  static final String CRASHLYTICS_REQUIRE_BUILD_ID = "com.crashlytics.RequireBuildId";
+  static final String LEGACY_CRASHLYTICS_REQUIRE_BUILD_ID = "com.crashlytics.RequireBuildId";
+  static final String CRASHLYTICS_REQUIRE_BUILD_ID =
+      "com.google.firebase.crashlytics.RequireBuildId";
   static final boolean CRASHLYTICS_REQUIRE_BUILD_ID_DEFAULT = true;
 
   static final int DEFAULT_MAIN_HANDLER_TIMEOUT_SEC = 3;
@@ -99,6 +105,8 @@ public class CrashlyticsCore {
 
   private final CrashlyticsWorkers crashlyticsWorkers;
 
+  private final ResumableUploadMetadataStore resumableUploadMetadataStore;
+
   // region Constructors
 
   public CrashlyticsCore(
@@ -123,6 +131,7 @@ public class CrashlyticsCore {
     this.sessionsSubscriber = sessionsSubscriber;
     this.remoteConfigDeferredProxy = remoteConfigDeferredProxy;
     this.crashlyticsWorkers = crashlyticsWorkers;
+    this.resumableUploadMetadataStore = new ResumableUploadMetadataStore(context, fileStore);
 
     startTime = System.currentTimeMillis();
     onDemandCounter = new OnDemandCounter();
@@ -140,7 +149,13 @@ public class CrashlyticsCore {
     //  now that the buildId is now only used for mapping file association.
     final boolean requiresBuildId =
         CommonUtils.getBooleanResourceValue(
-            context, CRASHLYTICS_REQUIRE_BUILD_ID, CRASHLYTICS_REQUIRE_BUILD_ID_DEFAULT);
+            context,
+            CRASHLYTICS_REQUIRE_BUILD_ID,
+            CommonUtils.getBooleanResourceValue(
+                context,
+                LEGACY_CRASHLYTICS_REQUIRE_BUILD_ID,
+                CRASHLYTICS_REQUIRE_BUILD_ID_DEFAULT));
+
     if (!isBuildIdValid(appData.buildId, requiresBuildId)) {
       throw new IllegalStateException(MISSING_BUILD_ID_MSG);
     }
@@ -171,7 +186,8 @@ public class CrashlyticsCore {
               settingsProvider,
               onDemandCounter,
               sessionsSubscriber,
-              crashlyticsWorkers);
+              crashlyticsWorkers,
+              resumableUploadMetadataStore);
 
       controller =
           new CrashlyticsController(
@@ -187,7 +203,9 @@ public class CrashlyticsCore {
               nativeComponent,
               analyticsEventLogger,
               sessionsSubscriber,
-              crashlyticsWorkers);
+              crashlyticsWorkers,
+              resumableUploadMetadataStore,
+              app);
 
       // If the file is present at this point, then the previous run's initialization
       // did not complete, and we want to perform initialization synchronously this time.
@@ -199,6 +217,10 @@ public class CrashlyticsCore {
 
       controller.enableExceptionHandling(
           sessionIdentifier, Thread.getDefaultUncaughtExceptionHandler(), settingsProvider);
+
+      if (VERSION.SDK_INT >= VERSION_CODES.CINNAMON_BUN) {
+        controller.enableProfilingManagerListener();
+      }
 
       if (initializeSynchronously && CommonUtils.canTryConnection(context)) {
         Logger.getLogger()
@@ -280,17 +302,44 @@ public class CrashlyticsCore {
 
   // region Unsent report management.
 
+  // These run on the caller's thread, so they must not throw when initialization failed and left
+  // controller null. Each reads the field once so that the null check and the call see the same
+  // value.
+
   @NonNull
   public Task<Boolean> checkForUnsentReports() {
+    CrashlyticsController controller = this.controller;
+    if (controller == null) {
+      logInitializationFailed("checkForUnsentReports");
+      return Tasks.forResult(false);
+    }
     return controller.checkForUnsentReports();
   }
 
   public Task<Void> sendUnsentReports() {
+    CrashlyticsController controller = this.controller;
+    if (controller == null) {
+      logInitializationFailed("sendUnsentReports");
+      return Tasks.forResult(null);
+    }
     return controller.sendUnsentReports();
   }
 
   public Task<Void> deleteUnsentReports() {
+    CrashlyticsController controller = this.controller;
+    if (controller == null) {
+      logInitializationFailed("deleteUnsentReports");
+      return Tasks.forResult(null);
+    }
     return controller.deleteUnsentReports();
+  }
+
+  private static void logInitializationFailed(String methodName) {
+    Logger.getLogger()
+        .w(
+            "Crashlytics failed to initialize, so the call to "
+                + methodName
+                + " was ignored. Check the logs for the earlier initialization error.");
   }
 
   // endregion
@@ -326,15 +375,14 @@ public class CrashlyticsCore {
    * <p>The log is rolling with a maximum size of 64k, such that messages are removed (oldest first)
    * if the max size is exceeded.
    *
-   * @see #logException(Throwable)
+   * @see #logException(Throwable, Map)
    */
   public void log(final String msg) {
     final long timestamp = System.currentTimeMillis() - startTime;
-    // queuing up on common worker to maintain the order
-    crashlyticsWorkers.common.submit(
-        () -> {
-          crashlyticsWorkers.diskWrite.submit(() -> controller.writeToLog(timestamp, msg));
-        });
+    // submitTask ensures the common worker waits for the diskWrite task to complete, ensuring
+    // that subsequent tasks on the common worker (e.g. logException) see this log entry.
+    crashlyticsWorkers.common.submitTask(
+        () -> crashlyticsWorkers.diskWrite.submit(() -> controller.writeToLog(timestamp, msg)));
   }
 
   public void setUserId(String identifier) {

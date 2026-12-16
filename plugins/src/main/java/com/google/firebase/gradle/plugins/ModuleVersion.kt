@@ -16,6 +16,8 @@
 
 package com.google.firebase.gradle.plugins
 
+import java.io.Serializable
+
 /**
  * Possible version types in a SemVer versioning scheme.
  *
@@ -68,7 +70,7 @@ enum class PreReleaseVersionType {
  * @see fromStringsOrNull
  */
 data class PreReleaseVersion(val type: PreReleaseVersionType, val build: Int = 1) :
-  Comparable<PreReleaseVersion> {
+  Comparable<PreReleaseVersion>, Serializable {
 
   companion object {
 
@@ -90,14 +92,13 @@ data class PreReleaseVersion(val type: PreReleaseVersionType, val build: Int = 1
      *   one if blank
      * @return a [PreReleaseVersion] created from the string, or null if the string was invalid.
      */
-    fun fromStringsOrNull(type: String, build: String): PreReleaseVersion? =
-      runCatching {
-          val preType = PreReleaseVersionType.valueOf(type.uppercase())
-          val buildNumber = build.takeUnless { it.isBlank() }?.toInt() ?: 1
+    fun fromStringsOrNull(type: String, build: String): PreReleaseVersion? = runCatching {
+      val preType = PreReleaseVersionType.valueOf(type.uppercase())
+      val buildNumber = build.takeUnless { it.isBlank() }?.toInt() ?: 1
 
-          PreReleaseVersion(preType, buildNumber)
-        }
-        .getOrNull()
+      PreReleaseVersion(preType, buildNumber)
+    }
+      .getOrNull()
   }
 
   override fun compareTo(other: PreReleaseVersion) =
@@ -137,7 +138,7 @@ data class ModuleVersion(
   val minor: Int,
   val patch: Int,
   val pre: PreReleaseVersion? = null,
-) : Comparable<ModuleVersion> {
+) : Comparable<ModuleVersion>, Serializable {
 
   /** Formatted as `MAJOR.MINOR.PATCH-PRE` */
   override fun toString() = "$major.$minor.$patch${pre?.let { "-$it" } ?: ""}"
@@ -195,20 +196,19 @@ data class ModuleVersion(
      * @param str a [String] that matches the SemVer format.
      * @return a [ModuleVersion] created from the string, or null if the string was invalid.
      */
-    fun fromStringOrNull(str: String): ModuleVersion? =
-      runCatching {
-          VERSION_REGEX.matchEntire(str)?.let {
-            val (major, minor, patch, pre, build) = it.destructured
-            ModuleVersion(
-                major.toInt(),
-                minor.toInt(),
-                patch.toInt(),
-                PreReleaseVersion.fromStringsOrNull(pre, build),
-              )
-              .takeUnless { it.pre == null && (pre.isNotEmpty() || build.isNotEmpty()) }
-          }
-        }
-        .getOrNull()
+    fun fromStringOrNull(str: String): ModuleVersion? = runCatching {
+      VERSION_REGEX.matchEntire(str)?.let {
+        val (major, minor, patch, pre, build) = it.destructured
+        ModuleVersion(
+            major.toInt(),
+            minor.toInt(),
+            patch.toInt(),
+            PreReleaseVersion.fromStringsOrNull(pre, build),
+          )
+          .takeUnless { it.pre == null && (pre.isNotEmpty() || build.isNotEmpty()) }
+      }
+    }
+      .getOrNull()
 
     /**
      * Parse a [ModuleVersion] from a string.

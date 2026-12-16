@@ -1,5 +1,16 @@
 # Unreleased
 
+# 23.0.1
+
+- [fixed] Fixed a crash when a campaign's text or button text color wasn't
+  a valid color. The message now uses the default text color. (#8776)
+
+# 23.0.0
+
+- [changed] **Breaking Change**: Updated minSdkVersion to API level 24 or higher. (#8638)
+
+# 22.0.3
+
 - [changed] Bumped internal dependencies.
 
 # 22.0.2

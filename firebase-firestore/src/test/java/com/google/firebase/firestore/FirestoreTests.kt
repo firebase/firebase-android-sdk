@@ -47,7 +47,7 @@ abstract class BaseTestCase {
         .setApplicationId(APP_ID)
         .setApiKey(API_KEY)
         .setProjectId("123")
-        .build()
+        .build(),
     )
 
     Firebase.initialize(
@@ -57,7 +57,7 @@ abstract class BaseTestCase {
         .setApiKey(API_KEY)
         .setProjectId("123")
         .build(),
-      EXISTING_APP
+      EXISTING_APP,
     )
   }
 
@@ -253,7 +253,7 @@ class QuerySnapshotTests {
         mapOf(),
         mapOf("id" to ObjectValue.fromMap(mapOf("a" to wrap(1), "b" to wrap(2)))),
         false,
-        false
+        false,
       )
 
     assertThat(qs.toObjects<Room>()).containsExactly(Room(1, 2))

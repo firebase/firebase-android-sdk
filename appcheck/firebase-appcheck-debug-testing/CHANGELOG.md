@@ -1,5 +1,37 @@
 # Unreleased
 
+# 20.1.1
+
+- [unchanged] Updated to keep [app_check] SDK versions aligned.
+
+# 20.1.0
+
+- [unchanged] Updated to keep [app_check] SDK versions aligned. (#8791)
+
+# 20.0.0
+
+- [changed] **Breaking Change**: Updated minSdkVersion to API level 24 or higher. (#8638)
+
+# 19.4.1
+
+- [unchanged] Updated to keep [app_check] SDK versions aligned.
+
+# 19.4.0
+
+- [unchanged] Updated to keep [app_check] SDK versions aligned.
+
+# 19.3.0
+
+- [unchanged] Updated to keep [app_check] SDK versions aligned.
+
+# 19.2.0
+
+- [unchanged] Updated to keep [app_check] SDK versions aligned.
+
+# 19.1.0
+
+- [unchanged] Updated to keep [app_check] SDK versions aligned.
+
 # 19.0.2
 
 - [unchanged] Updated to keep [app_check] SDK versions aligned.

@@ -99,10 +99,9 @@ class MutableListExtractUnitTest {
       mutableList.extract(predicate)
 
       check(!extractSequence.hasNext())
-      val expectedRemainingElements =
-        originalList.filterIndexed { index, _ ->
-          !predicate.satisfyingElementByIndex.containsKey(index)
-        }
+      val expectedRemainingElements = originalList.filterIndexed { index, _ ->
+        !predicate.satisfyingElementByIndex.containsKey(index)
+      }
       mutableList shouldContainExactly expectedRemainingElements
     }
   }

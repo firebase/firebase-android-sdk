@@ -18,6 +18,7 @@ import android.annotation.SuppressLint;
 import android.os.Build;
 import android.os.Process;
 import android.os.StrictMode;
+import androidx.annotation.Keep;
 import com.google.firebase.BuildConfig;
 import com.google.firebase.annotations.concurrent.Background;
 import com.google.firebase.annotations.concurrent.Blocking;
@@ -35,6 +36,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ThreadFactory;
 
+/** @hide */
+@Keep
 @SuppressLint("ThreadPoolCreation")
 public class ExecutorsRegistrar implements ComponentRegistrar {
   static final Lazy<ScheduledExecutorService> BG_EXECUTOR =
@@ -111,11 +114,9 @@ public class ExecutorsRegistrar implements ComponentRegistrar {
 
   private static StrictMode.ThreadPolicy bgPolicy() {
     StrictMode.ThreadPolicy.Builder builder = new StrictMode.ThreadPolicy.Builder().detectNetwork();
-    if (Build.VERSION.SDK_INT >= 23) {
-      builder.detectResourceMismatches();
-      if (Build.VERSION.SDK_INT >= 26) {
-        builder.detectUnbufferedIo();
-      }
+    builder.detectResourceMismatches();
+    if (Build.VERSION.SDK_INT >= 26) {
+      builder.detectUnbufferedIo();
     }
     if (BuildConfig.DEBUG) {
       builder.penaltyDeath();

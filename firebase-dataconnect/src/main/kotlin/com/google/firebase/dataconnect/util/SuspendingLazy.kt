@@ -27,15 +27,15 @@ import kotlinx.coroutines.withContext
  * blocking synchronization call.
  *
  * @param mutex the mutex to have locked when `initializer` is invoked; if null (the default) then a
- * new lock will be used.
+ *   new lock will be used.
  * @param coroutineContext the coroutine context with which to invoke `initializer`; if null (the
- * default) then the context of the coroutine that calls [get] or [getLocked] will be used.
+ *   default) then the context of the coroutine that calls [get] or [getLocked] will be used.
  * @param initializer the block to invoke at most once to initialize this object's value.
  */
 internal class SuspendingLazy<T : Any>(
   mutex: Mutex? = null,
   private val coroutineContext: CoroutineContext? = null,
-  initializer: suspend () -> T
+  initializer: suspend () -> T,
 ) {
   private val mutex = mutex ?: Mutex()
   private var initializer: (suspend () -> T)? = initializer

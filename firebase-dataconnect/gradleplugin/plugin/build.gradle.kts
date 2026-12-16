@@ -28,8 +28,8 @@ dependencies {
   implementation(gradleKotlinDsl())
   implementation(firebaseLibs.kotlinx.serialization.core)
   implementation(firebaseLibs.kotlinx.serialization.json)
-  implementation("com.google.cloud:google-cloud-storage:2.56.0")
-  implementation("io.github.z4kn4fein:semver:3.0.0")
+  implementation("com.google.cloud:google-cloud-storage:2.76.0")
+  implementation("io.github.z4kn4fein:semver:3.1.0")
 }
 
 gradlePlugin {
@@ -38,13 +38,18 @@ gradlePlugin {
       id = "com.google.firebase.dataconnect.gradle.plugin"
       implementationClass = "com.google.firebase.dataconnect.gradle.plugin.DataConnectGradlePlugin"
     }
+    create("sharedTest") {
+      id = "com.google.firebase.dataconnect.sharedtest"
+      implementationClass =
+        "com.google.firebase.dataconnect.gradle.sharedtest.SharedWithAndroidTestPlugin"
+    }
   }
 }
 
 spotless {
-  kotlin { ktfmt("0.41").googleStyle() }
+  kotlin { ktfmt("0.64").googleStyle() }
   kotlinGradle {
     target("*.gradle.kts")
-    ktfmt("0.41").googleStyle()
+    ktfmt("0.64").googleStyle()
   }
 }

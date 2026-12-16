@@ -69,7 +69,7 @@ internal class RegexFindTests {
         Triple("yummy good food", "go*d", "good"),
         Triple("yummy good food", ".", "y"),
         Triple("Try `func(x)` or `func(y)`", "`.+?`", "`func(x)`"),
-        Triple("Try `func(x)` or `func(y)`", "`(.+?)`", "func(x)")
+        Triple("Try `func(x)` or `func(y)`", "`(.+?)`", "func(x)"),
       )
 
     for ((value, regex, result) in cases) {

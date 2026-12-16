@@ -27,6 +27,7 @@ public class TemplateTool
 internal constructor(
   internal val functionDeclarations: List<TemplateFunctionDeclaration>?,
   internal val autoFunctionDeclarations: List<TemplateAutoFunctionDeclaration<*, *>>? = null,
+  internal val googleMaps: GoogleMaps?,
 ) {
 
   @OptIn(PublicPreviewAPI::class)
@@ -36,11 +37,13 @@ internal constructor(
         functionDeclarations?.let { addAll(it.map { it.toInternal() }) }
         autoFunctionDeclarations?.let { addAll(it.map { it.toInternal() }) }
       },
+      googleMaps?.toInternal(),
     )
 
   @Serializable
   internal data class Internal(
     val templateFunctions: List<TemplateFunctionDeclaration.Internal>? = null,
+    val googleMaps: GoogleMaps.Internal? = null,
   )
 
   public companion object {
@@ -56,7 +59,27 @@ internal constructor(
       functionDeclarations: List<TemplateFunctionDeclaration>,
       autoFunctionDeclarations: List<TemplateAutoFunctionDeclaration<*, *>>? = null,
     ): TemplateTool {
-      return TemplateTool(functionDeclarations, autoFunctionDeclarations)
+      return TemplateTool(functionDeclarations, autoFunctionDeclarations, null)
+    }
+
+    /**
+     * Creates a [TemplateTool] instance that allows the model to use Grounding with Google Maps.
+     *
+     * Grounding with Google Maps can be used to allow the model to connect to Google Maps to
+     * incorporate location-based information into its responses.
+     *
+     * When using this feature, you are required to comply with the "Grounding with Google Maps"
+     * usage requirements for your chosen API provider:
+     * [Gemini Developer API](https://ai.google.dev/gemini-api/terms#grounding-with-google-maps) or
+     * Agent Platform Gemini API (see [Service Terms](https://cloud.google.com/terms/service-terms)
+     * section within the Service Specific Terms).
+     *
+     * @return A [TemplateTool] configured for Google Maps.
+     */
+    @JvmStatic
+    @JvmOverloads
+    public fun googleMaps(googleMaps: GoogleMaps = GoogleMaps()): TemplateTool {
+      return TemplateTool(null, null, googleMaps)
     }
   }
 }
@@ -65,7 +88,7 @@ internal constructor(
 public open class TemplateFunctionDeclaration(
   public val name: String,
   public val inputSchema: JsonSchema<out Any>? = null,
-  public val outputSchema: JsonSchema<out Any>? = null
+  public val outputSchema: JsonSchema<out Any>? = null,
 ) {
 
   @Serializable
@@ -79,7 +102,7 @@ public open class TemplateFunctionDeclaration(
     return Internal(
       name,
       inputSchema = inputSchema?.toInternalJson(),
-      outputSchema = outputSchema?.toInternalJson()
+      outputSchema = outputSchema?.toInternalJson(),
     )
   }
 }
@@ -97,7 +120,7 @@ internal constructor(
     return TemplateFunctionDeclaration.Internal(
       name,
       inputSchema.toInternalJson(),
-      outputSchema = outputSchema?.toInternalJson()
+      outputSchema = outputSchema?.toInternalJson(),
     )
   }
 
@@ -114,21 +137,27 @@ internal constructor(
       functionName: String,
       inputSchema: JsonSchema<I>,
       outputSchema: JsonSchema<O>,
-      functionReference: (suspend (I) -> O)? = null
+      functionReference: (suspend (I) -> O)? = null,
     ): TemplateAutoFunctionDeclaration<I, O> {
       return TemplateAutoFunctionDeclaration<I, O>(
         functionName,
         inputSchema,
         outputSchema,
-        functionReference
+        functionReference,
       )
     }
   }
 }
 
 /** Config for template tools to use with server prompts. */
-public class TemplateToolConfig {
-  internal fun toInternal(): ToolConfig.Internal? {
-    return null // Empty config payload as defined in flutter API
+public class TemplateToolConfig public constructor(private val retrievalConfig: RetrievalConfig?) {
+
+  public constructor() : this(null)
+
+  internal fun toInternal(): ToolConfig.Internal {
+    return ToolConfig.Internal(
+      functionCallingConfig = null,
+      retrievalConfig = retrievalConfig?.toInternal(),
+    )
   }
 }

@@ -16,6 +16,7 @@
 
 package com.google.firebase.ai
 
+import android.util.Log
 import com.google.firebase.ai.type.Content
 import com.google.firebase.ai.type.FunctionCallPart
 import com.google.firebase.ai.type.GenerateContentResponse
@@ -36,7 +37,7 @@ internal constructor(
   private val model: TemplateGenerativeModel,
   private val templateId: String,
   private val inputs: Map<String, Any>,
-  public val history: MutableList<Content> = ArrayList()
+  public val history: MutableList<Content> = ArrayList(),
 ) {
   private var lock = Semaphore(1)
 
@@ -45,7 +46,7 @@ internal constructor(
    * context.
    *
    * @param prompt The input that, together with the history, will be given to the model as the
-   * prompt.
+   *   prompt.
    */
   public suspend fun sendMessage(prompt: Content): GenerateContentResponse {
     prompt.assertComesFromUser()
@@ -114,28 +115,27 @@ internal constructor(
     }
     val functionResponses = response.functionCalls.map { model.executeFunction(it) }
     return sendMessageWithFunctionHandling(
-      tempHistory + response.candidates.first().content + Content("function", functionResponses)
+      tempHistory + response.candidates.first().content + Content("user", functionResponses)
     )
   }
 
   private suspend fun automaticFunctionExecutingTransform(
     transformer: FlowCollector<GenerateContentResponse>,
     tempHistory: MutableList<Content>,
-    response: GenerateContentResponse
+    response: GenerateContentResponse,
   ) {
     val functionCallParts =
       response.candidates.first().content.parts.filterIsInstance<FunctionCallPart>()
     if (functionCallParts.isNotEmpty()) {
       if (functionCallParts.all { model.hasFunction(it) }) {
-        val functionResponses =
-          Content("function", functionCallParts.map { model.executeFunction(it) })
+        val functionResponses = Content("user", functionCallParts.map { model.executeFunction(it) })
         tempHistory.add(Content("model", functionCallParts))
         tempHistory.add(functionResponses)
         model
           .generateContentWithHistoryStream(
             templateId,
             inputs,
-            listOf(*history.toTypedArray(), *tempHistory.toTypedArray())
+            listOf(*history.toTypedArray(), *tempHistory.toTypedArray()),
           )
           .collect { automaticFunctionExecutingTransform(transformer, tempHistory, it) }
       } else {
@@ -149,8 +149,13 @@ internal constructor(
   }
 
   private fun Content.assertComesFromUser() {
-    if (role !in listOf("user", "function")) {
-      throw InvalidStateException("Chat prompts should come from the 'user' or 'function' role.")
+    if (role == "function") {
+      Log.w(
+        "TemplateChat",
+        "The 'function' role is deprecated and will be removed in a future release. Please use the 'user' role instead.",
+      )
+    } else if (role != "user") {
+      throw InvalidStateException("Chat prompts should come from the 'user' role.")
     }
   }
 

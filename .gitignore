@@ -1,19 +1,23 @@
+existing_api.txt
 .gradle/
 build/
+.kotlin/
 .idea/
+.run
 *.iml
 captures/
 local.properties
 google-services.json
 _artifacts
 .DS_Store
-firebase-crashlytics-ndk/.externalNativeBuild/
-firebase-crashlytics-ndk/.cxx/
+.externalNativeBuild/
+.cxx/
 smoke-test-logs/
 smoke-tests/build-debug-headGit-smoke-test
 smoke-tests/firehorn.log
 macrobenchmark-output.json
 vertexai-sdk-test-data/
+/subprojects.local.cfg
 
 # generated Terraform docs
 .terraform/*
@@ -24,3 +28,10 @@ firebase-appdistribution-gradle/service-credentials.json
 
 # Ignore generated credentials from google-github-actions/auth
 gha-creds-*.json
+
+# Jetski CLI artifacts
+.jetskicli/
+
+# Firebase Skills
+.firebase-sdk-skills/
+.agents/

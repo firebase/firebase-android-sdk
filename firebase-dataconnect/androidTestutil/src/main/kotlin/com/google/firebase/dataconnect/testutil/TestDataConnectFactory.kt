@@ -29,9 +29,20 @@ import kotlinx.coroutines.runBlocking
 class TestDataConnectFactory(val firebaseAppFactory: TestFirebaseAppFactory) :
   FactoryTestRule<FirebaseDataConnect, TestDataConnectFactory.Params>() {
 
-  fun newInstance(config: ConnectorConfig): FirebaseDataConnect =
+  fun newInstance(config: ConnectorConfig): FirebaseDataConnect = config.run {
+    newInstance(Params(connector = connector, location = location, serviceId = serviceId))
+  }
+
+  fun newInstance(config: ConnectorConfig, backend: DataConnectBackend?): FirebaseDataConnect =
     config.run {
-      newInstance(Params(connector = connector, location = location, serviceId = serviceId))
+      newInstance(
+        Params(
+          connector = connector,
+          location = location,
+          serviceId = serviceId,
+          backend = backend,
+        )
+      )
     }
 
   fun newInstance(config: ConnectorConfig, cacheSettings: CacheSettings?): FirebaseDataConnect =
@@ -55,14 +66,14 @@ class TestDataConnectFactory(val firebaseAppFactory: TestFirebaseAppFactory) :
         firebaseApp = firebaseApp,
         connector = config.connector,
         location = config.location,
-        serviceId = config.serviceId
+        serviceId = config.serviceId,
       )
     )
 
   fun newInstance(
     firebaseApp: FirebaseApp,
     config: ConnectorConfig,
-    cacheSettings: CacheSettings?
+    cacheSettings: CacheSettings?,
   ): FirebaseDataConnect =
     newInstance(
       Params(
@@ -70,7 +81,7 @@ class TestDataConnectFactory(val firebaseAppFactory: TestFirebaseAppFactory) :
         connector = config.connector,
         location = config.location,
         serviceId = config.serviceId,
-        cacheSettings = cacheSettings
+        cacheSettings = cacheSettings,
       )
     )
 

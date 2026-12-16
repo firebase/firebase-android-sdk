@@ -32,6 +32,15 @@ import kotlinx.serialization.serializerOrNull
  * **Note:** While optional, including a `description` field in your `JsonSchema` is strongly
  * encouraged. The more information the model has about what it's expected to generate, the better
  * the results.
+ *
+ * **Note about structured output:**
+ * - **Cloud-only inference**: Supports both `@Generable` annotations (recommended) and manual
+ *   schemas. This applies to both standard requests to the cloud API and when using the
+ *   `OnDeviceConfig` setting of `InferenceMode.ONLY_IN_CLOUD`.
+ * - **On-device and hybrid inference**: Requires using the `@Generable` annotation on a `data
+ *   class`. Manual schemas are not supported. This applies when using the `OnDeviceConfig` settings
+ *   of `InferenceMode.ONLY_ON_DEVICE`, `InferenceMode.PREFER_ON_DEVICE`, and
+ *   `InferenceMode.PREFER_IN_CLOUD`.
  */
 public class JsonSchema<T : Any>
 internal constructor(
@@ -89,7 +98,7 @@ internal constructor(
         nullable = nullable,
         type = "BOOLEAN",
         title = title,
-        clazz = Boolean::class
+        clazz = Boolean::class,
       )
 
     /**
@@ -120,7 +129,7 @@ internal constructor(
         title = title,
         minimum = minimum,
         maximum = maximum,
-        clazz = Integer::class
+        clazz = Integer::class,
       )
 
     /**
@@ -146,7 +155,7 @@ internal constructor(
         title = title,
         minimum = minimum,
         maximum = maximum,
-        clazz = Long::class
+        clazz = Long::class,
       )
 
     /**
@@ -172,7 +181,7 @@ internal constructor(
         title = title,
         minimum = minimum,
         maximum = maximum,
-        clazz = Double::class
+        clazz = Double::class,
       )
 
     /**
@@ -204,7 +213,7 @@ internal constructor(
         title = title,
         minimum = minimum,
         maximum = maximum,
-        clazz = Float::class
+        clazz = Float::class,
       )
 
     /**
@@ -228,7 +237,7 @@ internal constructor(
         nullable = nullable,
         type = "STRING",
         title = title,
-        clazz = String::class
+        clazz = String::class,
       )
 
     /**
@@ -248,8 +257,8 @@ internal constructor(
      *
      * @param properties The map of the object's property names to their [JsonSchema]s.
      * @param optionalProperties The list of optional properties. They must correspond to the keys
-     * provided in the `properties` map. By default it's empty, signaling the model that all
-     * properties are to be included.
+     *   provided in the `properties` map. By default it's empty, signaling the model that all
+     *   properties are to be included.
      * @param description An optional description of what the object represents.
      * @param nullable Indicates whether the value can be `null`. Defaults to `false`.
      */
@@ -274,7 +283,7 @@ internal constructor(
         required = properties.keys.minus(optionalProperties.toSet()).toList(),
         type = "OBJECT",
         title = title,
-        clazz = JsonObject::class
+        clazz = JsonObject::class,
       )
     }
 
@@ -298,8 +307,8 @@ internal constructor(
      * @param properties The map of the object's property names to their [JsonSchema]s.
      * @param clazz the real class that this schema represents
      * @param optionalProperties The list of optional properties. They must correspond to the keys
-     * provided in the `properties` map. By default it's empty, signaling the model that all
-     * properties are to be included.
+     *   provided in the `properties` map. By default it's empty, signaling the model that all
+     *   properties are to be included.
      * @param description An optional description of what the object represents.
      * @param nullable Indicates whether the value can be `null`. Defaults to `false`.
      */
@@ -325,7 +334,7 @@ internal constructor(
         required = properties.keys.minus(optionalProperties.toSet()).toList(),
         type = "OBJECT",
         title = title,
-        clazz = clazz
+        clazz = clazz,
       )
     }
 
@@ -354,7 +363,7 @@ internal constructor(
         title = title,
         minItems = minItems,
         maxItems = maxItems,
-        clazz = List::class
+        clazz = List::class,
       )
         as JsonSchema<List<T>>
 
@@ -385,7 +394,7 @@ internal constructor(
         enum = values,
         type = "STRING",
         title = title,
-        clazz = String::class
+        clazz = String::class,
       )
 
     /**
@@ -421,7 +430,7 @@ internal constructor(
         enum = values,
         type = "STRING",
         title = title,
-        clazz = clazz
+        clazz = clazz,
       )
 
     /**

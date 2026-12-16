@@ -1,5 +1,39 @@
 # Unreleased
 
+# 20.1.1
+
+- [unchanged] Updated to keep [app_check] SDK versions aligned.
+
+# 20.1.0
+
+- [feature] Added support for loading the App Check debug token from the
+  `firebase_app_check_debug_token` string resource in debuggable builds. (#8791)
+
+# 20.0.0
+
+- [changed] **Breaking Change**: Updated minSdkVersion to API level 24 or higher. (#8638)
+
+# 19.4.1
+
+- [changed] Updated [app_check] debug token log message to include Firebase CLI
+  commands and Firebase Console registration links. (#8503)
+
+# 19.4.0
+
+- [fixed] Log debug secret on every DebugAppCheckProvider initialization. (#8454)
+
+# 19.3.0
+
+- [unchanged] Updated to keep [app_check] SDK versions aligned.
+
+# 19.2.0
+
+- [unchanged] Updated to keep [app_check] SDK versions aligned.
+
+# 19.1.0
+
+- [fixed] Fixed issue preventing limited use tokens from being correctly generated. (#8204)
+
 # 19.0.2
 
 - [unchanged] Updated to keep [app_check] SDK versions aligned.

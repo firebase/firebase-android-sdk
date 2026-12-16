@@ -26,13 +26,12 @@ android {
   val targetSdkVersion: Int by rootProject
   val minSdkVersion: Int by rootProject
 
-  adbOptions { timeOutInMs = 60000 }
+  installation { timeOutInMs = 60000 }
 
   namespace = "com.google.firebase.datatransport"
   compileSdk = compileSdkVersion
   defaultConfig {
     minSdk = minSdkVersion
-    targetSdk = targetSdkVersion
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
   compileOptions {
@@ -40,7 +39,10 @@ android {
     targetCompatibility = JavaVersion.VERSION_1_8
   }
 
-  testOptions { unitTests { isIncludeAndroidResources = true } }
+  testOptions {
+    targetSdk = targetSdkVersion
+    unitTests { isIncludeAndroidResources = true }
+  }
 }
 
 dependencies {
@@ -48,10 +50,11 @@ dependencies {
   api(libs.firebase.components)
 
   implementation(libs.androidx.annotation)
-  implementation("com.google.android.datatransport:transport-api:3.1.0")
-  implementation("com.google.android.datatransport:transport-backend-cct:3.2.0")
-  implementation("com.google.android.datatransport:transport-runtime:3.2.0")
+  implementation("com.google.android.datatransport:transport-api:5.0.0")
+  implementation("com.google.android.datatransport:transport-backend-cct:5.0.0")
+  implementation("com.google.android.datatransport:transport-runtime:5.0.0")
   implementation(libs.kotlin.stdlib.jdk8)
+  implementation(libs.javax.inject)
 
   testImplementation(libs.androidx.test.core)
   testImplementation(libs.androidx.test.runner)

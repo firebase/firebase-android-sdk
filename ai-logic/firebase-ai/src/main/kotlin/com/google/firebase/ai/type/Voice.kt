@@ -16,19 +16,22 @@
 
 package com.google.firebase.ai.type
 
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * Various voices supported by the server. In the documentation, find the list of
- * [all supported voices](https://cloud.google.com/text-to-speech/docs/chirp3-hd).
+ * Various voices supported by the server. See the
+ * [list of supported voices](https://firebase.google.com/docs/ai-logic/generate-speech#response-voices)
+ *
+ * @property voiceName The name of the voice to use (such as `"Kore"`).
  */
 @PublicPreviewAPI
-public class Voice public constructor(public val voiceName: String) {
-
-  @Serializable internal data class Internal(@SerialName("voice_name") val voiceName: String)
-
-  internal fun toInternal(): Internal {
-    return Internal(this.voiceName)
+public class Voice(public val voiceName: String) {
+  internal fun toInternal(): PrebuiltVoiceInternal {
+    return PrebuiltVoiceInternal(voiceName)
   }
 }
+
+@Serializable internal data class PrebuiltVoiceInternal(val voiceName: String)
+
+@Serializable
+internal data class VoiceConfigInternal(val prebuiltVoiceConfig: PrebuiltVoiceInternal)

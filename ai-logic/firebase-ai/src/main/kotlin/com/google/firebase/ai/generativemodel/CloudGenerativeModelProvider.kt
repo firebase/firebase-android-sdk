@@ -69,7 +69,7 @@ internal class CloudGenerativeModelProvider(
 
   override suspend fun <T : Any> generateObject(
     jsonSchema: JsonSchema<T>,
-    prompt: List<Content>
+    prompt: List<Content>,
   ): GenerateObjectResponse<T> = withFirebaseAIExceptionHandling {
     val config =
       (generationConfig?.toBuilder() ?: GenerationConfig.builder())
@@ -94,7 +94,7 @@ internal class CloudGenerativeModelProvider(
 
   private fun buildGenerateContentRequest(
     prompt: List<Content>,
-    overrideConfig: GenerationConfig? = null
+    overrideConfig: GenerationConfig? = null,
   ) =
     GenerateContentRequest(
       modelName,
@@ -121,7 +121,7 @@ internal class CloudGenerativeModelProvider(
     when (generativeBackend.backend) {
       GenerativeBackendEnum.GOOGLE_AI ->
         CountTokensRequest.forGoogleAI(buildGenerateContentRequest(prompt))
-      GenerativeBackendEnum.VERTEX_AI ->
+      GenerativeBackendEnum.AGENT_PLATFORM ->
         CountTokensRequest.forVertexAI(buildGenerateContentRequest(prompt))
     }
 

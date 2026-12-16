@@ -44,7 +44,7 @@ public abstract class TemplateGenerativeModelFutures internal constructor() {
    */
   public abstract fun generateContent(
     templateId: String,
-    inputs: Map<String, Any>
+    inputs: Map<String, Any>,
   ): ListenableFuture<GenerateContentResponse>
 
   /**
@@ -58,7 +58,7 @@ public abstract class TemplateGenerativeModelFutures internal constructor() {
    */
   public abstract fun generateContentStream(
     templateId: String,
-    inputs: Map<String, Any>
+    inputs: Map<String, Any>,
   ): Publisher<GenerateContentResponse>
 
   /** Returns the [TemplateGenerativeModel] object wrapped by this object. */
@@ -68,14 +68,14 @@ public abstract class TemplateGenerativeModelFutures internal constructor() {
     TemplateGenerativeModelFutures() {
     override fun generateContent(
       templateId: String,
-      inputs: Map<String, Any>
+      inputs: Map<String, Any>,
     ): ListenableFuture<GenerateContentResponse> {
       return SuspendToFutureAdapter.launchFuture { model.generateContent(templateId, inputs) }
     }
 
     override fun generateContentStream(
       templateId: String,
-      inputs: Map<String, Any>
+      inputs: Map<String, Any>,
     ): Publisher<GenerateContentResponse> {
       return model.generateContentStream(templateId, inputs).asPublisher()
     }
@@ -89,7 +89,7 @@ public abstract class TemplateGenerativeModelFutures internal constructor() {
 
     /**
      * @return a [TemplateGenerativeModelFutures] created around the provided
-     * [TemplateGenerativeModel]
+     *   [TemplateGenerativeModel]
      */
     @JvmStatic
     public fun from(model: TemplateGenerativeModel): TemplateGenerativeModelFutures =

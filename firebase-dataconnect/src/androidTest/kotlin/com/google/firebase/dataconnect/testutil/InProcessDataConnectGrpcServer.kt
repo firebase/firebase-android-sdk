@@ -24,8 +24,6 @@ import google.firebase.dataconnect.proto.ExecuteMutationRequest
 import google.firebase.dataconnect.proto.ExecuteMutationResponse
 import google.firebase.dataconnect.proto.ExecuteQueryRequest
 import google.firebase.dataconnect.proto.ExecuteQueryResponse
-import google.firebase.dataconnect.proto.executeMutationResponse
-import google.firebase.dataconnect.proto.executeQueryResponse
 import io.grpc.InsecureServerCredentials
 import io.grpc.Metadata
 import io.grpc.Server
@@ -48,7 +46,8 @@ import kotlinx.coroutines.flow.asSharedFlow
  */
 class InProcessDataConnectGrpcServer :
   FactoryTestRule<
-    InProcessDataConnectGrpcServer.ServerInfo, InProcessDataConnectGrpcServer.Params
+    InProcessDataConnectGrpcServer.ServerInfo,
+    InProcessDataConnectGrpcServer.Params,
   >() {
 
   fun newInstance(
@@ -90,7 +89,7 @@ class InProcessDataConnectGrpcServer :
         executeMutationResponse ?: Params.defaults.executeMutationResponse,
       )
     val grpcServer =
-      OkHttpServerBuilder.forPort(0, InsecureServerCredentials.create())
+      OkHttpServerBuilder.forPort(loopbackAddressForPort(0), InsecureServerCredentials.create())
         .addService(connectorService)
         .intercept(serverInterceptor)
         .build()
@@ -128,7 +127,7 @@ class InProcessDataConnectGrpcServer :
     override fun <ReqT : Any?, RespT : Any?> interceptCall(
       call: ServerCall<ReqT, RespT>,
       headers: Metadata,
-      next: ServerCallHandler<ReqT, RespT>
+      next: ServerCallHandler<ReqT, RespT>,
     ): ServerCall.Listener<ReqT> {
       check(_metadatas.tryEmit(headers)) { "_metadatas.tryEmit(headers) failed" }
 
@@ -150,7 +149,7 @@ class InProcessDataConnectGrpcServer :
   ) : ConnectorServiceGrpc.ConnectorServiceImplBase() {
     override fun executeQuery(
       request: ExecuteQueryRequest,
-      responseObserver: StreamObserver<ExecuteQueryResponse>
+      responseObserver: StreamObserver<ExecuteQueryResponse>,
     ) {
       val responseData = buildStructProto { put("foo", "prj5hbhqcw") }
       val response =
@@ -161,7 +160,7 @@ class InProcessDataConnectGrpcServer :
 
     override fun executeMutation(
       request: ExecuteMutationRequest,
-      responseObserver: StreamObserver<ExecuteMutationResponse>
+      responseObserver: StreamObserver<ExecuteMutationResponse>,
     ) {
       val responseData = buildStructProto { put("foo", "weevgvyecf") }
       val response =
@@ -187,6 +186,6 @@ fun TestDataConnectFactory.newInstance(
 
 fun TestDataConnectFactory.newInstance(
   firebaseApp: FirebaseApp,
-  serverInfo: InProcessDataConnectGrpcServer.ServerInfo
+  serverInfo: InProcessDataConnectGrpcServer.ServerInfo,
 ): FirebaseDataConnect =
   newInstance(TestDataConnectFactory.Params(firebaseApp = firebaseApp).copy(serverInfo))

@@ -22,8 +22,8 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.google.firebase.FirebaseApp
 import com.google.firebase.ai.GenerativeModel
-import com.google.firebase.ai.ImagenModel
 import com.google.firebase.ai.common.APIController
+import com.google.firebase.ai.common.util.TEST_MODEL_NAME
 import com.google.firebase.ai.generativemodel.CloudGenerativeModelProvider
 import com.google.firebase.ai.type.GenerativeBackend
 import com.google.firebase.ai.type.PublicPreviewAPI
@@ -69,14 +69,11 @@ internal suspend fun ByteChannel.send(bytes: ByteArray) {
  * @see commonTest
  * @see send
  */
-internal data class CommonTestScope(
-  val model: GenerativeModel,
-  val imagenModel: ImagenModel,
-)
+internal data class CommonTestScope(val model: GenerativeModel)
 
 internal data class ResponseInfo(
   val name: String,
-  val statusCode: HttpStatusCode = HttpStatusCode.OK
+  val statusCode: HttpStatusCode = HttpStatusCode.OK,
 )
 
 /** A test that runs under a [CommonTestScope]. */
@@ -109,7 +106,7 @@ internal typealias CommonTest = suspend CommonTestScope.() -> Unit
 internal fun commonTest(
   status: HttpStatusCode = HttpStatusCode.OK,
   requestOptions: RequestOptions = RequestOptions(),
-  backend: GenerativeBackend = GenerativeBackend.vertexAI(),
+  backend: GenerativeBackend = GenerativeBackend.agentPlatform(),
   tools: List<Tool> = emptyList(),
   requestHandler: (HttpRequestData) -> Unit = {},
   block: CommonTest,
@@ -122,7 +119,7 @@ internal fun commonTest(
   val apiController =
     APIController(
       "super_cool_test_key",
-      "gemini-pro",
+      TEST_MODEL_NAME,
       requestOptions,
       MockEngine {
         requestHandler(it)
@@ -141,13 +138,12 @@ internal fun commonTest(
           "cool-model-name",
           generativeBackend = backend,
           controller = apiController,
-          tools = tools
+          tools = tools,
         ),
       requestOptions = RequestOptions(),
-      tools = tools
+      tools = tools,
     )
-  val imagenModel = ImagenModel("cooler-model-name", controller = apiController)
-  CommonTestScope(model, imagenModel).block()
+  CommonTestScope(model).block()
 }
 
 /**
@@ -177,7 +173,7 @@ internal fun commonTest(
 internal fun commonMultiTurnTest(
   responses: List<ResponseInfo>,
   requestOptions: RequestOptions = RequestOptions(),
-  backend: GenerativeBackend = GenerativeBackend.vertexAI(),
+  backend: GenerativeBackend = GenerativeBackend.agentPlatform(),
   tools: List<Tool> = emptyList(),
   requestHandler: (HttpRequestData) -> Unit = {},
   responseLoader: suspend (String, ByteChannel) -> Unit,
@@ -191,7 +187,7 @@ internal fun commonMultiTurnTest(
   val apiController =
     APIController(
       "super_cool_test_key",
-      "gemini-pro",
+      TEST_MODEL_NAME,
       requestOptions,
       MockEngine {
         requestHandler(it)
@@ -201,7 +197,7 @@ internal fun commonMultiTurnTest(
         respond(
           channel,
           response.statusCode,
-          headersOf(HttpHeaders.ContentType, "application/json")
+          headersOf(HttpHeaders.ContentType, "application/json"),
         )
       },
       TEST_CLIENT_ID,
@@ -217,13 +213,12 @@ internal fun commonMultiTurnTest(
           "cool-model-name",
           generativeBackend = backend,
           controller = apiController,
-          tools = tools
+          tools = tools,
         ),
       requestOptions = requestOptions,
-      tools = tools
+      tools = tools,
     )
-  val imagenModel = ImagenModel("cooler-model-name", controller = apiController)
-  CommonTestScope(model, imagenModel).block()
+  CommonTestScope(model).block()
 }
 
 /**
@@ -239,7 +234,7 @@ internal fun commonMultiTurnTest(
  */
 internal fun goldenStreamingFile(
   responses: List<ResponseInfo>,
-  backend: GenerativeBackend = GenerativeBackend.vertexAI(),
+  backend: GenerativeBackend = GenerativeBackend.agentPlatform(),
   tools: List<Tool> = emptyList(),
   requestHandler: (HttpRequestData) -> Unit,
   block: CommonTest,
@@ -255,7 +250,7 @@ internal fun goldenStreamingFile(
         .filter { it.isNotBlank() }
         .forEach { channel.writeFully("$it$SSE_SEPARATOR".toByteArray()) }
       channel.close()
-    }
+    },
   ) {
     block()
   }
@@ -281,7 +276,7 @@ internal fun goldenVertexStreamingFile(
   goldenStreamingFile(
     responses = listOf(ResponseInfo("vertexai/$name", httpStatusCode)),
     requestHandler = requestHandler,
-    block = block
+    block = block,
   )
 
 /**
@@ -305,7 +300,7 @@ internal fun goldenVertexStreamingFiles(
     responses = responses.map { ResponseInfo("vertexai/${it.name}", it.statusCode) },
     tools = tools,
     requestHandler = requestHandler,
-    block = block
+    block = block,
   )
 
 /**
@@ -330,7 +325,7 @@ internal fun goldenDevAPIStreamingFiles(
     backend = GenerativeBackend.googleAI(),
     tools = tools,
     requestHandler = requestHandler,
-    block = block
+    block = block,
   )
 
 /**
@@ -354,7 +349,7 @@ internal fun goldenDevAPIStreamingFile(
     responses = listOf(ResponseInfo("googleai/$name", httpStatusCode)),
     backend = GenerativeBackend.googleAI(),
     requestHandler = requestHandler,
-    block = block
+    block = block,
   )
 
 /**
@@ -369,7 +364,7 @@ internal fun goldenDevAPIStreamingFile(
  */
 internal fun goldenUnaryFile(
   responses: List<ResponseInfo>,
-  backend: GenerativeBackend = GenerativeBackend.vertexAI(),
+  backend: GenerativeBackend = GenerativeBackend.agentPlatform(),
   tools: List<Tool> = emptyList(),
   block: CommonTest,
 ) = doBlocking {
@@ -381,7 +376,7 @@ internal fun goldenUnaryFile(
       val goldenFile = loadGoldenFile(fileName)
       val message = goldenFile.readText()
       channel.send(message.toByteArray())
-    }
+    },
   ) {
     block()
   }
@@ -400,7 +395,7 @@ internal fun goldenUnaryFile(
 internal fun goldenVertexUnaryFiles(
   responses: List<ResponseInfo>,
   requestOptions: RequestOptions,
-  backend: GenerativeBackend = GenerativeBackend.vertexAI(),
+  backend: GenerativeBackend = GenerativeBackend.agentPlatform(),
   tools: List<Tool> = emptyList(),
   block: CommonTest,
 ) = doBlocking {
@@ -413,7 +408,7 @@ internal fun goldenVertexUnaryFiles(
       val goldenFile = loadGoldenFile(fileName)
       val message = goldenFile.readText()
       channel.send(message.toByteArray())
-    }
+    },
   ) {
     block()
   }
@@ -475,7 +470,7 @@ internal fun goldenDevAPIUnaryFile(
   goldenUnaryFile(
     responses = listOf(ResponseInfo("googleai/$name", httpStatusCode)),
     backend = GenerativeBackend.googleAI(),
-    block = block
+    block = block,
   )
 
 /**

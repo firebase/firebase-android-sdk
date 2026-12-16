@@ -29,7 +29,7 @@ import kotlinx.serialization.Serializable
  * different formats, like text or images.
  *
  * @param role The producer of the content. Must be either `"user"` or `"model"`. By default, it's
- * `"user"`.
+ *   `"user"`.
  * @param parts An ordered list of [Part] that constitute this content.
  */
 public class Content
@@ -55,6 +55,7 @@ constructor(public val role: String? = "user", public val parts: List<Part>) {
     @JvmField public var parts: MutableList<Part> = arrayListOf()
 
     public fun setRole(role: String?): Content.Builder = apply { this.role = role }
+
     public fun setParts(parts: MutableList<Part>): Content.Builder = apply { this.parts = parts }
 
     /** Adds a new [Part] to [parts]. */
@@ -63,6 +64,12 @@ constructor(public val role: String? = "user", public val parts: List<Part>) {
 
     /** Adds a new [TextPart] with the provided [text] to [parts]. */
     @JvmName("addText") public fun text(text: String): Content.Builder = part(TextPart(text))
+
+    /** Adds a new [TextPart] with the provided [text] and [speechMetadata] to [parts]. */
+    @PublicPreviewAPI
+    @JvmName("addText")
+    public fun text(text: String, speechMetadata: SpeechMetadata): Content.Builder =
+      part(TextPart(text, speechMetadata))
 
     /**
      * Adds a new [InlineDataPart] with the provided [bytes], which should be interpreted by the
@@ -95,7 +102,7 @@ constructor(public val role: String? = "user", public val parts: List<Part>) {
   @Serializable
   internal data class Internal(
     @EncodeDefault val role: String? = "user",
-    val parts: List<InternalPart>? = null
+    val parts: List<InternalPart>? = null,
   ) {
     internal fun toPublic(): Content {
       // Return empty if none of the parts is a known part

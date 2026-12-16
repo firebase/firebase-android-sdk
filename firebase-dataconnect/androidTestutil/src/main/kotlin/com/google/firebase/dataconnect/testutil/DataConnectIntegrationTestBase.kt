@@ -39,6 +39,8 @@ abstract class DataConnectIntegrationTestBase {
 
   @get:Rule val dataConnectFactory = TestDataConnectFactory(firebaseAppFactory)
 
+  @get:Rule val cleanups = CleanupsRule()
+
   @get:Rule(order = Int.MIN_VALUE) val randomSeedTestRule = RandomSeedTestRule()
 
   val rs: RandomSource by randomSeedTestRule.rs
@@ -48,11 +50,11 @@ abstract class DataConnectIntegrationTestBase {
    * the currently-running test as returned from [testName].
    *
    * @param string The [Arb] to use to generate the random string; if not specified, then an [Arb]
-   * that generates strings of 20 alphanumeric characters is used.
+   *   that generates strings of 20 alphanumeric characters is used.
    * @param prefix A prefix to include in the returned string; if null (the default) then no prefix
-   * will be included.
+   *   will be included.
    * @return a string containing random characters and incorporating the other information
-   * identified above.
+   *   identified above.
    */
   fun Arb.Companion.alphanumericString(
     string: Arb<String> = Arb.string(20, Codepoint.alphanumeric()),
@@ -67,6 +69,12 @@ abstract class DataConnectIntegrationTestBase {
       append(string.bind())
     }
   }
+
+  /**
+   * Convenience extension function on [Arb] that gets a non-edge-case value using [rs] for the
+   * randomness source.
+   */
+  fun <T> Arb<T>.sample(): T = sample(rs).value
 
   companion object {
     val testConnectorConfig: ConnectorConfig

@@ -16,7 +16,7 @@
 
 package com.google.firebase.gradle.plugins
 
-import com.android.build.gradle.LibraryExtension
+import com.android.build.api.dsl.LibraryExtension
 import com.google.firebase.gradle.plugins.ci.Coverage
 import com.google.firebase.gradle.plugins.services.GMavenService
 import java.io.File
@@ -168,22 +168,42 @@ abstract class BaseFirebaseLibraryPlugin : Plugin<Project> {
     return apiInfo
   }
 
-  protected fun getIsPomValidTask(project: Project, firebaseLibrary: FirebaseLibraryExtension) {
+  protected fun registerPomValidationTasks(
+    project: Project,
+    firebaseLibrary: FirebaseLibraryExtension,
+  ) {
     project.tasks.register<PomValidator>("isPomDependencyValid") {
       pomFile.set(project.layout.buildDirectory.file("publications/mavenAar/pom-default.xml"))
       groupId.set(firebaseLibrary.groupId.get())
       artifactId.set(firebaseLibrary.artifactId.get())
       dependsOn("generatePomFileForMavenAarPublication")
     }
+    project.tasks.register<PomDependencyChangesValidator>("checkPomDependencyChanges") {
+      pomFile.set(project.layout.buildDirectory.file("publications/mavenAar/pom-default.xml"))
+      groupId.set(firebaseLibrary.groupId)
+      artifactId.set(firebaseLibrary.artifactId)
+      dependsOn("generatePomFileForMavenAarPublication")
+    }
   }
 
   protected fun getGenerateApiTxt(project: Project, srcDirs: ConfigurableFileCollection) =
-    project.tasks.register<GenerateApiTxtTask>("generateApiTxtFile") {
-      sources.from(project.provider { srcDirs })
-      apiTxtFile.set(project.file("api.txt"))
-      baselineFile.set(project.file("baseline.txt"))
-      updateBaseline.set(project.hasProperty("updateBaseline"))
-    }
+    project.tasks
+      .register<GenerateApiTxtTask>("generateApiTxtFile") {
+        sources.from(project.provider { srcDirs })
+        apiTxtFile.set(project.file("api.txt"))
+        baselineFile.set(project.file("baseline.txt"))
+        updateBaseline.set(project.hasProperty("updateBaseline"))
+      }
+      .also { taskProvider ->
+        if (project.name == "firebase-firestore") {
+          project.tasks.withType(org.gradle.api.tasks.bundling.Jar::class.java).configureEach {
+            if (name == "sourceReleaseJar") {
+              from(project.layout.buildDirectory.dir("agent-docs"))
+              dependsOn(taskProvider)
+            }
+          }
+        }
+      }
 
   protected fun getDocStubs(project: Project, srcDirs: ConfigurableFileCollection) =
     project.tasks.register<GenerateStubsTask>("docStubs") {

@@ -40,7 +40,7 @@ data class Player(
   var name: String? = "",
   var jersey: Int? = -1,
   var goalkeeper: Boolean? = false,
-  var avg_goals_per_game: Double? = 0.0
+  var avg_goals_per_game: Double? = 0.0,
 ) {
   @Exclude
   fun toMap(): Map<String, Any?> {
@@ -48,7 +48,7 @@ data class Player(
       "name" to name,
       "jersey" to jersey,
       "goalkeeper" to goalkeeper,
-      "avg_goals_per_game" to avg_goals_per_game
+      "avg_goals_per_game" to avg_goals_per_game,
     )
   }
 }
@@ -63,7 +63,7 @@ abstract class BaseTestCase {
         .setApiKey(API_KEY)
         .setProjectId("123")
         .setDatabaseUrl("http://tests.fblocal.com:9000")
-        .build()
+        .build(),
     )
 
     Firebase.initialize(
@@ -74,7 +74,7 @@ abstract class BaseTestCase {
         .setProjectId("123")
         .setDatabaseUrl("http://tests.fblocal.com:9000")
         .build(),
-      EXISTING_APP
+      EXISTING_APP,
     )
   }
 
@@ -120,7 +120,7 @@ class DataSnapshotTests : BaseTestCase() {
         "name" to "John Doe",
         "jersey" to 35L,
         "goalkeeper" to false,
-        "avg_goals_per_game" to 0.35
+        "avg_goals_per_game" to 0.35,
       )
     val dataSnapshot = createDataSnapshot(data, Firebase.database)
     assertThat(dataSnapshot.child("name").getValue<String>()).isEqualTo("John Doe")
@@ -136,7 +136,7 @@ class DataSnapshotTests : BaseTestCase() {
         "name" to "John Doe",
         "jersey" to 35L,
         "goalkeeper" to false,
-        "avg_goals_per_game" to 0.35
+        "avg_goals_per_game" to 0.35,
       )
     val dataSnapshot = createDataSnapshot(data, Firebase.database)
     assertThat(dataSnapshot.getValue<Map<String, Any>>()).isEqualTo(data)
@@ -166,7 +166,7 @@ class MutableDataTests : BaseTestCase() {
         "name" to "John Doe",
         "jersey" to 35L,
         "goalkeeper" to false,
-        "avg_goals_per_game" to 0.35
+        "avg_goals_per_game" to 0.35,
       )
     val mutableData = createMutableData(data)
 
@@ -183,7 +183,7 @@ class MutableDataTests : BaseTestCase() {
         "name" to "John Doe",
         "jersey" to 35L,
         "goalkeeper" to false,
-        "avg_goals_per_game" to 0.35
+        "avg_goals_per_game" to 0.35,
       )
     val mutableData = createMutableData(data)
     assertThat(mutableData.getValue<Map<String, Any>>()).isEqualTo(data)

@@ -17,6 +17,7 @@
 package com.google.firebase.ai.ondevice
 
 import com.google.firebase.ai.ondevice.interop.CountTokensResponse
+import com.google.firebase.ai.ondevice.interop.DownloadStatusInterop
 import com.google.firebase.ai.ondevice.interop.FirebaseAIOnDeviceException
 import com.google.firebase.ai.ondevice.interop.FirebaseAIOnDeviceInvalidRequestException
 import com.google.firebase.ai.ondevice.interop.FirebaseAIOnDeviceNotAvailableException
@@ -24,17 +25,18 @@ import com.google.firebase.ai.ondevice.interop.FirebaseAIOnDeviceUnknownExceptio
 import com.google.firebase.ai.ondevice.interop.GenerateContentRequest
 import com.google.firebase.ai.ondevice.interop.GenerateContentResponse
 import com.google.firebase.ai.ondevice.interop.GenerativeModel
+import com.google.firebase.ai.ondevice.interop.OnDeviceModelStatusInterop
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.common.GenAiException
 import com.google.mlkit.genai.common.GenAiException.ErrorCode
-import com.google.mlkit.genai.prompt.Generation
+import com.google.mlkit.genai.prompt.Feature
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 
 /** Implementation of [GenerativeModel] backed by MLKit's genai prompt SDK. */
 internal class GenerativeModelImpl(
-  internal val mlkitModel: com.google.mlkit.genai.prompt.GenerativeModel = Generation.getClient()
+  internal val mlkitModel: com.google.mlkit.genai.prompt.GenerativeModel
 ) : GenerativeModel {
 
   /**
@@ -44,10 +46,72 @@ internal class GenerativeModelImpl(
    */
   override suspend fun isAvailable(): Boolean = mlkitModel.checkStatus() == FeatureStatus.AVAILABLE
 
+  override suspend fun isThinkingModeAvailable(): Boolean =
+    try {
+      mlkitModel.getAvailableFeatures().contains(Feature.THINKING_MODE)
+    } catch (e: GenAiException) {
+      throw getMappingException(e)
+    }
+
+  override suspend fun isFunctionCallingAvailable(): Boolean =
+    try {
+      mlkitModel.getAvailableFeatures().contains(Feature.FUNCTION_CALLING)
+    } catch (e: GenAiException) {
+      throw getMappingException(e)
+    }
+
   override suspend fun generateContent(request: GenerateContentRequest): GenerateContentResponse =
     try {
       val response = mlkitModel.generateContent(request.toMlKit())
-      response.toInterop()
+      response.toInterop(mlkitModel.getBaseModelName())
+    } catch (e: GenAiException) {
+      throw getMappingException(e)
+    }
+
+  override suspend fun <T : Any> generateObject(
+    request: GenerateContentRequest,
+    schemaClass: kotlin.reflect.KClass<T>,
+  ): com.google.firebase.ai.ondevice.interop.GenerateObjectResponse<T> =
+    try {
+      val companionClassName = "${schemaClass.java.name}_MlKitCompanion"
+      val targetClass =
+        try {
+          Class.forName(companionClassName).kotlin
+        } catch (e: Exception) {
+          if (schemaClass.java.name.endsWith("_MlKitCompanion")) {
+            schemaClass
+          } else {
+            throw IllegalArgumentException(
+              "Shadow class $companionClassName not found for structured output. Ensure KSP processor is running and generated the MlKit companion class.",
+              e,
+            )
+          }
+        }
+
+      @Suppress("UNCHECKED_CAST")
+      val mlkitRequest =
+        com.google.mlkit.genai.prompt.generateTypedContentRequest(
+          generateContentRequest = request.toMlKit(),
+          outputClass = targetClass as kotlin.reflect.KClass<Any>,
+          includeSchemaInPrompt = true,
+        )
+      val typedResponse = mlkitModel.generateContent(mlkitRequest)
+      val mlkitInstances = typedResponse.candidates.mapNotNull { it.response }
+      if (mlkitInstances.isEmpty()) {
+        throw GenAiException("No response candidate returned by ML Kit", null, 0)
+      }
+
+      @Suppress("UNCHECKED_CAST")
+      val sdkInstances = mlkitInstances.map { mlkitInstance ->
+        if (mlkitInstance.javaClass.name.endsWith("_MlKitCompanion")) {
+          val toSdkMethod = mlkitInstance.javaClass.getMethod("toSdk")
+          toSdkMethod.invoke(mlkitInstance) as T
+        } else {
+          mlkitInstance as T
+        }
+      }
+
+      com.google.firebase.ai.ondevice.interop.GenerateObjectResponse(sdkInstances)
     } catch (e: GenAiException) {
       throw getMappingException(e)
     }
@@ -66,7 +130,7 @@ internal class GenerativeModelImpl(
     return mlkitModel
       .generateContentStream(request.toMlKit())
       .catch { throw getMappingException(it) }
-      .map { it.toInterop() }
+      .map { it.toInterop(mlkitModel.getBaseModelName()) }
   }
 
   override suspend fun getBaseModelName(): String = mlkitModel.getBaseModelName()
@@ -83,6 +147,14 @@ internal class GenerativeModelImpl(
     } catch (e: GenAiException) {
       throw getMappingException(e)
     }
+
+  override suspend fun checkStatus(): OnDeviceModelStatusInterop {
+    return mlkitModel.checkStatus().toInteropStatus()
+  }
+
+  override fun download(): Flow<DownloadStatusInterop> {
+    return mlkitModel.download().map { it.toInterop() }
+  }
 
   /**
    * Throws the [FirebaseAIOnDeviceException] subclass that maps to the input exception.
@@ -107,7 +179,7 @@ internal class GenerativeModelImpl(
       else ->
         FirebaseAIOnDeviceUnknownException(
           e.message ?: "An exception with unknown code was thrown",
-          e
+          e,
         )
     }
   }

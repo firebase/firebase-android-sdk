@@ -14,7 +14,6 @@
 
 package com.google.android.datatransport.runtime.scheduling.jobscheduling;
 
-import static android.os.Build.VERSION_CODES.M;
 import static com.google.common.truth.Truth.assertThat;
 
 import android.app.job.JobInfo;
@@ -37,7 +36,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
-@Config(sdk = {M})
+@Config(sdk = Config.OLDEST_SDK)
 @RunWith(RobolectricTestRunner.class)
 public class JobInfoSchedulerTest {
   private static final long TWENTY_FOUR_HOURS = 24 * 60 * 60 * 1000;
@@ -269,5 +268,27 @@ public class JobInfoSchedulerTest {
     JobInfo jobInfo = jobScheduler.getAllPendingJobs().get(0);
 
     assertThat(jobInfo.getMinLatencyMillis()).isEqualTo(1);
+  }
+
+  @Test
+  public void schedule_onRetryAttemptWithPendingEvents_shouldKeepPriorityDelta() {
+    EventInternal event =
+        EventInternal.builder()
+            .setEventMillis(1)
+            .setUptimeMillis(1)
+            .setTransportName("")
+            .setEncodedPayload(
+                new EncodedPayload(
+                    Encoding.of("proto"), "World".getBytes(Charset.defaultCharset())))
+            .build();
+
+    store.persist(TRANSPORT_CONTEXT, event);
+    scheduler.schedule(TRANSPORT_CONTEXT, 1);
+    scheduler.schedule(TRANSPORT_CONTEXT, 2);
+
+    assertThat(jobScheduler.getAllPendingJobs()).hasSize(1);
+    JobInfo jobInfo = jobScheduler.getAllPendingJobs().get(0);
+    assertThat(jobInfo.getExtras().getInt(JobInfoScheduler.ATTEMPT_NUMBER)).isEqualTo(2);
+    assertThat(jobInfo.getMinLatencyMillis()).isEqualTo(3 * THIRTY_SECONDS);
   }
 }

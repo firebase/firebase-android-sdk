@@ -246,13 +246,6 @@ public class InAppMessageStreamManager {
                       .defaultIfEmpty(CampaignImpressionList.getDefaultInstance())
                       .onErrorResumeNext(Maybe.just(CampaignImpressionList.getDefaultInstance()));
 
-              Maybe<InstallationIdResult> getIID =
-                  Maybe.zip(
-                          taskToMaybe(firebaseInstallations.getId(), blockingExecutor),
-                          taskToMaybe(firebaseInstallations.getToken(false), blockingExecutor),
-                          InstallationIdResult::create)
-                      .observeOn(schedulers.io());
-
               Function<CampaignImpressionList, Maybe<FetchEligibleCampaignsResponse>> serviceFetch =
                   campaignImpressionList -> {
                     if (!dataCollectionHelper.isAutomaticDataCollectionEnabled()) {
@@ -261,7 +254,7 @@ public class InAppMessageStreamManager {
                       return Maybe.just(cacheExpiringResponse());
                     }
 
-                    return getIID
+                    return getInstallationIdResult()
                         .filter(InAppMessageStreamManager::validIID)
                         .map(iid -> apiClient.getFiams(iid, campaignImpressionList))
                         .switchIfEmpty(Maybe.just(cacheExpiringResponse()))
@@ -342,8 +335,10 @@ public class InAppMessageStreamManager {
         .flatMapMaybe(appForegroundRateLimitFilter)
         .flatMapMaybe(filterDisplayable)
         .sorted(InAppMessageStreamManager::compareByPriority)
-        .firstElement()
-        .flatMap(content -> triggeredInAppMessage(content, event));
+        // Try the candidates lazily in priority order and deliver the first one that yields a
+        // message, so that a campaign that cannot be decoded does not hide the next eligible one.
+        .concatMapMaybe(content -> triggeredInAppMessage(content, event))
+        .firstElement();
   }
 
   private Maybe<TriggeredInAppMessage> triggeredInAppMessage(ThickContent content, String event) {
@@ -357,27 +352,53 @@ public class InAppMessageStreamManager {
       // Handle experiment case
       campaignId = content.getExperimentalPayload().getCampaignId();
       campaignName = content.getExperimentalPayload().getCampaignName();
-      // At this point we set the experiment to become active in analytics.
-      // As long as it's not a test experiment.
-      if (!content.getIsTestCampaign()) {
-        abtIntegrationHelper.setExperimentActive(
-            content.getExperimentalPayload().getExperimentPayload());
-      }
     } else {
       return Maybe.empty();
     }
-    InAppMessage inAppMessage =
-        ProtoMarshallerClient.decode(
-            content.getContent(),
-            campaignId,
-            campaignName,
-            content.getIsTestCampaign(),
-            content.getDataBundleMap());
+    InAppMessage inAppMessage;
+    try {
+      inAppMessage =
+          ProtoMarshallerClient.decode(
+              content.getContent(),
+              campaignId,
+              campaignName,
+              content.getIsTestCampaign(),
+              content.getDataBundleMap());
+    } catch (RuntimeException e) {
+      // The campaign comes from the server and can be missing fields that the message models
+      // require. Skip it instead of failing the stream, which would crash the app.
+      Logging.logw("Skipping campaign " + campaignId + " because it could not be decoded: " + e);
+      return Maybe.empty();
+    }
     if (inAppMessage.getMessageType().equals(MessageType.UNSUPPORTED)) {
       return Maybe.empty();
     }
+    // At this point we set the experiment to become active in analytics.
+    // As long as it's not a test experiment.
+    if (content.getPayloadCase().equals(ThickContent.PayloadCase.EXPERIMENTAL_PAYLOAD)
+        && !content.getIsTestCampaign()) {
+      abtIntegrationHelper.setExperimentActive(
+          content.getExperimentalPayload().getExperimentPayload());
+    }
 
     return Maybe.just(new TriggeredInAppMessage(inAppMessage, event));
+  }
+
+  /**
+   * Requests the installation ID and its auth token from Firebase Installations.
+   *
+   * <p>The requests start only when the returned {@link Maybe} is subscribed to, and they create
+   * and register an installation ID if there isn't one. So only subscribe to it to fetch campaigns
+   * from the service, after checking that automatic data collection is enabled.
+   */
+  private Maybe<InstallationIdResult> getInstallationIdResult() {
+    return Maybe.defer(
+            () ->
+                Maybe.zip(
+                    taskToMaybe(firebaseInstallations.getId(), blockingExecutor),
+                    taskToMaybe(firebaseInstallations.getToken(false), blockingExecutor),
+                    InstallationIdResult::create))
+        .observeOn(schedulers.io());
   }
 
   private static boolean validIID(InstallationIdResult iid) {

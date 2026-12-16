@@ -1,5 +1,108 @@
 # Unreleased
 
+- [fixed] Fixed an issue where `NoSuchFieldException` was thrown during query
+  and mutation execution in apps compiled with R8 or ProGuard optimizations
+  enabled. ([#8698](https://github.com/firebase/firebase-android-sdk/pull/8698))
+
+# 18.0.0
+
+- [changed] **Breaking Change**: Updated minSdkVersion to API level 24 or higher. (#8638)
+- [feature] **Breaking change:** Added `AuthUserChangedException` to enable
+  reliably detecting when a realtime streaming connection fails due to a change
+  in the Firebase Auth user.
+  ([#8604](https://github.com/firebase/firebase-android-sdk/pull/8604))
+- [changed] **Breaking change:** Added `@SubclassOptInRequired` to public
+  interfaces such as `FirebaseDataConnect` and `OperationRef`, requiring an
+  opt-in to implement or extend these interfaces.
+  ([#8603](https://github.com/firebase/firebase-android-sdk/pull/8603))
+- [changed] **Breaking change:** Replaced overloads in `DataConnectSettings` and
+  `QueryRef` with default arguments and default interface implementations to
+  provide a more idiomatic Kotlin API.
+  ([#8605](https://github.com/firebase/firebase-android-sdk/pull/8605))
+- [changed] **Breaking change:** Updated gRPC dependency to `1.84.0` and
+  Protocol Buffers to `4.36.1`.
+  ([#8580](https://github.com/firebase/firebase-android-sdk/pull/8580))
+
+# 17.4.0
+
+- [changed] Add gRPC request header for platform name and SDK version
+  to enable metrics collection in Cloud Monitoring.
+  ([#8486](https://github.com/firebase/firebase-android-sdk/pull/8486),
+  [#8495](https://github.com/firebase/firebase-android-sdk/pull/8495))
+- [changed] Add grpc request header for SQL Connect server affinity, to improve
+  server resource usage efficiency and performance.
+  ([#8499](https://github.com/firebase/firebase-android-sdk/pull/8499))
+- [changed] Wait for 15 seconds before closing realtime streaming connection
+  with backend after last subscriber unsubscribes (instead of closing the
+  connection immediately).
+  ([#8481](https://github.com/firebase/firebase-android-sdk/pull/8481))
+
+# 17.3.3
+
+- [changed] Realtime query subscriptions now retry connecting using an
+  exponential backoff strategy.
+  ([#8381](https://github.com/firebase/firebase-android-sdk/pull/8381),
+  [#8421](https://github.com/firebase/firebase-android-sdk/pull/8421),
+  [#8446](https://github.com/firebase/firebase-android-sdk/pull/8446),
+  [#8456](https://github.com/firebase/firebase-android-sdk/pull/8456),
+  [#8460](https://github.com/firebase/firebase-android-sdk/pull/8460))
+
+# 17.3.2
+
+- [fixed] Realtime query subscriptions now correctly throw an exception when
+  the Firebase Auth user changes, instead of silently stopping emitting.
+  ([#8283](https://github.com/firebase/firebase-android-sdk/pull/8283))
+- [fixed] Realtime query subscriptions could fail abruptly if the auth
+  token changed while connected.
+  ([#8312](https://github.com/firebase/firebase-android-sdk/pull/8312))
+- [fixed] An infinite loop could occur when Auth and/or App Check tokens were
+  refreshed.
+  ([#8319](https://github.com/firebase/firebase-android-sdk/pull/8319))
+- [fixed] Expired Auth and/or App Check tokens were not automatically refreshed
+  when rejected by the server upon connection.
+  ([#8346](https://github.com/firebase/firebase-android-sdk/pull/8346))
+- [changed] Realtime query subscriptions now include SDK type metadata
+  (core vs. generated SDK) in request headers, matching the behavior of
+  standard query executions.
+  ([#8356](https://github.com/firebase/firebase-android-sdk/pull/8356))
+
+# 17.3.1
+
+- [fixed] Queries executed with FetchPolicy.CACHE_ONLY now fail, as expected,
+  if local caching is not enabled, instead of behaving like SERVER_ONLY.
+  ([#8214](https://github.com/firebase/firebase-android-sdk/pull/8214))
+- [changed] Realtime query results now update the local cache as query
+  results are received.
+  ([#8220](https://github.com/firebase/firebase-android-sdk/pull/8220))
+- [fixed] Realtime query subscriptions now update the Firebase Auth token if it
+  refreshed during the lifetime of the connection, avoiding an UNAUTHENTICATED
+  error at the expiry of the original Auth token. It also terminates the Flow
+  with an exception if the Firebase Auth user changes.
+  ([#8278](https://github.com/firebase/firebase-android-sdk/pull/8278))
+
+# 17.3.0
+
+- [feature] `QuerySubscription.flow` gains
+  [realtime updates](https://firebase.google.com/docs/sql-connect/realtime).
+  ([#8186](https://github.com/firebase/firebase-android-sdk/pull/8186))
+- [changed] Internal fix of wasteful computation only meant for debug logging.
+  ([#8126](https://github.com/firebase/firebase-android-sdk/pull/8126))
+- [changed] Internal change to replace `SecureRandom` with just `Random`
+  as the random numbers were not used in a security-sensitive context,
+  thus the performance costs of secure random number generation were unnecessary.
+  ([#8154](https://github.com/firebase/firebase-android-sdk/pull/8154))
+
+# 17.2.2
+
+- [changed] Internal refactor for calculating debug logging strings.
+  ([#8024](https://github.com/firebase/firebase-android-sdk/pull/8024))
+- [changed] Internal refactor to use more descriptive variable names.
+  ([#8025](https://github.com/firebase/firebase-android-sdk/pull/8025))
+- [changed] Internal refactor to use token objects instead of strings.
+  ([#8027](https://github.com/firebase/firebase-android-sdk/pull/8027))
+
+# 17.2.1
+
 - [changed] Ensure exceptions are not silently ignored when closing
   `FirebaseDataConnect` instances.
   ([#7909](https://github.com/firebase/firebase-android-sdk/pull/7909))
@@ -7,12 +110,6 @@
   ([#7910](https://github.com/firebase/firebase-android-sdk/pull/7910))
 - [changed] Internal refactor to use immutable byte arrays.
   ([#7957](https://github.com/firebase/firebase-android-sdk/pull/7957))
-- [changed] Internal refactor for calculating debug logging strings.
-  ([#8024](https://github.com/firebase/firebase-android-sdk/pull/8024))
-- [changed] Internal refactor to use more descriptive variable names.
-  ([#8025](https://github.com/firebase/firebase-android-sdk/pull/8025))
-- [changed] Internal refactor to use token objects instead of strings.
-  ([#8027](https://github.com/firebase/firebase-android-sdk/pull/8027))
 
 # 17.2.0
 

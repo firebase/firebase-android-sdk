@@ -28,13 +28,16 @@ import kotlinx.serialization.Serializable
 @PublicPreviewAPI
 internal class LiveClientSetupMessage(
   val model: String,
-  // Some config options are supported in generateContent but not in bidi and vise versa; so bidi
+  // Some config options are supported in generateContent but not in live and conversely; so live
   // needs its own config class
   val generationConfig: LiveGenerationConfig.Internal?,
   val tools: List<Tool.Internal>?,
   val systemInstruction: Content.Internal?,
   val inputAudioTranscription: AudioTranscriptionConfig.Internal?,
   val outputAudioTranscription: AudioTranscriptionConfig.Internal?,
+  val sessionResumption: SessionResumptionConfig.Internal?,
+  val contextWindowCompression: ContextWindowCompressionConfig.Internal?,
+  val realtimeInputConfig: RealtimeInputConfig.Internal?,
 ) {
   @Serializable
   internal class Internal(val setup: LiveClientSetup) {
@@ -46,6 +49,9 @@ internal class LiveClientSetupMessage(
       val systemInstruction: Content.Internal?,
       val inputAudioTranscription: AudioTranscriptionConfig.Internal?,
       val outputAudioTranscription: AudioTranscriptionConfig.Internal?,
+      val sessionResumption: SessionResumptionConfig.Internal? = null,
+      val contextWindowCompression: ContextWindowCompressionConfig.Internal? = null,
+      val realtimeInputConfig: RealtimeInputConfig.Internal? = null,
     )
   }
 
@@ -57,7 +63,10 @@ internal class LiveClientSetupMessage(
         tools,
         systemInstruction,
         inputAudioTranscription,
-        outputAudioTranscription
+        outputAudioTranscription,
+        sessionResumption,
+        contextWindowCompression,
+        realtimeInputConfig,
       )
     )
 }

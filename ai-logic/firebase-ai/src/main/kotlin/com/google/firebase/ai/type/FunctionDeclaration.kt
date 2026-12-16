@@ -40,16 +40,16 @@ import kotlinx.serialization.Serializable
  * ```
  *
  * See the
- * [Use the Gemini API for function calling](https://firebase.google.com/docs/vertex-ai/function-calling?platform=android)
+ * [Use the Gemini API for function calling](https://firebase.google.com/docs/ai-logic/function-calling?platform=android)
  * guide for more information on function calling.
  *
  * @param name The name of the function.
  * @param description The description of what the function does and its output. To improve the
- * effectiveness of the model, the description should be clear and detailed.
+ *   effectiveness of the model, the description should be clear and detailed.
  * @param parameters The map of parameters names to their [Schema] the function accepts as
- * arguments.
+ *   arguments.
  * @param optionalParameters The list of parameter names that the model can omit when invoking this
- * function.
+ *   function.
  * @see Schema
  */
 public class FunctionDeclaration(

@@ -21,20 +21,25 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.firebase.FirebaseApp
 import com.google.firebase.ai.BuildConfig
+import com.google.firebase.ai.common.util.TEST_MODEL_NAME
 import com.google.firebase.ai.common.util.commonTest
 import com.google.firebase.ai.common.util.createResponses
 import com.google.firebase.ai.common.util.doBlocking
 import com.google.firebase.ai.common.util.prepareStreamingResponse
+import com.google.firebase.ai.type.AspectRatio
 import com.google.firebase.ai.type.Content
 import com.google.firebase.ai.type.CountTokensResponse
 import com.google.firebase.ai.type.FunctionCallingConfig
 import com.google.firebase.ai.type.GoogleSearch
+import com.google.firebase.ai.type.ImageSize
 import com.google.firebase.ai.type.PublicPreviewAPI
 import com.google.firebase.ai.type.RequestOptions
 import com.google.firebase.ai.type.TextPart
 import com.google.firebase.ai.type.Tool
 import com.google.firebase.ai.type.ToolConfig
 import com.google.firebase.ai.type.UrlContext
+import com.google.firebase.ai.type.generationConfig
+import com.google.firebase.ai.type.imageConfig
 import io.kotest.assertions.json.shouldContainJsonKey
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -113,7 +118,7 @@ internal class RequestFormatTests {
     val controller =
       APIController(
         "super_cool_test_key",
-        "gemini-pro-2.5",
+        TEST_MODEL_NAME,
         RequestOptions(),
         mockEngine,
         "genai-android/${BuildConfig.VERSION_NAME}",
@@ -143,11 +148,11 @@ internal class RequestFormatTests {
     val controller =
       APIController(
         "super_cool_test_key",
-        "gemini-pro-2.5",
+        TEST_MODEL_NAME,
         RequestOptions(
           timeout = 5.seconds,
           endpoint = "https://my.custom.endpoint",
-          autoFunctionCallingTurnLimit = 10
+          autoFunctionCallingTurnLimit = 10,
         ),
         mockEngine,
         TEST_CLIENT_ID,
@@ -177,7 +182,7 @@ internal class RequestFormatTests {
     val controller =
       APIController(
         "super_cool_test_key",
-        "gemini-pro-2.5",
+        TEST_MODEL_NAME,
         RequestOptions(),
         mockEngine,
         TEST_CLIENT_ID,
@@ -204,7 +209,7 @@ internal class RequestFormatTests {
     val controller =
       APIController(
         "super_cool_test_key",
-        "gemini-pro-2.5",
+        TEST_MODEL_NAME,
         RequestOptions(),
         mockEngine,
         TEST_CLIENT_ID,
@@ -232,7 +237,7 @@ internal class RequestFormatTests {
     val controller =
       APIController(
         "super_cool_test_key",
-        "gemini-pro-2.5",
+        TEST_MODEL_NAME,
         RequestOptions(),
         mockEngine,
         TEST_CLIENT_ID,
@@ -252,19 +257,19 @@ internal class RequestFormatTests {
               ToolConfig.Internal(
                 FunctionCallingConfig.Internal(
                   mode = FunctionCallingConfig.Internal.Mode.ANY,
-                  allowedFunctionNames = listOf("allowedFunctionName")
-                )
-              )
-          ),
+                  allowedFunctionNames = listOf("allowedFunctionName"),
+                ),
+                null,
+              ),
+          )
         )
         .collect { channel.close() }
     }
 
     val requestBodyAsText = (mockEngine.requestHistory.first().body as TextContent).text
 
-    requestBodyAsText shouldContainJsonKey "tool_config.function_calling_config.mode"
-    requestBodyAsText shouldContainJsonKey
-      "tool_config.function_calling_config.allowed_function_names"
+    requestBodyAsText shouldContainJsonKey "toolConfig.functionCallingConfig.mode"
+    requestBodyAsText shouldContainJsonKey "toolConfig.functionCallingConfig.allowedFunctionNames"
   }
 
   @Test
@@ -278,7 +283,7 @@ internal class RequestFormatTests {
     val controller =
       APIController(
         "super_cool_test_key",
-        "gemini-pro-2.5",
+        TEST_MODEL_NAME,
         RequestOptions(),
         mockEngine,
         TEST_CLIENT_ID,
@@ -317,7 +322,7 @@ internal class RequestFormatTests {
     val controller =
       APIController(
         "super_cool_test_key",
-        "gemini-pro-2.5",
+        TEST_MODEL_NAME,
         RequestOptions(),
         mockEngine,
         TEST_CLIENT_ID,
@@ -364,7 +369,7 @@ internal class RequestFormatTests {
     val controller =
       APIController(
         "super_cool_test_key",
-        "gemini-pro-2.5",
+        TEST_MODEL_NAME,
         RequestOptions(),
         mockEngine,
         TEST_CLIENT_ID,
@@ -401,7 +406,7 @@ internal class RequestFormatTests {
     val controller =
       APIController(
         "super_cool_test_key",
-        "gemini-pro-2.5",
+        TEST_MODEL_NAME,
         RequestOptions(),
         mockEngine,
         TEST_CLIENT_ID,
@@ -417,6 +422,42 @@ internal class RequestFormatTests {
   }
 
   @Test
+  fun `headers from HeaderProvider are added to the WebSocket handshake`() = doBlocking {
+    val mockEngine = MockEngine {
+      // MockEngine isn't designed to complete a WebSocket upgrade handshake, but the
+      // outgoing request is recorded in requestHistory before the handshake attempt,
+      // so we can still assert on its headers.
+      respond("", HttpStatusCode.OK)
+    }
+
+    val testHeaderProvider =
+      object : HeaderProvider {
+        override val timeout: Duration
+          get() = 5.seconds
+
+        override suspend fun generateHeaders(): Map<String, String> =
+          mapOf("X-Firebase-AppCheck" to "test-token")
+      }
+
+    val controller =
+      APIController(
+        "super_cool_test_key",
+        TEST_MODEL_NAME,
+        RequestOptions(),
+        mockEngine,
+        TEST_CLIENT_ID,
+        mockFirebaseApp,
+        TEST_VERSION,
+        TEST_APP_ID,
+        testHeaderProvider,
+      )
+
+    runCatching { withTimeout(5.seconds) { controller.getWebSocketSession("us-central1") } }
+
+    mockEngine.requestHistory.first().headers["X-Firebase-AppCheck"] shouldBe "test-token"
+  }
+
+  @Test
   fun `code execution tool serialization contains correct keys`() = doBlocking {
     val channel = ByteChannel(autoFlush = true)
     val mockEngine = MockEngine {
@@ -427,7 +468,7 @@ internal class RequestFormatTests {
     val controller =
       APIController(
         "super_cool_test_key",
-        "gemini-pro-2.5",
+        TEST_MODEL_NAME,
         RequestOptions(),
         mockEngine,
         TEST_CLIENT_ID,
@@ -453,6 +494,51 @@ internal class RequestFormatTests {
     val requestBodyAsText = (mockEngine.requestHistory.first().body as TextContent).text
 
     requestBodyAsText shouldContainJsonKey "tools[0].codeExecution"
+  }
+
+  @Test
+  fun `image config serialization contains correct keys`() = doBlocking {
+    val channel = ByteChannel(autoFlush = true)
+    val mockEngine = MockEngine {
+      respond(channel, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
+    }
+    prepareStreamingResponse(createResponses("Random")).forEach { channel.writeFully(it) }
+
+    val controller =
+      APIController(
+        "super_cool_test_key",
+        TEST_MODEL_NAME,
+        RequestOptions(),
+        mockEngine,
+        TEST_CLIENT_ID,
+        mockFirebaseApp,
+        TEST_VERSION,
+        TEST_APP_ID,
+        null,
+      )
+
+    withTimeout(5.seconds) {
+      controller
+        .generateContentStream(
+          GenerateContentRequest(
+            model = "unused",
+            contents = listOf(Content.Internal(parts = listOf(TextPart.Internal("Arbitrary")))),
+            generationConfig = generationConfig {
+                imageConfig = imageConfig {
+                  aspectRatio = AspectRatio.LANDSCAPE_21x9
+                  imageSize = ImageSize.SIZE_2K
+                }
+              }
+                .toInternal(),
+          )
+        )
+        .collect { channel.close() }
+    }
+
+    val requestBodyAsText = (mockEngine.requestHistory.first().body as TextContent).text
+
+    requestBodyAsText shouldContainJsonKey "generationConfig.imageConfig.aspectRatio"
+    requestBodyAsText shouldContainJsonKey "generationConfig.imageConfig.imageSize"
   }
 }
 
@@ -502,9 +588,9 @@ internal class ModelNamingTests(private val modelName: String, private val actua
     @ParameterizedRobolectricTestRunner.Parameters
     fun data() =
       listOf(
-        arrayOf("gemini-pro", "models/gemini-pro"),
-        arrayOf("x/gemini-pro", "x/gemini-pro"),
-        arrayOf("models/gemini-pro", "models/gemini-pro"),
+        arrayOf(TEST_MODEL_NAME, "models/$TEST_MODEL_NAME"),
+        arrayOf("x/$TEST_MODEL_NAME", "x/$TEST_MODEL_NAME"),
+        arrayOf("models/$TEST_MODEL_NAME", "models/$TEST_MODEL_NAME"),
         arrayOf("/modelname", "/modelname"),
         arrayOf("modifiedNaming/mymodel", "modifiedNaming/mymodel"),
       )

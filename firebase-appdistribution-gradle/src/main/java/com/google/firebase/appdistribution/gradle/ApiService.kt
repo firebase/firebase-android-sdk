@@ -19,7 +19,6 @@ package com.google.firebase.appdistribution.gradle
 import com.google.api.client.http.ByteArrayContent
 import com.google.api.client.http.HttpResponseException
 import com.google.firebase.appdistribution.gradle.AppDistributionException.Reason.Companion.processingBinaryError
-import com.google.firebase.appdistribution.gradle.AppDistributionException.Reason.TEST_CASE_NOT_FOUND
 import com.google.firebase.appdistribution.gradle.AppDistributionException.Reason.TOO_MANY_TESTER_EMAILS
 import com.google.firebase.appdistribution.gradle.NameUtils.extractResourceId
 import com.google.firebase.appdistribution.gradle.models.AabInfo
@@ -66,14 +65,14 @@ class ApiService(private val httpClient: AuthenticatedHttpClient) {
       createReleaseNotesResponse.isSuccessStatusCode,
       successMessage = "Added release notes successfully ${createReleaseNotesResponse.statusCode}",
       failureMessage =
-        "Unable to add release notes. Response code: ${createReleaseNotesResponse.statusCode}"
+        "Unable to add release notes. Response code: ${createReleaseNotesResponse.statusCode}",
     )
   }
 
   fun distributeRelease(
     releaseName: String,
     emails: List<String>,
-    groupIds: List<String>
+    groupIds: List<String>,
   ): Boolean {
     val jsonBody = buildDistributeReleaseJson(releaseName, emails, groupIds)
 
@@ -81,7 +80,7 @@ class ApiService(private val httpClient: AuthenticatedHttpClient) {
       httpClient
         .newPostRequest(
           ApiEndpoints.getDistributeReleaseEndpoint(releaseName),
-          buildHttpContent(jsonBody)
+          buildHttpContent(jsonBody),
         )
         .execute()
 
@@ -89,7 +88,7 @@ class ApiService(private val httpClient: AuthenticatedHttpClient) {
       distributeReleaseResponse.isSuccessStatusCode,
       successMessage = "Added testers/groups successfully ${distributeReleaseResponse.statusCode}",
       failureMessage =
-        "Unable to add testers/groups. Response code: ${distributeReleaseResponse.statusCode}"
+        "Unable to add testers/groups. Response code: ${distributeReleaseResponse.statusCode}",
     )
   }
 
@@ -98,42 +97,36 @@ class ApiService(private val httpClient: AuthenticatedHttpClient) {
     testDevices: List<TestDevice>,
     testLoginCredential: LoginCredential?,
     testCaseName: String? = null,
+    resultsBucketName: String? = null,
   ): ReleaseTest? {
     val releaseTest =
       ReleaseTest(
         loginCredential = testLoginCredential,
         deviceExecutions = testDevices.map { DeviceExecution(device = it) },
-        testCase = testCaseName
+        testCase = testCaseName,
+        resultsBucket = resultsBucketName,
       )
-    try {
-      val response =
-        httpClient
-          .newPostRequest(
-            ApiEndpoints.getCreateReleaseTestEndpoint(releaseName),
-            buildHttpContent(Gson().toJsonTree(releaseTest))
-          )
-          .execute()
-
-      return if (response.isSuccessStatusCode) {
-        val prefix =
-          if (testCaseName != null) "Started test case ${extractResourceId(testCaseName)}"
-          else "Started test"
-        logger.lifecycle(
-          "{} successfully [{}]. Note: This feature is in beta.",
-          prefix,
-          response.statusCode
+    val response =
+      httpClient
+        .newPostRequest(
+          ApiEndpoints.getCreateReleaseTestEndpoint(releaseName),
+          buildHttpContent(Gson().toJsonTree(releaseTest)),
         )
-        Gson().fromJson(response.parseAsString(), ReleaseTest::class.java)
-      } else {
-        logger.warn("Unable to start test. Response code: {}", response.statusCode)
-        null
-      }
-    } catch (e: HttpResponseException) {
-      if (e.statusCode == 404) {
-        throw AppDistributionException(TEST_CASE_NOT_FOUND, extraInformation = testCaseName)
-      }
+        .execute()
 
-      throw e
+    return if (response.isSuccessStatusCode) {
+      val prefix =
+        if (testCaseName != null) "Started test case ${extractResourceId(testCaseName)}"
+        else "Started test"
+      logger.lifecycle(
+        "{} successfully [{}]. Note: This feature is in beta.",
+        prefix,
+        response.statusCode,
+      )
+      Gson().fromJson(response.parseAsString(), ReleaseTest::class.java)
+    } else {
+      logger.warn("Unable to start test. Response code: {}", response.statusCode)
+      null
     }
   }
 
@@ -177,7 +170,7 @@ class ApiService(private val httpClient: AuthenticatedHttpClient) {
     return logAndReturnSuccess(
       response.isSuccessStatusCode,
       successMessage = "Testers added successfully [${response.statusCode}]",
-      failureMessage = "Unable to add testers. Response code: ${response.statusCode}"
+      failureMessage = "Unable to add testers. Response code: ${response.statusCode}",
     )
   }
 
@@ -222,7 +215,7 @@ class ApiService(private val httpClient: AuthenticatedHttpClient) {
   fun buildDistributeReleaseJson(
     releaseName: String,
     emails: List<String>,
-    groupIds: List<String>
+    groupIds: List<String>,
   ): JsonObject {
     val jsonBody = JsonObject()
     jsonBody.add("name", JsonPrimitive(releaseName))
@@ -241,7 +234,7 @@ class ApiService(private val httpClient: AuthenticatedHttpClient) {
   private fun logAndReturnSuccess(
     success: Boolean,
     successMessage: String,
-    failureMessage: String
+    failureMessage: String,
   ): Boolean {
     return if (success) {
       logger.info(successMessage)

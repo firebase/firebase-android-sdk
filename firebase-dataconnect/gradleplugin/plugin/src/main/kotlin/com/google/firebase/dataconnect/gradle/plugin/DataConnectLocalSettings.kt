@@ -26,7 +26,7 @@ class DataConnectLocalSettings(project: Project) {
     project
       .providerForDataConnectLocalSettings(
         KEY_DATA_CONNECT_EXECUTABLE_FILE,
-        KEY_DATA_CONNECT_EXECUTABLE_VERSION
+        KEY_DATA_CONNECT_EXECUTABLE_VERSION,
       ) { settingName, settingValue, project ->
         if (settingName == KEY_DATA_CONNECT_EXECUTABLE_FILE) {
           val regularFile = project.layout.projectDirectory.file(settingValue)
@@ -44,7 +44,7 @@ class DataConnectLocalSettings(project: Project) {
         val executableVersion = settingValueByName[KEY_DATA_CONNECT_EXECUTABLE_VERSION]
         executableFile
           ?: executableVersion
-            ?: throw IllegalStateException(
+          ?: throw IllegalStateException(
             "executableFile==null && executableVersion==null (error code cn9ygjt55e)"
           )
       }
@@ -64,7 +64,7 @@ class DataConnectLocalSettings(project: Project) {
           throw DataConnectGradleException(
             "whrtqh5wvy",
             "invalid value for $KEY_SCHEMA_EXTENSIONS_OUTPUT_ENABLED: $it" +
-              " (valid values are: 0, 1, true, false"
+              " (valid values are: 0, 1, true, false",
           )
       }
     }
@@ -87,7 +87,7 @@ class DataConnectLocalSettings(project: Project) {
 
     fun <T : Any> Project.providerForDataConnectLocalSetting(
       settingName: String,
-      transformer: (String, Project) -> T
+      transformer: (String, Project) -> T,
     ): Provider<T> =
       providerForDataConnectLocalSettings(settingName) { _, settingValue, project ->
           transformer(settingValue, project)
@@ -98,28 +98,27 @@ class DataConnectLocalSettings(project: Project) {
       firstSettingName: String,
       vararg otherSettingNames: String,
       transformer: (String, String, Project) -> T,
-    ): Provider<Map<String, T>> =
-      project.provider {
-        var curProject: Project? = project
-        while (curProject !== null) {
-          val settingValues =
-            curProject.settingValuesFromDataConnectLocalSettings(
-              firstSettingName,
-              *otherSettingNames
-            )
-          if (settingValues.isNotEmpty()) {
-            return@provider settingValues.mapValues { entry ->
-              transformer(entry.key, entry.value, curProject!!)
-            }
+    ): Provider<Map<String, T>> = project.provider {
+      var curProject: Project? = project
+      while (curProject !== null) {
+        val settingValues =
+          curProject.settingValuesFromDataConnectLocalSettings(
+            firstSettingName,
+            *otherSettingNames,
+          )
+        if (settingValues.isNotEmpty()) {
+          return@provider settingValues.mapValues { entry ->
+            transformer(entry.key, entry.value, curProject!!)
           }
-          curProject = curProject.parent
         }
-        return@provider null
+        curProject = curProject.parent
       }
+      return@provider null
+    }
 
     private fun Project.settingValuesFromDataConnectLocalSettings(
       firstSettingName: String,
-      vararg otherSettingNames: String
+      vararg otherSettingNames: String,
     ): Map<String, String> {
       val localPropertiesFile = project.file(FILE_NAME)
       logger.info(

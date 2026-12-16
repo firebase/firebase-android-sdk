@@ -67,6 +67,22 @@ internal class DevAPIStreamingSnapshotTests {
     }
 
   @Test
+  fun `streaming with finish message returns correctly`() =
+    goldenDevAPIStreamingFile("streaming-success-finish-message.txt") {
+      val responses = model.generateContentStream("prompt")
+
+      withTimeout(testTimeout) {
+        val responseList = responses.toList()
+        responseList.isEmpty() shouldBe false
+        responseList.last().candidates.first().apply {
+          finishReason shouldBe FinishReason.STOP
+          finishMessage shouldBe "Finished successfully"
+        }
+        responseList.last().modelVersion shouldStartWith "gemini-"
+      }
+    }
+
+  @Test
   fun `long reply`() =
     goldenDevAPIStreamingFile("streaming-success-basic-reply-long.txt") {
       val responses = model.generateContentStream("prompt")
@@ -78,6 +94,7 @@ internal class DevAPIStreamingSnapshotTests {
           finishReason shouldBe FinishReason.STOP
           content.parts.isEmpty() shouldBe false
         }
+        responseList.last().modelVersion shouldStartWith "gemini-"
       }
     }
 
@@ -95,6 +112,7 @@ internal class DevAPIStreamingSnapshotTests {
           finishReason shouldBe FinishReason.STOP
           content.parts.isEmpty() shouldBe false
         }
+        responseList.last().modelVersion shouldStartWith "gemini-"
       }
     }
 
@@ -114,6 +132,7 @@ internal class DevAPIStreamingSnapshotTests {
           it.thoughtSignature.shouldNotBeNull()
           it.thoughtSignature.shouldStartWith("CiIBVKhc7vB")
         }
+        responseList.last().modelVersion shouldStartWith "gemini-"
       }
     }
 
@@ -124,10 +143,10 @@ internal class DevAPIStreamingSnapshotTests {
       responses =
         listOf(
             "streaming-success-thinking-function-call-thought-summary-signature.txt",
-            "streaming-success-thinking-function-call-thought-summary-signature.txt"
+            "streaming-success-thinking-function-call-thought-summary-signature.txt",
           )
           .map { ResponseInfo(it) },
-      requestHandler = { capturedRequest = it }
+      requestHandler = { capturedRequest = it },
     ) {
       val chat = model.startChat()
       val firstPrompt = content { text("first prompt") }
@@ -169,13 +188,12 @@ internal class DevAPIStreamingSnapshotTests {
         // Traverse the tree: contents -> parts -> thoughtSignature
         val contents = rootElement["contents"]?.jsonArray
 
-        val signature =
-          contents?.firstNotNullOfOrNull { content ->
-            content.jsonObject["parts"]?.jsonArray?.firstNotNullOfOrNull { part ->
-              // resulting value is a JsonPrimitive, so we use .content to get the string
-              part.jsonObject["thoughtSignature"]?.jsonPrimitive?.content
-            }
+        val signature = contents?.firstNotNullOfOrNull { content ->
+          content.jsonObject["parts"]?.jsonArray?.firstNotNullOfOrNull { part ->
+            // resulting value is a JsonPrimitive, so we use .content to get the string
+            part.jsonObject["thoughtSignature"]?.jsonPrimitive?.content
           }
+        }
 
         signature.shouldNotBeNull()
         signature.shouldStartWith("CiIBVKhc7vB")

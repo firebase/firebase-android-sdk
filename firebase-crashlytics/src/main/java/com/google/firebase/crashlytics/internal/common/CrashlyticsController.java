@@ -17,18 +17,27 @@ import android.annotation.SuppressLint;
 import android.app.ActivityManager;
 import android.app.ApplicationExitInfo;
 import android.content.Context;
+import android.net.ConnectivityManager;
 import android.os.Build;
 import android.os.Build.VERSION;
+import android.os.Build.VERSION_CODES;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.ProfilingManager;
+import android.os.ProfilingResult;
+import android.os.ProfilingTrigger;
 import android.os.StatFs;
 import android.util.Base64;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.RequiresApi;
+import androidx.annotation.VisibleForTesting;
 import com.google.android.gms.tasks.SuccessContinuation;
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.TaskCompletionSource;
 import com.google.android.gms.tasks.Tasks;
+import com.google.firebase.FirebaseApp;
+import com.google.firebase.annotations.concurrent.Background;
 import com.google.firebase.crashlytics.internal.CrashlyticsNativeComponent;
 import com.google.firebase.crashlytics.internal.Logger;
 import com.google.firebase.crashlytics.internal.NativeSessionFileProvider;
@@ -40,7 +49,9 @@ import com.google.firebase.crashlytics.internal.metadata.LogFileManager;
 import com.google.firebase.crashlytics.internal.metadata.UserMetadata;
 import com.google.firebase.crashlytics.internal.model.CrashlyticsReport;
 import com.google.firebase.crashlytics.internal.model.StaticSessionData;
+import com.google.firebase.crashlytics.internal.network.ScottyUploader;
 import com.google.firebase.crashlytics.internal.persistence.FileStore;
+import com.google.firebase.crashlytics.internal.persistence.ResumableUploadMetadataStore;
 import com.google.firebase.crashlytics.internal.settings.Settings;
 import com.google.firebase.crashlytics.internal.settings.SettingsProvider;
 import com.google.firebase.sessions.api.CrashEventReceiver;
@@ -56,6 +67,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.SortedSet;
 import java.util.concurrent.Callable;
+import java.util.concurrent.Executor;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeoutException;
@@ -118,6 +130,12 @@ class CrashlyticsController {
   // A token to make sure that checkForUnsentReports only gets called once.
   final AtomicBoolean checkForUnsentReportsCalled = new AtomicBoolean(false);
 
+  // Metadata management for in progress heap dump uploads.
+  final ResumableUploadMetadataStore resumableUploadMetadataStore;
+
+  // Out-of-band heap dump upload client.
+  final ScottyUploader scottyUploader;
+
   CrashlyticsController(
       Context context,
       IdManager idManager,
@@ -131,7 +149,49 @@ class CrashlyticsController {
       CrashlyticsNativeComponent nativeComponent,
       AnalyticsEventLogger analyticsEventLogger,
       CrashlyticsAppQualitySessionsSubscriber sessionsSubscriber,
-      CrashlyticsWorkers crashlyticsWorkers) {
+      CrashlyticsWorkers crashlyticsWorkers,
+      ResumableUploadMetadataStore resumableUploadMetadataStore,
+      FirebaseApp app) {
+    this(
+        context,
+        idManager,
+        dataCollectionArbiter,
+        fileStore,
+        crashMarker,
+        appData,
+        userMetadata,
+        logFileManager,
+        sessionReportingCoordinator,
+        nativeComponent,
+        analyticsEventLogger,
+        sessionsSubscriber,
+        crashlyticsWorkers,
+        resumableUploadMetadataStore,
+        app,
+        new ScottyUploader(
+            appData.buildId,
+            fileStore,
+            ScottyUploader.makeUploadClient(crashlyticsWorkers.network)));
+  }
+
+  @VisibleForTesting
+  CrashlyticsController(
+      Context context,
+      IdManager idManager,
+      DataCollectionArbiter dataCollectionArbiter,
+      FileStore fileStore,
+      CrashlyticsFileMarker crashMarker,
+      AppData appData,
+      UserMetadata userMetadata,
+      LogFileManager logFileManager,
+      SessionReportingCoordinator sessionReportingCoordinator,
+      CrashlyticsNativeComponent nativeComponent,
+      AnalyticsEventLogger analyticsEventLogger,
+      CrashlyticsAppQualitySessionsSubscriber sessionsSubscriber,
+      CrashlyticsWorkers crashlyticsWorkers,
+      ResumableUploadMetadataStore resumableUploadMetadataStore,
+      FirebaseApp app,
+      ScottyUploader scottyUploader) {
     this.context = context;
     this.idManager = idManager;
     this.dataCollectionArbiter = dataCollectionArbiter;
@@ -145,6 +205,8 @@ class CrashlyticsController {
     this.sessionsSubscriber = sessionsSubscriber;
     this.reportingCoordinator = sessionReportingCoordinator;
     this.crashlyticsWorkers = crashlyticsWorkers;
+    this.resumableUploadMetadataStore = resumableUploadMetadataStore;
+    this.scottyUploader = scottyUploader;
   }
 
   // region Exception handling
@@ -172,6 +234,12 @@ class CrashlyticsController {
         new CrashlyticsUncaughtExceptionHandler(
             crashListener, settingsProvider, defaultHandler, nativeComponent);
     Thread.setDefaultUncaughtExceptionHandler(crashHandler);
+  }
+
+  @RequiresApi(api = VERSION_CODES.CINNAMON_BUN)
+  void enableProfilingManagerListener() {
+    // Set up profiling manager here, use background executor because it's just file I/O
+    registerProfilingManagerListener(crashlyticsWorkers.diskWrite.getExecutor());
   }
 
   void handleUncaughtException(
@@ -219,6 +287,19 @@ class CrashlyticsController {
                     ex, thread, currentSessionId, timestampSeconds);
 
                 doWriteAppExceptionMarker(timestampMillis);
+
+                if (android.os.Build.VERSION.SDK_INT >= VERSION_CODES.CINNAMON_BUN
+                    && ex instanceof OutOfMemoryError
+                    && !isOnDemand) {
+                  Logger.getLogger().i("OOMs will be sent on restart");
+
+                  // Leave the session open so it can be finalized on the next launch, where this
+                  // marker tells us the trigger was an OOM so any heap dump can be attached
+                  reportingCoordinator.persistOomMarker(currentSessionId);
+
+                  return Tasks.forResult(null);
+                }
+
                 doCloseSessions(settingsProvider);
                 doOpenSession(new CLSUUID().getSessionId(), isOnDemand);
 
@@ -242,6 +323,7 @@ class CrashlyticsController {
                                       "Received null app settings, cannot send reports at crash time.");
                               return Tasks.forResult(null);
                             }
+
                             // Data collection is enabled, so it's safe to send the report.
                             return Tasks.whenAll(
                                 logAnalyticsAppExceptionEvents(),
@@ -346,6 +428,9 @@ class CrashlyticsController {
 
   Task<Void> deleteUnsentReports() {
     reportActionProvided.trySetResult(false);
+    if (!dataCollectionArbiter.isAutomaticDataCollectionEnabled()) {
+      crashlyticsWorkers.common.submit(resumableUploadMetadataStore::clearInProgressUploads);
+    }
     return unsentReportsHandled.getTask();
   }
 
@@ -525,7 +610,77 @@ class CrashlyticsController {
     }
     Logger.getLogger().v("Closed all previously open sessions.");
 
+    triggerHeapdumpUpload(settingsProvider);
     return true;
+  }
+
+  private void triggerHeapdumpUpload(SettingsProvider settingsProvider) {
+    if (!dataCollectionArbiter.isAutomaticDataCollectionEnabled()) {
+      Logger.getLogger().d("Waiting for data collection to be enabled before uploading heap dumps");
+    }
+
+    dataCollectionArbiter
+        .waitForAutomaticDataCollectionEnabled()
+        .addOnSuccessListener(
+            crashlyticsWorkers.common::submit,
+            unused -> {
+              Settings currentSettings = settingsProvider.getSettingsSync();
+              if (currentSettings == null || !currentSettings.profiling.heapDumpCollectionEnabled) {
+                Logger.getLogger().d("Won't upload heap dumps because collection is disabled");
+                return;
+              }
+
+              if (isActiveNetworkMetered()) {
+                Logger.getLogger().i("Won't upload heap dumps due to metered network");
+                return;
+              }
+
+              startHeapdumpUpload();
+            });
+  }
+
+  private void startHeapdumpUpload() {
+    resumableUploadMetadataStore
+        .getUpload()
+        .ifPresent(
+            upload -> {
+              String gmpAppId = appData.googleAppId;
+              String sessionId = upload.sessionId;
+              String heapdump = upload.path;
+
+              Logger.getLogger().d("About to trigger an upload!");
+
+              if (upload.isInProgress()) {
+                scottyUploader.resumeUpload(
+                    heapdump,
+                    upload.handle,
+                    new ScottyUploader.Listener() {
+                      @Override
+                      public void onDoneOrUnrecoverable() {
+                        resumableUploadMetadataStore.removeInProgressUpload(heapdump);
+                      }
+                    });
+              }
+
+              if (upload.isNew()) {
+                scottyUploader.triggerUpload(
+                    gmpAppId,
+                    sessionId,
+                    upload.type,
+                    heapdump,
+                    new ScottyUploader.Listener() {
+                      @Override
+                      public void onHandleAvailable(String handle) {
+                        resumableUploadMetadataStore.updateHandle(heapdump, handle);
+                      }
+
+                      @Override
+                      public void onDoneOrUnrecoverable() {
+                        resumableUploadMetadataStore.removeInProgressUpload(heapdump);
+                      }
+                    });
+              }
+            });
   }
 
   /**
@@ -600,6 +755,10 @@ class CrashlyticsController {
       // We only finalize the current session if it's a Java crash, so only finalize native crash
       // data when we aren't including current.
       finalizePreviousNativeSession(mostRecentSessionIdToClose);
+    }
+
+    if (android.os.Build.VERSION.SDK_INT >= VERSION_CODES.CINNAMON_BUN && isInitProcess) {
+      writeProfilingManagerInfo(mostRecentSessionIdToClose, settingsProvider);
     }
 
     String currentSessionId = null;
@@ -793,6 +952,12 @@ class CrashlyticsController {
     return userMetadata;
   }
 
+  @VisibleForTesting
+  @Nullable
+  String getLogString() {
+    return logFileManager.getLogString();
+  }
+
   boolean isHandlingException() {
     return crashHandler != null && crashHandler.isHandlingException();
   }
@@ -936,5 +1101,89 @@ class CrashlyticsController {
           .v("ANR feature enabled, but device is API " + android.os.Build.VERSION.SDK_INT);
     }
   }
+
+  // endregion
+
+  // region ProfilingManager
+  @RequiresApi(api = VERSION_CODES.CINNAMON_BUN)
+  @VisibleForTesting
+  void writeProfilingManagerInfo(String sessionId, SettingsProvider settingsProvider) {
+    ActivityManager manager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+
+    Logger.getLogger()
+        .d(String.format("Collecting ProfilingManager info for session: %s", sessionId));
+
+    List<ApplicationExitInfo> appExits = manager.getHistoricalProcessExitReasons(null, 0, 0);
+
+    LogFileManager relevantSessionLogManager = new LogFileManager(fileStore, sessionId);
+    UserMetadata relevantUserMetadata =
+        UserMetadata.loadFromExistingSession(sessionId, fileStore, crashlyticsWorkers);
+
+    Settings currentSettings = settingsProvider.getSettingsSync();
+    boolean isHeapDumpCollectionEnabled =
+        currentSettings != null && currentSettings.profiling.heapDumpCollectionEnabled;
+
+    reportingCoordinator.persistProfilingManagerInfo(
+        context.getFilesDir(),
+        sessionId,
+        relevantSessionLogManager,
+        relevantUserMetadata,
+        appExits,
+        isHeapDumpCollectionEnabled,
+        dataCollectionArbiter.isAutomaticDataCollectionEnabled());
+  }
+
+  @SuppressLint({"WrongConstant", "DefaultLocale"}) // TRIGGER_TYPE_OOM, TRIGGER_TYPE_ANOMALY
+  @RequiresApi(api = VERSION_CODES.CINNAMON_BUN)
+  private void registerProfilingManagerListener(@Background Executor backgroundExecutor) {
+    ProfilingManager profilingManager = context.getSystemService(ProfilingManager.class);
+    if (profilingManager == null) {
+      Logger.getLogger().w("ProfilingManager service is unavailable.");
+      return;
+    }
+
+    Settings currentSettings = settingsProvider != null ? settingsProvider.getSettingsSync() : null;
+    boolean isTriggerHeapDumpCollectionEnabled =
+        currentSettings != null && currentSettings.profiling.heapDumpCollectionEnabled;
+
+    Logger.getLogger()
+        .i(
+            String.format(
+                "Registering with ProfilingManager; heap dump collection is %s",
+                (isTriggerHeapDumpCollectionEnabled ? "enabled" : "disabled")));
+
+    profilingManager.addProfilingTriggers(
+        List.of(
+            new ProfilingTrigger.Builder(ProfilingTrigger.TRIGGER_TYPE_OOM).build(),
+            new ProfilingTrigger.Builder(ProfilingTrigger.TRIGGER_TYPE_ANOMALY).build()));
+    profilingManager.registerForAllProfilingResults(
+        backgroundExecutor,
+        (result) -> {
+          if (result.getErrorCode() != ProfilingResult.ERROR_NONE) {
+            Logger.getLogger().d(String.format("Profiling failed; %s", result.getErrorCode()));
+            return;
+          }
+
+          // No-op, we determine oom or memory limiter on restart.
+          Logger.getLogger()
+              .d(
+                  String.format(
+                      "Got trigger %d, path: %s",
+                      result.getTriggerType(), result.getResultFilePath()));
+        });
+  }
+
+  private boolean isActiveNetworkMetered() {
+    try {
+      ConnectivityManager connectivityManager =
+          (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+      return connectivityManager == null || connectivityManager.isActiveNetworkMetered();
+    } catch (Exception e) {
+      Logger.getLogger().d("Can't figure out if network is metered, defaulting to yes; ", e);
+    }
+
+    return true;
+  }
+
   // endregion
 }

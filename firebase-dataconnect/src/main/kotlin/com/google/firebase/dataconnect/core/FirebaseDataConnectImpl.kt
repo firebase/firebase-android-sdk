@@ -33,27 +33,28 @@ import com.google.firebase.dataconnect.isDefaultHost
 import com.google.firebase.dataconnect.querymgr.LiveQueries
 import com.google.firebase.dataconnect.querymgr.LiveQuery
 import com.google.firebase.dataconnect.querymgr.QueryManager
+import com.google.firebase.dataconnect.querymgr.RealtimeQueryManager
 import com.google.firebase.dataconnect.querymgr.RegisteredDataDeserializer
 import com.google.firebase.dataconnect.util.AlphanumericStringUtil.toAlphaNumericString
+import com.google.firebase.dataconnect.util.CoroutineUtils.createSupervisorCoroutineScope
+import com.google.firebase.dataconnect.util.IdStringGenerator
 import com.google.firebase.dataconnect.util.ProtoUtil.buildStructProto
 import com.google.firebase.dataconnect.util.ProtoUtil.calculateSha512
-import com.google.firebase.util.nextAlphanumericString
+import com.google.firebase.dataconnect.util.throwCombinedException
 import com.google.protobuf.Struct
 import java.util.concurrent.Executor
 import kotlin.random.Random
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineExceptionHandler
-import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
@@ -71,11 +72,18 @@ internal interface FirebaseDataConnectInternal : FirebaseDataConnect {
   val blockingDispatcher: CoroutineDispatcher
   val nonBlockingExecutor: Executor
   val nonBlockingDispatcher: CoroutineDispatcher
+  val serialization: DataConnectSerialization
+  val idStringGenerator: IdStringGenerator
 
+  val connectorResourceName: String
   val grpcClient: DataConnectGrpcClient
+  val grpcRPCs: DataConnectGrpcRPCs
   val queryManager: QueryManager
+  val queryManagerUnlessClosed: QueryManager?
+  val realtimeQueryManagerUnlessClosed: RealtimeQueryManager?
 
   suspend fun awaitAuthReady()
+
   suspend fun awaitAppCheckReady()
 }
 
@@ -90,7 +98,9 @@ internal class FirebaseDataConnectImpl(
   deferredAppCheckProvider: com.google.firebase.inject.Deferred<InteropAppCheckTokenProvider>,
   private val creator: FirebaseDataConnectFactory,
   override val settings: DataConnectSettings,
-  private val secureRandom: Random,
+  override val idStringGenerator: IdStringGenerator,
+  private val networkConnectivityRestoredFlow: Flow<NetworkConnectivityRestored>,
+  private val random: Random,
 ) : FirebaseDataConnectInternal {
 
   override val logger =
@@ -106,24 +116,20 @@ internal class FirebaseDataConnectImpl(
 
   override val blockingDispatcher = blockingExecutor.asCoroutineDispatcher()
   override val nonBlockingDispatcher = nonBlockingExecutor.asCoroutineDispatcher()
+  override val serialization = DataConnectSerialization(nonBlockingDispatcher)
 
-  override val coroutineScope =
-    CoroutineScope(
-      SupervisorJob() +
-        nonBlockingDispatcher +
-        CoroutineName(instanceId) +
-        CoroutineExceptionHandler { context, throwable ->
-          logger.warn(throwable) {
-            val coroutineName = context[CoroutineName]?.name
-            "WARNING: uncaught exception from coroutine named \"$coroutineName\" " +
-              "(error code jszxcbe37k)"
-          }
-        }
-    )
+  override val coroutineScope = createSupervisorCoroutineScope(nonBlockingDispatcher, logger)
+
+  override val connectorResourceName =
+    "projects/$projectId/" +
+      "locations/${config.location}" +
+      "/services/${config.serviceId}" +
+      "/connectors/${config.connector}"
 
   private val dataConnectAuth: DataConnectAuth =
     DataConnectAuth(
         deferredAuthProvider = deferredAuthProvider,
+        idStringGenerator = idStringGenerator,
         parentCoroutineScope = coroutineScope,
         blockingDispatcher = blockingDispatcher,
         logger = Logger("DataConnectAuth").apply { debug { "created by $instanceId" } },
@@ -137,6 +143,7 @@ internal class FirebaseDataConnectImpl(
   private val dataConnectAppCheck: DataConnectAppCheck =
     DataConnectAppCheck(
         deferredAppCheckTokenProvider = deferredAppCheckProvider,
+        idStringGenerator = idStringGenerator,
         parentCoroutineScope = coroutineScope,
         blockingDispatcher = blockingDispatcher,
         logger = Logger("DataConnectAppCheck").apply { debug { "created by $instanceId" } },
@@ -151,12 +158,21 @@ internal class FirebaseDataConnectImpl(
     data class New(val emulatorSettings: EmulatedServiceSettings?) : State {
       constructor() : this(null)
     }
+
     data class Initialized(
+      val cache: DataConnectCache?,
       val grpcRPCs: DataConnectGrpcRPCs,
       val grpcClient: DataConnectGrpcClient,
-      val queryManager: QueryManager
+      val queryManager: QueryManager,
+      val realtimeQueryManager: RealtimeQueryManager,
     ) : State
-    data class Closing(val grpcRPCs: DataConnectGrpcRPCs, val closeJob: Deferred<Unit>) : State
+
+    data class Closing(
+      val grpcRPCs: DataConnectGrpcRPCs,
+      val cache: DataConnectCache?,
+      val closeJob: Deferred<Unit>,
+    ) : State
+
     object Closed : State
   }
 
@@ -164,24 +180,36 @@ internal class FirebaseDataConnectImpl(
 
   override val grpcClient: DataConnectGrpcClient
     get() = initialize().grpcClient
+
+  override val grpcRPCs: DataConnectGrpcRPCs
+    get() = initialize().grpcRPCs
+
   override val queryManager: QueryManager
     get() = initialize().queryManager
 
-  private fun initialize(): State.Initialized {
-    val newState =
-      state.updateAndGet { currentState ->
-        when (currentState) {
-          is State.New -> {
-            val grpcRPCs = createDataConnectGrpcRPCs(currentState.emulatorSettings)
-            val grpcClient = createDataConnectGrpcClient(grpcRPCs)
-            val queryManager = createQueryManager(grpcClient)
-            State.Initialized(grpcRPCs, grpcClient, queryManager)
-          }
-          is State.Initialized -> currentState
-          is State.Closing -> currentState
-          is State.Closed -> currentState
+  override val queryManagerUnlessClosed: QueryManager?
+    get() = initializeUnlessClosed()?.queryManager
+
+  override val realtimeQueryManagerUnlessClosed: RealtimeQueryManager?
+    get() = initializeUnlessClosed()?.realtimeQueryManager
+
+  private fun initializeUnlessClosed(): State.Initialized? {
+    val newState = state.updateAndGet { currentState ->
+      when (currentState) {
+        is State.New -> {
+          val backendInfo = createDataConnectBackendInfo(currentState.emulatorSettings)
+          val cache = createDataConnectCache(backendInfo)
+          val grpcRPCs = createDataConnectGrpcRPCs(backendInfo, cache)
+          val grpcClient = createDataConnectGrpcClient(grpcRPCs)
+          val queryManager = createQueryManager(grpcClient)
+          val realtimeQueryManager = createRealtimeQueryManager(grpcClient, cache)
+          State.Initialized(cache, grpcRPCs, grpcClient, queryManager, realtimeQueryManager)
         }
+        is State.Initialized -> currentState
+        is State.Closing -> currentState
+        is State.Closed -> currentState
       }
+    }
 
     return when (newState) {
       is State.New ->
@@ -190,14 +218,18 @@ internal class FirebaseDataConnectImpl(
         )
       is State.Initialized -> newState
       is State.Closing,
-      State.Closed -> throw IllegalStateException("FirebaseDataConnect instance has been closed")
+      State.Closed -> null
     }
   }
+
+  private fun initialize(): State.Initialized =
+    initializeUnlessClosed()
+      ?: throw IllegalStateException("FirebaseDataConnect instance has been closed")
 
   private data class DataConnectBackendInfo(
     val host: String,
     val sslEnabled: Boolean,
-    val isEmulator: Boolean
+    val isEmulator: Boolean,
   )
 
   private fun calculateCacheDbUniqueName(backendInfo: DataConnectBackendInfo): String {
@@ -215,50 +247,64 @@ internal class FirebaseDataConnectImpl(
     return sha512Bytes.toAlphaNumericString()
   }
 
-  private fun createDataConnectGrpcRPCs(
+  private fun createDataConnectBackendInfo(
     emulatorSettings: EmulatedServiceSettings?
-  ): DataConnectGrpcRPCs {
+  ): DataConnectBackendInfo {
     val backendInfoFromSettings =
       DataConnectBackendInfo(
         host = settings.host,
         sslEnabled = settings.sslEnabled,
-        isEmulator = false
+        isEmulator = false,
       )
-    val backendInfoFromEmulatorSettings =
-      emulatorSettings?.run {
-        DataConnectBackendInfo(host = "$host:$port", sslEnabled = false, isEmulator = true)
+
+    val backendInfoFromEmulatorSettings = emulatorSettings?.run {
+      DataConnectBackendInfo(host = "$host:$port", sslEnabled = false, isEmulator = true)
+    }
+
+    return if (backendInfoFromEmulatorSettings == null) {
+      backendInfoFromSettings
+    } else {
+      if (!settings.isDefaultHost()) {
+        logger.warn(
+          "Host has been set in DataConnectSettings and useEmulator, " +
+            "emulator host will be used."
+        )
       }
-    val backendInfo =
-      if (backendInfoFromEmulatorSettings == null) {
-        backendInfoFromSettings
-      } else {
-        if (!settings.isDefaultHost()) {
-          logger.warn(
-            "Host has been set in DataConnectSettings and useEmulator, " +
-              "emulator host will be used."
-          )
+      backendInfoFromEmulatorSettings
+    }
+  }
+
+  private fun createDataConnectCache(backendInfo: DataConnectBackendInfo): DataConnectCache? {
+    val cacheSettings = settings.cacheSettings ?: return null
+
+    val dbFile =
+      when (cacheSettings.storage) {
+        CacheSettings.Storage.MEMORY -> null
+        CacheSettings.Storage.PERSISTENT -> {
+          val dbName = "dataconnect_" + calculateCacheDbUniqueName(backendInfo)
+          context.getDatabasePath(dbName)
         }
-        backendInfoFromEmulatorSettings
       }
 
-    val cacheSettings =
-      settings.cacheSettings?.run {
-        val dbFile =
-          when (storage) {
-            CacheSettings.Storage.MEMORY -> null
-            CacheSettings.Storage.PERSISTENT -> {
-              val dbName = "dataconnect_" + calculateCacheDbUniqueName(backendInfo)
-              context.getDatabasePath(dbName)
-            }
-          }
-        DataConnectGrpcRPCs.CacheSettings(dbFile, maxAge)
-      }
+    return DataConnectCache(
+      dbFile,
+      cacheSettings.maxAge,
+      nonBlockingDispatcher,
+      Logger("DataConnectCache").also { it.debug { "created by ${logger.nameWithId}" } },
+    )
+  }
 
+  private fun createDataConnectGrpcRPCs(
+    backendInfo: DataConnectBackendInfo,
+    cache: DataConnectCache?,
+  ): DataConnectGrpcRPCs {
     logger.debug { "connecting to Data Connect backend: $backendInfo" }
     val grpcMetadata =
       DataConnectGrpcMetadata.forSystemVersions(
         firebaseApp = app,
+        projectId = projectId,
         connectorLocation = config.location,
+        connectorServiceId = config.serviceId,
         parentLogger = logger,
       )
     val dataConnectGrpcRPCs =
@@ -266,10 +312,14 @@ internal class FirebaseDataConnectImpl(
         context = context,
         host = backendInfo.host,
         sslEnabled = backendInfo.sslEnabled,
+        connectorResourceName = connectorResourceName,
+        nonBlockingCoroutineDispatcher = nonBlockingDispatcher,
         blockingCoroutineDispatcher = blockingDispatcher,
         grpcMetadata = grpcMetadata,
-        cacheSettings = cacheSettings,
+        cache = cache,
         parentLogger = logger,
+        networkConnectivityRestoredFlow = networkConnectivityRestoredFlow,
+        random = random,
       )
 
     if (backendInfo.isEmulator) {
@@ -282,8 +332,6 @@ internal class FirebaseDataConnectImpl(
 
   private fun createDataConnectGrpcClient(grpcRPCs: DataConnectGrpcRPCs): DataConnectGrpcClient =
     DataConnectGrpcClient(
-      projectId = projectId,
-      connector = config,
       grpcRPCs = grpcRPCs,
       dataConnectAuth = dataConnectAuth,
       dataConnectAppCheck = dataConnectAppCheck,
@@ -296,12 +344,12 @@ internal class FirebaseDataConnectImpl(
         override fun <T> newInstance(
           dataDeserializer: DeserializationStrategy<T>,
           dataSerializersModule: SerializersModule?,
-          parentLogger: Logger
+          parentLogger: Logger,
         ) =
           RegisteredDataDeserializer(
             dataDeserializer = dataDeserializer,
             dataSerializersModule = dataSerializersModule,
-            blockingCoroutineDispatcher = blockingDispatcher,
+            serialization = serialization,
             parentLogger = parentLogger,
           )
       }
@@ -311,23 +359,41 @@ internal class FirebaseDataConnectImpl(
           key: LiveQuery.Key,
           operationName: String,
           variables: Struct,
-          parentLogger: Logger
+          parentLogger: Logger,
         ) =
           LiveQuery(
             key = key,
             operationName = operationName,
             variables = variables,
             parentCoroutineScope = coroutineScope,
-            nonBlockingCoroutineDispatcher = nonBlockingDispatcher,
             grpcClient = grpcClient,
             registeredDataDeserializerFactory = registeredDataDeserializerFactory,
-            secureRandom = secureRandom,
+            idStringGenerator = idStringGenerator,
             parentLogger = parentLogger,
           )
       }
-    val liveQueries = LiveQueries(liveQueryFactory, blockingDispatcher, parentLogger = logger)
+    val liveQueries =
+      LiveQueries(
+        liveQueryFactory,
+        serialization,
+        blockingDispatcher,
+        parentLogger = logger,
+      )
     return QueryManager(liveQueries)
   }
+
+  private fun createRealtimeQueryManager(
+    grpcClient: DataConnectGrpcClient,
+    cache: DataConnectCache?,
+  ): RealtimeQueryManager =
+    RealtimeQueryManager(
+      grpcClient = grpcClient,
+      coroutineScope = coroutineScope,
+      idStringGenerator = idStringGenerator,
+      serialization = serialization,
+      cache = cache,
+      logger = Logger("RealtimeQueryManager").apply { debug { "created by ${logger.nameWithId}" } },
+    )
 
   override fun useEmulator(host: String, port: Int): Unit = runBlocking {
     state.update { currentState ->
@@ -345,26 +411,25 @@ internal class FirebaseDataConnectImpl(
   }
 
   private fun logEmulatorVersion(dataConnectGrpcRPCs: DataConnectGrpcRPCs) {
-    val requestId = "gei" + Random.nextAlphanumericString(length = 6)
+    val requestId = idStringGenerator.next("gei")
     logger.debug { "[rid=$requestId] Getting Data Connect Emulator information" }
 
-    val job =
-      coroutineScope.async {
-        val emulatorInfo = dataConnectGrpcRPCs.getEmulatorInfo(requestId)
-        logger.debug { "[rid=$requestId] Data Connect Emulator version: ${emulatorInfo.version}" }
+    val job = coroutineScope.async {
+      val emulatorInfo = dataConnectGrpcRPCs.getEmulatorInfo(requestId)
+      logger.debug { "[rid=$requestId] Data Connect Emulator version: ${emulatorInfo.version}" }
 
+      logger.debug {
+        "[rid=$requestId] Data Connect Emulator services" +
+          " (count=${emulatorInfo.servicesCount}):"
+      }
+      emulatorInfo.servicesList.forEachIndexed { index, serviceInfo ->
         logger.debug {
-          "[rid=$requestId] Data Connect Emulator services" +
-            " (count=${emulatorInfo.servicesCount}):"
-        }
-        emulatorInfo.servicesList.forEachIndexed { index, serviceInfo ->
-          logger.debug {
-            "[rid=$requestId]  service #${index+1}:" +
-              " serviceId=${serviceInfo.serviceId}" +
-              " connectionString=${serviceInfo.connectionString}"
-          }
+          "[rid=$requestId]  service #${index + 1}:" +
+            " serviceId=${serviceInfo.serviceId}" +
+            " connectionString=${serviceInfo.connectionString}"
         }
       }
+    }
 
     job.invokeOnCompletion { exception ->
       if (exception !== null) {
@@ -376,15 +441,14 @@ internal class FirebaseDataConnectImpl(
   }
 
   private fun streamEmulatorErrors(dataConnectGrpcRPCs: DataConnectGrpcRPCs) {
-    val requestId = "see" + Random.nextAlphanumericString(length = 6)
+    val requestId = idStringGenerator.next("see")
     logger.debug { "[rid=$requestId] Streaming Data Connect Emulator errors" }
 
-    val job =
-      coroutineScope.async {
-        // Do not log anything for each entry collected, as DataConnectGrpcRPCs already logs each
-        // received message and there is nothing for this method to add to it.
-        dataConnectGrpcRPCs.streamEmulatorIssues(requestId, config.serviceId).collect()
-      }
+    val job = coroutineScope.async {
+      // Do not log anything for each entry collected, as DataConnectGrpcRPCs already logs each
+      // received message and there is nothing for this method to add to it.
+      dataConnectGrpcRPCs.streamEmulatorIssues(requestId, config.serviceId).collect()
+    }
     job.invokeOnCompletion { exception ->
       if (!(exception === null || exception is CancellationException)) {
         logger.debug {
@@ -445,7 +509,6 @@ internal class FirebaseDataConnectImpl(
       callerSdkType = options.callerSdkType ?: FirebaseDataConnect.CallerSdkType.Base,
       variablesSerializersModule = options.variablesSerializersModule,
       dataSerializersModule = options.dataSerializersModule,
-      secureRandom = secureRandom,
     )
   }
 
@@ -472,9 +535,15 @@ internal class FirebaseDataConnectImpl(
     dataConnectAuth.close()
     dataConnectAppCheck.close()
 
-    fun createCloseJob(grpcRPCs: DataConnectGrpcRPCs): Deferred<Unit> {
+    fun createCloseJob(grpcRPCs: DataConnectGrpcRPCs, cache: DataConnectCache?): Deferred<Unit> {
       @OptIn(DelicateCoroutinesApi::class)
-      val closeJob = GlobalScope.async(start = CoroutineStart.LAZY) { grpcRPCs.close() }
+      val closeJob: Deferred<Unit> =
+        GlobalScope.async(start = CoroutineStart.LAZY) {
+          throwCombinedException {
+            grpcRPCs.runCatching { close() }
+            cache?.runCatching { close() }
+          }
+        }
       closeJob.invokeOnCompletion { exception ->
         if (exception !== null) {
           logger.warn(exception) { "close() failed" }
@@ -495,21 +564,24 @@ internal class FirebaseDataConnectImpl(
       return closeJob
     }
 
-    val newState =
-      state.updateAndGet { currentState ->
-        when (currentState) {
-          is State.New -> State.Closed
-          is State.Initialized ->
-            State.Closing(currentState.grpcRPCs, createCloseJob(currentState.grpcRPCs))
-          is State.Closing ->
-            if (currentState.closeJob.isCancelled) {
-              currentState.copy(closeJob = createCloseJob(currentState.grpcRPCs))
-            } else {
-              currentState
-            }
-          is State.Closed -> State.Closed
-        }
+    val newState = state.updateAndGet { currentState ->
+      when (currentState) {
+        is State.New -> State.Closed
+        is State.Initialized ->
+          State.Closing(
+            currentState.grpcRPCs,
+            currentState.cache,
+            createCloseJob(currentState.grpcRPCs, currentState.cache),
+          )
+        is State.Closing ->
+          if (currentState.closeJob.isCancelled) {
+            currentState.copy(closeJob = createCloseJob(currentState.grpcRPCs, currentState.cache))
+          } else {
+            currentState
+          }
+        is State.Closed -> State.Closed
       }
+    }
 
     return when (newState) {
       is State.Initialized,
@@ -527,6 +599,7 @@ internal class FirebaseDataConnectImpl(
   // Although you get this for free by just calling the methods of the superclass, be explicit
   // to ensure that nobody changes these implementations in the future.
   override fun equals(other: Any?): Boolean = other === this
+
   override fun hashCode(): Int = System.identityHashCode(this)
 
   override fun toString(): String =

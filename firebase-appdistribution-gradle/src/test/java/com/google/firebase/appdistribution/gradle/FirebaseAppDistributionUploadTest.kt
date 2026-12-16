@@ -178,7 +178,7 @@ class FirebaseAppDistributionUploadTest {
     Gson()
       .fromJson(
         forbiddenResponse,
-        WrappedErrorResponse::class.java
+        WrappedErrorResponse::class.java,
       ) // make sure the fixture is valid first
     val options =
       UploadDistributionOptions(
@@ -194,7 +194,7 @@ class FirebaseAppDistributionUploadTest {
 
     assertFailsWith(
       AppDistributionException::class,
-      "${GET_APP_ERROR.message}: [403]$expectedSubstring"
+      "${GET_APP_ERROR.message}: [403]$expectedSubstring",
     ) {
       upload.uploadDistribution()
     }
@@ -266,8 +266,8 @@ class FirebaseAppDistributionUploadTest {
       AppDistributionException::class,
       AppDistributionException.formatMessage(
         AAB_PROCESSING_ERROR,
-        AAB_APP_ERROR_APP_NOT_PUBLISHED.message
-      )
+        AAB_APP_ERROR_APP_NOT_PUBLISHED.message,
+      ),
     ) {
       upload.uploadDistribution()
     }
@@ -289,8 +289,8 @@ class FirebaseAppDistributionUploadTest {
       AppDistributionException.formatMessage(
         AAB_PROCESSING_ERROR,
         AppDistributionException.Reason.AAB_APP_ERROR_NO_APP_WITH_GIVEN_BUNDLE_ID_IN_PLAY_ACCOUNT
-          .message
-      )
+          .message,
+      ),
     ) {
       upload.uploadDistribution()
     }
@@ -311,8 +311,8 @@ class FirebaseAppDistributionUploadTest {
       AppDistributionException::class,
       AppDistributionException.formatMessage(
         AAB_PROCESSING_ERROR,
-        AAB_APP_ERROR_PLAY_ACCOUNT_NOT_LINKED.message
-      )
+        AAB_APP_ERROR_PLAY_ACCOUNT_NOT_LINKED.message,
+      ),
     ) {
       upload.uploadDistribution()
     }
@@ -333,8 +333,8 @@ class FirebaseAppDistributionUploadTest {
       AppDistributionException::class,
       AppDistributionException.formatMessage(
         AAB_PROCESSING_ERROR,
-        AAB_APP_ERROR_TOS_NOT_ACCEPTED.message
-      )
+        AAB_APP_ERROR_TOS_NOT_ACCEPTED.message,
+      ),
     ) {
       upload.uploadDistribution()
     }
@@ -366,7 +366,7 @@ class FirebaseAppDistributionUploadTest {
       .thenReturn(
         AabInfo(
           aabCertificate = AabCertificate("md5", "sha1", "sha2"),
-          aabState = AabState.INTEGRATED
+          aabState = AabState.INTEGRATED,
         )
       )
     whenever(mockUploadService.uploadDistribution(any(), any())).thenReturn(OPERATION_NAME)
@@ -393,7 +393,7 @@ class FirebaseAppDistributionUploadTest {
       .thenReturn(
         AabInfo(
           aabState = AabState.AAB_STATE_UNAVAILABLE,
-          aabCertificate = AabCertificate("md5", "sha1", "sha2")
+          aabCertificate = AabCertificate("md5", "sha1", "sha2"),
         )
       )
     whenever(mockUploadService.uploadDistribution(any(), any())).thenReturn(OPERATION_NAME)
@@ -421,7 +421,7 @@ class FirebaseAppDistributionUploadTest {
       .thenReturn(
         AabInfo(
           aabState = AabState.INTEGRATED,
-          aabCertificate = AabCertificate("md5", "sha1", "sha2")
+          aabCertificate = AabCertificate("md5", "sha1", "sha2"),
         )
       )
     whenever(mockUploadService.uploadDistribution(any(), any())).thenReturn(OPERATION_NAME)
@@ -443,12 +443,12 @@ class FirebaseAppDistributionUploadTest {
       UploadDistributionOptions(
         appId = APP_ID,
         binaryPath = apkPath,
-        testDevicesValue = TEST_DEVICES_VALUE
+        testDevicesValue = TEST_DEVICES_VALUE,
       )
     whenever(mockUploadService.uploadDistribution(any(), any())).thenReturn(OPERATION_NAME)
     whenever(mockApiService.getUploadStatus(any(), any()))
       .thenReturn(UploadStatusResponse(true, MOCK_WRAPPED_RESPONSE, null))
-    whenever(mockApiService.testRelease(any(), any(), anyOrNull(), anyOrNull()))
+    whenever(mockApiService.testRelease(any(), any(), anyOrNull(), anyOrNull(), anyOrNull()))
       .thenReturn(RELEASE_TEST)
     doNothing().whenever(testLookup).pollForReleaseTests(any(), any())
     val upload =
@@ -456,7 +456,7 @@ class FirebaseAppDistributionUploadTest {
         options,
         mockApiService,
         mockUploadService,
-        testLookup = testLookup
+        testLookup = testLookup,
       )
 
     val uploadedSuccessfully = upload.uploadDistribution()
@@ -464,7 +464,8 @@ class FirebaseAppDistributionUploadTest {
     assertTrue(uploadedSuccessfully)
     verify(mockUploadService).uploadDistribution(eq(APP_NAME), any())
     verify(mockApiService).getUploadStatus(eq(OPERATION_NAME), eq(BinaryType.APK))
-    verify(mockApiService).testRelease(eq(RELEASE_NAME), eq(TEST_DEVICES), eq(null), eq(null))
+    verify(mockApiService)
+      .testRelease(eq(RELEASE_NAME), eq(TEST_DEVICES), eq(null), eq(null), eq(null))
     verify(testLookup).pollForReleaseTests(eq(mockApiService), eq(setOf(RELEASE_TEST_NAME)))
   }
 
@@ -474,20 +475,19 @@ class FirebaseAppDistributionUploadTest {
       UploadDistributionOptions(
         appId = APP_ID,
         binaryPath = apkPath,
-        testDevicesValue = TEST_DEVICES_VALUE
+        testDevicesValue = TEST_DEVICES_VALUE,
       )
     whenever(mockUploadService.uploadDistribution(any(), any())).thenReturn(OPERATION_NAME)
     whenever(mockApiService.getUploadStatus(any(), any()))
       .thenReturn(UploadStatusResponse(true, MOCK_WRAPPED_RESPONSE, null))
-    whenever(mockApiService.testRelease(any(), any(), anyOrNull(), anyOrNull())).doAnswer {
-      throw IOException()
-    }
+    whenever(mockApiService.testRelease(any(), any(), anyOrNull(), anyOrNull(), anyOrNull()))
+      .doAnswer { throw IOException() }
     val upload =
       FirebaseAppDistributionUpload(
         options,
         mockApiService,
         mockUploadService,
-        testLookup = testLookup
+        testLookup = testLookup,
       )
 
     val e = assertFailsWith(AppDistributionException::class) { upload.uploadDistribution() }
@@ -504,7 +504,7 @@ class FirebaseAppDistributionUploadTest {
         appId = APP_ID,
         binaryPath = apkPath,
         testDevicesValue = TEST_DEVICES_VALUE,
-        testCasesValue = "test-case-1,test-case-2,test-case-3"
+        testCasesValue = "test-case-1,test-case-2,test-case-3",
       )
     whenever(mockUploadService.uploadDistribution(any(), any())).thenReturn(OPERATION_NAME)
     whenever(mockApiService.getUploadStatus(any(), any()))
@@ -514,7 +514,8 @@ class FirebaseAppDistributionUploadTest {
           any(),
           any(),
           anyOrNull(),
-          eq("${APP_NAME}/testCases/test-case-1")
+          eq("${APP_NAME}/testCases/test-case-1"),
+          anyOrNull(),
         )
       )
       .thenReturn(RELEASE_TEST)
@@ -523,7 +524,8 @@ class FirebaseAppDistributionUploadTest {
           any(),
           any(),
           anyOrNull(),
-          eq("${APP_NAME}/testCases/test-case-2")
+          eq("${APP_NAME}/testCases/test-case-2"),
+          anyOrNull(),
         )
       )
       .thenReturn(null)
@@ -532,7 +534,8 @@ class FirebaseAppDistributionUploadTest {
           any(),
           any(),
           anyOrNull(),
-          eq("${APP_NAME}/testCases/test-case-3")
+          eq("${APP_NAME}/testCases/test-case-3"),
+          anyOrNull(),
         )
       )
       .thenReturn(RELEASE_TEST_2)
@@ -542,7 +545,7 @@ class FirebaseAppDistributionUploadTest {
         options,
         mockApiService,
         mockUploadService,
-        testLookup = testLookup
+        testLookup = testLookup,
       )
 
     val uploadedSuccessfully = upload.uploadDistribution()
@@ -555,21 +558,24 @@ class FirebaseAppDistributionUploadTest {
         eq(RELEASE_NAME),
         eq(TEST_DEVICES),
         eq(null),
-        eq("${APP_NAME}/testCases/test-case-1")
+        eq("${APP_NAME}/testCases/test-case-1"),
+        eq(null),
       )
     verify(mockApiService)
       .testRelease(
         eq(RELEASE_NAME),
         eq(TEST_DEVICES),
         eq(null),
-        eq("${APP_NAME}/testCases/test-case-2")
+        eq("${APP_NAME}/testCases/test-case-2"),
+        eq(null),
       )
     verify(mockApiService)
       .testRelease(
         eq(RELEASE_NAME),
         eq(TEST_DEVICES),
         eq(null),
-        eq("${APP_NAME}/testCases/test-case-3")
+        eq("${APP_NAME}/testCases/test-case-3"),
+        eq(null),
       )
     verify(testLookup)
       .pollForReleaseTests(eq(mockApiService), eq(setOf(RELEASE_TEST_NAME, RELEASE_TEST_2_NAME)))
@@ -582,7 +588,7 @@ class FirebaseAppDistributionUploadTest {
         appId = APP_ID,
         binaryPath = apkPath,
         testDevicesValue = TEST_DEVICES_VALUE,
-        testCasesValue = "test-case-1,test-case-2"
+        testCasesValue = "test-case-1,test-case-2",
       )
     whenever(mockUploadService.uploadDistribution(any(), any())).thenReturn(OPERATION_NAME)
     whenever(mockApiService.getUploadStatus(any(), any()))
@@ -592,7 +598,8 @@ class FirebaseAppDistributionUploadTest {
           any(),
           any(),
           anyOrNull(),
-          eq("${APP_NAME}/testCases/test-case-1")
+          eq("${APP_NAME}/testCases/test-case-1"),
+          anyOrNull(),
         )
       )
       .thenReturn(RELEASE_TEST)
@@ -601,7 +608,8 @@ class FirebaseAppDistributionUploadTest {
           any(),
           any(),
           anyOrNull(),
-          eq("${APP_NAME}/testCases/test-case-2")
+          eq("${APP_NAME}/testCases/test-case-2"),
+          anyOrNull(),
         )
       )
       .doAnswer { throw IOException() }
@@ -610,7 +618,7 @@ class FirebaseAppDistributionUploadTest {
         options,
         mockApiService,
         mockUploadService,
-        testLookup = testLookup
+        testLookup = testLookup,
       )
 
     val e = assertFailsWith(AppDistributionException::class) { upload.uploadDistribution() }
@@ -618,6 +626,84 @@ class FirebaseAppDistributionUploadTest {
     val message = e.message
     assertNotNull(message)
     assertContains(message, STARTING_TEST_FAILED.message)
+  }
+
+  @Test
+  fun uploadDistribution_withAutomatedTesting_withResultsBucket_succeeds() {
+    val options =
+      UploadDistributionOptions(
+        appId = APP_ID,
+        binaryPath = apkPath,
+        testDevicesValue = TEST_DEVICES_VALUE,
+        resultsBucket = "gs://my-custom-bucket",
+      )
+    whenever(mockUploadService.uploadDistribution(any(), any())).thenReturn(OPERATION_NAME)
+    whenever(mockApiService.getUploadStatus(any(), any()))
+      .thenReturn(UploadStatusResponse(true, MOCK_WRAPPED_RESPONSE, null))
+    whenever(mockApiService.testRelease(any(), any(), anyOrNull(), anyOrNull(), anyOrNull()))
+      .thenReturn(RELEASE_TEST)
+    doNothing().whenever(testLookup).pollForReleaseTests(any(), any())
+    val upload =
+      FirebaseAppDistributionUpload(
+        options,
+        mockApiService,
+        mockUploadService,
+        testLookup = testLookup,
+      )
+
+    val uploadedSuccessfully = upload.uploadDistribution()
+
+    assertTrue(uploadedSuccessfully)
+    verify(mockUploadService).uploadDistribution(eq(APP_NAME), any())
+    verify(mockApiService).getUploadStatus(eq(OPERATION_NAME), eq(BinaryType.APK))
+    verify(mockApiService)
+      .testRelease(
+        eq(RELEASE_NAME),
+        eq(TEST_DEVICES),
+        eq(null),
+        eq(null),
+        eq("projects/123/buckets/my-custom-bucket"),
+      )
+    verify(testLookup).pollForReleaseTests(eq(mockApiService), eq(setOf(RELEASE_TEST_NAME)))
+  }
+
+  @Test
+  fun uploadDistribution_withAutomatedTesting_withResultsBucketWithoutPrefix_succeeds() {
+    val options =
+      UploadDistributionOptions(
+        appId = APP_ID,
+        binaryPath = apkPath,
+        testDevicesValue = TEST_DEVICES_VALUE,
+        resultsBucket = "my-custom-bucket",
+      )
+    whenever(mockUploadService.uploadDistribution(any(), any())).thenReturn(OPERATION_NAME)
+    whenever(mockApiService.getUploadStatus(any(), any()))
+      .thenReturn(UploadStatusResponse(true, MOCK_WRAPPED_RESPONSE, null))
+    whenever(mockApiService.testRelease(any(), any(), anyOrNull(), anyOrNull(), anyOrNull()))
+      .thenReturn(RELEASE_TEST)
+    doNothing().whenever(testLookup).pollForReleaseTests(any(), any())
+    val upload =
+      FirebaseAppDistributionUpload(
+        options,
+        mockApiService,
+        mockUploadService,
+        testLookup = testLookup,
+      )
+
+    val uploadedSuccessfully = upload.uploadDistribution()
+
+    assertTrue(uploadedSuccessfully)
+    verify(mockUploadService).uploadDistribution(eq(APP_NAME), any())
+    verify(mockApiService).getUploadStatus(eq(OPERATION_NAME), eq(BinaryType.APK))
+    verify(mockApiService)
+      .testRelease(
+        eq(RELEASE_NAME),
+        eq(TEST_DEVICES),
+        eq(null),
+        eq(null),
+        eq("projects/123/buckets/my-custom-bucket"),
+      )
+    verify(testLookup).pollForReleaseTests(eq(mockApiService), eq(setOf(RELEASE_TEST_NAME)))
   }
 
   companion object {
@@ -633,7 +719,7 @@ class FirebaseAppDistributionUploadTest {
     private val TEST_DEVICES =
       listOf(
         TestDevice(model = "pixel", version = "1", orientation = "portrait", locale = "en_US"),
-        TestDevice(model = "galaxy", version = "2", orientation = "landscape", locale = "es_ES")
+        TestDevice(model = "galaxy", version = "2", orientation = "landscape", locale = "es_ES"),
       )
     private val RELEASE_TEST_NAME = "$RELEASE_NAME/releaseTests/release-test-id-1"
     private val RELEASE_TEST_2_NAME = "$RELEASE_NAME/releaseTests/release-test-id-2"

@@ -33,7 +33,6 @@ import com.google.firebase.ai.type.GRpcErrorResponse
 import com.google.firebase.ai.type.GenerateContentResponse
 import com.google.firebase.ai.type.GenerativeBackend
 import com.google.firebase.ai.type.GenerativeBackendEnum
-import com.google.firebase.ai.type.ImagenGenerationResponse
 import com.google.firebase.ai.type.InvalidAPIKeyException
 import com.google.firebase.ai.type.PromptBlockedException
 import com.google.firebase.ai.type.PublicPreviewAPI
@@ -103,7 +102,7 @@ internal val JSON = Json {
  * This class handles making HTTP requests to the API and streaming the responses back.
  *
  * @param httpEngine The HTTP client engine to be used for making requests. Defaults to CIO engine.
- * Exposed primarily for DI in tests.
+ *   Exposed primarily for DI in tests.
  * @property key The API key used for authentication.
  * @property model The model to use for generation.
  * @property apiClient The value to pass in the `x-goog-api-client` header.
@@ -121,7 +120,7 @@ internal constructor(
   private val appVersion: Int = 0,
   private val googleAppId: String,
   private val headerProvider: HeaderProvider?,
-  private val backend: GenerativeBackend? = null
+  private val backend: GenerativeBackend? = null,
 ) {
 
   constructor(
@@ -142,7 +141,7 @@ internal constructor(
     getVersionNumber(firebaseApp),
     firebaseApp.options.applicationId,
     headerProvider,
-    backend
+    backend,
   )
 
   private val model = fullModelName(model)
@@ -185,7 +184,7 @@ internal constructor(
 
   suspend fun templateGenerateContent(
     templateId: String,
-    request: TemplateGenerateContentRequest
+    request: TemplateGenerateContentRequest,
   ): GenerateContentResponse.Internal =
     try {
       client
@@ -204,7 +203,7 @@ internal constructor(
 
   fun templateGenerateContentStream(
     templateId: String,
-    request: TemplateGenerateContentRequest
+    request: TemplateGenerateContentRequest,
   ): Flow<GenerateContentResponse.Internal> =
     client
       .postStream<GenerateContentResponse.Internal>(
@@ -215,48 +214,28 @@ internal constructor(
       .map { it.validate() }
       .catch { throw FirebaseAIException.from(it) }
 
-  suspend fun generateImage(request: GenerateImageRequest): ImagenGenerationResponse.Internal =
-    try {
-      client
-        .post("${requestOptions.endpoint}/${requestOptions.apiVersion}/$model:predict") {
-          applyCommonConfiguration(request)
-          applyHeaderProvider()
-        }
-        .also { validateResponse(it) }
-        .body<ImagenGenerationResponse.Internal>()
-    } catch (e: Throwable) {
-      throw FirebaseAIException.from(e)
-    }
-
-  suspend fun templateGenerateImage(
-    templateId: String,
-    request: TemplateGenerateImageRequest
-  ): ImagenGenerationResponse.Internal =
-    try {
-      client
-        .post(
-          "${requestOptions.endpoint}/${requestOptions.apiVersion}/$templateId:templatePredict"
-        ) {
-          applyCommonConfiguration(request)
-          applyHeaderProvider()
-        }
-        .also { validateResponse(it) }
-        .body<ImagenGenerationResponse.Internal>()
-    } catch (e: Throwable) {
-      throw FirebaseAIException.from(e)
-    }
-
-  private fun getBidiEndpoint(location: String): String =
+  private fun getLiveEndpoint(location: String): String =
     when (backend?.backend) {
-      GenerativeBackendEnum.VERTEX_AI,
+      GenerativeBackendEnum.AGENT_PLATFORM,
       null ->
         "wss://firebasevertexai.googleapis.com/ws/google.firebase.vertexai.v1beta.LlmBidiService/BidiGenerateContent/locations/$location?key=$key"
       GenerativeBackendEnum.GOOGLE_AI ->
         "wss://firebasevertexai.googleapis.com/ws/google.firebase.vertexai.v1beta.GenerativeService/BidiGenerateContent?key=$key"
     }
 
-  suspend fun getWebSocketSession(location: String): DefaultClientWebSocketSession =
-    client.webSocketSession(getBidiEndpoint(location)) { applyCommonHeaders() }
+  suspend fun getWebSocketSession(location: String): DefaultClientWebSocketSession {
+    // applyHeaderProvider() is suspend; Ktor's webSocketSession { } config lambda is not.
+    // Pre-fetch headers (including X-Firebase-AppCheck) in the outer suspend context using
+    // the same timeout-protected path as HTTP methods, then set them synchronously inside the
+    // lambda.
+    val extraHeaders = extractHeaders(headerProvider)
+    return client.webSocketSession(getLiveEndpoint(location)) {
+      applyCommonHeaders()
+      for ((tag, value) in extraHeaders) {
+        header(tag, value)
+      }
+    }
+  }
 
   fun generateContentStream(
     request: GenerateContentRequest
@@ -294,28 +273,29 @@ internal constructor(
       header("X-Firebase-AppVersion", appVersion)
     }
   }
+
   private fun HttpRequestBuilder.applyCommonConfiguration(request: Request) {
     when (request) {
       is GenerateContentRequest -> setBody<GenerateContentRequest>(request)
       is CountTokensRequest -> setBody<CountTokensRequest>(request)
-      is GenerateImageRequest -> setBody<GenerateImageRequest>(request)
       is TemplateGenerateContentRequest -> setBody<TemplateGenerateContentRequest>(request)
-      is TemplateGenerateImageRequest -> setBody<TemplateGenerateImageRequest>(request)
     }
     applyCommonHeaders()
   }
 
   private suspend fun HttpRequestBuilder.applyHeaderProvider() {
-    if (headerProvider != null) {
-      try {
-        withTimeout(headerProvider.timeout) {
-          for ((tag, value) in headerProvider.generateHeaders()) {
-            header(tag, value)
-          }
-        }
-      } catch (e: TimeoutCancellationException) {
-        Log.w(TAG, "HeaderProvided timed out without generating headers, ignoring")
-      }
+    for ((tag, value) in extractHeaders(headerProvider)) {
+      header(tag, value)
+    }
+  }
+
+  private suspend fun extractHeaders(headerProvider: HeaderProvider?): Map<String, String> {
+    if (headerProvider == null) return emptyMap()
+    return try {
+      withTimeout(headerProvider.timeout) { headerProvider.generateHeaders() }
+    } catch (e: TimeoutCancellationException) {
+      Log.w(TAG, "HeaderProvided timed out without generating headers, ignoring", e)
+      emptyMap()
     }
   }
 
@@ -387,7 +367,7 @@ internal constructor(
         try {
           firebaseApp.applicationContext.packageManager.getPackageInfo(
             packageName,
-            PackageManager.GET_SIGNATURES
+            PackageManager.GET_SIGNATURES,
           )
         } catch (e: PackageManager.NameNotFoundException) {
           Log.d(TAG, "PackageManager couldn't find the package \"$packageName\"")
@@ -397,7 +377,7 @@ internal constructor(
       if (signatures.size > 1) {
         Log.d(
           TAG,
-          "Multiple certificates found. On Android < P, certificate order is non-deterministic; an rotated/old cert may be used."
+          "Multiple certificates found. On Android < P, certificate order is non-deterministic; an rotated/old cert may be used.",
         )
       }
       return signatures.firstOrNull()
@@ -406,7 +386,7 @@ internal constructor(
       try {
         firebaseApp.applicationContext.packageManager.getPackageInfo(
           packageName,
-          PackageManager.GET_SIGNING_CERTIFICATES
+          PackageManager.GET_SIGNING_CERTIFICATES,
         )
       } catch (e: PackageManager.NameNotFoundException) {
         Log.d(TAG, "PackageManager couldn't find the package \"$packageName\"")
@@ -452,7 +432,7 @@ private suspend fun validateResponse(response: HttpResponse) {
   if (response.status == HttpStatusCode.NotFound && response.contentType() == htmlContentType)
     throw ServerException(
       """URL not found. Please verify the location used to create the `FirebaseAI` object
-          | See https://cloud.google.com/vertex-ai/generative-ai/docs/learn/locations#available-regions
+          | See https://firebase.google.com/docs/ai-logic/locations?api=vertex#available-locations
           | for the list of available locations. Raw response: ${response.bodyAsText()}"""
         .trimMargin()
     )
@@ -479,7 +459,7 @@ private suspend fun validateResponse(response: HttpResponse) {
   }
   if (message.contains("genai config not found")) {
     throw APINotConfiguredException(
-      "The Gemini Developer API is not enabled, to enable and configure, see https://firebase.google.com/docs/ai-logic/faq-and-troubleshooting?api=dev#error-genai-config-not-found"
+      "The Gemini Developer API is not enabled, to enable and configure, see https://firebase.google.com/docs/ai-logic/error-codes#error-genai-config-not-found"
     )
   }
   getServiceDisabledErrorDetailsOrNull(error)?.let {

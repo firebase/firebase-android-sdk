@@ -23,6 +23,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.firebase.FirebaseApp
 import com.google.firebase.ai.common.APIController
 import com.google.firebase.ai.common.JSON
+import com.google.firebase.ai.common.util.TEST_MODEL_NAME
 import com.google.firebase.ai.common.util.doBlocking
 import com.google.firebase.ai.generativemodel.CloudGenerativeModelProvider
 import com.google.firebase.ai.type.Candidate
@@ -34,12 +35,16 @@ import com.google.firebase.ai.type.HarmBlockMethod
 import com.google.firebase.ai.type.HarmBlockThreshold
 import com.google.firebase.ai.type.HarmCategory
 import com.google.firebase.ai.type.InvalidStateException
+import com.google.firebase.ai.type.MultiSpeakerVoiceConfig
 import com.google.firebase.ai.type.PublicPreviewAPI
 import com.google.firebase.ai.type.RequestOptions
 import com.google.firebase.ai.type.SafetySetting
 import com.google.firebase.ai.type.ServerException
+import com.google.firebase.ai.type.SpeakerVoiceConfig
+import com.google.firebase.ai.type.SpeechConfig
 import com.google.firebase.ai.type.TextPart
 import com.google.firebase.ai.type.ThinkingLevel
+import com.google.firebase.ai.type.Voice
 import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
 import com.google.firebase.ai.type.thinkingConfig
@@ -66,6 +71,7 @@ import org.junit.runner.RunWith
 import org.mockito.Mockito
 
 @RunWith(AndroidJUnit4::class)
+@OptIn(PublicPreviewAPI::class)
 internal class GenerativeModelTesting {
   private val TEST_CLIENT_ID = "test"
   private val TEST_APP_ID = "1:android:12345"
@@ -86,18 +92,18 @@ internal class GenerativeModelTesting {
       respond(
         generateContentResponseAsJsonString("text response"),
         HttpStatusCode.OK,
-        headersOf(HttpHeaders.ContentType, "application/json")
+        headersOf(HttpHeaders.ContentType, "application/json"),
       )
     }
 
     val apiController =
       APIController(
         "super_cool_test_key",
-        "gemini-2.5-flash",
+        TEST_MODEL_NAME,
         RequestOptions(
           timeout = 5.seconds,
           endpoint = "https://my.custom.endpoint",
-          autoFunctionCallingTurnLimit = 10
+          autoFunctionCallingTurnLimit = 10,
         ),
         mockEngine,
         TEST_CLIENT_ID,
@@ -111,11 +117,11 @@ internal class GenerativeModelTesting {
       GenerativeModel(
         actualModel =
           CloudGenerativeModelProvider(
-            "gemini-2.5-flash",
+            TEST_MODEL_NAME,
             systemInstruction = content { text("system instruction") },
-            controller = apiController
+            controller = apiController,
           ),
-        requestOptions = RequestOptions()
+        requestOptions = RequestOptions(),
       )
 
     withTimeout(5.seconds) { generativeModel.generateContent("my test prompt") }
@@ -126,9 +132,9 @@ internal class GenerativeModelTesting {
     request.shouldBeInstanceOf<TextContent>()
 
     request.text.let {
-      it shouldContainJsonKey "system_instruction"
-      it.shouldContainJsonKeyValue("$.system_instruction.role", "system")
-      it.shouldContainJsonKeyValue("$.system_instruction.parts[0].text", "system instruction")
+      it shouldContainJsonKey "systemInstruction"
+      it.shouldContainJsonKeyValue("$.systemInstruction.role", "system")
+      it.shouldContainJsonKeyValue("$.systemInstruction.parts[0].text", "system instruction")
     }
   }
 
@@ -138,7 +144,7 @@ internal class GenerativeModelTesting {
       respond(
         generateContentResponseAsJsonString("text response"),
         HttpStatusCode.OK,
-        headersOf(HttpHeaders.ContentType, "application/json")
+        headersOf(HttpHeaders.ContentType, "application/json"),
       )
     }
     val generativeModel = generativeModelWithMockEngine(mockEngine)
@@ -157,7 +163,7 @@ internal class GenerativeModelTesting {
       respond(
         generateContentResponseAsJsonString("text response"),
         HttpStatusCode.OK,
-        headersOf(HttpHeaders.ContentType, "application/json")
+        headersOf(HttpHeaders.ContentType, "application/json"),
       )
     }
     val generativeModel = generativeModelWithMockEngine(mockEngine)
@@ -176,7 +182,7 @@ internal class GenerativeModelTesting {
       respond(
         JSON.encodeToString(CountTokensResponse.Internal(totalTokens = 10)),
         HttpStatusCode.OK,
-        headersOf(HttpHeaders.ContentType, "application/json")
+        headersOf(HttpHeaders.ContentType, "application/json"),
       )
     }
     val generativeModel = generativeModelWithMockEngine(mockEngine)
@@ -195,7 +201,7 @@ internal class GenerativeModelTesting {
       respond(
         generateContentResponseAsJsonString("text response"),
         HttpStatusCode.OK,
-        headersOf(HttpHeaders.ContentType, "application/json")
+        headersOf(HttpHeaders.ContentType, "application/json"),
       )
     }
 
@@ -210,7 +216,7 @@ internal class GenerativeModelTesting {
     val apiController =
       APIController(
         "super_cool_test_key",
-        "gemini-2.5-flash",
+        TEST_MODEL_NAME,
         RequestOptions(),
         mockEngine,
         TEST_CLIENT_ID,
@@ -222,8 +228,8 @@ internal class GenerativeModelTesting {
 
     val generativeModel =
       GenerativeModel(
-        actualModel = CloudGenerativeModelProvider("gemini-2.5-flash", controller = apiController),
-        requestOptions = RequestOptions()
+        actualModel = CloudGenerativeModelProvider(TEST_MODEL_NAME, controller = apiController),
+        requestOptions = RequestOptions(),
       )
 
     withTimeout(5.seconds) { generativeModel.generateContent("my test prompt") }
@@ -238,20 +244,21 @@ internal class GenerativeModelTesting {
   fun `exception thrown when using invalid location`() = doBlocking {
     val mockEngine = MockEngine {
       respond(
-        """<!DOCTYPE html>
-           <html lang=en>
-            <title>Error 404 (Not Found)!!1</title>
+        """
+        <!DOCTYPE html>
+                   <html lang=en>
+                    <title>Error 404 (Not Found)!!1</title>
         """
           .trimIndent(),
         HttpStatusCode.NotFound,
-        headersOf(HttpHeaders.ContentType, "text/html; charset=utf-8")
+        headersOf(HttpHeaders.ContentType, "text/html; charset=utf-8"),
       )
     }
 
     val apiController =
       APIController(
         "super_cool_test_key",
-        "gemini-2.5-flash",
+        TEST_MODEL_NAME,
         RequestOptions(),
         mockEngine,
         TEST_CLIENT_ID,
@@ -266,10 +273,10 @@ internal class GenerativeModelTesting {
       GenerativeModel(
         actualModel =
           CloudGenerativeModelProvider(
-            "projects/PROJECTID/locations/INVALID_LOCATION/publishers/google/models/gemini-2.5-flash",
-            controller = apiController
+            "projects/PROJECTID/locations/INVALID_LOCATION/publishers/google/models/$TEST_MODEL_NAME",
+            controller = apiController,
           ),
-        requestOptions = RequestOptions()
+        requestOptions = RequestOptions(),
       )
 
     val exception =
@@ -287,14 +294,14 @@ internal class GenerativeModelTesting {
       respond(
         generateContentResponseAsJsonString("text response"),
         HttpStatusCode.OK,
-        headersOf(HttpHeaders.ContentType, "application/json")
+        headersOf(HttpHeaders.ContentType, "application/json"),
       )
     }
 
     val apiController =
       APIController(
         "super_cool_test_key",
-        "gemini-2.5-flash",
+        TEST_MODEL_NAME,
         RequestOptions(),
         mockEngine,
         TEST_CLIENT_ID,
@@ -309,7 +316,7 @@ internal class GenerativeModelTesting {
         SafetySetting(
           HarmCategory.HARASSMENT,
           HarmBlockThreshold.MEDIUM_AND_ABOVE,
-          HarmBlockMethod.SEVERITY
+          HarmBlockMethod.SEVERITY,
         )
       )
 
@@ -317,12 +324,12 @@ internal class GenerativeModelTesting {
       GenerativeModel(
         actualModel =
           CloudGenerativeModelProvider(
-            "gemini-2.5-flash",
+            TEST_MODEL_NAME,
             safetySettings = safetySettings,
             generativeBackend = GenerativeBackend.googleAI(),
-            controller = apiController
+            controller = apiController,
           ),
-        requestOptions = RequestOptions()
+        requestOptions = RequestOptions(),
       )
 
     val exception =
@@ -337,14 +344,14 @@ internal class GenerativeModelTesting {
       respond(
         generateContentResponseAsJsonString("text response"),
         HttpStatusCode.OK,
-        headersOf(HttpHeaders.ContentType, "application/json")
+        headersOf(HttpHeaders.ContentType, "application/json"),
       )
     }
 
     val apiController =
       APIController(
         "super_cool_test_key",
-        "gemini-2.5-flash",
+        TEST_MODEL_NAME,
         RequestOptions(),
         mockEngine,
         TEST_CLIENT_ID,
@@ -359,7 +366,7 @@ internal class GenerativeModelTesting {
         SafetySetting(
           HarmCategory.HARASSMENT,
           HarmBlockThreshold.MEDIUM_AND_ABOVE,
-          HarmBlockMethod.SEVERITY
+          HarmBlockMethod.SEVERITY,
         )
       )
 
@@ -367,12 +374,12 @@ internal class GenerativeModelTesting {
       GenerativeModel(
         actualModel =
           CloudGenerativeModelProvider(
-            "gemini-2.5-flash",
+            TEST_MODEL_NAME,
             safetySettings = safetySettings,
-            generativeBackend = GenerativeBackend.vertexAI("us-central1"),
-            controller = apiController
+            generativeBackend = GenerativeBackend.agentPlatform("us-central1"),
+            controller = apiController,
           ),
-        requestOptions = RequestOptions()
+        requestOptions = RequestOptions(),
       )
 
     withTimeout(5.seconds) { generativeModel.generateContent("my test prompt") }
@@ -405,14 +412,14 @@ internal class GenerativeModelTesting {
       respond(
         generateContentResponseAsJsonString("text response"),
         HttpStatusCode.OK,
-        headersOf(HttpHeaders.ContentType, "application/json")
+        headersOf(HttpHeaders.ContentType, "application/json"),
       )
     }
 
     val apiController =
       APIController(
         "super_cool_test_key",
-        "gemini-2.5-flash",
+        TEST_MODEL_NAME,
         RequestOptions(),
         mockEngine,
         TEST_CLIENT_ID,
@@ -426,14 +433,14 @@ internal class GenerativeModelTesting {
       GenerativeModel(
         actualModel =
           CloudGenerativeModelProvider(
-            "gemini-2.5-flash",
+            TEST_MODEL_NAME,
             generationConfig =
               generationConfig {
                 thinkingConfig = thinkingConfig { thinkingLevel = ThinkingLevel.MEDIUM }
               },
-            controller = apiController
+            controller = apiController,
           ),
-        requestOptions = RequestOptions()
+        requestOptions = RequestOptions(),
       )
 
     withTimeout(5.seconds) { generativeModel.generateContent("my test prompt") }
@@ -444,8 +451,139 @@ internal class GenerativeModelTesting {
     request.shouldBeInstanceOf<TextContent>()
 
     request.text.let {
-      it shouldContainJsonKey "generation_config"
-      it.shouldContainJsonKeyValue("$.generation_config.thinking_config.thinking_level", "MEDIUM")
+      it shouldContainJsonKey "generationConfig"
+      it.shouldContainJsonKeyValue("$.generationConfig.thinkingConfig.thinkingLevel", "MEDIUM")
+    }
+  }
+
+  @Test
+  fun `correctly setting speechConfig with singleVoice in request`() = doBlocking {
+    val mockEngine = MockEngine {
+      respond(
+        generateContentResponseAsJsonString("text response"),
+        HttpStatusCode.OK,
+        headersOf(HttpHeaders.ContentType, "application/json"),
+      )
+    }
+
+    val apiController =
+      APIController(
+        "super_cool_test_key",
+        TEST_MODEL_NAME,
+        RequestOptions(),
+        mockEngine,
+        TEST_CLIENT_ID,
+        mockFirebaseApp,
+        TEST_VERSION,
+        TEST_APP_ID,
+        null,
+      )
+
+    val generativeModel =
+      GenerativeModel(
+        actualModel =
+          CloudGenerativeModelProvider(
+            TEST_MODEL_NAME,
+            generationConfig =
+              generationConfig {
+                speechConfig = SpeechConfig(voice = Voice("Puck"), languageCode = "en-US")
+              },
+            controller = apiController,
+          ),
+        requestOptions = RequestOptions(),
+      )
+
+    withTimeout(5.seconds) { generativeModel.generateContent("my test prompt") }
+
+    mockEngine.requestHistory.shouldNotBeEmpty()
+
+    val request = mockEngine.requestHistory.first().body
+    request.shouldBeInstanceOf<TextContent>()
+
+    request.text.let {
+      it shouldContainJsonKey "generationConfig"
+      it.shouldContainJsonKeyValue(
+        "$.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName",
+        "Puck",
+      )
+      it.shouldContainJsonKeyValue("$.generationConfig.speechConfig.languageCode", "en-US")
+    }
+  }
+
+  @Test
+  fun `correctly setting speechConfig with multiSpeakerVoiceConfig in request`() = doBlocking {
+    val mockEngine = MockEngine {
+      respond(
+        generateContentResponseAsJsonString("text response"),
+        HttpStatusCode.OK,
+        headersOf(HttpHeaders.ContentType, "application/json"),
+      )
+    }
+
+    val apiController =
+      APIController(
+        "super_cool_test_key",
+        TEST_MODEL_NAME,
+        RequestOptions(),
+        mockEngine,
+        TEST_CLIENT_ID,
+        mockFirebaseApp,
+        TEST_VERSION,
+        TEST_APP_ID,
+        null,
+      )
+
+    val generativeModel =
+      GenerativeModel(
+        actualModel =
+          CloudGenerativeModelProvider(
+            TEST_MODEL_NAME,
+            generationConfig =
+              generationConfig {
+                speechConfig =
+                  SpeechConfig(
+                    multiSpeakerVoiceConfig =
+                      MultiSpeakerVoiceConfig(
+                        speakerVoiceConfigs =
+                          listOf(
+                            SpeakerVoiceConfig(speaker = "Speaker1", voice = Voice("Puck")),
+                            SpeakerVoiceConfig(speaker = "Speaker2", voice = Voice("Charon")),
+                          )
+                      ),
+                    languageCode = "en-US",
+                  )
+              },
+            controller = apiController,
+          ),
+        requestOptions = RequestOptions(),
+      )
+
+    withTimeout(5.seconds) { generativeModel.generateContent("my test prompt") }
+
+    mockEngine.requestHistory.shouldNotBeEmpty()
+
+    val request = mockEngine.requestHistory.first().body
+    request.shouldBeInstanceOf<TextContent>()
+
+    request.text.let {
+      it shouldContainJsonKey "generationConfig"
+      it.shouldContainJsonKeyValue(
+        "$.generationConfig.speechConfig.multiSpeakerVoiceConfig.speakerVoiceConfigs[0].speaker",
+        "Speaker1",
+      )
+      it.shouldContainJsonKeyValue(
+        "$.generationConfig.speechConfig.multiSpeakerVoiceConfig.speakerVoiceConfigs[0].voiceConfig.prebuiltVoiceConfig.voiceName",
+        "Puck",
+      )
+      it.shouldContainJsonKeyValue(
+        "$.generationConfig.speechConfig.multiSpeakerVoiceConfig.speakerVoiceConfigs[1].speaker",
+        "Speaker2",
+      )
+      it.shouldContainJsonKeyValue(
+        "$.generationConfig.speechConfig.multiSpeakerVoiceConfig.speakerVoiceConfigs[1].voiceConfig.prebuiltVoiceConfig.voiceName",
+        "Charon",
+      )
+      it.shouldContainJsonKeyValue("$.generationConfig.speechConfig.languageCode", "en-US")
     }
   }
 
@@ -453,7 +591,7 @@ internal class GenerativeModelTesting {
     val apiController =
       APIController(
         "super_cool_test_key",
-        "gemini-2.5-flash",
+        TEST_MODEL_NAME,
         RequestOptions(),
         mockEngine,
         TEST_CLIENT_ID,
@@ -464,8 +602,8 @@ internal class GenerativeModelTesting {
       )
 
     return GenerativeModel(
-      actualModel = CloudGenerativeModelProvider("gemini-2.5-flash", controller = apiController),
-      requestOptions = RequestOptions()
+      actualModel = CloudGenerativeModelProvider(TEST_MODEL_NAME, controller = apiController),
+      requestOptions = RequestOptions(),
     )
   }
 }

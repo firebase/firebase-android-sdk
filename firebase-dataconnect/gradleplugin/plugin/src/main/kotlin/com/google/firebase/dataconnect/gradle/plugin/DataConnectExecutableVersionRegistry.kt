@@ -88,7 +88,7 @@ object DataConnectExecutableVersionsRegistry {
           ?: throw DataConnectGradleException(
             "nd5z2jk4hr",
             "Unknown operating system: $serializedValue " +
-              "(must be one of ${OperatingSystem.entries.joinToString { it.serializedValue }})"
+              "(must be one of ${OperatingSystem.entries.joinToString { it.serializedValue }})",
           )
       }
 
@@ -109,7 +109,7 @@ object DataConnectExecutableVersionsRegistry {
           ?: throw DataConnectGradleException(
             "yxnvjm2nxe",
             "Unknown CPU architecture: $serializedValue " +
-              "(must be one of ${CpuArchitecture.entries.joinToString { it.serializedValue }})"
+              "(must be one of ${CpuArchitecture.entries.joinToString { it.serializedValue }})",
           )
       }
 

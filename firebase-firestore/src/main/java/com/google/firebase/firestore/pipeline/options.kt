@@ -64,6 +64,20 @@ internal constructor(private val options: ImmutableMap<String, Value>) {
     }
   }
 
+  internal fun hasAtomic(): Boolean {
+    return options.containsKey("atomic") && options["atomic"]?.booleanValue == true
+  }
+
+  override fun equals(other: Any?): Boolean {
+    if (this === other) return true
+    if (other !is InternalOptions) return false
+    return options == other.options
+  }
+
+  override fun hashCode(): Int {
+    return options.hashCode()
+  }
+
   private fun toValue(): Value {
     val mapValue = MapValue.newBuilder().putAllFields(options).build()
     return Value.newBuilder().setMapValue(mapValue).build()

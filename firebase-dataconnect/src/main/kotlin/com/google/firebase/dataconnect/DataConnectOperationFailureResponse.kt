@@ -16,9 +16,12 @@
 
 package com.google.firebase.dataconnect
 
+import com.google.firebase.annotations.InternalForInheritanceFirebaseApi
+
 // Googlers see go/dataconnect:sdk:partial-errors for design details.
 
 /** The data and errors provided by the backend in the response message. */
+@SubclassOptInRequired(InternalForInheritanceFirebaseApi::class)
 public interface DataConnectOperationFailureResponse<Data> {
 
   /**
@@ -63,7 +66,7 @@ public interface DataConnectOperationFailureResponse<Data> {
    * changes.
    *
    * @return a string representation of this object, which includes the class name and the values of
-   * all public properties.
+   *   all public properties.
    */
   override fun toString(): String
 
@@ -73,6 +76,7 @@ public interface DataConnectOperationFailureResponse<Data> {
    * See [https://spec.graphql.org/draft/#sec-Errors](https://spec.graphql.org/draft/#sec-Errors)
    * for details.
    */
+  @SubclassOptInRequired(InternalForInheritanceFirebaseApi::class)
   public interface ErrorInfo {
     /** The error's message. */
     public val message: String
@@ -85,8 +89,8 @@ public interface DataConnectOperationFailureResponse<Data> {
      *
      * @param other The object to compare to this for equality.
      * @return true if, and only if, the other object is an instance of the same implementation of
-     * [ErrorInfo] whose public properties compare equal using the `==` operator to the
-     * corresponding properties of this object.
+     *   [ErrorInfo] whose public properties compare equal using the `==` operator to the
+     *   corresponding properties of this object.
      */
     override fun equals(other: Any?): Boolean
 
@@ -96,7 +100,7 @@ public interface DataConnectOperationFailureResponse<Data> {
      * The hash code is _not_ guaranteed to be stable across application restarts.
      *
      * @return the hash code for this object, that incorporates the values of this object's public
-     * properties.
+     *   properties.
      */
     override fun hashCode(): Int
 
@@ -110,8 +114,8 @@ public interface DataConnectOperationFailureResponse<Data> {
      * representation changes.
      *
      * @return a string representation of this object, suitable for logging the error indicated by
-     * this object; it will include the path formatted into a human-readable string (if the path is
-     * not empty), and the message.
+     *   this object; it will include the path formatted into a human-readable string (if the path
+     *   is not empty), and the message.
      */
     override fun toString(): String
   }

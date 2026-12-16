@@ -23,20 +23,18 @@ import com.google.firebase.dataconnect.core.DataConnectGrpcClient.OperationResul
 import com.google.firebase.dataconnect.core.Logger
 import com.google.firebase.dataconnect.core.LoggerGlobals.Logger
 import com.google.firebase.dataconnect.core.LoggerGlobals.debug
+import com.google.firebase.dataconnect.core.SourcedData
+import com.google.firebase.dataconnect.util.CoroutineUtils.createChildSupervisorScope
+import com.google.firebase.dataconnect.util.IdStringGenerator
 import com.google.firebase.dataconnect.util.ImmutableByteArray
 import com.google.firebase.dataconnect.util.NullableReference
 import com.google.firebase.dataconnect.util.SequencedReference
 import com.google.firebase.dataconnect.util.SequencedReference.Companion.map
 import com.google.firebase.dataconnect.util.SequencedReference.Companion.nextSequenceNumber
-import com.google.firebase.util.nextAlphanumericString
 import com.google.protobuf.Struct
 import java.util.concurrent.CopyOnWriteArrayList
-import kotlin.random.Random
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,10 +49,9 @@ internal class LiveQuery(
   private val operationName: String,
   private val variables: Struct,
   parentCoroutineScope: CoroutineScope,
-  nonBlockingCoroutineDispatcher: CoroutineDispatcher,
   private val grpcClient: DataConnectGrpcClient,
   private val registeredDataDeserializerFactory: RegisteredDataDeserializerFactory,
-  private val secureRandom: Random,
+  private val idStringGenerator: IdStringGenerator,
   parentLogger: Logger,
 ) : AutoCloseable {
   private val logger =
@@ -68,10 +65,9 @@ internal class LiveQuery(
     }
 
   private val coroutineScope =
-    CoroutineScope(
-      SupervisorJob(parentCoroutineScope.coroutineContext[Job]) +
-        nonBlockingCoroutineDispatcher +
-        CoroutineName("LiveQuery[${logger.nameWithId}]")
+    parentCoroutineScope.createChildSupervisorScope(
+      logger,
+      coroutineName = "LiveQuery[${logger.nameWithId}]",
     )
 
   // The `dataDeserializers` list may be safely read concurrently from multiple threads, as it uses
@@ -80,10 +76,12 @@ internal class LiveQuery(
   // read-write-modify operations can be done atomically.
   private val dataDeserializersWriteMutex = Mutex()
   private val dataDeserializers = CopyOnWriteArrayList<RegisteredDataDeserializer<*>>()
+
   private data class Update(
     val requestId: String,
-    val sequencedResult: SequencedReference<Result<OperationResult>>
+    val sequencedResult: SequencedReference<Result<SourcedData<OperationResult>>>,
   )
+
   // Also, `initialDataDeserializerUpdate` must only be accessed while
   // `dataDeserializersWriteMutex` is held.
   private val initialDataDeserializerUpdate =
@@ -97,7 +95,7 @@ internal class LiveQuery(
     dataSerializersModule: SerializersModule?,
     callerSdkType: FirebaseDataConnect.CallerSdkType,
     fetchPolicy: FetchPolicy,
-  ): SequencedReference<Result<DataSourcePair<T>>> {
+  ): SequencedReference<Result<SourcedData<T>>> {
     // Register the data deserializer _before_ waiting for the current job to complete. This
     // guarantees that the deserializer will be registered by the time the subsequent job (`newJob`
     // below) runs.
@@ -112,20 +110,19 @@ internal class LiveQuery(
     // own query. But we're racing with other concurrent invocations of this method. The first one
     // wins and launches the new job, then awaits its completion; the others simply await completion
     // of the new job that was started by the winner.
-    val newJob =
-      jobMutex.withLock {
-        job.let { currentJob ->
-          if (currentJob !== null && currentJob !== originalJob) {
-            logger.debug { "using in-flight job to execute query" }
-            currentJob
-          } else {
-            logger.debug { "creating new job to execute query" }
-            coroutineScope
-              .async { doExecute(callerSdkType, fetchPolicy) }
-              .also { newJob -> job = newJob }
-          }
+    val newJob = jobMutex.withLock {
+      job.let { currentJob ->
+        if (currentJob !== null && currentJob !== originalJob) {
+          logger.debug { "using in-flight job to execute query" }
+          currentJob
+        } else {
+          logger.debug { "creating new job to execute query" }
+          coroutineScope
+            .async { doExecute(callerSdkType, fetchPolicy) }
+            .also { newJob -> job = newJob }
         }
       }
+    }
 
     newJob.join()
 
@@ -137,7 +134,7 @@ internal class LiveQuery(
     dataSerializersModule: SerializersModule?,
     executeQuery: Boolean,
     callerSdkType: FirebaseDataConnect.CallerSdkType,
-    callback: suspend (SequencedReference<Result<DataSourcePair<T>>>) -> Unit,
+    callback: suspend (SequencedReference<Result<SourcedData<T>>>) -> Unit,
   ): Nothing {
     val registeredDataDeserializer =
       registerDataDeserializer(dataDeserializer, dataSerializersModule)
@@ -175,22 +172,19 @@ internal class LiveQuery(
     callerSdkType: FirebaseDataConnect.CallerSdkType,
     fetchPolicy: FetchPolicy,
   ) {
-    val requestId = "qry" + secureRandom.nextAlphanumericString(length = 10)
+    val requestId = idStringGenerator.next("qry")
     val sequenceNumber = nextSequenceNumber()
 
-    val executeQueryResult =
-      grpcClient.runCatching {
-        logger.debug(
-          "Calling executeQuery() with requestId=$requestId callerSdkType=$callerSdkType"
-        )
-        executeQuery(
-          requestId = requestId,
-          operationName = operationName,
-          variables = variables,
-          callerSdkType = callerSdkType,
-          fetchPolicy = fetchPolicy,
-        )
-      }
+    val executeQueryResult = grpcClient.runCatching {
+      logger.debug("Calling executeQuery() with requestId=$requestId callerSdkType=$callerSdkType")
+      executeQuery(
+        requestId = requestId,
+        operationName = operationName,
+        variables = variables,
+        callerSdkType = callerSdkType,
+        fetchPolicy = fetchPolicy,
+      )
+    }
 
     // Normally, setting the value of `initialDataDeserializerUpdate` would be done in a compare-
     // and-swap ("CAS") loop to avoid clobbering a newer update with an older one; however, since
@@ -245,7 +239,7 @@ internal class LiveQuery(
               registeredDataDeserializerFactory.newInstance(
                 dataDeserializer,
                 dataSerializersModule,
-                logger
+                logger,
               )
             dataDeserializers.add(registeredDataDeserializer)
             initialDataDeserializerUpdate.value.ref?.run {
@@ -255,7 +249,10 @@ internal class LiveQuery(
           }
       }
 
-  data class Key(val operationName: String, val variablesHash: ImmutableByteArray)
+  data class Key(val operationName: String, val variablesHash: ImmutableByteArray) {
+    override fun toString() =
+      "LiveQuery.Key(operationName=$operationName, variablesHash=${variablesHash.to0xHexString()})"
+  }
 
   override fun close() {
     logger.debug("close() called")
@@ -266,7 +263,7 @@ internal class LiveQuery(
     fun <T> newInstance(
       dataDeserializer: DeserializationStrategy<T>,
       dataSerializersModule: SerializersModule?,
-      parentLogger: Logger
+      parentLogger: Logger,
     ): RegisteredDataDeserializer<T>
   }
 }

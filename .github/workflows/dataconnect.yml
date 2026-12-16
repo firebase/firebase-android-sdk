@@ -4,12 +4,17 @@ on:
   workflow_dispatch:
     inputs:
       javaVersion:
+        type: string
       androidEmulatorApiLevel:
+        type: string
       nodeJsVersion:
+        type: string
       firebaseToolsVersion:
+        type: string
       gradleInfoLog:
         type: boolean
       pythonVersion:
+        type: string
   pull_request:
     paths:
       - .github/actions/dataconnect-send-notifications
@@ -34,15 +39,19 @@ on:
 env:
   FDC_JAVA_VERSION: ${{ inputs.javaVersion || '17' }}
   FDC_ANDROID_EMULATOR_API_LEVEL: ${{ inputs.androidEmulatorApiLevel || '34' }}
-  FDC_NODEJS_VERSION: ${{ inputs.nodeJsVersion || '20' }}
-  FDC_FIREBASE_TOOLS_VERSION: ${{ inputs.firebaseToolsVersion || '15.13.0' }}
+  FDC_NODEJS_VERSION: ${{ inputs.nodeJsVersion || '24' }}
+  FDC_INPUT_FIREBASE_TOOLS_VERSION: ${{ inputs.firebaseToolsVersion }}
   FDC_FIREBASE_TOOLS_DIR: /tmp/firebase-tools
   FDC_FIREBASE_COMMAND: /tmp/firebase-tools/node_modules/.bin/firebase
   FDC_PYTHON_VERSION: ${{ inputs.pythonVersion || '3.13' }}
+  FDC_GRADLE_INFO_FLAG: ${{ (inputs.gradleInfoLog && '--info') || '' }}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   integration-test:
@@ -52,7 +61,18 @@ jobs:
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
+          persist-credentials: false
           show-progress: false
+
+      - name: Initialize FDC_FIREBASE_TOOLS_VERSION environment variable
+        run: |
+          set -euo pipefail
+          if [[ -n "$FDC_INPUT_FIREBASE_TOOLS_VERSION" ]]; then
+            version="$FDC_INPUT_FIREBASE_TOOLS_VERSION"
+          else
+            version="$(cat firebase-dataconnect/ci/firebase-tools-version.txt)"
+          fi
+          echo "FDC_FIREBASE_TOOLS_VERSION=${version}" >> "$GITHUB_ENV"
 
       - uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654 # v5.2.0
         with:
@@ -63,7 +83,7 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
 
-      - uses: actions/setup-node@cdca7365b2dadb8aad0a33bc7601856ffabcc48e # v4.3.0
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
         with:
           node-version: ${{ env.FDC_NODEJS_VERSION }}
 
@@ -77,13 +97,13 @@ jobs:
         run: |
           set -euo pipefail
           set -v
-          mkdir -p ${{ env.FDC_FIREBASE_TOOLS_DIR }}
-          cd ${{ env.FDC_FIREBASE_TOOLS_DIR }}
+          mkdir -p "$FDC_FIREBASE_TOOLS_DIR"
+          cd "$FDC_FIREBASE_TOOLS_DIR"
           echo '{}' > package.json
-          npm install --fund=false --audit=false --save --save-exact firebase-tools@${{ env.FDC_FIREBASE_TOOLS_VERSION }}
+          npm install --fund=false --audit=false --save --save-exact firebase-tools@"$FDC_FIREBASE_TOOLS_VERSION"
 
       - name: Restore Gradle Cache
-        uses: actions/cache/restore@d4323d4df104b026a6aa633fdb11d772146be0bf # 4.2.2
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: github.event_name != 'schedule'
         with:
           path: |
@@ -115,7 +135,7 @@ jobs:
           run_cmd jq --version
           run_cmd which docker
           run_cmd docker --version
-          run_cmd ${{ env.FDC_FIREBASE_COMMAND }} --version
+          run_cmd "$FDC_FIREBASE_COMMAND" --version
           run_cmd ./gradlew --version
 
       - name: Gradle assembleDebugAndroidTest
@@ -131,11 +151,11 @@ jobs:
           ./gradlew \
             --profile \
             --warning-mode all \
-            ${{ (inputs.gradleInfoLog && '--info') || '' }} \
+            ${FDC_GRADLE_INFO_FLAG:+"$FDC_GRADLE_INFO_FLAG"} \
             :firebase-dataconnect:assembleDebugAndroidTest
 
       - name: Save Gradle Cache
-        uses: actions/cache/save@d4323d4df104b026a6aa633fdb11d772146be0bf # 4.2.2
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: github.event_name == 'schedule'
         with:
           path: |
@@ -152,7 +172,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Restore AVD Cache
-        uses: actions/cache/restore@d4323d4df104b026a6aa633fdb11d772146be0bf # 4.2.2
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: github.event_name != 'schedule'
         id: restore-avd-cache
         with:
@@ -165,7 +185,7 @@ jobs:
 
       - name: Create AVD
         if: github.event_name == 'schedule' || steps.restore-avd-cache.outputs.cache-matched-key == ''
-        uses: reactivecircus/android-emulator-runner@62dbb605bba737720e10b196cb4220d374026a6d #v2.33.0
+        uses: reactivecircus/android-emulator-runner@e89f39f1abbbd05b1113a29cf4db69e7540cae5a #v2.37.0
         with:
           api-level: ${{ env.FDC_ANDROID_EMULATOR_API_LEVEL }}
           arch: x86_64
@@ -175,7 +195,7 @@ jobs:
           script: 'echo "Generated AVD snapshot for caching; event_name=${{ github.event_name }}, cache-matched-key=${{ steps.restore-avd-cache.outputs.cache-matched-key }}"'
 
       - name: Save AVD Cache
-        uses: actions/cache/save@d4323d4df104b026a6aa633fdb11d772146be0bf # 4.2.2
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: github.event_name == 'schedule'
         with:
           path: |
@@ -187,7 +207,7 @@ jobs:
         working-directory: firebase-dataconnect/emulator
         run: |
           set -xveuo pipefail
-          docker compose up -d --quiet-pull
+          docker compose up -d --quiet-pull postgres
 
       - name: Wait for Postgres Server to be Ready
         working-directory: firebase-dataconnect/emulator
@@ -234,7 +254,7 @@ jobs:
 
           export FIREBASE_DATACONNECT_POSTGRESQL_STRING='postgresql://postgres@127.0.0.1:5432?sslmode=disable'
           cd firebase-dataconnect/emulator
-          ${{ env.FDC_FIREBASE_COMMAND }} emulators:start --only=auth,dataconnect >firebase.emulators.log 2>&1 &
+          "$FDC_FIREBASE_COMMAND" emulators:start --only=auth,dataconnect >firebase.emulators.log 2>&1 &
 
       - name: Start Logcat Capture
         continue-on-error: true
@@ -244,7 +264,7 @@ jobs:
 
       - name: Gradle connectedCheck
         id: connectedCheck
-        uses: reactivecircus/android-emulator-runner@62dbb605bba737720e10b196cb4220d374026a6d #v2.33.0
+        uses: reactivecircus/android-emulator-runner@e89f39f1abbbd05b1113a29cf4db69e7540cae5a #v2.37.0
         # Allow this GitHub Actions "job" to continue even if the tests fail so that logs from a
         # failed test run get uploaded as "artifacts" and are available to investigate failed runs.
         # A later step in this "job" will fail the job if this step fails
@@ -256,10 +276,10 @@ jobs:
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: |
-            set -eux && ./gradlew --warning-mode all ${{ (inputs.gradleInfoLog && '--info') || '' }} :firebase-dataconnect:connectedCheck :firebase-dataconnect:connectors:connectedCheck
+            set -eux && ./gradlew --warning-mode all ${FDC_GRADLE_INFO_FLAG:+"$FDC_GRADLE_INFO_FLAG"} :firebase-dataconnect:connectedCheck :firebase-dataconnect:connectors:connectedCheck
 
       - name: Upload Log Files
-        uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1 # v4.6.1
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: integration_test_logs
           path: "**/*.log"
@@ -267,7 +287,7 @@ jobs:
           compression-level: 9
 
       - name: Upload Gradle Build Reports
-        uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1 # v4.6.1
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: integration_test_gradle_build_reports
           path: firebase-dataconnect/**/build/reports/
@@ -276,6 +296,8 @@ jobs:
 
       - name: Verify "Gradle connectedCheck" Step Was Successful
         if: steps.connectedCheck.outcome != 'success'
+        env:
+          CONNECTED_CHECK_OUTCOME: ${{ steps.connectedCheck.outcome }}
         run: |
           set -euo pipefail
 
@@ -287,7 +309,7 @@ jobs:
             echo
           fi
 
-          echo 'Failing because the outcome of the "Gradle connectedCheck" step ("${{ steps.connectedCheck.outcome }}") was not successful'
+          echo "Failing because the outcome of the \"Gradle connectedCheck\" step (\"$CONNECTED_CHECK_OUTCOME\") was not successful"
           exit 1
 
   # Check this yml file with "actionlint": https://github.com/rhysd/actionlint
@@ -299,22 +321,34 @@ jobs:
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
+          persist-credentials: false
           show-progress: false
           sparse-checkout: '.github/'
       - uses: docker://index.docker.io/rhysd/actionlint@sha256:887a259a5a534f3c4f36cb02dca341673c6089431057242cdc931e9f133147e9 # ratchet:docker://rhysd/actionlint:1.7.7
         with:
           args: -color /github/workspace/.github/workflows/dataconnect.yml
 
-  shellcheck:
+  zshellcheck:
     continue-on-error: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
+          persist-credentials: false
           show-progress: false
           sparse-checkout: 'firebase-dataconnect/'
-      - name: shellcheck
-        run: find . -name '*.sh' -print0 | xargs --verbose -0 shellcheck --norc --enable=all --shell=bash
+      - name: zshellcheck setup
+        run: |
+          set -xveuo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir zshellcheck
+          cd zshellcheck
+          curl -fsSL -o zshellcheck.tar.gz https://github.com/afadesigns/zshellcheck/releases/download/v1.0.17/zshellcheck_Linux_x86_64.tar.gz
+          tar xvf zshellcheck.tar.gz
+      - name: zshellcheck
+        run: |
+          set -xveuo pipefail
+          find . -name '*.zsh' -exec "$RUNNER_TEMP/zshellcheck/zshellcheck" -severity style -no-color -no-banner -diff '{}' +
 
   python-ci-unit-tests:
     continue-on-error: false
@@ -322,6 +356,7 @@ jobs:
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
+          persist-credentials: false
           show-progress: false
           sparse-checkout: 'firebase-dataconnect/ci/'
       - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
@@ -338,6 +373,7 @@ jobs:
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
+          persist-credentials: false
           show-progress: false
           sparse-checkout: 'firebase-dataconnect/ci/'
       - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
@@ -354,6 +390,7 @@ jobs:
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
+          persist-credentials: false
           show-progress: false
           sparse-checkout: 'firebase-dataconnect/ci/'
       - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
@@ -370,6 +407,7 @@ jobs:
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
+          persist-credentials: false
           show-progress: false
           sparse-checkout: 'firebase-dataconnect/ci/'
       - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
@@ -393,6 +431,7 @@ jobs:
     needs:
       - 'integration-test'
       - 'actionlint-dataconnect-yml'
+      - 'zshellcheck'
       - 'python-ci-unit-tests'
       - 'python-ci-lint'
       - 'python-ci-format'
@@ -404,24 +443,31 @@ jobs:
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
+          persist-credentials: false
           show-progress: false
           sparse-checkout: |
             firebase-dataconnect/ci/
             .github/
 
-      - name: gh auth login
-        run: echo '${{ secrets.GITHUB_TOKEN }}' | gh auth login --with-token
-
       - name: Create Job Results File
+        env:
+          RESULT_INTEGRATION_TEST: ${{ needs.integration-test.result }}
+          RESULT_ACTIONLINT: ${{ needs.actionlint-dataconnect-yml.result }}
+          RESULT_ZSHELLCHECK: ${{ needs.zshellcheck.result }}
+          RESULT_PYTHON_UNIT: ${{ needs.python-ci-unit-tests.result }}
+          RESULT_PYTHON_LINT: ${{ needs.python-ci-lint.result }}
+          RESULT_PYTHON_FORMAT: ${{ needs.python-ci-format.result }}
+          RESULT_PYTHON_TYPE: ${{ needs.python-ci-type-check.result }}
         run: |
           set -xveuo pipefail
-          cat >'${{ runner.temp }}/job_results.txt' <<EOF
-          integration-test:${{ needs.integration-test.result }}
-          actionlint-dataconnect-yml:${{ needs.actionlint-dataconnect-yml.result }}
-          python-ci-unit-tests:${{ needs.python-ci-unit-tests.result }}
-          python-ci-lint:${{ needs.python-ci-lint.result }}
-          python-ci-format:${{ needs.python-ci-format.result }}
-          python-ci-type-check:${{ needs.python-ci-type-check.result }}
+          cat >"$RUNNER_TEMP/job_results.txt" <<EOF
+          integration-test:$RESULT_INTEGRATION_TEST
+          actionlint-dataconnect-yml:$RESULT_ACTIONLINT
+          zshellcheck:$RESULT_ZSHELLCHECK
+          python-ci-unit-tests:$RESULT_PYTHON_UNIT
+          python-ci-lint:$RESULT_PYTHON_LINT
+          python-ci-format:$RESULT_PYTHON_FORMAT
+          python-ci-type-check:$RESULT_PYTHON_TYPE
           EOF
 
       - uses: ./.github/actions/dataconnect-send-notifications
@@ -429,3 +475,5 @@ jobs:
           python-version: ${{ env.FDC_PYTHON_VERSION }}
           github-issue-for-scheduled-runs: "6857"
           job-results-file: ${{ runner.temp }}/job_results.txt
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

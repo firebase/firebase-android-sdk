@@ -16,7 +16,6 @@
 
 package com.google.firebase.ai.type
 
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
@@ -25,7 +24,12 @@ import kotlinx.serialization.Serializable
  *
  * @param functionCallingConfig The config for function calling
  */
-public class ToolConfig(internal val functionCallingConfig: FunctionCallingConfig?) {
+public class ToolConfig
+@JvmOverloads
+constructor(
+  internal val functionCallingConfig: FunctionCallingConfig? = null,
+  internal val retrievalConfig: RetrievalConfig? = null,
+) {
 
   internal fun toInternal() =
     Internal(
@@ -36,14 +40,15 @@ public class ToolConfig(internal val functionCallingConfig: FunctionCallingConfi
             FunctionCallingConfig.Mode.AUTO -> FunctionCallingConfig.Internal.Mode.AUTO
             FunctionCallingConfig.Mode.NONE -> FunctionCallingConfig.Internal.Mode.NONE
           },
-          it.allowedFunctionNames
+          it.allowedFunctionNames,
         )
-      }
+      },
+      retrievalConfig?.toInternal(),
     )
 
   @Serializable
   internal data class Internal(
-    @SerialName("function_calling_config")
-    val functionCallingConfig: FunctionCallingConfig.Internal?
+    val functionCallingConfig: FunctionCallingConfig.Internal?,
+    val retrievalConfig: RetrievalConfig.Internal?,
   )
 }

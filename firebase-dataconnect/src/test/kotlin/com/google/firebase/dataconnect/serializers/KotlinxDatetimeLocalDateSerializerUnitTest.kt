@@ -90,7 +90,7 @@ class KotlinxDatetimeLocalDateSerializerUnitTest {
           .toYYYYMMDDWithZeroPadding(
             yearPadding = yearPadding,
             monthPadding = monthPadding,
-            dayPadding = dayPadding
+            dayPadding = dayPadding,
           )
           .toValueProto()
 
@@ -115,7 +115,7 @@ class KotlinxDatetimeLocalDateSerializerUnitTest {
     val propTestConfig =
       PropTestConfig(
         iterations = 500,
-        edgeConfig = EdgeConfig(edgecasesGenerationProbability = 0.2)
+        edgeConfig = EdgeConfig(edgecasesGenerationProbability = 0.2),
       )
 
     fun kotlinx.datetime.LocalDate.toYYYYMMDDWithZeroPadding(
@@ -124,7 +124,7 @@ class KotlinxDatetimeLocalDateSerializerUnitTest {
       dayPadding: Int = 2,
     ): String {
       val yearString = year.toZeroPaddedString(yearPadding)
-      val monthString = month.value.toZeroPaddedString(monthPadding)
+      val monthString = monthNumber.toZeroPaddedString(monthPadding)
       val dayString = dayOfMonth.toZeroPaddedString(dayPadding)
       return "$yearString-$monthString-$dayString"
     }
@@ -178,7 +178,7 @@ class KotlinxDatetimeLocalDateSerializerUnitTest {
           val coercedDayInt =
             dayInt.coerceDayOfMonthIntoValidRangeFor(month = monthInt, year = yearInt)
           kotlinx.datetime.LocalDate(yearInt, monthInt, coercedDayInt)
-        }
+        },
       )
     }
 

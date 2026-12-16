@@ -31,7 +31,7 @@ class PostsConnectorUnitTest {
     FirebaseAppUnitTestingRule(
       appNameKey = "ex2bk4bks2",
       applicationIdKey = "2f2c3gdydn",
-      projectIdKey = "kzbqx23hhn"
+      projectIdKey = "kzbqx23hhn",
     )
 
   private val posts by lazy { PostsConnector.getInstance(firebaseAppFactory.newInstance()) }

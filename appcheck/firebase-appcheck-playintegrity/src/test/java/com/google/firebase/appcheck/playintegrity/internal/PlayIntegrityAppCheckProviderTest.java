@@ -29,6 +29,8 @@ import com.google.android.play.core.integrity.IntegrityManager;
 import com.google.android.play.core.integrity.IntegrityTokenRequest;
 import com.google.android.play.core.integrity.IntegrityTokenResponse;
 import com.google.common.util.concurrent.MoreExecutors;
+import com.google.firebase.FirebaseApp;
+import com.google.firebase.FirebaseOptions;
 import com.google.firebase.appcheck.AppCheckToken;
 import com.google.firebase.appcheck.internal.AppCheckTokenResponse;
 import com.google.firebase.appcheck.internal.DefaultAppCheckToken;
@@ -53,15 +55,24 @@ import org.robolectric.annotation.LooperMode;
 /** Tests for {@link PlayIntegrityAppCheckProvider}. */
 @RunWith(RobolectricTestRunner.class)
 @Config(manifest = Config.NONE)
-@LooperMode(LooperMode.Mode.LEGACY)
+@LooperMode(LooperMode.Mode.PAUSED)
 public class PlayIntegrityAppCheckProviderTest {
 
+  private static final String API_KEY = "apiKey";
+  private static final String APP_ID = "appId";
   private static final String PROJECT_NUMBER = "123456";
+  private static final FirebaseOptions FIREBASE_OPTIONS =
+      new FirebaseOptions.Builder()
+          .setApiKey(API_KEY)
+          .setApplicationId(APP_ID)
+          .setGcmSenderId(PROJECT_NUMBER)
+          .build();
   private static final String APP_CHECK_TOKEN = "appCheckToken";
   private static final String TIME_TO_LIVE = "3600s";
   private static final String CHALLENGE = "testChallenge";
   private static final String INTEGRITY_TOKEN = "integrityToken";
 
+  @Mock private FirebaseApp mockFirebaseApp;
   @Mock private IntegrityManager mockIntegrityManager;
   @Mock private NetworkClient mockNetworkClient;
   @Mock private RetryManager mockRetryManager;
@@ -78,6 +89,7 @@ public class PlayIntegrityAppCheckProviderTest {
   @Before
   public void setup() {
     MockitoAnnotations.initMocks(this);
+    when(mockFirebaseApp.getOptions()).thenReturn(FIREBASE_OPTIONS);
     when(mockIntegrityTokenResponse.token()).thenReturn(INTEGRITY_TOKEN);
     when(mockAppCheckTokenResponse.getToken()).thenReturn(APP_CHECK_TOKEN);
     when(mockAppCheckTokenResponse.getTimeToLive()).thenReturn(TIME_TO_LIVE);
@@ -105,7 +117,7 @@ public class PlayIntegrityAppCheckProviderTest {
 
     PlayIntegrityAppCheckProvider provider =
         new PlayIntegrityAppCheckProvider(
-            PROJECT_NUMBER,
+            mockFirebaseApp,
             mockIntegrityManager,
             mockNetworkClient,
             liteExecutor,
@@ -132,6 +144,8 @@ public class PlayIntegrityAppCheckProviderTest {
     String exchangePlayIntegrityTokenRequestJsonString =
         new String(exchangePlayIntegrityTokenRequestCaptor.getValue());
     assertThat(exchangePlayIntegrityTokenRequestJsonString).contains(INTEGRITY_TOKEN);
+    JSONObject jsonObject = new JSONObject(exchangePlayIntegrityTokenRequestJsonString);
+    assertThat(jsonObject.opt(ExchangePlayIntegrityTokenRequest.LIMITED_USE_TOKEN_KEY)).isNull();
   }
 
   @Test
@@ -141,7 +155,7 @@ public class PlayIntegrityAppCheckProviderTest {
 
     PlayIntegrityAppCheckProvider provider =
         new PlayIntegrityAppCheckProvider(
-            PROJECT_NUMBER,
+            mockFirebaseApp,
             mockIntegrityManager,
             mockNetworkClient,
             liteExecutor,
@@ -166,7 +180,7 @@ public class PlayIntegrityAppCheckProviderTest {
 
     PlayIntegrityAppCheckProvider provider =
         new PlayIntegrityAppCheckProvider(
-            PROJECT_NUMBER,
+            mockFirebaseApp,
             mockIntegrityManager,
             mockNetworkClient,
             liteExecutor,
@@ -198,7 +212,7 @@ public class PlayIntegrityAppCheckProviderTest {
 
     PlayIntegrityAppCheckProvider provider =
         new PlayIntegrityAppCheckProvider(
-            PROJECT_NUMBER,
+            mockFirebaseApp,
             mockIntegrityManager,
             mockNetworkClient,
             liteExecutor,
@@ -224,6 +238,137 @@ public class PlayIntegrityAppCheckProviderTest {
     String exchangePlayIntegrityTokenRequestJsonString =
         new String(exchangePlayIntegrityTokenRequestCaptor.getValue());
     assertThat(exchangePlayIntegrityTokenRequestJsonString).contains(INTEGRITY_TOKEN);
+  }
+
+  @Test
+  public void getLimitedUseToken_onSuccess_setsTaskResult() throws Exception {
+    when(mockNetworkClient.generatePlayIntegrityChallenge(any(), eq(mockRetryManager)))
+        .thenReturn(createGeneratePlayIntegrityChallengeResponse());
+    when(mockIntegrityManager.requestIntegrityToken(any()))
+        .thenReturn(Tasks.forResult(mockIntegrityTokenResponse));
+    when(mockNetworkClient.exchangeAttestationForAppCheckToken(
+            any(), eq(NetworkClient.PLAY_INTEGRITY), eq(mockRetryManager)))
+        .thenReturn(mockAppCheckTokenResponse);
+
+    PlayIntegrityAppCheckProvider provider =
+        new PlayIntegrityAppCheckProvider(
+            mockFirebaseApp,
+            mockIntegrityManager,
+            mockNetworkClient,
+            liteExecutor,
+            blockingExecutor,
+            mockRetryManager);
+    Task<AppCheckToken> task = provider.getLimitedUseToken();
+
+    AppCheckToken token = task.getResult();
+    assertThat(token).isInstanceOf(DefaultAppCheckToken.class);
+    assertThat(token.getToken()).isEqualTo(APP_CHECK_TOKEN);
+
+    verify(mockNetworkClient).generatePlayIntegrityChallenge(any(), eq(mockRetryManager));
+
+    verify(mockIntegrityManager).requestIntegrityToken(integrityTokenRequestCaptor.capture());
+    assertThat(integrityTokenRequestCaptor.getValue().cloudProjectNumber())
+        .isEqualTo(Long.parseLong(PROJECT_NUMBER));
+    assertThat(integrityTokenRequestCaptor.getValue().nonce()).isEqualTo(CHALLENGE);
+
+    verify(mockNetworkClient)
+        .exchangeAttestationForAppCheckToken(
+            exchangePlayIntegrityTokenRequestCaptor.capture(),
+            eq(NetworkClient.PLAY_INTEGRITY),
+            eq(mockRetryManager));
+    String exchangePlayIntegrityTokenRequestJsonString =
+        new String(exchangePlayIntegrityTokenRequestCaptor.getValue());
+    assertThat(exchangePlayIntegrityTokenRequestJsonString).contains(INTEGRITY_TOKEN);
+    JSONObject jsonObject = new JSONObject(exchangePlayIntegrityTokenRequestJsonString);
+    assertThat(jsonObject.opt(ExchangePlayIntegrityTokenRequest.LIMITED_USE_TOKEN_KEY))
+        .isEqualTo(true);
+  }
+
+  @Test
+  public void getToken_nullProjectNumber_setsTaskException() throws Exception {
+    when(mockFirebaseApp.getOptions())
+        .thenReturn(
+            new FirebaseOptions.Builder().setApiKey(API_KEY).setApplicationId(APP_ID).build());
+    when(mockNetworkClient.generatePlayIntegrityChallenge(any(), eq(mockRetryManager)))
+        .thenReturn(createGeneratePlayIntegrityChallengeResponse());
+
+    PlayIntegrityAppCheckProvider provider =
+        new PlayIntegrityAppCheckProvider(
+            mockFirebaseApp,
+            mockIntegrityManager,
+            mockNetworkClient,
+            liteExecutor,
+            blockingExecutor,
+            mockRetryManager);
+    Task<AppCheckToken> task = provider.getToken();
+
+    assertThat(task.isSuccessful()).isFalse();
+    assertThat(task.getException()).isInstanceOf(IllegalArgumentException.class);
+    verify(mockIntegrityManager, never()).requestIntegrityToken(any());
+    verify(mockNetworkClient, never()).exchangeAttestationForAppCheckToken(any(), anyInt(), any());
+  }
+
+  @Test
+  public void getToken_emptyProjectNumber_setsTaskException() throws Exception {
+    when(mockFirebaseApp.getOptions())
+        .thenReturn(
+            new FirebaseOptions.Builder()
+                .setApiKey(API_KEY)
+                .setApplicationId(APP_ID)
+                .setGcmSenderId("")
+                .build());
+    when(mockNetworkClient.generatePlayIntegrityChallenge(any(), eq(mockRetryManager)))
+        .thenReturn(createGeneratePlayIntegrityChallengeResponse());
+
+    PlayIntegrityAppCheckProvider provider =
+        new PlayIntegrityAppCheckProvider(
+            mockFirebaseApp,
+            mockIntegrityManager,
+            mockNetworkClient,
+            liteExecutor,
+            blockingExecutor,
+            mockRetryManager);
+    Task<AppCheckToken> task = provider.getToken();
+
+    assertThat(task.isSuccessful()).isFalse();
+    assertThat(task.getException()).isInstanceOf(IllegalArgumentException.class);
+    assertThat(task.getException())
+        .hasMessageThat()
+        .isEqualTo("Firebase project number cannot be null or empty.");
+    verify(mockIntegrityManager, never()).requestIntegrityToken(any());
+    verify(mockNetworkClient, never()).exchangeAttestationForAppCheckToken(any(), anyInt(), any());
+  }
+
+  @Test
+  public void getToken_nonNumericProjectNumber_setsTaskException() throws Exception {
+    when(mockFirebaseApp.getOptions())
+        .thenReturn(
+            new FirebaseOptions.Builder()
+                .setApiKey(API_KEY)
+                .setApplicationId(APP_ID)
+                .setGcmSenderId("not-a-number")
+                .build());
+    when(mockNetworkClient.generatePlayIntegrityChallenge(any(), eq(mockRetryManager)))
+        .thenReturn(createGeneratePlayIntegrityChallengeResponse());
+
+    PlayIntegrityAppCheckProvider provider =
+        new PlayIntegrityAppCheckProvider(
+            mockFirebaseApp,
+            mockIntegrityManager,
+            mockNetworkClient,
+            liteExecutor,
+            blockingExecutor,
+            mockRetryManager);
+    Task<AppCheckToken> task = provider.getToken();
+
+    assertThat(task.isSuccessful()).isFalse();
+    assertThat(task.getException()).isInstanceOf(IllegalArgumentException.class);
+    assertThat(task.getException())
+        .hasMessageThat()
+        .isEqualTo("Firebase project number must be a valid number.");
+    assertThat(task.getException()).hasCauseThat().isInstanceOf(NumberFormatException.class);
+    verify(mockIntegrityManager, never()).requestIntegrityToken(any());
+    verify(mockNetworkClient, never()).exchangeAttestationForAppCheckToken(any(), anyInt(), any());
   }
 
   private static String createGeneratePlayIntegrityChallengeResponse() throws Exception {

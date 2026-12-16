@@ -69,12 +69,15 @@ class SQLiteDatabaseRule(private val location: Location) : ExternalResource() {
 
   sealed interface Location {
     data object InMemory : Location
+
     data class TemporaryFolder(val temporaryFolder: org.junit.rules.TemporaryFolder) : Location
   }
 
   private sealed interface State {
     object New : State
+
     data class Opened(val db: SQLiteDatabase) : State
+
     object Closed : State
   }
 

@@ -98,17 +98,17 @@ internal fun MutableList<in DataConnectPathSegment.ListIndex>.addListIndex(
 
 internal inline fun <T> MutableList<in DataConnectPathSegment.Field>.withAddedField(
   field: String,
-  block: () -> T
+  block: () -> T,
 ): T = withAddedPathSegment(DataConnectPathSegment.Field(field), block)
 
 internal inline fun <T> MutableList<in DataConnectPathSegment.ListIndex>.withAddedListIndex(
   index: Int,
-  block: () -> T
+  block: () -> T,
 ): T = withAddedPathSegment(DataConnectPathSegment.ListIndex(index), block)
 
 internal inline fun <T, S : DataConnectPathSegment> MutableList<in S>.withAddedPathSegment(
   pathSegment: S,
-  block: () -> T
+  block: () -> T,
 ): T {
   add(pathSegment)
   try {

@@ -20,8 +20,9 @@ import java.util.regex.Pattern
 plugins {
   alias(libs.plugins.spotless)
   alias(libs.plugins.protobuf) apply false
-  alias(libs.plugins.errorprone)
+  id("firebase-errorprone")
   alias(libs.plugins.crashlytics) apply false
+  id("org.jetbrains.kotlin.android") version "2.3.21" apply false
   id("PublishingPlugin")
   id("test-report")
   id("firebase-ci")
@@ -34,7 +35,7 @@ extra["targetSdkVersion"] = 34
 
 extra["compileSdkVersion"] = 34
 
-extra["minSdkVersion"] = 23
+extra["minSdkVersion"] = 24
 
 firebaseContinuousIntegration {
   ignorePaths =
@@ -55,11 +56,11 @@ fun Project.applySpotless() {
     }
     kotlin {
       target("src/**/*.kt")
-      ktfmt("0.41").googleStyle()
+      ktfmt("0.64").googleStyle()
     }
     kotlinGradle {
       target("*.gradle.kts") // default target for kotlinGradle
-      ktfmt("0.41").googleStyle()
+      ktfmt("0.64").googleStyle()
     }
     flexmark {
       target("src/**/*.md", "*.md", "docs/**/*.md")
@@ -72,7 +73,3 @@ fun Project.applySpotless() {
 applySpotless()
 
 configure(subprojects) { applySpotless() }
-
-tasks.named("clean") { delete(rootProject.layout.buildDirectory) }
-
-apply(from = "gradle/errorProne.gradle")

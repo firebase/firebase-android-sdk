@@ -48,6 +48,8 @@ import com.google.firebase.firestore.model.mutation.FieldTransform;
 import com.google.firebase.firestore.model.mutation.Mutation;
 import com.google.firebase.firestore.model.mutation.MutationResult;
 import com.google.firebase.firestore.model.mutation.NumericIncrementTransformOperation;
+import com.google.firebase.firestore.model.mutation.NumericMaximumTransformOperation;
+import com.google.firebase.firestore.model.mutation.NumericMinimumTransformOperation;
 import com.google.firebase.firestore.model.mutation.PatchMutation;
 import com.google.firebase.firestore.model.mutation.Precondition;
 import com.google.firebase.firestore.model.mutation.ServerTimestampOperation;
@@ -419,6 +421,20 @@ public final class RemoteSerializer {
           .setFieldPath(fieldTransform.getFieldPath().canonicalString())
           .setIncrement(incrementOperation.getOperand())
           .build();
+    } else if (transform instanceof NumericMinimumTransformOperation) {
+      NumericMinimumTransformOperation minimumOperation =
+          (NumericMinimumTransformOperation) transform;
+      return DocumentTransform.FieldTransform.newBuilder()
+          .setFieldPath(fieldTransform.getFieldPath().canonicalString())
+          .setMinimum(minimumOperation.getOperand())
+          .build();
+    } else if (transform instanceof NumericMaximumTransformOperation) {
+      NumericMaximumTransformOperation maximumOperation =
+          (NumericMaximumTransformOperation) transform;
+      return DocumentTransform.FieldTransform.newBuilder()
+          .setFieldPath(fieldTransform.getFieldPath().canonicalString())
+          .setMaximum(maximumOperation.getOperand())
+          .build();
     } else {
       throw fail("Unknown transform: %s", transform);
     }
@@ -449,6 +465,14 @@ public final class RemoteSerializer {
         return new FieldTransform(
             FieldPath.fromServerFormat(fieldTransform.getFieldPath()),
             new NumericIncrementTransformOperation(fieldTransform.getIncrement()));
+      case MINIMUM:
+        return new FieldTransform(
+            FieldPath.fromServerFormat(fieldTransform.getFieldPath()),
+            new NumericMinimumTransformOperation(fieldTransform.getMinimum()));
+      case MAXIMUM:
+        return new FieldTransform(
+            FieldPath.fromServerFormat(fieldTransform.getFieldPath()),
+            new NumericMaximumTransformOperation(fieldTransform.getMaximum()));
       default:
         throw fail("Unknown FieldTransform proto: %s", fieldTransform);
     }
@@ -1091,6 +1115,15 @@ public final class RemoteSerializer {
 
   // Watch changes
 
+  /**
+   * Decodes a response from the watch stream.
+   *
+   * <p>Returns {@code null} if the response uses a response type or target change type that this
+   * SDK version does not recognize, for example one that was added to the backend later. Protobuf
+   * reports an unknown response type as {@code RESPONSETYPE_NOT_SET} and an unknown target change
+   * type as {@code UNRECOGNIZED}. Like unknown protobuf fields, such responses should be ignored.
+   */
+  @Nullable
   public WatchChange decodeWatchChange(ListenResponse protoChange) {
     WatchChange watchChange;
 
@@ -1118,7 +1151,8 @@ public final class RemoteSerializer {
             break;
           case UNRECOGNIZED:
           default:
-            throw new IllegalArgumentException("Unknown target change type");
+            // A target change type that this SDK version does not know about.
+            return null;
         }
         watchChange =
             new WatchTargetChange(
@@ -1161,7 +1195,9 @@ public final class RemoteSerializer {
         break;
       case RESPONSETYPE_NOT_SET:
       default:
-        throw new IllegalArgumentException("Unknown change type set");
+        // Either no response type is set, or the response type is a field that this SDK version
+        // does not know about, which protobuf parses as an unknown field.
+        return null;
     }
 
     return watchChange;

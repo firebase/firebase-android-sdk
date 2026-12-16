@@ -22,6 +22,9 @@ import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.time.Duration
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.format.MonthNames
+import kotlinx.datetime.format.char
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -36,7 +39,7 @@ import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
 @SuppressWarnings("NewApi")
-class TestReportGenerator(private val apiToken: String) {
+open class TestReportGenerator(private val apiToken: String) {
   private val LOG: Logger = LoggerFactory.getLogger("firebase-test-report")
 
   fun createReport(outputFile: File, commitCount: Int) {
@@ -75,10 +78,34 @@ class TestReportGenerator(private val apiToken: String) {
               ?.int ?: throw RuntimeException("Couldn't find PR number for commit $obj"),
           )
         }
-    outputReport(outputFile, commits)
+    val dailyTests = arrayListOf<TestReport>()
+    // GraphQL does not expose actions in an easy to index way, and the REST API does
+    val dailyTestResponse = request("actions/workflows/ai-daily-tests.yml/runs?per_page=7")
+    val arr =
+      dailyTestResponse["workflow_runs"]?.jsonArray
+        ?: throw RuntimeException("Workflow request failed")
+    for (test in arr) {
+      val obj = test.jsonObject
+      dailyTests.add(
+        TestReport(
+          "ai-daily-test",
+          TestReport.Type.DAILY_TEST,
+          TestReport.Status.of(obj),
+          obj["head_commit"]?.jsonObject?.get("id")?.jsonPrimitive?.content
+            ?: throw RuntimeException("Missing head_commit"),
+          obj["html_url"]?.jsonPrimitive?.content ?: throw RuntimeException("Missing url"),
+          obj["created_at"]?.jsonPrimitive?.content?.substringBefore("T"),
+        )
+      )
+    }
+    outputReport(outputFile, commits, dailyTests)
   }
 
-  private fun outputReport(outputFile: File, commits: List<ReportCommit>) {
+  private fun outputReport(
+    outputFile: File,
+    commits: List<ReportCommit>,
+    dailyTests: List<TestReport>,
+  ) {
     val reports = commits.flatMap { commit -> parseTestReports(commit.sha) }
     val output = StringBuilder()
     output.append("### Unit Tests\n\n")
@@ -97,6 +124,11 @@ class TestReportGenerator(private val apiToken: String) {
       )
     )
     output.append("\n")
+    if (dailyTests.isNotEmpty()) {
+      output.append("### Daily Tests\n\n")
+      output.append(generateDailyTable(dailyTests.reversed()))
+      output.append("\n")
+    }
 
     try {
       outputFile.writeText(output.toString())
@@ -117,7 +149,7 @@ class TestReportGenerator(private val apiToken: String) {
       for (commit in commits) {
         if (testLookup.containsKey(Pair.of(sdk, commit))) {
           val report: TestReport = testLookup[Pair.of(sdk, commit)]!!
-          if (report.status != TestReport.Status.OTHER) {
+          if (report.status.completed) {
             sdkTestCount++
             if (report.status == TestReport.Status.SUCCESS) {
               sdkTestSuccess++
@@ -125,7 +157,8 @@ class TestReportGenerator(private val apiToken: String) {
           }
         }
       }
-      successPercentage.put(sdk, sdkTestSuccess * 100 / sdkTestCount)
+      val percentage = if (sdkTestCount == 0) 100 else sdkTestSuccess * 100 / sdkTestCount
+      successPercentage[sdk] = percentage
     }
     return successPercentage
   }
@@ -163,13 +196,8 @@ class TestReportGenerator(private val apiToken: String) {
       for (commit in commits) {
         if (testLookup.containsKey(Pair.of(sdk, commit))) {
           val report: TestReport = testLookup[Pair.of(sdk, commit)]!!
-          val icon =
-            when (report.status) {
-              TestReport.Status.SUCCESS -> "✅"
-              TestReport.Status.FAILURE -> "⛔"
-              TestReport.Status.OTHER -> "➖"
-            }
-          val link: String = " [%s](%s)".format(icon, report.url)
+          val icon = report.status.icon
+          val link: String = " [$icon](${report.url})"
           output.append(link)
         }
         output.append(" |")
@@ -192,21 +220,52 @@ class TestReportGenerator(private val apiToken: String) {
     return output.toString()
   }
 
-  private fun parseTestReports(commit: String): List<TestReport> {
+  private fun generateDailyTable(reports: List<TestReport>): String {
+    val output = StringBuilder("| |")
+    for (report in reports) {
+      val time = LocalDate.parse(report.date!!)
+      output.append(" ${DATE_FORMAT.format(time)} |")
+    }
+    output.append(" Success Rate |\n|")
+    output.append(" :--- |")
+    output.append(" :---: |".repeat(reports.size))
+    output.append(" :--- |")
+    output.append("\n| AI Daily Tests |")
+    for (report in reports) {
+      val icon = report.status.icon
+      val link: String = " [$icon](${report.url})"
+      output.append(link)
+      output.append(" |")
+    }
+    output.append(" ")
+    val successChance: Int =
+      reports.count { r -> r.status == TestReport.Status.SUCCESS } * 100 / reports.size
+    if (successChance == 100) {
+      output.append("✅ 100%")
+    } else {
+      output.append("⛔ $successChance%")
+    }
+    output.append(" |")
+    output.append("\n")
+    return output.toString()
+  }
+
+  internal fun parseTestReports(commit: String): List<TestReport> {
+    val reports: MutableList<TestReport> = mutableListOf()
+    val seenWorkflows: MutableSet<String> = mutableSetOf()
     val runs = request("actions/runs?head_sha=$commit")
     for (el in runs["workflow_runs"] as JsonArray) {
       val run = el as JsonObject
       val name =
         run["name"]?.jsonPrimitive?.content ?: throw RuntimeException("Couldn't find CI name")
-      if (name == "CI Tests") {
-        return parseCITests(
+      if (name in CI_TEST_WORKFLOW_NAMES && seenWorkflows.add(name)) {
+        val runId =
           run["id"]?.jsonPrimitive?.content
-            ?: throw RuntimeException("Couldn't find run id for $commit run $name"),
-          commit,
-        )
+            ?: throw RuntimeException("Couldn't find run id for $commit run $name")
+        reports.addAll(parseCITests(runId, commit))
       }
     }
-    return emptyList()
+    return reports
   }
 
   private fun parseCITests(id: String, commit: String): List<TestReport> {
@@ -234,16 +293,7 @@ class TestReportGenerator(private val apiToken: String) {
         .dropLastWhile { it.isEmpty() }
         .toTypedArray()[1]
     name = name.substring(0, name.length - 1) // Remove trailing ")"
-    val status =
-      if (job["status"]?.jsonPrimitive?.content == "completed") {
-        if (job["conclusion"]?.jsonPrimitive?.content == "success") {
-          TestReport.Status.SUCCESS
-        } else {
-          TestReport.Status.FAILURE
-        }
-      } else {
-        TestReport.Status.OTHER
-      }
+    val status = TestReport.Status.of(job)
     val url = job["html_url"]?.jsonPrimitive?.content ?: throw RuntimeException("PR missing URL")
     return TestReport(name, type, status, commit, url)
   }
@@ -282,7 +332,7 @@ class TestReportGenerator(private val apiToken: String) {
     )
   }
 
-  private fun request(path: String): JsonObject {
+  internal open fun request(path: String): JsonObject {
     return request(path, JsonObject::class.java)
   }
 
@@ -357,6 +407,7 @@ class TestReportGenerator(private val apiToken: String) {
   }
 
   companion object {
+    private val CI_TEST_WORKFLOW_NAMES = setOf("CI Tests", "CI Unit Tests", "CI Integration Tests")
     private const val URL_PREFIX = "https://api.github.com/repos/firebase/firebase-android-sdk/"
     private const val GITHUB_API_VERSION = "2022-11-28"
     // Pulls the URL corresponding to the rel="next" link header, if present.
@@ -371,5 +422,10 @@ class TestReportGenerator(private val apiToken: String) {
       )
     private val CLIENT: HttpClient =
       HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build()
+    private val DATE_FORMAT = LocalDate.Format {
+      monthName(MonthNames.ENGLISH_ABBREVIATED)
+      char(' ')
+      dayOfMonth()
+    }
   }
 }

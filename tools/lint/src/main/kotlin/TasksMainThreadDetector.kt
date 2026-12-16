@@ -46,7 +46,7 @@ class TasksMainThreadDetector : Detector(), SourceCodeScanner {
       "addOnCanceledListener",
       "continueWith",
       "continueWithTask",
-      "onSuccessTask"
+      "onSuccessTask",
     )
 
   override fun visitMethodCall(context: JavaContext, node: UCallExpression, method: PsiMethod) {
@@ -72,7 +72,7 @@ class TasksMainThreadDetector : Detector(), SourceCodeScanner {
       context.report(
         TASK_MAIN_THREAD,
         context.getCallLocation(node, includeReceiver = false, includeArguments = false),
-        "Use an Executor explicitly to avoid running on the main thread."
+        "Use an Executor explicitly to avoid running on the main thread.",
       )
     }
   }
@@ -109,7 +109,7 @@ class TasksMainThreadDetector : Detector(), SourceCodeScanner {
         category = Category.PERFORMANCE,
         priority = 6,
         severity = Severity.ERROR,
-        implementation = IMPLEMENTATION
+        implementation = IMPLEMENTATION,
       )
   }
 }

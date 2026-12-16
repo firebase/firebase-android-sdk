@@ -1,5 +1,16 @@
 # Unreleased
 
+# 5.0.1
+
+- [fixed] Fixed an issue where transient upload failures bypassed priority
+  backoff delays when retrying pending events. (#8815)
+
+# 5.0.0
+
+- [changed] **Breaking Change**: Updated minSdkVersion to API level 24 or higher. (#8638)
+
+# 4.1.1
+
 - [changed] Bumped internal dependencies.
 - [feature] Support callback when the pseudonymous id was updated
 

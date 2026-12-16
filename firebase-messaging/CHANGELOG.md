@@ -1,5 +1,51 @@
 # Unreleased
 
+# 26.0.3
+
+- [changed] Added support for setting notification ID from the notification payload. (#8737)
+- [fixed] Fixed a crash when a notification message contained an empty light
+  settings color. The invalid light settings are now ignored. (#8756)
+- [fixed] Fixed a `NoClassDefFoundError` crash for `AnalyticsConnector` when
+  receiving or opening a notification in apps that exclude
+  `firebase-measurement-connector`. (#8281)
+
+# 26.0.2
+
+- [fixed] Retry topic subscription operations on HTTP 429 (`TOO_MANY_REQUESTS`).
+- [fixed] Restored token request deduplication with FirebaseInstanceId during
+  auto-init and token fetches. (#8732)
+
+# 26.0.1
+
+- [fixed] Fixed topic subscription and unsubscription for topic names containing `%`. (#8620)
+- [fixed] Fixed topic operation queue stalling on non-retryable errors. (#8620)
+
+# 26.0.0
+
+- [changed] **Breaking Change**: Updated minSdkVersion to API level 24 or higher. (#8638)
+
+# 25.1.3
+
+- [changed] Internal improvements for legacy infrastructure (#8551)
+
+# 25.1.2
+
+- [fixed] FCM registration error due to FID_ALREADY_USED (#8507)
+- [fixed] StrictMode LeakedClosableViolation in TopicSubscriptionClient (#8534)
+
+# 25.1.1
+
+- [changed] Fixed re-registration invocation with FID change (#8338)
+
+# 25.1.0
+
+- [feature] Added support for FCM registration using Firebase Installation ID (#8087)
+- [deprecated] Existing getToken, deleteToken, onNewToken api(s) are deprecated (#8087)
+
+# 25.0.2
+
+- [changed] Fix ANR in SharedPreferencesQueue by reducing lock contention
+
 # 25.0.1
 
 - [changed] Bumped internal dependencies.
@@ -91,9 +137,9 @@ Kotlin extensions library has no additional updates.
 
 # 23.4.0
 
-* [changed] Called messageHandled() after a message has been handled to indicate
+- [changed] Called messageHandled() after a message has been handled to indicate
   that the message has been handled successfully.
-* [changed] Added an internal identifier to Firelog logging for compliance.
+- [changed] Added an internal identifier to Firelog logging for compliance.
 
 # 23.3.1
 

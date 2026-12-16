@@ -1,5 +1,48 @@
 # Unreleased
 
+# 20.1.1
+
+- [fixed] Fixed a crash on every app launch after a custom `AppCheckProvider`
+  returned a token whose `iat` or `exp` claim was not a 32-bit integer, for
+  example a token that expires after 2038-01-19. (#8762)
+- [fixed] Fixed App Check token requests that never completed when the
+  `AppCheckProvider` didn't return a token, for example after the Play Store
+  updated itself while the app was running. Token requests now fail after 60
+  seconds, so later requests ask the provider again, and Firebase products
+  that wait for an App Check token, such as Auth and Realtime Database, no
+  longer hang. Installing a new `AppCheckProviderFactory` no longer waits for
+  a request to the previous provider. (#8865)
+
+# 20.1.0
+
+- [unchanged] Updated to keep [app_check] SDK versions aligned. (#8791)
+
+# 20.0.0
+
+- [changed] **Breaking Change**: Updated minSdkVersion to API level 24 or higher. (#8638)
+
+# 19.4.1
+
+- [unchanged] Updated to keep [app_check] SDK versions aligned.
+
+# 19.4.0
+
+- [unchanged] Updated to keep [app_check] SDK versions aligned.
+
+# 19.3.0
+
+- [unchanged] Updated to keep [app_check] SDK versions aligned.
+
+# 19.2.0
+
+- [unchanged] Updated to keep [app_check] SDK versions aligned.
+
+# 19.1.0
+
+- [fixed] Fixed issue preventing limited use tokens from being correctly generated. (#8204)
+- [changed] Added new `getLimitedUseToken` to `AppCheckProvider` interface, that default to
+  calling `getToken`. (#8204)
+
 # 19.0.2
 
 - [fixed] Fixed a bug causing custom `AppCheckProvider` returning errors without a message to throw an exception.

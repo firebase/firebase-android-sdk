@@ -17,6 +17,7 @@
 package com.google.firebase.ai
 
 import android.graphics.Bitmap
+import android.util.Log
 import com.google.firebase.ai.type.Content
 import com.google.firebase.ai.type.FunctionCallPart
 import com.google.firebase.ai.type.GenerateContentResponse
@@ -42,12 +43,12 @@ import kotlinx.coroutines.flow.transform
  *
  * @param model The model to use for the interaction.
  * @property history The previous content from the chat that has been successfully sent and received
- * from the model. This will be provided to the model for each message sent (as context for the
- * discussion).
+ *   from the model. This will be provided to the model for each message sent (as context for the
+ *   discussion).
  */
 public class Chat(
   private val model: GenerativeModel,
-  public val history: MutableList<Content> = ArrayList()
+  public val history: MutableList<Content> = ArrayList(),
 ) {
   private var lock = Semaphore(1)
   private var turns: Int = 0
@@ -60,7 +61,7 @@ public class Chat(
    * [history] will remain unchanged.
    *
    * @param prompt The input that, together with the history, will be given to the model as the
-   * prompt.
+   *   prompt.
    * @throws InvalidStateException if [prompt] is not coming from the 'user' role.
    * @throws InvalidStateException if the [Chat] instance has an active request.
    */
@@ -87,7 +88,7 @@ public class Chat(
           break
         }
         val functionResponsePart = functionCallParts.map { model.executeFunction(it) }
-        tempHistory.add(Content("function", functionResponsePart))
+        tempHistory.add(Content("user", functionResponsePart))
       }
       history.addAll(tempHistory)
       return response
@@ -105,7 +106,7 @@ public class Chat(
    * [history] will remain unchanged.
    *
    * @param prompt The input that, together with the history, will be given to the model as the
-   * prompt.
+   *   prompt.
    * @throws InvalidStateException if [prompt] is not coming from the 'user' role.
    * @throws InvalidStateException if the [Chat] instance has an active request.
    */
@@ -122,7 +123,7 @@ public class Chat(
    * will remain unchanged.
    *
    * @param prompt The input that, together with the history, will be given to the model as the
-   * prompt.
+   *   prompt.
    * @throws InvalidStateException if [prompt] is not coming from the 'user' role.
    * @throws InvalidStateException if the [Chat] instance has an active request.
    */
@@ -141,7 +142,7 @@ public class Chat(
    * will remain unchanged.
    *
    * @param prompt The input that, together with the history, will be given to the model as the
-   * prompt.
+   *   prompt.
    * @throws InvalidStateException if [prompt] is not coming from the 'user' role.
    * @throws InvalidStateException if the [Chat] instance has an active request.
    */
@@ -156,8 +157,8 @@ public class Chat(
 
     /**
      * TODO: revisit when images and inline data are returned. This will cause issues with how
-     * things are structured in the response. eg; a text/image/text response will be (incorrectly)
-     * represented as image/text
+     *   things are structured in the response. eg; a text/image/text response will be (incorrectly)
+     *   represented as image/text
      */
     return flow
       .transform { response -> automaticFunctionExecutingTransform(this, tempHistory, response) }
@@ -180,7 +181,7 @@ public class Chat(
    * will remain unchanged.
    *
    * @param prompt The input(s) that, together with the history, will be given to the model as the
-   * prompt.
+   *   prompt.
    * @throws InvalidStateException if [prompt] is not coming from the 'user' role.
    * @throws InvalidStateException if the [Chat] instance has an active request.
    */
@@ -199,7 +200,7 @@ public class Chat(
    * will remain unchanged.
    *
    * @param prompt The input that, together with the history, will be given to the model as the
-   * prompt.
+   *   prompt.
    * @throws InvalidStateException if [prompt] is not coming from the 'user' role.
    * @throws InvalidStateException if the [Chat] instance has an active request.
    */
@@ -211,7 +212,7 @@ public class Chat(
   private suspend fun automaticFunctionExecutingTransform(
     transformer: FlowCollector<GenerateContentResponse>,
     tempHistory: MutableList<Content>,
-    response: GenerateContentResponse
+    response: GenerateContentResponse,
   ) {
     val functionCallParts =
       response.candidates.first().content.parts.filterIsInstance<FunctionCallPart>()
@@ -220,8 +221,7 @@ public class Chat(
         if (model.requestOptions.autoFunctionCallingTurnLimit < ++turns) {
           throw RequestTimeoutException("Request took too many turns", history = tempHistory)
         }
-        val functionResponses =
-          Content("function", functionCallParts.map { model.executeFunction(it) })
+        val functionResponses = Content("user", functionCallParts.map { model.executeFunction(it) })
         tempHistory.add(Content("model", functionCallParts))
         tempHistory.add(functionResponses)
         model
@@ -238,8 +238,13 @@ public class Chat(
   }
 
   private fun Content.assertComesFromUser() {
-    if (role !in listOf("user", "function")) {
-      throw InvalidStateException("Chat prompts should come from the 'user' or 'function' role.")
+    if (role == "function") {
+      Log.w(
+        "Chat",
+        "The 'function' role is deprecated and will be removed in a future release. Please use the 'user' role instead.",
+      )
+    } else if (role != "user") {
+      throw InvalidStateException("Chat prompts should come from the 'user' role.")
     }
   }
 

@@ -112,7 +112,7 @@ private class DataConnectTestAppCheckProvider(
           TAG,
           "getToken() succeeded with" +
             " token=${appCheckToken.token.toScrubbedAccessToken()}" +
-            " expiresAt=${decodedToken?.expiresAt}"
+            " expiresAt=${decodedToken?.expiresAt}",
         )
         onTokenProduced(appCheckToken)
       } else {
@@ -127,7 +127,8 @@ private class DataConnectTestAppCheckProvider(
     if (!initialTokenUsed.getAndSet(true) && initialToken !== null) {
       Log.d(
         TAG,
-        "getToken() unconditionally returning initialToken: " + initialToken.toScrubbedAccessToken()
+        "getToken() unconditionally returning initialToken: " +
+          initialToken.toScrubbedAccessToken(),
       )
       val expireTimeMillis = Date().time + 1.hours.inWholeMilliseconds
       val appCheckToken = DataConnectTestAppCheckToken(initialToken, expireTimeMillis)
@@ -140,7 +141,7 @@ private class DataConnectTestAppCheckProvider(
       runCatching { doTokenRefresh() }
         .fold(
           onSuccess = { tcs.setResult(it) },
-          onFailure = { tcs.setException(if (it is Exception) it else Exception(it)) }
+          onFailure = { tcs.setException(if (it is Exception) it else Exception(it)) },
         )
     }
 
@@ -197,7 +198,7 @@ private data class FirebaseAdminServiceAccount(
 
   private class FirebaseAdminServiceAccountAssetFileException(
     message: String,
-    cause: Throwable? = null
+    cause: Throwable? = null,
   ) : Exception(message, cause)
 
   companion object {
@@ -225,7 +226,7 @@ private data class FirebaseAdminServiceAccount(
           throw FirebaseAdminServiceAccountAssetFileException(
             "loading from service account asset file $assetPath failed: $e" +
               " (error code kqv4a3wekv)",
-            e
+            e,
           )
         }
 
@@ -266,7 +267,7 @@ private data class FirebaseAdminServiceAccount(
           throw FirebaseAdminServiceAccountAssetFileException(
             "base64 decoding of private key in service account asset file $assetPath failed: $e" +
               " (error code 45cq3mqyjx)",
-            e
+            e,
           )
         }
 
@@ -287,7 +288,7 @@ private class AppCheckTokenRetriever(
   private val account: FirebaseAdminServiceAccount,
   private val authToken: GoogleAuthToken,
   projectId: String,
-  private val appId: String
+  private val appId: String,
 ) {
 
   private val exchangeTokenUrl =
@@ -311,7 +312,7 @@ private class AppCheckTokenRetriever(
     Log.i(
       TAG,
       "[rid=$requestId]" +
-        " Sending exchange token refresh request at ${Date()} to ${connection.url}"
+        " Sending exchange token refresh request at ${Date()} to ${connection.url}",
     )
     connection.outputStream.use { it.write(requestBody) }
 
@@ -342,7 +343,7 @@ private class AppCheckTokenRetriever(
         TAG,
         "[rid=$requestId] Exchange token refresh request succeeded with" +
           " ttl=${response.ttl} expiresAt=${decodedToken?.expiresAt}" +
-          " token=${it.token.toScrubbedAccessToken()}"
+          " token=${it.token.toScrubbedAccessToken()}",
       )
     }
   }
@@ -388,7 +389,7 @@ private class GoogleAuthTokenRetriever(private val account: FirebaseAdminService
     val requestId = "atr${Random.nextAlphanumericString(length=8)}"
     Log.i(
       TAG,
-      "[rid=$requestId]" + " Sending auth token refresh request at ${Date()} to ${connection.url}"
+      "[rid=$requestId]" + " Sending auth token refresh request at ${Date()} to ${connection.url}",
     )
     connection.outputStream.use { it.write(requestBody.encodeToByteArray()) }
 
@@ -421,7 +422,7 @@ private class GoogleAuthTokenRetriever(private val account: FirebaseAdminService
           "[rid=$requestId] Auth token refresh request succeeded with" +
             " expiresAt=${decodedToken?.expiresAt}" +
             " expires_in=${it.expiresIn} token_type=${it.tokenType}" +
-            " token=${it.accessToken.toScrubbedAccessToken()}"
+            " token=${it.accessToken.toScrubbedAccessToken()}",
         )
       }
   }

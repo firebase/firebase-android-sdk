@@ -27,7 +27,6 @@ import com.google.firebase.ai.type.InlineData
 import com.google.firebase.ai.type.LiveAudioConversationConfig
 import com.google.firebase.ai.type.LiveServerMessage
 import com.google.firebase.ai.type.LiveSession
-import com.google.firebase.ai.type.MediaData
 import com.google.firebase.ai.type.PublicPreviewAPI
 import com.google.firebase.ai.type.SessionAlreadyReceivingException
 import com.google.firebase.ai.type.Transcription
@@ -55,7 +54,7 @@ public abstract class LiveSessionFutures internal constructor() {
    * [stopAudioConversation].
    *
    * @param liveAudioConversationConfig A [LiveAudioConversationConfig] provided by the user to
-   * control the various aspects of the conversation.
+   *   control the various aspects of the conversation.
    */
   @RequiresPermission(RECORD_AUDIO)
   public abstract fun startAudioConversation(
@@ -67,7 +66,7 @@ public abstract class LiveSessionFutures internal constructor() {
    * [stopAudioConversation] or [close].
    *
    * @param functionCallHandler A callback function that is invoked whenever the model receives a
-   * function call.
+   *   function call.
    */
   @RequiresPermission(RECORD_AUDIO)
   public abstract fun startAudioConversation(
@@ -77,13 +76,14 @@ public abstract class LiveSessionFutures internal constructor() {
   /**
    * Starts an audio conversation with the model, which can only be stopped using
    * [stopAudioConversation].
+   *
    * @param transcriptHandler A callback function that is invoked whenever the model receives a
-   * transcript. The first [Transcription] object is the input transcription, and the second is the
-   * output transcription
+   *   transcript. The first [Transcription] object is the input transcription, and the second is
+   *   the output transcription
    */
   @RequiresPermission(RECORD_AUDIO)
   public abstract fun startAudioConversation(
-    transcriptHandler: ((Transcription?, Transcription?) -> Unit)?,
+    transcriptHandler: ((Transcription?, Transcription?) -> Unit)?
   ): ListenableFuture<Unit>
 
   /**
@@ -91,7 +91,7 @@ public abstract class LiveSessionFutures internal constructor() {
    * [stopAudioConversation] or [close].
    *
    * @param enableInterruptions If enabled, allows the user to speak over or interrupt the model's
-   * ongoing reply.
+   *   ongoing reply.
    *
    * **WARNING**: The user interruption feature relies on device-specific support, and may not be
    * consistently available.
@@ -104,11 +104,10 @@ public abstract class LiveSessionFutures internal constructor() {
    * [stopAudioConversation] or [close].
    *
    * @param transcriptHandler A callback function that is invoked whenever the model receives a
-   * transcript. The first [Transcription] object is the input transcription, and the second is the
-   * output transcription
-   *
+   *   transcript. The first [Transcription] object is the input transcription, and the second is
+   *   the output transcription
    * @param enableInterruptions If enabled, allows the user to speak over or interrupt the model's
-   * ongoing reply.
+   *   ongoing reply.
    *
    * **WARNING**: The user interruption feature relies on device-specific support, and may not be
    * consistently available.
@@ -116,7 +115,7 @@ public abstract class LiveSessionFutures internal constructor() {
   @RequiresPermission(RECORD_AUDIO)
   public abstract fun startAudioConversation(
     transcriptHandler: ((Transcription?, Transcription?) -> Unit)?,
-    enableInterruptions: Boolean
+    enableInterruptions: Boolean,
   ): ListenableFuture<Unit>
 
   /**
@@ -124,10 +123,9 @@ public abstract class LiveSessionFutures internal constructor() {
    * [stopAudioConversation] or [close].
    *
    * @param functionCallHandler A callback function that is invoked whenever the model receives a
-   * function call.
-   *
+   *   function call.
    * @param enableInterruptions If enabled, allows the user to speak over or interrupt the model's
-   * ongoing reply.
+   *   ongoing reply.
    *
    * **WARNING**: The user interruption feature relies on device-specific support, and may not be
    * consistently available.
@@ -135,7 +133,7 @@ public abstract class LiveSessionFutures internal constructor() {
   @RequiresPermission(RECORD_AUDIO)
   public abstract fun startAudioConversation(
     functionCallHandler: ((FunctionCallPart) -> FunctionResponsePart)?,
-    enableInterruptions: Boolean
+    enableInterruptions: Boolean,
   ): ListenableFuture<Unit>
 
   /**
@@ -143,14 +141,12 @@ public abstract class LiveSessionFutures internal constructor() {
    * [stopAudioConversation] or [close].
    *
    * @param functionCallHandler A callback function that is invoked whenever the model receives a
-   * function call.
-   *
+   *   function call.
    * @param transcriptHandler A callback function that is invoked whenever the model receives a
-   * transcript. The first [Transcription] object is the input transcription, and the second is the
-   * output transcription
-   *
+   *   transcript. The first [Transcription] object is the input transcription, and the second is
+   *   the output transcription
    * @param enableInterruptions If enabled, allows the user to speak over or interrupt the model's
-   * ongoing reply.
+   *   ongoing reply.
    *
    * **WARNING**: The user interruption feature relies on device-specific support, and may not be
    * consistently available.
@@ -159,7 +155,7 @@ public abstract class LiveSessionFutures internal constructor() {
   public abstract fun startAudioConversation(
     functionCallHandler: ((FunctionCallPart) -> FunctionResponsePart)?,
     transcriptHandler: ((Transcription?, Transcription?) -> Unit)?,
-    enableInterruptions: Boolean
+    enableInterruptions: Boolean,
   ): ListenableFuture<Unit>
 
   /**
@@ -191,7 +187,7 @@ public abstract class LiveSessionFutures internal constructor() {
    * Sends function calling responses to the model.
    *
    * @param functionList The list of [FunctionResponsePart] instances indicating the function
-   * response from the client.
+   *   response from the client.
    */
   public abstract fun sendFunctionResponse(
     functionList: List<FunctionResponsePart>
@@ -199,12 +195,14 @@ public abstract class LiveSessionFutures internal constructor() {
 
   /**
    * Sends an audio input stream to the model, using the realtime API.
+   *
    * @param audio The audio data to send.
    */
   public abstract fun sendAudioRealtime(audio: InlineData): ListenableFuture<Unit>
 
   /**
    * Sends a video input stream to the model, using the realtime API.
+   *
    * @param video The video data to send. Video MIME type could be either video or image.
    */
   public abstract fun sendVideoRealtime(video: InlineData): ListenableFuture<Unit>
@@ -213,7 +211,7 @@ public abstract class LiveSessionFutures internal constructor() {
    * For details about the realtime input usage, see the `BidiGenerateContentRealtimeInput`
    * documentation (
    * [Gemini Developer API](https://ai.google.dev/api/live#bidigeneratecontentrealtimeinput) or
-   * [Vertex AI Gemini API](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/model-reference/multimodal-live#bidigeneratecontentrealtimeinput)
+   * [Agent Platform Gemini API](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/model-reference/multimodal-live#bidigeneratecontentrealtimeinput)
    * ).
    *
    * @param text The text data to send.
@@ -221,14 +219,16 @@ public abstract class LiveSessionFutures internal constructor() {
   public abstract fun sendTextRealtime(text: String): ListenableFuture<Unit>
 
   /**
-   * Streams client data to the model.
-   *
-   * Calling this after [startAudioConversation] will play the response audio immediately.
-   *
-   * @param mediaChunks The list of [MediaData] instances representing the media data to be sent.
+   * Manually marks the start of user activity. Required only when automatic activity detection is
+   * disabled.
    */
-  @Deprecated("Use `sendAudioRealtime`, `sendVideoRealtime`, or `sendTextRealtime` instead")
-  public abstract fun sendMediaStream(mediaChunks: List<MediaData>): ListenableFuture<Unit>
+  public abstract fun sendStartActivityRealtime(): ListenableFuture<Unit>
+
+  /**
+   * Manually marks the end of user activity. Required only when automatic activity detection is
+   * disabled.
+   */
+  public abstract fun sendStopActivityRealtime(): ListenableFuture<Unit>
 
   /**
    * Sends [data][Content] to the model.
@@ -238,6 +238,16 @@ public abstract class LiveSessionFutures internal constructor() {
    * @param content Client [Content] to be sent to the model.
    */
   public abstract fun send(content: Content): ListenableFuture<Unit>
+
+  /**
+   * Sends [data][Content] to the model.
+   *
+   * Calling this after [startAudioConversation] will play the response audio immediately.
+   *
+   * @param content Client [Content] to be sent to the model.
+   * @param turnComplete Whether the user's input turn has finished.
+   */
+  public abstract fun send(content: Content, turnComplete: Boolean): ListenableFuture<Unit>
 
   /**
    * Sends text to the model.
@@ -264,7 +274,6 @@ public abstract class LiveSessionFutures internal constructor() {
    * Call [close] to stop receiving responses from the model.
    *
    * @return A [Publisher] which will emit [LiveServerMessage] from the model.
-   *
    * @throws [SessionAlreadyReceivingException] when the session is already receiving.
    * @see stopReceiving
    */
@@ -274,28 +283,50 @@ public abstract class LiveSessionFutures internal constructor() {
 
     override fun receive(): Publisher<LiveServerMessage> = session.receive().asPublisher()
 
-    override fun close(): ListenableFuture<Unit> =
-      SuspendToFutureAdapter.launchFuture { session.close() }
+    override fun close(): ListenableFuture<Unit> = SuspendToFutureAdapter.launchFuture {
+      session.close()
+    }
 
     override fun send(text: String) = SuspendToFutureAdapter.launchFuture { session.send(text) }
 
-    override fun send(content: Content) =
-      SuspendToFutureAdapter.launchFuture { session.send(content) }
+    override fun send(content: Content) = SuspendToFutureAdapter.launchFuture {
+      session.send(content)
+    }
+
+    override fun send(content: Content, turnComplete: Boolean) =
+      SuspendToFutureAdapter.launchFuture {
+        session.send(content, turnComplete)
+      }
 
     override fun sendFunctionResponse(functionList: List<FunctionResponsePart>) =
-      SuspendToFutureAdapter.launchFuture { session.sendFunctionResponse(functionList) }
+      SuspendToFutureAdapter.launchFuture {
+        session.sendFunctionResponse(functionList)
+      }
 
     override fun sendAudioRealtime(audio: InlineData): ListenableFuture<Unit> =
-      SuspendToFutureAdapter.launchFuture { session.sendAudioRealtime(audio) }
+      SuspendToFutureAdapter.launchFuture {
+        session.sendAudioRealtime(audio)
+      }
 
     override fun sendVideoRealtime(video: InlineData): ListenableFuture<Unit> =
-      SuspendToFutureAdapter.launchFuture { session.sendVideoRealtime(video) }
+      SuspendToFutureAdapter.launchFuture {
+        session.sendVideoRealtime(video)
+      }
 
     override fun sendTextRealtime(text: String): ListenableFuture<Unit> =
-      SuspendToFutureAdapter.launchFuture { session.sendTextRealtime(text) }
+      SuspendToFutureAdapter.launchFuture {
+        session.sendTextRealtime(text)
+      }
 
-    override fun sendMediaStream(mediaChunks: List<MediaData>) =
-      SuspendToFutureAdapter.launchFuture { session.sendMediaStream(mediaChunks) }
+    override fun sendStartActivityRealtime(): ListenableFuture<Unit> =
+      SuspendToFutureAdapter.launchFuture {
+        session.sendStartActivityRealtime()
+      }
+
+    override fun sendStopActivityRealtime(): ListenableFuture<Unit> =
+      SuspendToFutureAdapter.launchFuture {
+        session.sendStopActivityRealtime()
+      }
 
     @RequiresPermission(RECORD_AUDIO)
     override fun startAudioConversation(
@@ -305,10 +336,9 @@ public abstract class LiveSessionFutures internal constructor() {
     @RequiresPermission(RECORD_AUDIO)
     override fun startAudioConversation(
       transcriptHandler: ((Transcription?, Transcription?) -> Unit)?
-    ) =
-      SuspendToFutureAdapter.launchFuture {
-        session.startAudioConversation(transcriptHandler = transcriptHandler)
-      }
+    ) = SuspendToFutureAdapter.launchFuture {
+      session.startAudioConversation(transcriptHandler = transcriptHandler)
+    }
 
     @RequiresPermission(RECORD_AUDIO)
     override fun startAudioConversation(liveAudioConversationConfig: LiveAudioConversationConfig) =
@@ -317,8 +347,9 @@ public abstract class LiveSessionFutures internal constructor() {
       }
 
     @RequiresPermission(RECORD_AUDIO)
-    override fun startAudioConversation() =
-      SuspendToFutureAdapter.launchFuture { session.startAudioConversation() }
+    override fun startAudioConversation() = SuspendToFutureAdapter.launchFuture {
+      session.startAudioConversation()
+    }
 
     @RequiresPermission(RECORD_AUDIO)
     override fun startAudioConversation(enableInterruptions: Boolean) =
@@ -329,43 +360,41 @@ public abstract class LiveSessionFutures internal constructor() {
     @RequiresPermission(RECORD_AUDIO)
     override fun startAudioConversation(
       transcriptHandler: ((Transcription?, Transcription?) -> Unit)?,
-      enableInterruptions: Boolean
-    ) =
-      SuspendToFutureAdapter.launchFuture {
-        session.startAudioConversation(
-          transcriptHandler = transcriptHandler,
-          enableInterruptions = enableInterruptions
-        )
-      }
+      enableInterruptions: Boolean,
+    ) = SuspendToFutureAdapter.launchFuture {
+      session.startAudioConversation(
+        transcriptHandler = transcriptHandler,
+        enableInterruptions = enableInterruptions,
+      )
+    }
 
     @RequiresPermission(RECORD_AUDIO)
     override fun startAudioConversation(
       functionCallHandler: ((FunctionCallPart) -> FunctionResponsePart)?,
       transcriptHandler: ((Transcription?, Transcription?) -> Unit)?,
-      enableInterruptions: Boolean
-    ) =
-      SuspendToFutureAdapter.launchFuture {
-        session.startAudioConversation(
-          functionCallHandler = functionCallHandler,
-          transcriptHandler = transcriptHandler,
-          enableInterruptions = enableInterruptions
-        )
-      }
+      enableInterruptions: Boolean,
+    ) = SuspendToFutureAdapter.launchFuture {
+      session.startAudioConversation(
+        functionCallHandler = functionCallHandler,
+        transcriptHandler = transcriptHandler,
+        enableInterruptions = enableInterruptions,
+      )
+    }
 
     @RequiresPermission(RECORD_AUDIO)
     override fun startAudioConversation(
       functionCallHandler: ((FunctionCallPart) -> FunctionResponsePart)?,
-      enableInterruptions: Boolean
-    ) =
-      SuspendToFutureAdapter.launchFuture {
-        session.startAudioConversation(
-          functionCallHandler,
-          enableInterruptions = enableInterruptions
-        )
-      }
+      enableInterruptions: Boolean,
+    ) = SuspendToFutureAdapter.launchFuture {
+      session.startAudioConversation(
+        functionCallHandler,
+        enableInterruptions = enableInterruptions,
+      )
+    }
 
-    override fun stopAudioConversation() =
-      SuspendToFutureAdapter.launchFuture { session.stopAudioConversation() }
+    override fun stopAudioConversation() = SuspendToFutureAdapter.launchFuture {
+      session.stopAudioConversation()
+    }
 
     override fun stopReceiving() = session.stopReceiving()
   }

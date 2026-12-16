@@ -14,7 +14,6 @@
 
 package com.google.android.datatransport.runtime.scheduling.jobscheduling;
 
-import static android.os.Build.VERSION_CODES.M;
 import static com.google.common.truth.Truth.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -54,7 +53,7 @@ import org.mockito.AdditionalAnswers;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
-@Config(sdk = {M})
+@Config(sdk = Config.OLDEST_SDK)
 @RunWith(RobolectricTestRunner.class)
 public class UploaderTest {
   private static final SynchronizationGuard guard =
@@ -209,7 +208,7 @@ public class UploaderTest {
     when(mockBackend.send(any())).thenReturn(BackendResponse.transientError());
     uploader.logAndUpdateState(TRANSPORT_CONTEXT, 1);
     verify(store, times(1)).recordFailure(any());
-    verify(mockScheduler, times(1)).schedule(TRANSPORT_CONTEXT, 2, true);
+    verify(mockScheduler, times(1)).schedule(TRANSPORT_CONTEXT, 2);
   }
 
   @Test
@@ -369,7 +368,7 @@ public class UploaderTest {
     store.persist(TRANSPORT_CONTEXT, EVENT);
     store.persist(TRANSPORT_CONTEXT, otherEvent);
 
-    uploader.logAndUpdateState(TRANSPORT_CONTEXT, 1);
+    uploader.logAndUpdateState(TRANSPORT_CONTEXT, 3);
     assertThat(store.hasPendingEventsFor(TRANSPORT_CONTEXT)).isTrue();
     verify(mockScheduler, times(1)).schedule(TRANSPORT_CONTEXT, 1, true);
   }

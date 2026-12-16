@@ -36,7 +36,7 @@ internal constructor(
   private val apiService: ApiService,
   private val uploadService: UploadService,
   private val releaseLookup: ReleaseLookup = ReleaseLookup(apiService),
-  private val testLookup: TestLookup = TestLookup()
+  private val testLookup: TestLookup = TestLookup(),
 ) {
   fun uploadDistribution(): Boolean {
     val appName = getAppNameFromAppId(options.appId)
@@ -66,7 +66,7 @@ internal constructor(
         } else {
           throw AppDistributionException.fromHttpResponseException(
             uploadBinaryError(options.binaryType),
-            e
+            e,
           )
         }
       } catch (e: IOException) {
@@ -83,7 +83,7 @@ internal constructor(
       } else if (releaseUploadResponse.isDone && releaseUploadResponse.error != null) {
         throw AppDistributionException(
           processingBinaryError(options.binaryType),
-          extraInformation = releaseUploadResponse.error.message
+          extraInformation = releaseUploadResponse.error.message,
         )
       }
     }
@@ -123,8 +123,19 @@ internal constructor(
             .mapNotNull { testCaseId ->
               try {
                 val testCase = testCaseId?.let { "${appName}/testCases/$it" }
+                val projectNumber = getProjectNumber(options.appId)
+                val resultsBucket =
+                  options.resultsBucket?.let {
+                    ResultsBucketFormatter.formatResultsBucket(projectNumber, it)
+                  }
                 apiService
-                  .testRelease(release.name, testDevices, options.testLoginCredential, testCase)
+                  .testRelease(
+                    release.name,
+                    testDevices,
+                    options.testLoginCredential,
+                    testCase,
+                    resultsBucket,
+                  )
                   ?.name
               } catch (e: HttpResponseException) {
                 throw AppDistributionException.fromHttpResponseException(STARTING_TEST_FAILED, e)
@@ -158,7 +169,7 @@ internal constructor(
       logger.quiet("Share this release with testers who have access: {}", release.testingUri)
       logger.quiet(
         "Download the release binary (link expires in 1 hour): {}",
-        release.binaryDownloadUri
+        release.binaryDownloadUri,
       )
     }
     return success
@@ -190,29 +201,31 @@ internal constructor(
           certificate. All AAB uploads are re-signed with this test certificate. Use the 
           certificate fingerprints below to register your app signing key with API providers, such 
           as Google Sign-In and Google Maps.
-        """
+          """
             .trimIndent()
         )
         logger.quiet(
           "MD5 certificate fingerprint: {}",
-          updatedAabInfo.aabCertificate.certificateHashMd5
+          updatedAabInfo.aabCertificate.certificateHashMd5,
         )
         logger.quiet(
           "SHA-1 certificate fingerprint: {}",
-          updatedAabInfo.aabCertificate.certificateHashSha1
+          updatedAabInfo.aabCertificate.certificateHashSha1,
         )
         logger.quiet(
           "SHA-256 certificate fingerprint: {}",
-          updatedAabInfo.aabCertificate.certificateHashSha256
+          updatedAabInfo.aabCertificate.certificateHashSha256,
         )
       }
     }
   }
 
+  private fun getProjectNumber(appId: String): String {
+    return appId.split(":".toRegex()).dropLastWhile { it.isEmpty() }.toTypedArray()[1]
+  }
+
   private fun getAppNameFromAppId(appId: String): String {
-    // Parse the project number out from the app id
-    val projectNumber = appId.split(":".toRegex()).dropLastWhile { it.isEmpty() }.toTypedArray()[1]
-    return "projects/$projectNumber/apps/$appId"
+    return "projects/${getProjectNumber(appId)}/apps/$appId"
   }
 
   companion object {

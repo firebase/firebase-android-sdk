@@ -55,6 +55,7 @@ import org.junit.Test
 class OperationRefImplUnitTest {
 
   private interface TestData
+
   private interface TestVariables
 
   @Test
@@ -98,7 +99,7 @@ class OperationRefImplUnitTest {
     checkAll(
       propTestConfig,
       Arb.dataConnect.operationRefImpl(),
-      Arb.mock<FirebaseDataConnectInternal>()
+      Arb.mock<FirebaseDataConnectInternal>(),
     ) { operationRefImpl1, newDataConnect ->
       assume(operationRefImpl1.dataConnect.hashCode() != newDataConnect.hashCode())
       val operationRefImpl2 = operationRefImpl1.withDataConnect(newDataConnect)
@@ -133,7 +134,7 @@ class OperationRefImplUnitTest {
     checkAll(
       propTestConfig,
       Arb.dataConnect.operationRefImpl(),
-      Arb.mock<DeserializationStrategy<TestData>>()
+      Arb.mock<DeserializationStrategy<TestData>>(),
     ) { operationRefImpl1, newDataDeserializer ->
       assume(operationRefImpl1.dataDeserializer.hashCode() != newDataDeserializer.hashCode())
       val operationRefImpl2 = operationRefImpl1.copy(dataDeserializer = newDataDeserializer)
@@ -146,7 +147,7 @@ class OperationRefImplUnitTest {
     checkAll(
       propTestConfig,
       Arb.dataConnect.operationRefImpl(),
-      Arb.mock<SerializationStrategy<TestVariables>>()
+      Arb.mock<SerializationStrategy<TestVariables>>(),
     ) { operationRefImpl1, newVariablesSerializer ->
       assume(operationRefImpl1.variablesSerializer.hashCode() != newVariablesSerializer.hashCode())
       val operationRefImpl2 = operationRefImpl1.copy(variablesSerializer = newVariablesSerializer)
@@ -161,7 +162,7 @@ class OperationRefImplUnitTest {
     checkAll(
       propTestConfig.copy(maxDiscardPercentage = 70),
       Arb.dataConnect.operationRefImpl(),
-      Arb.enum<CallerSdkType>()
+      Arb.enum<CallerSdkType>(),
     ) { operationRefImpl1, newCallerSdkType ->
       assume(operationRefImpl1.callerSdkType.hashCode() != newCallerSdkType.hashCode())
       val operationRefImpl2 = operationRefImpl1.copy(callerSdkType = newCallerSdkType)
@@ -174,7 +175,7 @@ class OperationRefImplUnitTest {
     checkAll(
       propTestConfig,
       Arb.dataConnect.operationRefImpl(),
-      Arb.dataConnect.serializersModule()
+      Arb.dataConnect.serializersModule(),
     ) { operationRefImpl1, newDataSerializersModule ->
       assume(
         operationRefImpl1.dataSerializersModule.hashCode() != newDataSerializersModule.hashCode()
@@ -190,7 +191,7 @@ class OperationRefImplUnitTest {
     checkAll(
       propTestConfig,
       Arb.dataConnect.operationRefImpl(),
-      Arb.dataConnect.serializersModule()
+      Arb.dataConnect.serializersModule(),
     ) { operationRefImpl1, newVariablesSerializersModule ->
       assume(
         operationRefImpl1.variablesSerializersModule.hashCode() !=
@@ -231,7 +232,7 @@ class OperationRefImplUnitTest {
         Arb.string(),
         Arb.int(),
         Arb.dataConnect.queryRefImpl<Nothing, TestVariables>(),
-        Arb.dataConnect.mutationRefImpl<Nothing, TestVariables>()
+        Arb.dataConnect.mutationRefImpl<Nothing, TestVariables>(),
       )
     checkAll(propTestConfig, Arb.dataConnect.operationRefImpl(), othersArb) {
       operationRefImpl,
@@ -245,7 +246,7 @@ class OperationRefImplUnitTest {
     checkAll(
       propTestConfig,
       Arb.dataConnect.operationRefImpl(),
-      Arb.mock<FirebaseDataConnectInternal>()
+      Arb.mock<FirebaseDataConnectInternal>(),
     ) { operationRefImpl1, newDataConnect ->
       assume(operationRefImpl1.dataConnect != newDataConnect)
       val operationRefImpl2 = operationRefImpl1.withDataConnect(newDataConnect)
@@ -280,7 +281,7 @@ class OperationRefImplUnitTest {
     checkAll(
       propTestConfig,
       Arb.dataConnect.operationRefImpl(),
-      Arb.mock<DeserializationStrategy<TestData>>()
+      Arb.mock<DeserializationStrategy<TestData>>(),
     ) { operationRefImpl1, newDataDeserializer ->
       assume(operationRefImpl1.dataDeserializer != newDataDeserializer)
       val operationRefImpl2 = operationRefImpl1.copy(dataDeserializer = newDataDeserializer)
@@ -293,7 +294,7 @@ class OperationRefImplUnitTest {
     checkAll(
       propTestConfig,
       Arb.dataConnect.operationRefImpl(),
-      Arb.mock<SerializationStrategy<TestVariables>>()
+      Arb.mock<SerializationStrategy<TestVariables>>(),
     ) { operationRefImpl1, newVariablesSerializer ->
       assume(operationRefImpl1.variablesSerializer != newVariablesSerializer)
       val operationRefImpl2 = operationRefImpl1.copy(variablesSerializer = newVariablesSerializer)
@@ -308,7 +309,7 @@ class OperationRefImplUnitTest {
     checkAll(
       propTestConfig.copy(maxDiscardPercentage = 70),
       Arb.dataConnect.operationRefImpl(),
-      Arb.enum<CallerSdkType>()
+      Arb.enum<CallerSdkType>(),
     ) { operationRefImpl1, newCallerSdkType ->
       assume(operationRefImpl1.callerSdkType != newCallerSdkType)
       val operationRefImpl2 = operationRefImpl1.copy(callerSdkType = newCallerSdkType)
@@ -321,7 +322,7 @@ class OperationRefImplUnitTest {
     checkAll(
       propTestConfig,
       Arb.dataConnect.operationRefImpl(),
-      Arb.dataConnect.serializersModule()
+      Arb.dataConnect.serializersModule(),
     ) { operationRefImpl1, newDataSerializersModule ->
       assume(operationRefImpl1.dataSerializersModule != newDataSerializersModule)
       val operationRefImpl2 =
@@ -335,7 +336,7 @@ class OperationRefImplUnitTest {
     checkAll(
       propTestConfig,
       Arb.dataConnect.operationRefImpl(),
-      Arb.dataConnect.serializersModule()
+      Arb.dataConnect.serializersModule(),
     ) { operationRefImpl1, newVariablesSerializersModule ->
       assume(operationRefImpl1.variablesSerializersModule != newVariablesSerializersModule)
       val operationRefImpl2 =

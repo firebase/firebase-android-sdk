@@ -50,7 +50,7 @@ import org.junit.Test
  */
 abstract class AbstractWithEvenNumDigitsDistributionUnitTest<T : Comparable<T>, R : ClosedRange<T>>(
   private val maxDigitCount: Int,
-  private val zero: T
+  private val zero: T,
 ) {
   @get:Rule(order = Int.MIN_VALUE) val randomSeedTestRule = RandomSeedTestRule()
 

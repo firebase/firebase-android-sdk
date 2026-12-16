@@ -21,7 +21,6 @@ import android.graphics.BitmapFactory
 import android.util.Log
 import java.io.ByteArrayOutputStream
 import kotlinx.serialization.DeserializationStrategy
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonContentPolymorphicSerializer
 import kotlinx.serialization.json.JsonElement
@@ -35,26 +34,64 @@ public interface Part {
   public val isThought: Boolean
 }
 
-/** Represents text or string based data sent to and received from requests. */
+/**
+ * Represents text or string based data sent to and received from requests.
+ *
+ * @property text The text content of the part.
+ * @property isThought Indicates whether the response is a thought.
+ * @property thoughtSignature Optional A blob used to by the model to preserve state.
+ * @property speechMetadata Optional [SpeechMetadata] used to guide speech generation for this text,
+ *   such as the speaker and vocal style.
+ */
+@OptIn(PublicPreviewAPI::class)
 public class TextPart
 internal constructor(
   public val text: String,
   public override val isThought: Boolean,
-  internal val thoughtSignature: String?
+  public val thoughtSignature: String?,
+  @PublicPreviewAPI public val speechMetadata: SpeechMetadata? = null,
 ) : Part {
 
   public constructor(text: String) : this(text, false, null)
+
+  /**
+   * @param text The text content of the part.
+   * @param speechMetadata The [SpeechMetadata] used to guide speech generation for this text.
+   */
+  public constructor(
+    text: String,
+    speechMetadata: SpeechMetadata,
+  ) : this(text, false, null, speechMetadata)
+
+  public companion object {
+    /**
+     * Creates a [TextPart] with advanced thinking metadata.
+     *
+     * @param text The text content of the part.
+     * @param isThought Indicates whether the response is a thought.
+     * @param thoughtSignature The signature associated with the thought, if any.
+     */
+    @JvmStatic
+    @PublicPreviewAPI
+    public fun createWithThinking(
+      text: String,
+      isThought: Boolean,
+      thoughtSignature: String?,
+    ): TextPart = TextPart(text, isThought, thoughtSignature)
+  }
 
   @Serializable
   internal data class Internal(
     val text: String,
     val thought: Boolean? = null,
-    val thoughtSignature: String? = null
+    val thoughtSignature: String? = null,
+    val speechMetadata: SpeechMetadataInternal? = null,
   ) : InternalPart
 }
 
 /**
  * Represents the code execution result from the model.
+ *
  * @property outcome The result of the execution.
  * @property output The stdout from the code execution, or an error message if it failed.
  * @property isThought Indicates whether the response is a thought.
@@ -64,20 +101,37 @@ internal constructor(
   public val outcome: String,
   public val output: String,
   public override val isThought: Boolean,
-  internal val thoughtSignature: String?
+  public val thoughtSignature: String?,
 ) : Part {
-
-  @Deprecated("Part of the model response. Do not instantiate directly.")
-  public constructor(outcome: String, output: String) : this(outcome, output, false, null)
 
   /** Indicates if the code execution was successful */
   public fun executionSucceeded(): Boolean = (outcome.lowercase() == "outcome_ok")
 
+  public companion object {
+    /**
+     * Creates a [CodeExecutionResultPart] with advanced thinking metadata.
+     *
+     * @param outcome The result of the execution.
+     * @param output The stdout from the code execution, or an error message if it failed.
+     * @param isThought Indicates whether the response is a thought.
+     * @param thoughtSignature The signature associated with the thought, if any.
+     */
+    @JvmStatic
+    @PublicPreviewAPI
+    public fun createWithThinking(
+      outcome: String,
+      output: String,
+      isThought: Boolean,
+      thoughtSignature: String?,
+    ): CodeExecutionResultPart =
+      CodeExecutionResultPart(outcome, output, isThought, thoughtSignature)
+  }
+
   @Serializable
   internal data class Internal(
-    @SerialName("codeExecutionResult") val codeExecutionResult: CodeExecutionResult,
+    val codeExecutionResult: CodeExecutionResult,
     val thought: Boolean? = null,
-    val thoughtSignature: String? = null
+    val thoughtSignature: String? = null,
   ) : InternalPart {
 
     @Serializable internal data class CodeExecutionResult(val outcome: String, val output: String)
@@ -86,6 +140,7 @@ internal constructor(
 
 /**
  * Represents the code that was executed by the model.
+ *
  * @property language The programming language of the code.
  * @property code The source code to be executed.
  * @property isThought Indicates whether the response is a thought.
@@ -95,24 +150,36 @@ internal constructor(
   public val language: String,
   public val code: String,
   public override val isThought: Boolean,
-  internal val thoughtSignature: String?
+  public val thoughtSignature: String?,
 ) : Part {
 
-  @Deprecated("Part of the model response. Do not instantiate directly.")
-  public constructor(language: String, code: String) : this(language, code, false, null)
+  public companion object {
+    /**
+     * Creates an [ExecutableCodePart] with advanced thinking metadata.
+     *
+     * @param language The programming language of the code.
+     * @param code The source code to be executed.
+     * @param isThought Indicates whether the response is a thought.
+     * @param thoughtSignature The signature associated with the thought, if any.
+     */
+    @JvmStatic
+    @PublicPreviewAPI
+    public fun createWithThinking(
+      language: String,
+      code: String,
+      isThought: Boolean,
+      thoughtSignature: String?,
+    ): ExecutableCodePart = ExecutableCodePart(language, code, isThought, thoughtSignature)
+  }
 
   @Serializable
   internal data class Internal(
-    @SerialName("executableCode") val executableCode: ExecutableCode,
+    val executableCode: ExecutableCode,
     val thought: Boolean? = null,
-    val thoughtSignature: String? = null
+    val thoughtSignature: String? = null,
   ) : InternalPart {
 
-    @Serializable
-    internal data class ExecutableCode(
-      @SerialName("language") val language: String,
-      val code: String
-    )
+    @Serializable internal data class ExecutableCode(val language: String, val code: String)
   }
 }
 
@@ -125,7 +192,7 @@ internal constructor(
   public val image: Bitmap,
   public val displayName: String?,
   public override val isThought: Boolean,
-  internal val thoughtSignature: String?
+  public val thoughtSignature: String?,
 ) : Part {
 
   /** @param image [Bitmap] to convert into a [Part] */
@@ -134,13 +201,32 @@ internal constructor(
   /** @param image [Bitmap] to convert into a [Part] */
   public constructor(image: Bitmap, displayName: String) : this(image, displayName, false, null)
 
+  public companion object {
+    /**
+     * Creates an [ImagePart] with advanced thinking metadata.
+     *
+     * @param image [Bitmap] to convert into a [Part].
+     * @param displayName The name of the file, including the extension.
+     * @param isThought Indicates whether the response is a thought.
+     * @param thoughtSignature The signature associated with the thought, if any.
+     */
+    @JvmStatic
+    @PublicPreviewAPI
+    public fun createWithThinking(
+      image: Bitmap,
+      displayName: String?,
+      isThought: Boolean,
+      thoughtSignature: String?,
+    ): ImagePart = ImagePart(image, displayName, isThought, thoughtSignature)
+  }
+
   internal fun toInlineDataPart() =
     InlineDataPart(
       android.util.Base64.decode(encodeBitmapToBase64Jpeg(image), BASE_64_FLAGS),
       "image/jpeg",
       displayName,
       isThought,
-      thoughtSignature
+      thoughtSignature,
     )
 }
 
@@ -151,13 +237,13 @@ internal constructor(
   public val mimeType: String,
   public val displayName: String?,
   public override val isThought: Boolean,
-  internal val thoughtSignature: String?
+  public val thoughtSignature: String?,
 ) : Part {
 
   /**
    * @param inlineData the binary data as a [ByteArray]
    * @param mimeType an IANA standard MIME type. For supported values, see the
-   * [Firebase documentation](https://firebase.google.com/docs/vertex-ai/input-file-requirements).
+   *   [Firebase documentation](https://firebase.google.com/docs/ai-logic/input-file-requirements).
    */
   public constructor(
     inlineData: ByteArray,
@@ -167,25 +253,48 @@ internal constructor(
   /**
    * @param inlineData the binary data as a [ByteArray]
    * @param mimeType an IANA standard MIME type. For supported values, see the
-   * [Firebase documentation](https://firebase.google.com/docs/vertex-ai/input-file-requirements).
+   *   [Firebase documentation](https://firebase.google.com/docs/ai-logic/input-file-requirements).
    * @param displayName the name of the file, including the extension
    */
   public constructor(
     inlineData: ByteArray,
     mimeType: String,
-    displayName: String
+    displayName: String,
   ) : this(inlineData, mimeType, displayName, false, null)
+
+  public companion object {
+    /**
+     * Creates an [InlineDataPart] with advanced thinking metadata.
+     *
+     * @param inlineData The binary data as a [ByteArray].
+     * @param mimeType An IANA standard MIME type.
+     * @param displayName The name of the file, including the extension.
+     * @param isThought Indicates whether the response is a thought.
+     * @param thoughtSignature The signature associated with the thought, if any.
+     */
+    @JvmStatic
+    @PublicPreviewAPI
+    public fun createWithThinking(
+      inlineData: ByteArray,
+      mimeType: String,
+      displayName: String?,
+      isThought: Boolean,
+      thoughtSignature: String?,
+    ): InlineDataPart =
+      InlineDataPart(inlineData, mimeType, displayName, isThought, thoughtSignature)
+  }
 
   @Serializable
   internal data class Internal(
-    @SerialName("inlineData") val inlineData: InlineData.Internal,
+    val inlineData: InlineData.Internal,
     val thought: Boolean? = null,
-    val thoughtSignature: String? = null
+    val thoughtSignature: String? = null,
   ) : InternalPart
 }
 
 /**
  * Represents binary data with an associated MIME type.
+ *
  * @property data the binary data as a [ByteArray]
  * @property mimeType an IANA standard MIME type.
  * @property displayName the file name
@@ -193,7 +302,7 @@ internal constructor(
 public class InlineData(
   public val data: ByteArray,
   public val mimeType: String,
-  public val displayName: String?
+  public val displayName: String?,
 ) {
 
   public constructor(data: ByteArray, mimeType: String) : this(data, mimeType, null)
@@ -212,14 +321,14 @@ internal constructor(
   public val args: Map<String, JsonElement>,
   public val id: String? = null,
   public override val isThought: Boolean,
-  internal val thoughtSignature: String?
+  public val thoughtSignature: String?,
 ) : Part {
 
   /**
    * @param name the name of the function to call
    * @param args the function parameters and values as a [Map]
    * @param id Unique id of the function call. If present, the returned [FunctionResponsePart]
-   * should have a matching `id` field.
+   *   should have a matching `id` field.
    */
   @JvmOverloads
   public constructor(
@@ -228,18 +337,39 @@ internal constructor(
     id: String? = null,
   ) : this(name, args, id, false, null)
 
+  public companion object {
+    /**
+     * Creates a [FunctionCallPart] with advanced thinking metadata.
+     *
+     * @param name The name of the function to call.
+     * @param args The function parameters and values as a [Map].
+     * @param id Unique id of the function call.
+     * @param isThought Indicates whether the response is a thought.
+     * @param thoughtSignature The signature associated with the thought, if any.
+     */
+    @JvmStatic
+    @PublicPreviewAPI
+    public fun createWithThinking(
+      name: String,
+      args: Map<String, JsonElement>,
+      id: String?,
+      isThought: Boolean,
+      thoughtSignature: String?,
+    ): FunctionCallPart = FunctionCallPart(name, args, id, isThought, thoughtSignature)
+  }
+
   @Serializable
   internal data class Internal(
     val functionCall: FunctionCall,
     val thought: Boolean? = null,
-    val thoughtSignature: String? = null
+    val thoughtSignature: String? = null,
   ) : InternalPart {
 
     @Serializable
     internal data class FunctionCall(
       val name: String,
       val args: Map<String, JsonElement?>? = null,
-      val id: String? = null
+      val id: String? = null,
     )
   }
 }
@@ -252,7 +382,7 @@ internal constructor(
   public val id: String? = null,
   public val parts: List<Part> = emptyList(),
   public override val isThought: Boolean,
-  internal val thoughtSignature: String?
+  public val thoughtSignature: String?,
 ) : Part {
 
   /**
@@ -265,7 +395,7 @@ internal constructor(
     name: String,
     response: JsonObject,
     id: String? = null,
-    parts: List<Part> = emptyList()
+    parts: List<Part> = emptyList(),
   ) : this(name, response, id, parts, false, null)
 
   @Serializable
@@ -296,6 +426,28 @@ internal constructor(
     public fun from(jsonObject: JsonObject, parts: List<Part> = emptyList()): FunctionResponsePart {
       return FunctionResponsePart("", jsonObject, null, parts)
     }
+
+    /**
+     * Creates a [FunctionResponsePart] with advanced thinking metadata.
+     *
+     * @param name The name of the called function.
+     * @param response The response produced by the function as a [JsonObject].
+     * @param id Matching `id` for a [FunctionCallPart], if one was provided.
+     * @param parts Additional response parts, if any.
+     * @param isThought Indicates whether the response is a thought.
+     * @param thoughtSignature The signature associated with the thought, if any.
+     */
+    @JvmStatic
+    @PublicPreviewAPI
+    public fun createWithThinking(
+      name: String,
+      response: JsonObject,
+      id: String?,
+      parts: List<Part>,
+      isThought: Boolean,
+      thoughtSignature: String?,
+    ): FunctionResponsePart =
+      FunctionResponsePart(name, response, id, parts, isThought, thoughtSignature)
   }
 }
 
@@ -305,34 +457,54 @@ internal constructor(
   public val uri: String,
   public val mimeType: String,
   public override val isThought: Boolean,
-  internal val thoughtSignature: String?
+  public val thoughtSignature: String?,
 ) : Part {
 
   /**
    * @param uri The `"gs://"`-prefixed URI of the file in Cloud Storage for Firebase, for example,
-   * `"gs://bucket-name/path/image.jpg"`
+   *   `"gs://bucket-name/path/image.jpg"`
    * @param mimeType an IANA standard MIME type. For supported MIME type values see the
-   * [Firebase documentation](https://firebase.google.com/docs/vertex-ai/input-file-requirements).
+   *   [Firebase documentation](https://firebase.google.com/docs/ai-logic/input-file-requirements).
    */
   public constructor(uri: String, mimeType: String) : this(uri, mimeType, false, null)
 
+  public companion object {
+    /**
+     * Creates a [FileDataPart] with advanced thinking metadata.
+     *
+     * @param uri The `"gs://"`-prefixed URI of the file in Cloud Storage for Firebase.
+     * @param mimeType An IANA standard MIME type.
+     * @param isThought Indicates whether the response is a thought.
+     * @param thoughtSignature The signature associated with the thought, if any.
+     */
+    @JvmStatic
+    @PublicPreviewAPI
+    public fun createWithThinking(
+      uri: String,
+      mimeType: String,
+      isThought: Boolean,
+      thoughtSignature: String?,
+    ): FileDataPart = FileDataPart(uri, mimeType, isThought, thoughtSignature)
+  }
+
   @Serializable
   internal data class Internal(
-    @SerialName("file_data") val fileData: FileData,
+    val fileData: FileData,
     val thought: Boolean? = null,
-    val thoughtSignature: String? = null
+    val thoughtSignature: String? = null,
   ) : InternalPart {
 
-    @Serializable
-    internal data class FileData(
-      @SerialName("mime_type") val mimeType: String,
-      @SerialName("file_uri") val fileUri: String
-    )
+    @Serializable internal data class FileData(val mimeType: String, val fileUri: String)
   }
 }
 
-internal data class UnknownPart(public override val isThought: Boolean = false) : Part {
-  @Serializable internal data class Internal(val thought: Boolean? = null) : InternalPart
+internal data class UnknownPart(
+  public override val isThought: Boolean = false,
+  public val thoughtSignature: String? = null,
+) : Part {
+  @Serializable
+  internal data class Internal(val thought: Boolean? = null, val thoughtSignature: String? = null) :
+    InternalPart
 }
 
 /** Returns the part as a [String] if it represents text, and null otherwise */
@@ -376,31 +548,32 @@ internal object PartSerializer :
   }
 }
 
+@OptIn(PublicPreviewAPI::class)
 internal fun Part.toInternal(ignoreThoughtFlag: Boolean = false): InternalPart {
   val thought = if (ignoreThoughtFlag) null else isThought
   return when (this) {
-    is TextPart -> TextPart.Internal(text, thought, thoughtSignature)
+    is TextPart -> TextPart.Internal(text, thought, thoughtSignature, speechMetadata?.toInternal())
     is ImagePart ->
       InlineDataPart.Internal(
         InlineData.Internal("image/jpeg", encodeBitmapToBase64Jpeg(image), displayName),
         thought,
-        thoughtSignature
+        thoughtSignature,
       )
     is InlineDataPart ->
       InlineDataPart.Internal(
         InlineData.Internal(
           mimeType,
           android.util.Base64.encodeToString(inlineData, BASE_64_FLAGS),
-          displayName
+          displayName,
         ),
         thought,
-        thoughtSignature
+        thoughtSignature,
       )
     is FunctionCallPart ->
       FunctionCallPart.Internal(
         FunctionCallPart.Internal.FunctionCall(name, args, id),
         thought,
-        thoughtSignature
+        thoughtSignature,
       )
     is FunctionResponsePart ->
       FunctionResponsePart.Internal(
@@ -408,28 +581,28 @@ internal fun Part.toInternal(ignoreThoughtFlag: Boolean = false): InternalPart {
           name,
           response,
           id,
-          if (parts.isEmpty()) null else parts.map { it.toInternal(true) }
+          if (parts.isEmpty()) null else parts.map { it.toInternal(true) },
         ),
         thought,
-        thoughtSignature
+        thoughtSignature,
       )
     is FileDataPart ->
       FileDataPart.Internal(
         FileDataPart.Internal.FileData(mimeType = mimeType, fileUri = uri),
         thought,
-        thoughtSignature
+        thoughtSignature,
       )
     is ExecutableCodePart ->
       ExecutableCodePart.Internal(
         ExecutableCodePart.Internal.ExecutableCode(language, code),
         thought,
-        thoughtSignature
+        thoughtSignature,
       )
     is CodeExecutionResultPart ->
       CodeExecutionResultPart.Internal(
         CodeExecutionResultPart.Internal.CodeExecutionResult(outcome, output),
         thought,
-        thoughtSignature
+        thoughtSignature,
       )
     else ->
       throw com.google.firebase.ai.type.SerializationException(
@@ -445,9 +618,11 @@ private fun encodeBitmapToBase64Jpeg(input: Bitmap): String {
   }
 }
 
+@OptIn(PublicPreviewAPI::class)
 internal fun InternalPart.toPublic(): Part {
   return when (this) {
-    is TextPart.Internal -> TextPart(text, thought ?: false, thoughtSignature)
+    is TextPart.Internal ->
+      TextPart(text, thought ?: false, thoughtSignature, speechMetadata?.toPublic())
     is InlineDataPart.Internal -> {
       val data = android.util.Base64.decode(inlineData.data, BASE_64_FLAGS)
       if (inlineData.mimeType.contains("image")) {
@@ -455,7 +630,7 @@ internal fun InternalPart.toPublic(): Part {
           decodeBitmapFromImage(data),
           inlineData.displayName,
           thought ?: false,
-          thoughtSignature
+          thoughtSignature,
         )
       } else {
         InlineDataPart(
@@ -463,7 +638,7 @@ internal fun InternalPart.toPublic(): Part {
           inlineData.mimeType,
           inlineData.displayName,
           thought ?: false,
-          thoughtSignature
+          thoughtSignature,
         )
       }
     }
@@ -473,7 +648,7 @@ internal fun InternalPart.toPublic(): Part {
         functionCall.args.orEmpty().mapValues { it.value ?: JsonNull },
         functionCall.id,
         thought ?: false,
-        thoughtSignature
+        thoughtSignature,
       )
     is FunctionResponsePart.Internal ->
       FunctionResponsePart(
@@ -482,25 +657,25 @@ internal fun InternalPart.toPublic(): Part {
         functionResponse.id,
         functionResponse.parts?.map { it.toPublic() } ?: emptyList(),
         thought ?: false,
-        thoughtSignature
+        thoughtSignature,
       )
     is FileDataPart.Internal ->
-      FileDataPart(fileData.mimeType, fileData.fileUri, thought ?: false, thoughtSignature)
+      FileDataPart(fileData.fileUri, fileData.mimeType, thought ?: false, thoughtSignature)
     is ExecutableCodePart.Internal ->
       ExecutableCodePart(
         executableCode.language,
         executableCode.code,
         thought ?: false,
-        thoughtSignature
+        thoughtSignature,
       )
     is CodeExecutionResultPart.Internal ->
       CodeExecutionResultPart(
         codeExecutionResult.outcome,
         codeExecutionResult.output,
         thought ?: false,
-        thoughtSignature
+        thoughtSignature,
       )
-    is UnknownPart.Internal -> UnknownPart()
+    is UnknownPart.Internal -> UnknownPart(thought ?: false, thoughtSignature)
     else ->
       throw com.google.firebase.ai.type.SerializationException(
         "Unsupported part type \"${javaClass.simpleName}\" provided. This model may not be supported by this SDK."

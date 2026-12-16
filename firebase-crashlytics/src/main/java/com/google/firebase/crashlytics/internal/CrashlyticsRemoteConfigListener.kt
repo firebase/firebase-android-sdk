@@ -30,7 +30,7 @@ class CrashlyticsRemoteConfigListener(private val userMetadata: UserMetadata) :
           it.parameterKey,
           it.parameterValue,
           it.variantId,
-          it.templateVersion
+          it.templateVersion,
         )
       }
     )

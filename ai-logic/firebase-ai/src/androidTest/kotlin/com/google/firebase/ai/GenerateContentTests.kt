@@ -16,14 +16,36 @@
 package com.google.firebase.ai
 
 import android.graphics.Bitmap
+import com.google.common.truth.Truth.assertThat
 import com.google.firebase.ai.AIModels.Companion.getModels
+import com.google.firebase.ai.type.AspectRatio
 import com.google.firebase.ai.type.Content
+import com.google.firebase.ai.type.GenerativeBackend
+import com.google.firebase.ai.type.ImagePart
+import com.google.firebase.ai.type.ImageSize
+import com.google.firebase.ai.type.MultiSpeakerVoiceConfig
+import com.google.firebase.ai.type.PublicPreviewAPI
+import com.google.firebase.ai.type.ResponseModality
+import com.google.firebase.ai.type.ServerException
+import com.google.firebase.ai.type.SpeakerVoiceConfig
+import com.google.firebase.ai.type.SpeechConfig
+import com.google.firebase.ai.type.SpeechMetadata
+import com.google.firebase.ai.type.Voice
+import com.google.firebase.ai.type.content
+import com.google.firebase.ai.type.generationConfig
+import com.google.firebase.ai.type.imageConfig
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContainIgnoringCase
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 
+@OptIn(PublicPreviewAPI::class)
 class GenerateContentTests {
   private val validator = TypesValidator()
+
+  private val ttsModelName = "gemini-3.1-flash-tts-preview"
 
   /**
    * Ensures the model can response to prompts and that the structure of this response is expected.
@@ -78,6 +100,120 @@ class GenerateContentTests {
             Content.Builder().text("here is a tiny smile").image(bitmap).build()
           )
         validator.validateResponse(response)
+      }
+    }
+  }
+
+  @Test
+  fun testGenerateContent_ImageConfig() {
+    val app = AIModels.app()
+    val model =
+      FirebaseAI.getInstance(app, GenerativeBackend.googleAI())
+        .generativeModel(
+          modelName = "gemini-3.1-flash-image-preview",
+          generationConfig =
+            generationConfig {
+              responseModalities = listOf(ResponseModality.IMAGE)
+              imageConfig = imageConfig {
+                aspectRatio = AspectRatio.SQUARE_1x1
+                imageSize = ImageSize.SIZE_512
+              }
+            },
+        )
+
+    runBlocking {
+      val response = model.generateContent("Generate a landscape picture of a sunset")
+      response.candidates.shouldNotBeEmpty()
+
+      val parts = response.candidates.first().content.parts
+      val imagePart = parts.filterIsInstance<ImagePart>().firstOrNull()
+      imagePart.shouldNotBeNull()
+
+      val bitmap = imagePart.image
+
+      // Verify Aspect Ratio (1:1)
+      bitmap.width shouldBe bitmap.height
+
+      // Verify Size (512px)
+      bitmap.width shouldBe 512
+      bitmap.height shouldBe 512
+    }
+  }
+
+  @Test
+  fun testGenerateContent_speechConfig() {
+    val config = generationConfig {
+      responseModalities = listOf(ResponseModality.AUDIO)
+      speechConfig = SpeechConfig(voice = Voice("Charon"), languageCode = "en-US")
+    }
+    val models = AIModels.getGenerativeModels(modelName = ttsModelName, config = config)
+    runBlocking {
+      for (model in models) {
+        val response = model.generateContent("Hello")
+        validator.validateResponse(response)
+      }
+    }
+  }
+
+  @Test
+  fun testGenerateContent_speechConfig_multiSpeaker() {
+    val config = generationConfig {
+      responseModalities = listOf(ResponseModality.AUDIO)
+      speechConfig =
+        SpeechConfig(
+          multiSpeakerVoiceConfig =
+            MultiSpeakerVoiceConfig(
+              listOf(
+                SpeakerVoiceConfig("Speaker1", Voice("Puck")),
+                SpeakerVoiceConfig("Speaker2", Voice("Charon")),
+              )
+            ),
+          languageCode = "en-US",
+        )
+    }
+    val models = AIModels.getGenerativeModels(modelName = ttsModelName, config = config)
+    runBlocking {
+      for (model in models) {
+        val response = model.generateContent("Hello")
+        validator.validateResponse(response)
+      }
+    }
+  }
+
+  @Test
+  fun testGenerateContent_speechConfig_multiSpeaker_invalidSize() {
+    val config = generationConfig {
+      responseModalities = listOf(ResponseModality.AUDIO)
+      speechConfig =
+        SpeechConfig(
+          multiSpeakerVoiceConfig =
+            MultiSpeakerVoiceConfig(
+              listOf(
+                SpeakerVoiceConfig("Speaker1", Voice("Puck")),
+                SpeakerVoiceConfig("Speaker2", Voice("Charon")),
+                SpeakerVoiceConfig("Speaker3", Voice("Aoede")),
+              )
+            )
+        )
+    }
+    val models =
+      AIModels.getGenerativeModels(modelName = "gemini-3.8-flash-lite-tts", config = config)
+    val prompt = content {
+      text("Hello Speaker2!", SpeechMetadata(speaker = "Speaker1"))
+      text("Hello Speaker3!", SpeechMetadata(speaker = "Speaker2"))
+      text("Hello everyone!", SpeechMetadata(speaker = "Speaker3"))
+    }
+    runBlocking {
+      for (model in models) {
+        try {
+          model.generateContent(prompt)
+          org.junit.Assert.fail(
+            "Expected an exception from the backend for invalid multi-speaker list size."
+          )
+        } catch (e: Exception) {
+          assertThat(e).isInstanceOf(ServerException::class.java)
+          assertThat(e.message).contains("the number of speaker_voice_configs must equal 2")
+        }
       }
     }
   }

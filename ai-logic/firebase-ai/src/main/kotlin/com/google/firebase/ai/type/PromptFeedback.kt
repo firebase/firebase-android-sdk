@@ -28,10 +28,11 @@ import kotlinx.serialization.Serializable
  * @param safetyRatings A list of relevant [SafetyRating].
  * @param blockReasonMessage A message describing the reason that content was blocked, if any.
  */
-public class PromptFeedback(
+public class PromptFeedback
+internal constructor(
   public val blockReason: BlockReason?,
   public val safetyRatings: List<SafetyRating>,
-  public val blockReasonMessage: String?
+  public val blockReasonMessage: String?,
 ) {
 
   @Serializable
@@ -71,6 +72,7 @@ public class BlockReason private constructor(public val name: String, public val
         else -> BlockReason.UNKNOWN
       }
   }
+
   public companion object {
     /** A new and not yet supported value. */
     @JvmField public val UNKNOWN: BlockReason = BlockReason("UNKNOWN", 0)

@@ -4250,12 +4250,13 @@ public class QueryTest {
             .put("600", true)
             .put("70", true)
             .put("8", true)
+            .put(" ", true)
             .put("a", true)
             .build(),
         new DatabaseReference.CompletionListener() {
           @Override
           public void onComplete(DatabaseError error, DatabaseReference ref) {
-            ref.endBefore(null, String.valueOf(/* MIN_PUSH_CHAR= */ '-'))
+            ref.endBefore(null, String.valueOf(/* MIN_KEY_CHAR= */ ' '))
                 .addListenerForSingleValueEvent(
                     new ValueEventListener() {
                       @Override

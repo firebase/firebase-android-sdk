@@ -46,7 +46,6 @@ import java.util.Map;
  * This class is responsible for capturing information from the system and exception objects,
  * parsing them, and returning canonical CrashlyticsReport and Event objects.
  */
-@SuppressWarnings("KotlinInternal")
 public class CrashlyticsReportDataCapture {
 
   private static final Map<String, Integer> ARCHITECTURES_BY_NAME = new HashMap<>();
@@ -121,14 +120,23 @@ public class CrashlyticsReportDataCapture {
   }
 
   public Event captureAnrEventData(CrashlyticsReport.ApplicationExitInfo applicationExitInfo) {
-    // This is not the orientation of the device at the time of ANR.
+    return captureEventData("anr", applicationExitInfo);
+  }
+
+  public Event captureTriggerEventData(CrashlyticsReport.ApplicationExitInfo applicationExitInfo) {
+    return captureEventData("crash", applicationExitInfo);
+  }
+
+  private Event captureEventData(
+      String type, CrashlyticsReport.ApplicationExitInfo applicationExitInfo) {
+    // For ANRs, this is not the orientation of the device at the time of ANR.
     // It's filtered out when the backend processes it.
     // TODO: Consider setting it to 0 to mark it as unknown.
     final int orientation = context.getResources().getConfiguration().orientation;
 
     return Event.builder()
-        .setType("anr")
-        .setTimestamp(applicationExitInfo.getTimestamp())
+        .setType(type)
+        .setTimestamp(getTimestampSeconds(applicationExitInfo.getTimestamp()))
         .setApp(populateEventApplicationData(orientation, addBuildIdInfo(applicationExitInfo)))
         .setDevice(populateEventDeviceData(orientation))
         .build();
@@ -490,5 +498,9 @@ public class CrashlyticsReportDataCapture {
         applicationExitInfo.getProcessName(),
         applicationExitInfo.getPid(),
         applicationExitInfo.getImportance());
+  }
+
+  private static long getTimestampSeconds(long timestampMillis) {
+    return timestampMillis / 1000L;
   }
 }

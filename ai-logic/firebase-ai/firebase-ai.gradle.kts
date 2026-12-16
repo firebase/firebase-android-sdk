@@ -26,7 +26,7 @@ plugins {
 }
 
 firebaseLibrary {
-  testLab.enabled = false
+  testLab.enabled = true
   publishJavadoc = true
   releaseNotes {
     name.set("{{firebase_ai_logic}}")
@@ -44,6 +44,9 @@ android {
     consumerProguardFiles("consumer-rules.pro")
     multiDexEnabled = true
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    System.getenv("FIREBASE_APP_CHECK_DEBUG_SECRET")
+      ?.takeIf { it.isNotEmpty() }
+      ?.let { token -> testInstrumentationRunnerArgument("firebaseAppCheckDebugSecret", token) }
   }
   buildTypes {
     release {
@@ -84,9 +87,10 @@ dependencies {
   implementation(libs.ktor.client.logging)
 
   api(libs.firebase.common)
+  api("com.google.firebase:firebase-appcheck:20.0.0")
   implementation(libs.firebase.components)
   implementation(libs.firebase.annotations)
-  implementation("com.google.firebase:firebase-appcheck-interop:17.1.0")
+  implementation("com.google.firebase:firebase-appcheck-interop:18.0.0")
   implementation(libs.androidx.annotation)
   implementation(libs.kotlinx.serialization.json)
   implementation(libs.androidx.core.ktx)
@@ -94,10 +98,10 @@ dependencies {
   implementation(libs.kotlinx.coroutines.reactive)
   implementation(libs.reactive.streams)
   implementation("com.google.guava:listenablefuture:1.0")
-  implementation("androidx.concurrent:concurrent-futures:1.2.0")
-  implementation("androidx.concurrent:concurrent-futures-ktx:1.2.0")
+  implementation("androidx.concurrent:concurrent-futures:1.3.0")
+  implementation("androidx.concurrent:concurrent-futures-ktx:1.3.0")
   implementation("com.google.firebase:firebase-auth-interop:18.0.0")
-  implementation("com.google.firebase:firebase-ai-ondevice-interop:16.0.0-beta01")
+  implementation("com.google.firebase:firebase-ai-ondevice-interop:16.0.0-beta09")
 
   // Use different logging libraries depending on the variant
   releaseImplementation(libs.slf4j.nop)
@@ -118,6 +122,8 @@ dependencies {
   testImplementation(libs.mockito.core)
   testImplementation(libs.mockk)
 
+  androidTestImplementation(project(":appcheck:firebase-appcheck-debug"))
+  androidTestImplementation(project(":appcheck:firebase-appcheck-debug-testing"))
   androidTestImplementation(libs.kotest.assertions.core)
   androidTestImplementation(libs.kotest.assertions)
   androidTestImplementation(libs.kotest.assertions.json)
@@ -126,3 +132,5 @@ dependencies {
   androidTestImplementation(libs.androidx.test.runner)
   androidTestImplementation(libs.truth)
 }
+
+tasks.named("kotlindoc") { dependsOn(":ai-logic:firebase-ai-ondevice:kotlindoc") }

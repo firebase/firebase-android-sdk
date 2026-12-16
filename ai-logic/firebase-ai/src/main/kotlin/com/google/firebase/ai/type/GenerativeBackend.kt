@@ -23,23 +23,23 @@ public class GenerativeBackend
 internal constructor(internal val location: String, internal val backend: GenerativeBackendEnum) {
   public companion object {
 
-    /** References the Google Developer API backend. */
+    /** References the Gemini Developer API backend. */
     @JvmStatic
     public fun googleAI(): GenerativeBackend =
       GenerativeBackend("", GenerativeBackendEnum.GOOGLE_AI)
 
     /**
-     * References the VertexAI Gemini API backend.
+     * References the Agent Platform Gemini API.
      *
-     * @param location passes a valid cloud server location, defaults to "us-central1"
+     * @param location passes a valid cloud server location, defaults to "global"
      */
     @JvmStatic
     @JvmOverloads
-    public fun vertexAI(location: String = "us-central1"): GenerativeBackend {
+    public fun agentPlatform(location: String = "global"): GenerativeBackend {
       if (location.isBlank() || location.contains("/")) {
         throw InvalidLocationException(location)
       }
-      return GenerativeBackend(location, GenerativeBackendEnum.VERTEX_AI)
+      return GenerativeBackend(location, GenerativeBackendEnum.AGENT_PLATFORM)
     }
   }
 
@@ -49,7 +49,7 @@ internal constructor(internal val location: String, internal val backend: Genera
         GenerativeBackendEnum.GOOGLE_AI -> {
           other.backend == this.backend
         }
-        GenerativeBackendEnum.VERTEX_AI -> {
+        GenerativeBackendEnum.AGENT_PLATFORM -> {
           other.backend == this.backend && other.location == this.location
         }
       }
@@ -62,5 +62,5 @@ internal constructor(internal val location: String, internal val backend: Genera
 
 internal enum class GenerativeBackendEnum {
   GOOGLE_AI,
-  VERTEX_AI,
+  AGENT_PLATFORM,
 }

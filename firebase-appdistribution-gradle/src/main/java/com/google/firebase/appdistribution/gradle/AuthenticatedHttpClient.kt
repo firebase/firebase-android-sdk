@@ -16,11 +16,10 @@
 
 package com.google.firebase.appdistribution.gradle
 
-import com.google.api.client.auth.oauth2.Credential
-import com.google.api.client.googleapis.GoogleUtils
 import com.google.api.client.http.GenericUrl
 import com.google.api.client.http.HttpContent
 import com.google.api.client.http.HttpRequestFactory
+import com.google.api.client.http.HttpRequestInitializer
 import com.google.api.client.http.HttpTransport
 import com.google.api.client.http.javanet.NetHttpTransport
 import java.io.IOException
@@ -31,11 +30,11 @@ import java.security.GeneralSecurityException
 class AuthenticatedHttpClient
 private constructor(
   // This is thread safe and should be shared between requests.
-  private val httpRequestFactory: HttpRequestFactory,
+  private val httpRequestFactory: HttpRequestFactory
 ) {
   constructor(
-    credential: Credential
-  ) : this(newGoogleHttpTransport().createRequestFactory(credential))
+    requestInitializer: HttpRequestInitializer
+  ) : this(newGoogleHttpTransport().createRequestFactory(requestInitializer))
 
   constructor(httpTransport: HttpTransport) : this(httpTransport.createRequestFactory())
 
@@ -54,16 +53,13 @@ private constructor(
     fun newGoogleHttpTransport(): HttpTransport {
       val builder = NetHttpTransport.Builder()
 
-      // Trust Google cert
-      builder.trustCertificates(GoogleUtils.getCertificateTrustStore())
-
       // Trust customer CA cert, if exists
       val trustStorePath = System.getProperty("javax.net.ssl.trustStore")
       val trustStorePassword = System.getProperty("javax.net.ssl.trustStorePassword")
       if (trustStorePath != null && trustStorePassword != null) {
         builder.trustCertificatesFromJavaKeyStore(
           Files.newInputStream(Paths.get(trustStorePath)),
-          trustStorePassword
+          trustStorePassword,
         )
       }
       return builder.build()

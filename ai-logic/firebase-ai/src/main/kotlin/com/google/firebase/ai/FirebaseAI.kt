@@ -24,8 +24,6 @@ import com.google.firebase.ai.type.Content
 import com.google.firebase.ai.type.GenerationConfig
 import com.google.firebase.ai.type.GenerativeBackend
 import com.google.firebase.ai.type.GenerativeBackendEnum
-import com.google.firebase.ai.type.ImagenGenerationConfig
-import com.google.firebase.ai.type.ImagenSafetySettings
 import com.google.firebase.ai.type.LiveGenerationConfig
 import com.google.firebase.ai.type.PublicPreviewAPI
 import com.google.firebase.ai.type.RequestOptions
@@ -50,20 +48,20 @@ internal constructor(
   private val appCheckProvider: Provider<InteropAppCheckTokenProvider>,
   private val internalAuthProvider: Provider<InternalAuthProvider>,
   private val onDeviceFactoryProvider: Provider<FirebaseAIOnDeviceGenerativeModelFactory>,
-  private val useLimitedUseAppCheckTokens: Boolean
+  private val useLimitedUseAppCheckTokens: Boolean,
 ) {
 
   /**
    * Instantiates a new [GenerativeModel] given the provided parameters.
    *
    * @param modelName The name of the model to use. See the documentation for a list of
-   * [supported models](https://firebase.google.com/docs/ai-logic/models).
+   *   [supported models](https://firebase.google.com/docs/ai-logic/models).
    * @param generationConfig The configuration parameters to use for content generation.
    * @param safetySettings The safety bounds the model will abide to during content generation.
    * @param tools A list of [Tool]s the model may use to generate content.
    * @param toolConfig The [ToolConfig] that defines how the model handles the tools provided.
    * @param systemInstruction [Content] instructions that direct the model to behave a certain way.
-   * Currently only text content is supported.
+   *   Currently only text content is supported.
    * @param requestOptions Configuration options for sending requests to the backend.
    * @return The initialized [GenerativeModel] instance.
    */
@@ -86,20 +84,20 @@ internal constructor(
       toolConfig,
       systemInstruction,
       requestOptions,
-      OnDeviceConfig.IN_CLOUD
+      OnDeviceConfig.IN_CLOUD,
     )
 
   /**
    * Instantiates a new [GenerativeModel] given the provided parameters.
    *
    * @param modelName The name of the model to use. See the documentation for a list of
-   * [supported models](https://firebase.google.com/docs/ai-logic/models).
+   *   [supported models](https://firebase.google.com/docs/ai-logic/models).
    * @param generationConfig The configuration parameters to use for content generation.
    * @param safetySettings The safety bounds the model will abide to during content generation.
    * @param tools A list of [Tool]s the model may use to generate content.
    * @param toolConfig The [ToolConfig] that defines how the model handles the tools provided.
    * @param systemInstruction [Content] instructions that direct the model to behave a certain way.
-   * Currently only text content is supported.
+   *   Currently only text content is supported.
    * @param requestOptions Configuration options for sending requests to the backend.
    * @param onDeviceConfig Configuration for on-device inference.
    * @return The initialized [GenerativeModel] instance.
@@ -117,7 +115,7 @@ internal constructor(
   ): GenerativeModel {
     val modelUri =
       when (backend.backend) {
-        GenerativeBackendEnum.VERTEX_AI ->
+        GenerativeBackendEnum.AGENT_PLATFORM ->
           "projects/${firebaseApp.options.projectId}/locations/${backend.location}/publishers/google/models/${modelName}"
         GenerativeBackendEnum.GOOGLE_AI ->
           "projects/${firebaseApp.options.projectId}/models/${modelName}"
@@ -126,7 +124,7 @@ internal constructor(
       Log.w(
         TAG,
         """Unsupported Gemini model "${modelName}"; see
-      https://firebase.google.com/docs/vertex-ai/models for a list supported Gemini model names.
+      https://firebase.google.com/docs/ai-logic/models for a list supported Gemini model names.
       """
           .trimIndent(),
       )
@@ -136,7 +134,7 @@ internal constructor(
         apiKey = firebaseApp.options.apiKey,
         firebaseApp = firebaseApp,
         useLimitedUseAppCheckTokens = useLimitedUseAppCheckTokens,
-        generativeBackend = backend
+        generativeBackend = backend,
       )
       .apply {
         this.generationConfig = generationConfig
@@ -184,11 +182,11 @@ internal constructor(
    * Instantiates a new [LiveGenerationConfig] given the provided parameters.
    *
    * @param modelName The name of the model to use. See the documentation for a list of
-   * [supported models](https://firebase.google.com/docs/ai-logic/models).
+   *   [supported models](https://firebase.google.com/docs/ai-logic/models).
    * @param generationConfig The configuration parameters to use for content generation.
    * @param tools A list of [Tool]s the model may use to generate content.
    * @param systemInstruction [Content] instructions that direct the model to behave a certain way.
-   * Currently only text content is supported.
+   *   Currently only text content is supported.
    * @param requestOptions Configuration options for sending requests to the backend.
    * @return The initialized [LiveGenerativeModel] instance.
    */
@@ -206,14 +204,14 @@ internal constructor(
       Log.w(
         TAG,
         """Unsupported Gemini model "$modelName"; see
-      https://firebase.google.com/docs/vertex-ai/models for a list supported Gemini model names.
+      https://firebase.google.com/docs/ai-logic/models for a list supported Gemini model names.
       """
           .trimIndent(),
       )
     }
     return LiveGenerativeModel(
       when (backend.backend) {
-        GenerativeBackendEnum.VERTEX_AI ->
+        GenerativeBackendEnum.AGENT_PLATFORM ->
           "projects/${firebaseApp.options.projectId}/locations/${backend.location}/publishers/google/models/${modelName}"
         GenerativeBackendEnum.GOOGLE_AI ->
           "projects/${firebaseApp.options.projectId}/models/${modelName}"
@@ -233,75 +231,6 @@ internal constructor(
     )
   }
 
-  /**
-   * Instantiates a new [ImagenModel] given the provided parameters.
-   *
-   * @param modelName The name of the model to use. See the documentation for a list of
-   * [supported models](https://firebase.google.com/docs/ai-logic/models).
-   * @param generationConfig The configuration parameters to use for image generation.
-   * @param safetySettings The safety bounds the model will abide by during image generation.
-   * @param requestOptions Configuration options for sending requests to the backend.
-   * @return The initialized [ImagenModel] instance.
-   */
-  @JvmOverloads
-  public fun imagenModel(
-    modelName: String,
-    generationConfig: ImagenGenerationConfig? = null,
-    safetySettings: ImagenSafetySettings? = null,
-    requestOptions: RequestOptions = RequestOptions(),
-  ): ImagenModel {
-    val modelUri =
-      when (backend.backend) {
-        GenerativeBackendEnum.VERTEX_AI ->
-          "projects/${firebaseApp.options.projectId}/locations/${backend.location}/publishers/google/models/${modelName}"
-        GenerativeBackendEnum.GOOGLE_AI ->
-          "projects/${firebaseApp.options.projectId}/models/${modelName}"
-      }
-    if (!modelName.startsWith(IMAGEN_MODEL_NAME_PREFIX)) {
-      Log.w(
-        TAG,
-        """Unsupported Imagen model "${modelName}"; see
-      https://firebase.google.com/docs/vertex-ai/models for a list supported Imagen model names.
-      """
-          .trimIndent(),
-      )
-    }
-    return ImagenModel(
-      modelUri,
-      firebaseApp.options.apiKey,
-      firebaseApp,
-      useLimitedUseAppCheckTokens,
-      generationConfig,
-      safetySettings,
-      requestOptions,
-      appCheckProvider.get(),
-      internalAuthProvider.get(),
-    )
-  }
-
-  /**
-   * Instantiates a new [TemplateImagenModel] given the provided parameters.
-   *
-   * @param requestOptions Configuration options for sending requests to the backend.
-   * @return The initialized [TemplateImagenModel] instance.
-   */
-  @JvmOverloads
-  @PublicPreviewAPI
-  public fun templateImagenModel(
-    requestOptions: RequestOptions = RequestOptions(),
-  ): TemplateImagenModel {
-    val templateUri = getTemplateUri(backend)
-    return TemplateImagenModel(
-      templateUri,
-      firebaseApp.options.apiKey,
-      firebaseApp,
-      useLimitedUseAppCheckTokens,
-      requestOptions,
-      appCheckProvider.get(),
-      internalAuthProvider.get(),
-    )
-  }
-
   public companion object {
     /** The [FirebaseAI] instance for the default [FirebaseApp] using the Google AI Backend. */
     @JvmStatic
@@ -317,7 +246,7 @@ internal constructor(
     @JvmOverloads
     public fun getInstance(
       app: FirebaseApp = Firebase.app,
-      backend: GenerativeBackend
+      backend: GenerativeBackend,
     ): FirebaseAI {
       return getInstance(app, backend, false)
     }
@@ -327,9 +256,10 @@ internal constructor(
      *
      * @param backend the backend reference to make generative AI requests to.
      * @param useLimitedUseAppCheckTokens when sending tokens to the backend, this option enables
-     * the usage of App Check's limited-use tokens instead of the standard cached tokens. Learn more
-     * about [limited-use tokens](https://firebase.google.com/docs/ai-logic/app-check), including
-     * their nuances, when to use them, and best practices for integrating them into your app.
+     *   the usage of App Check's limited-use tokens instead of the standard cached tokens. Learn
+     *   more about [limited-use tokens](https://firebase.google.com/docs/ai-logic/app-check),
+     *   including their nuances, when to use them, and best practices for integrating them into
+     *   your app.
      *
      * _This flag is set to `false` by default._
      */
@@ -351,14 +281,12 @@ internal constructor(
 
     private const val GEMINI_MODEL_NAME_PREFIX = "gemini-"
 
-    private const val IMAGEN_MODEL_NAME_PREFIX = "imagen-"
-
     private val TAG = FirebaseAI::class.java.simpleName
   }
 
   private fun getTemplateUri(backend: GenerativeBackend): String =
     when (backend.backend) {
-      GenerativeBackendEnum.VERTEX_AI ->
+      GenerativeBackendEnum.AGENT_PLATFORM ->
         "projects/${firebaseApp.options.projectId}/locations/${backend.location}/templates/"
       GenerativeBackendEnum.GOOGLE_AI -> "projects/${firebaseApp.options.projectId}/templates/"
     }
@@ -375,7 +303,7 @@ public val Firebase.ai: FirebaseAI
  */
 public fun Firebase.ai(
   app: FirebaseApp = Firebase.app,
-  backend: GenerativeBackend = GenerativeBackend.googleAI()
+  backend: GenerativeBackend = GenerativeBackend.googleAI(),
 ): FirebaseAI = FirebaseAI.getInstance(app, backend)
 
 /**
@@ -383,13 +311,13 @@ public fun Firebase.ai(
  *
  * @param backend the backend reference to make generative AI requests to.
  * @param useLimitedUseAppCheckTokens use App Check's limited-use tokens when sending requests to
- * the backend. Learn more about
- * [limited-use tokens](https://firebase.google.com/docs/ai-logic/app-check), including their
- * nuances, when to use them, and best practices for integrating them into your app.
+ *   the backend. Learn more about
+ *   [limited-use tokens](https://firebase.google.com/docs/ai-logic/app-check), including their
+ *   nuances, when to use them, and best practices for integrating them into your app.
  */
 // TODO(b/440356335): Update docs above when web page goes live in M170
 public fun Firebase.ai(
   app: FirebaseApp = Firebase.app,
   backend: GenerativeBackend = GenerativeBackend.googleAI(),
-  useLimitedUseAppCheckTokens: Boolean
+  useLimitedUseAppCheckTokens: Boolean,
 ): FirebaseAI = FirebaseAI.getInstance(app, backend, useLimitedUseAppCheckTokens)

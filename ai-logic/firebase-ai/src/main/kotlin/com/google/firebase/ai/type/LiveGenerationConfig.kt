@@ -16,47 +16,39 @@
 
 package com.google.firebase.ai.type
 
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
  * Configuration parameters to use for live content generation.
  *
  * @property temperature A parameter controlling the degree of randomness in token selection. A
- * temperature of 0 means that the highest probability tokens are always selected. In this case,
- * responses for a given prompt are mostly deterministic, but a small amount of variation is still
- * possible.
- *
+ *   temperature of 0 means that the highest probability tokens are always selected. In this case,
+ *   responses for a given prompt are mostly deterministic, but a small amount of variation is still
+ *   possible.
  * @property topK The `topK` parameter changes how the model selects tokens for output. A `topK` of
- * 1 means the selected token is the most probable among all the tokens in the model's vocabulary,
- * while a `topK` of 3 means that the next token is selected from among the 3 most probable using
- * the `temperature`. For each token selection step, the `topK` tokens with the highest
- * probabilities are sampled. Tokens are then further filtered based on `topP` with the final token
- * selected using `temperature` sampling. Defaults to 40 if unspecified.
- *
+ *   1 means the selected token is the most probable among all the tokens in the model's vocabulary,
+ *   while a `topK` of 3 means that the next token is selected from among the 3 most probable using
+ *   the `temperature`. For each token selection step, the `topK` tokens with the highest
+ *   probabilities are sampled. Tokens are then further filtered based on `topP` with the final
+ *   token selected using `temperature` sampling. Defaults to 40 if unspecified.
  * @property topP The `topP` parameter changes how the model selects tokens for output. Tokens are
- * selected from the most to least probable until the sum of their probabilities equals the `topP`
- * value. For example, if tokens A, B, and C have probabilities of 0.3, 0.2, and 0.1 respectively
- * and the topP value is 0.5, then the model will select either A or B as the next token by using
- * the `temperature` and exclude C as a candidate. Defaults to 0.95 if unset.
- *
+ *   selected from the most to least probable until the sum of their probabilities equals the `topP`
+ *   value. For example, if tokens A, B, and C have probabilities of 0.3, 0.2, and 0.1 respectively
+ *   and the topP value is 0.5, then the model will select either A or B as the next token by using
+ *   the `temperature` and exclude C as a candidate. Defaults to 0.95 if unset.
  * @property presencePenalty Positive penalties.
- *
  * @property frequencyPenalty Frequency penalties.
- *
  * @property maxOutputTokens Specifies the maximum number of tokens that can be generated in the
- * response. The number of tokens per word varies depending on the language outputted. Defaults to 0
- * (unbounded).
- *
+ *   response. The number of tokens per word varies depending on the language outputted. Defaults to
+ *   0 (unbounded).
  * @property responseModality Specifies the format of the data in which the server responds to
- * requests
- *
+ *   requests
  * @property speechConfig Specifies the voice configuration of the audio response from the server.
- *
  * @property inputAudioTranscription Specifies the configuration for transcribing input audio.
- *
  * @property outputAudioTranscription Specifies the configuration for transcribing output audio from
- * the model.
+ *   the model.
+ * @property realtimeInputConfig Configures realtime input for the session.
+ * @property thinkingConfig Configuration for controlling the model's thinking behavior.
  *
  * Refer to the
  * [Control generated output](https://cloud.google.com/vertex-ai/generative-ai/docs/multimodal/control-generated-output)
@@ -75,6 +67,9 @@ private constructor(
   internal val speechConfig: SpeechConfig?,
   internal val inputAudioTranscription: AudioTranscriptionConfig?,
   internal val outputAudioTranscription: AudioTranscriptionConfig?,
+  internal val contextWindowCompression: ContextWindowCompressionConfig?,
+  internal val realtimeInputConfig: RealtimeInputConfig?,
+  internal val thinkingConfig: ThinkingConfig?,
 ) {
 
   /**
@@ -84,24 +79,18 @@ private constructor(
    * idiomatic experience.
    *
    * @property temperature See [LiveGenerationConfig.temperature].
-   *
    * @property topK See [LiveGenerationConfig.topK].
-   *
    * @property topP See [LiveGenerationConfig.topP].
-   *
    * @property presencePenalty See [LiveGenerationConfig.presencePenalty]
-   *
    * @property frequencyPenalty See [LiveGenerationConfig.frequencyPenalty]
-   *
    * @property maxOutputTokens See [LiveGenerationConfig.maxOutputTokens].
-   *
    * @property responseModality See [LiveGenerationConfig.responseModality]
-   *
    * @property speechConfig See [LiveGenerationConfig.speechConfig]
-   *
    * @property inputAudioTranscription see [LiveGenerationConfig.inputAudioTranscription]
-   *
    * @property outputAudioTranscription see [LiveGenerationConfig.outputAudioTranscription]
+   * @property contextWindowCompression see [LiveGenerationConfig.contextWindowCompression]
+   * @property realtimeInputConfig see [LiveGenerationConfig.realtimeInputConfig]
+   * @property thinkingConfig see [LiveGenerationConfig.thinkingConfig]
    */
   public class Builder {
     @JvmField public var temperature: Float? = null
@@ -114,24 +103,34 @@ private constructor(
     @JvmField public var speechConfig: SpeechConfig? = null
     @JvmField public var inputAudioTranscription: AudioTranscriptionConfig? = null
     @JvmField public var outputAudioTranscription: AudioTranscriptionConfig? = null
+    @JvmField public var contextWindowCompression: ContextWindowCompressionConfig? = null
+    @JvmField public var realtimeInputConfig: RealtimeInputConfig? = null
+    @JvmField public var thinkingConfig: ThinkingConfig? = null
 
     public fun setTemperature(temperature: Float?): Builder = apply {
       this.temperature = temperature
     }
+
     public fun setTopK(topK: Int?): Builder = apply { this.topK = topK }
+
     public fun setTopP(topP: Float?): Builder = apply { this.topP = topP }
+
     public fun setMaxOutputTokens(maxOutputTokens: Int?): Builder = apply {
       this.maxOutputTokens = maxOutputTokens
     }
+
     public fun setPresencePenalty(presencePenalty: Float?): Builder = apply {
       this.presencePenalty = presencePenalty
     }
+
     public fun setFrequencyPenalty(frequencyPenalty: Float?): Builder = apply {
       this.frequencyPenalty = frequencyPenalty
     }
+
     public fun setResponseModality(responseModality: ResponseModality?): Builder = apply {
       this.responseModality = responseModality
     }
+
     public fun setSpeechConfig(speechConfig: SpeechConfig?): Builder = apply {
       this.speechConfig = speechConfig
     }
@@ -142,6 +141,19 @@ private constructor(
 
     public fun setOutputAudioTranscription(config: AudioTranscriptionConfig?): Builder = apply {
       this.outputAudioTranscription = config
+    }
+
+    public fun setContextWindowCompression(config: ContextWindowCompressionConfig?): Builder =
+      apply {
+        this.contextWindowCompression = config
+      }
+
+    public fun setRealtimeInputConfig(config: RealtimeInputConfig): Builder = apply {
+      this.realtimeInputConfig = config
+    }
+
+    public fun setThinkingConfig(thinkingConfig: ThinkingConfig?): Builder = apply {
+      this.thinkingConfig = thinkingConfig
     }
 
     /** Create a new [LiveGenerationConfig] with the attached arguments. */
@@ -157,6 +169,9 @@ private constructor(
         responseModality = responseModality,
         inputAudioTranscription = inputAudioTranscription,
         outputAudioTranscription = outputAudioTranscription,
+        contextWindowCompression = contextWindowCompression,
+        realtimeInputConfig = realtimeInputConfig,
+        thinkingConfig = thinkingConfig,
       )
   }
 
@@ -170,20 +185,22 @@ private constructor(
       presencePenalty = presencePenalty,
       speechConfig = speechConfig?.toInternal(),
       responseModalities =
-        if (responseModality != null) listOf(responseModality.toInternal()) else null
+        if (responseModality != null) listOf(responseModality.toInternal()) else null,
+      thinkingConfig = thinkingConfig?.toInternal(),
     )
   }
 
   @Serializable
   internal data class Internal(
     val temperature: Float?,
-    @SerialName("top_p") val topP: Float?,
-    @SerialName("top_k") val topK: Int?,
-    @SerialName("max_output_tokens") val maxOutputTokens: Int?,
-    @SerialName("presence_penalty") val presencePenalty: Float? = null,
-    @SerialName("frequency_penalty") val frequencyPenalty: Float? = null,
-    @SerialName("speech_config") val speechConfig: SpeechConfig.Internal? = null,
-    @SerialName("response_modalities") val responseModalities: List<String>? = null
+    val topP: Float?,
+    val topK: Int?,
+    val maxOutputTokens: Int?,
+    val presencePenalty: Float? = null,
+    val frequencyPenalty: Float? = null,
+    val speechConfig: SpeechConfig.Internal? = null,
+    val responseModalities: List<String>? = null,
+    val thinkingConfig: ThinkingConfig.Internal? = null,
   )
 
   public companion object {

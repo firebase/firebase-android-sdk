@@ -19,7 +19,6 @@ package com.google.firebase.dataconnect.core
 import com.google.firebase.dataconnect.DataSource
 import com.google.firebase.dataconnect.FirebaseDataConnect.CallerSdkType
 import com.google.firebase.dataconnect.QueryRef.FetchPolicy
-import com.google.firebase.dataconnect.querymgr.DataSourcePair
 import com.google.firebase.dataconnect.querymgr.QueryManager
 import com.google.firebase.dataconnect.testutil.property.arbitrary.DataConnectArb
 import com.google.firebase.dataconnect.testutil.property.arbitrary.OperationRefConstructorArguments
@@ -30,6 +29,7 @@ import com.google.firebase.dataconnect.testutil.property.arbitrary.operationRefC
 import com.google.firebase.dataconnect.testutil.property.arbitrary.operationRefImpl
 import com.google.firebase.dataconnect.testutil.property.arbitrary.queryRefImpl
 import com.google.firebase.dataconnect.testutil.property.arbitrary.shouldHavePropertiesEqualTo
+import com.google.firebase.dataconnect.testutil.property.arbitrary.sqliteSequenceNumber
 import com.google.firebase.dataconnect.testutil.shouldContainWithNonAbuttingText
 import com.google.firebase.dataconnect.util.SequencedReference
 import io.kotest.assertions.assertSoftly
@@ -50,6 +50,7 @@ import io.kotest.property.arbitrary.enum
 import io.kotest.property.arbitrary.int
 import io.kotest.property.arbitrary.map
 import io.kotest.property.arbitrary.next
+import io.kotest.property.arbitrary.orNull
 import io.kotest.property.arbitrary.string
 import io.kotest.property.assume
 import io.kotest.property.checkAll
@@ -69,8 +70,11 @@ import org.junit.Test
 class QueryRefImplUnitTest {
 
   private interface TestData
+
   private interface TestVariables
+
   private interface TestData2
+
   private interface TestVariables2
 
   @Test
@@ -95,15 +99,19 @@ class QueryRefImplUnitTest {
 
   @Test
   fun `execute() should return the result on success`() = runTest {
-    checkAll(propTestConfig, Arb.enum<DataSource>()) { dataSource ->
+    checkAll(
+      propTestConfig,
+      Arb.enum<DataSource>(),
+      Arb.dataConnect.sqliteSequenceNumber().orNull(nullProbability = 0.2),
+    ) { dataSource, sqliteSequenceNumber ->
       val data: TestData = mockk()
       val querySlot = slot<QueryRefImpl<TestData, TestVariables>>()
       val fetchPolicySlot = slot<FetchPolicy>()
       val dataConnect =
         dataConnectWithQueryResult(
-          Result.success(DataSourcePair(data, dataSource)),
+          Result.success(SourcedData(dataSource, sqliteSequenceNumber, data)),
           querySlot,
-          fetchPolicySlot
+          fetchPolicySlot,
         )
       val queryRefImpl = Arb.dataConnect.queryRefImpl(dataConnect).next()
 
@@ -121,17 +129,20 @@ class QueryRefImplUnitTest {
 
   @Test
   fun `execute(FetchPolicy) should return the result on success`() = runTest {
-    checkAll(propTestConfig, Arb.enum<FetchPolicy>(), Arb.enum<DataSource>()) {
-      fetchPolicy,
-      dataSource ->
+    checkAll(
+      propTestConfig,
+      Arb.enum<FetchPolicy>(),
+      Arb.enum<DataSource>(),
+      Arb.dataConnect.sqliteSequenceNumber().orNull(nullProbability = 0.2),
+    ) { fetchPolicy, dataSource, sqliteSequenceNumber ->
       val data: TestData = mockk()
       val querySlot = slot<QueryRefImpl<TestData, TestVariables>>()
       val fetchPolicySlot = slot<FetchPolicy>()
       val dataConnect =
         dataConnectWithQueryResult(
-          Result.success(DataSourcePair(data, dataSource)),
+          Result.success(SourcedData(dataSource, sqliteSequenceNumber, data)),
           querySlot,
-          fetchPolicySlot
+          fetchPolicySlot,
         )
       val queryRefImpl = Arb.dataConnect.queryRefImpl(dataConnect).next()
 
@@ -225,7 +236,7 @@ class QueryRefImplUnitTest {
     checkAll(
       propTestConfig,
       Arb.dataConnect.queryRefImpl(),
-      Arb.mock<FirebaseDataConnectInternal>()
+      Arb.mock<FirebaseDataConnectInternal>(),
     ) { queryRefImpl1, newDataConnect ->
       assume(queryRefImpl1.dataConnect.hashCode() != newDataConnect.hashCode())
       val queryRefImpl2 = queryRefImpl1.withDataConnect(newDataConnect)
@@ -260,7 +271,7 @@ class QueryRefImplUnitTest {
     checkAll(
       propTestConfig,
       Arb.dataConnect.queryRefImpl(),
-      Arb.mock<DeserializationStrategy<TestData>>()
+      Arb.mock<DeserializationStrategy<TestData>>(),
     ) { queryRefImpl1, newDataDeserializer ->
       assume(queryRefImpl1.dataDeserializer.hashCode() != newDataDeserializer.hashCode())
       val queryRefImpl2 = queryRefImpl1.copy(dataDeserializer = newDataDeserializer)
@@ -273,7 +284,7 @@ class QueryRefImplUnitTest {
     checkAll(
       propTestConfig,
       Arb.dataConnect.queryRefImpl(),
-      Arb.mock<SerializationStrategy<TestVariables>>()
+      Arb.mock<SerializationStrategy<TestVariables>>(),
     ) { queryRefImpl1, newVariablesSerializer ->
       assume(queryRefImpl1.variablesSerializer.hashCode() != newVariablesSerializer.hashCode())
       val queryRefImpl2 = queryRefImpl1.copy(variablesSerializer = newVariablesSerializer)
@@ -288,7 +299,7 @@ class QueryRefImplUnitTest {
     checkAll(
       propTestConfig.copy(maxDiscardPercentage = 70),
       Arb.dataConnect.queryRefImpl(),
-      Arb.enum<CallerSdkType>()
+      Arb.enum<CallerSdkType>(),
     ) { queryRefImpl1, newCallerSdkType ->
       assume(queryRefImpl1.callerSdkType.hashCode() != newCallerSdkType.hashCode())
       val queryRefImpl2 = queryRefImpl1.copy(callerSdkType = newCallerSdkType)
@@ -351,7 +362,7 @@ class QueryRefImplUnitTest {
         Arb.string(),
         Arb.int(),
         Arb.dataConnect.operationRefImpl<Nothing, TestVariables>(),
-        Arb.dataConnect.mutationRefImpl<Nothing, TestVariables>()
+        Arb.dataConnect.mutationRefImpl<Nothing, TestVariables>(),
       )
     checkAll(propTestConfig, Arb.dataConnect.queryRefImpl(), othersArb) { queryRefImpl, other ->
       queryRefImpl.equals(other) shouldBe false
@@ -363,7 +374,7 @@ class QueryRefImplUnitTest {
     checkAll(
       propTestConfig,
       Arb.dataConnect.queryRefImpl(),
-      Arb.mock<FirebaseDataConnectInternal>()
+      Arb.mock<FirebaseDataConnectInternal>(),
     ) { queryRefImpl1, newDataConnect ->
       assume(queryRefImpl1.dataConnect != newDataConnect)
       val queryRefImpl2 = queryRefImpl1.withDataConnect(newDataConnect)
@@ -398,7 +409,7 @@ class QueryRefImplUnitTest {
     checkAll(
       propTestConfig,
       Arb.dataConnect.queryRefImpl(),
-      Arb.mock<DeserializationStrategy<TestData>>()
+      Arb.mock<DeserializationStrategy<TestData>>(),
     ) { queryRefImpl1, newDataDeserializer ->
       assume(queryRefImpl1.dataDeserializer != newDataDeserializer)
       val queryRefImpl2 = queryRefImpl1.copy(dataDeserializer = newDataDeserializer)
@@ -411,7 +422,7 @@ class QueryRefImplUnitTest {
     checkAll(
       propTestConfig,
       Arb.dataConnect.queryRefImpl(),
-      Arb.mock<SerializationStrategy<TestVariables>>()
+      Arb.mock<SerializationStrategy<TestVariables>>(),
     ) { queryRefImpl1, newVariablesSerializer ->
       assume(queryRefImpl1.variablesSerializer != newVariablesSerializer)
       val queryRefImpl2 = queryRefImpl1.copy(variablesSerializer = newVariablesSerializer)
@@ -426,7 +437,7 @@ class QueryRefImplUnitTest {
     checkAll(
       propTestConfig.copy(maxDiscardPercentage = 70),
       Arb.dataConnect.queryRefImpl(),
-      Arb.enum<CallerSdkType>()
+      Arb.enum<CallerSdkType>(),
     ) { queryRefImpl1, newCallerSdkType ->
       assume(queryRefImpl1.callerSdkType != newCallerSdkType)
       val queryRefImpl2 = queryRefImpl1.copy(callerSdkType = newCallerSdkType)
@@ -513,7 +524,7 @@ class QueryRefImplUnitTest {
       checkAll(
         propTestConfig,
         Arb.dataConnect.queryRefImpl(),
-        Arb.dataConnect.operationRefConstructorArguments<TestData?, TestVariables>()
+        Arb.dataConnect.operationRefConstructorArguments<TestData?, TestVariables>(),
       ) { queryRefImpl1, newValues ->
         val queryRefImpl2 =
           queryRefImpl1.copy(
@@ -540,7 +551,7 @@ class QueryRefImplUnitTest {
         propTestConfig,
         Arb.dataConnect.queryRefImpl(),
         Arb.mock<TestVariables2>(),
-        Arb.mock<SerializationStrategy<TestVariables2>>()
+        Arb.mock<SerializationStrategy<TestVariables2>>(),
       ) { queryRefImpl1, newVariables, newVariablesSerializer ->
         val queryRefImpl2 =
           queryRefImpl1.withVariablesSerializer(
@@ -563,7 +574,7 @@ class QueryRefImplUnitTest {
         Arb.dataConnect.queryRefImpl(),
         Arb.mock<TestVariables2>(),
         Arb.mock<SerializationStrategy<TestVariables2>>(),
-        Arb.mock<SerializersModule>()
+        Arb.mock<SerializersModule>(),
       ) { queryRefImpl1, newVariables, newVariablesSerializer, newVariablesSerializersModule ->
         val queryRefImpl2 =
           queryRefImpl1.withVariablesSerializer(
@@ -586,7 +597,7 @@ class QueryRefImplUnitTest {
       checkAll(
         propTestConfig,
         Arb.dataConnect.queryRefImpl(),
-        Arb.mock<DeserializationStrategy<TestData2>>()
+        Arb.mock<DeserializationStrategy<TestData2>>(),
       ) { queryRefImpl1, newDataDeserializer ->
         val queryRefImpl2 =
           queryRefImpl1.withDataDeserializer(dataDeserializer = newDataDeserializer)
@@ -604,12 +615,12 @@ class QueryRefImplUnitTest {
         propTestConfig,
         Arb.dataConnect.queryRefImpl(),
         Arb.mock<DeserializationStrategy<TestData2>>(),
-        Arb.mock<SerializersModule>()
+        Arb.mock<SerializersModule>(),
       ) { queryRefImpl1, newDataDeserializer, newDataSerializersModule ->
         val queryRefImpl2 =
           queryRefImpl1.withDataDeserializer(
             dataDeserializer = newDataDeserializer,
-            dataSerializersModule = newDataSerializersModule
+            dataSerializersModule = newDataSerializersModule,
           )
 
         val expected =
@@ -636,7 +647,7 @@ class QueryRefImplUnitTest {
       queryRefImpl().map { it.withDataConnect(dataConnect) }
 
     fun <Data, Variables> dataConnectWithQueryResult(
-      result: Result<DataSourcePair<Data>>,
+      result: Result<SourcedData<Data>>,
       querySlot: CapturingSlot<QueryRefImpl<Data, Variables>>,
       fetchPolicySlot: CapturingSlot<FetchPolicy>,
     ): FirebaseDataConnectInternal =

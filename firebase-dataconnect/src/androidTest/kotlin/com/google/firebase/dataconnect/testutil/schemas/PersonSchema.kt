@@ -50,7 +50,7 @@ class PersonSchema(val dataConnect: FirebaseDataConnect) {
         operationName = "createDefaultPerson",
         variables = Unit,
         dataDeserializer = serializer<CreateDefaultPersonMutation.Data>(),
-        variablesSerializer = serializer<Unit>()
+        variablesSerializer = serializer<Unit>(),
       )
 
   object CreatePersonMutation {
@@ -60,6 +60,7 @@ class PersonSchema(val dataConnect: FirebaseDataConnect) {
     data class Data(val person_insert: PersonKey) {
       @Serializable data class PersonKey(val id: String)
     }
+
     @Serializable data class Variables(val id: String, val name: String, val age: Int? = null)
   }
 
@@ -71,25 +72,6 @@ class PersonSchema(val dataConnect: FirebaseDataConnect) {
       variablesSerializer = serializer<CreatePersonMutation.Variables>(),
     )
 
-  fun createPersonAuth(id: String, name: String, age: Int? = null) =
-    createPersonAuth(CreatePersonAuthMutation.Variables(id = id, name = name, age = age))
-
-  object CreatePersonAuthMutation {
-    @Serializable
-    data class Data(val person_insert: PersonKey) {
-      @Serializable data class PersonKey(val id: String)
-    }
-    @Serializable data class Variables(val id: String, val name: String, val age: Int? = null)
-  }
-
-  fun createPersonAuth(variables: CreatePersonAuthMutation.Variables) =
-    dataConnect.mutation(
-      operationName = "createPersonAuth",
-      variables = variables,
-      dataDeserializer = serializer<CreatePersonAuthMutation.Data>(),
-      variablesSerializer = serializer<CreatePersonAuthMutation.Variables>(),
-    )
-
   fun createPerson(id: String, name: String, age: Int? = null) =
     createPerson(CreatePersonMutation.Variables(id = id, name = name, age = age))
 
@@ -98,6 +80,7 @@ class PersonSchema(val dataConnect: FirebaseDataConnect) {
     data class Data(val person_upsert: PersonKey) {
       @Serializable data class PersonKey(val id: String)
     }
+
     @Serializable data class Variables(val id: String, val name: String, val age: Int? = null)
   }
 
@@ -163,25 +146,6 @@ class PersonSchema(val dataConnect: FirebaseDataConnect) {
 
   fun getPerson(id: String) = getPerson(GetPersonQuery.Variables(id = id))
 
-  object GetPersonAuthQuery {
-    @Serializable
-    data class Data(val person: Person?) {
-      @Serializable data class Person(val name: String, val age: Int? = null)
-    }
-
-    @Serializable data class Variables(val id: String)
-  }
-
-  fun getPersonAuth(variables: GetPersonAuthQuery.Variables) =
-    dataConnect.query(
-      operationName = "getPersonAuth",
-      variables = variables,
-      dataDeserializer = serializer<GetPersonAuthQuery.Data>(),
-      variablesSerializer = serializer<GetPersonAuthQuery.Variables>(),
-    )
-
-  fun getPersonAuth(id: String) = getPersonAuth(GetPersonAuthQuery.Variables(id = id))
-
   object GetPeopleByNameQuery {
     @Serializable
     data class Data(val people: List<Person>) {
@@ -214,7 +178,7 @@ class PersonSchema(val dataConnect: FirebaseDataConnect) {
         operationName = "getNoPeople",
         variables = Unit,
         dataDeserializer = serializer<GetNoPeopleQuery.Data>(),
-        variablesSerializer = serializer<Unit>()
+        variablesSerializer = serializer<Unit>(),
       )
 
   object GetPeopleWithHardcodedNameQuery {
@@ -223,7 +187,7 @@ class PersonSchema(val dataConnect: FirebaseDataConnect) {
       get() =
         listOf(
           Data.Person(id = "HardcodedNamePerson1Id_v1", age = null),
-          Data.Person(id = "HardcodedNamePerson2Id_v1", age = 42)
+          Data.Person(id = "HardcodedNamePerson2Id_v1", age = 42),
         )
 
     @Serializable
@@ -238,7 +202,7 @@ class PersonSchema(val dataConnect: FirebaseDataConnect) {
         operationName = "getPeopleWithHardcodedName",
         variables = Unit,
         dataDeserializer = serializer<GetPeopleWithHardcodedNameQuery.Data>(),
-        variablesSerializer = serializer<Unit>()
+        variablesSerializer = serializer<Unit>(),
       )
 
   val createPeopleWithHardcodedName
@@ -247,7 +211,7 @@ class PersonSchema(val dataConnect: FirebaseDataConnect) {
         operationName = "createPeopleWithHardcodedName",
         variables = Unit,
         dataDeserializer = serializer<Unit>(),
-        variablesSerializer = serializer<Unit>()
+        variablesSerializer = serializer<Unit>(),
       )
 
   companion object {

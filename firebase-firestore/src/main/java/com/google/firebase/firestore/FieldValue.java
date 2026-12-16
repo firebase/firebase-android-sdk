@@ -17,6 +17,7 @@ package com.google.firebase.firestore;
 import androidx.annotation.NonNull;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Sentinel values that can be used when writing document fields with {@code set()} or {@code
@@ -100,6 +101,93 @@ public abstract class FieldValue {
     Number getOperand() {
       return operand;
     }
+
+    @Override
+    public boolean equals(Object o) {
+      if (this == o) {
+        return true;
+      }
+      if (o == null || getClass() != o.getClass()) {
+        return false;
+      }
+      NumericIncrementFieldValue that = (NumericIncrementFieldValue) o;
+      return Objects.equals(operand, that.operand);
+    }
+
+    @Override
+    public int hashCode() {
+      return Objects.hash(operand);
+    }
+  }
+
+  /** {@code FieldValue} class for {@link #minimum()} transforms. */
+  static class NumericMinimumFieldValue extends FieldValue {
+    private final Number operand;
+
+    NumericMinimumFieldValue(Number operand) {
+      this.operand = operand;
+    }
+
+    @Override
+    String getMethodName() {
+      return "FieldValue.minimum";
+    }
+
+    Number getOperand() {
+      return operand;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+      if (this == o) {
+        return true;
+      }
+      if (o == null || getClass() != o.getClass()) {
+        return false;
+      }
+      NumericMinimumFieldValue that = (NumericMinimumFieldValue) o;
+      return Objects.equals(operand, that.operand);
+    }
+
+    @Override
+    public int hashCode() {
+      return Objects.hash(operand);
+    }
+  }
+
+  /** {@code FieldValue} class for {@link #maximum()} transforms. */
+  static class NumericMaximumFieldValue extends FieldValue {
+    private final Number operand;
+
+    NumericMaximumFieldValue(Number operand) {
+      this.operand = operand;
+    }
+
+    @Override
+    String getMethodName() {
+      return "FieldValue.maximum";
+    }
+
+    Number getOperand() {
+      return operand;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+      if (this == o) {
+        return true;
+      }
+      if (o == null || getClass() != o.getClass()) {
+        return false;
+      }
+      NumericMaximumFieldValue that = (NumericMaximumFieldValue) o;
+      return Objects.equals(operand, that.operand);
+    }
+
+    @Override
+    public int hashCode() {
+      return Objects.hash(operand);
+    }
   }
 
   private static final DeleteFieldValue DELETE_INSTANCE = new DeleteFieldValue();
@@ -181,6 +269,50 @@ public abstract class FieldValue {
   @NonNull
   public static FieldValue increment(double l) {
     return new NumericIncrementFieldValue(l);
+  }
+
+  /**
+   * Returns a special value that can be used with {@code set()} or {@code update()} that tells the
+   * server to set the field to the minimum of its current value and the given value.
+   *
+   * @return The {@code FieldValue} sentinel for use in a call to {@code set()} or {@code update()}.
+   */
+  @NonNull
+  public static FieldValue minimum(long l) {
+    return new NumericMinimumFieldValue(l);
+  }
+
+  /**
+   * Returns a special value that can be used with {@code set()} or {@code update()} that tells the
+   * server to set the field to the minimum of its current value and the given value.
+   *
+   * @return The {@code FieldValue} sentinel for use in a call to {@code set()} or {@code update()}.
+   */
+  @NonNull
+  public static FieldValue minimum(double l) {
+    return new NumericMinimumFieldValue(l);
+  }
+
+  /**
+   * Returns a special value that can be used with {@code set()} or {@code update()} that tells the
+   * server to set the field to the maximum of its current value and the given value.
+   *
+   * @return The {@code FieldValue} sentinel for use in a call to {@code set()} or {@code update()}.
+   */
+  @NonNull
+  public static FieldValue maximum(long l) {
+    return new NumericMaximumFieldValue(l);
+  }
+
+  /**
+   * Returns a special value that can be used with {@code set()} or {@code update()} that tells the
+   * server to set the field to the maximum of its current value and the given value.
+   *
+   * @return The {@code FieldValue} sentinel for use in a call to {@code set()} or {@code update()}.
+   */
+  @NonNull
+  public static FieldValue maximum(double l) {
+    return new NumericMaximumFieldValue(l);
   }
 
   /**

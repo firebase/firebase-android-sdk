@@ -45,9 +45,7 @@ fun ListValue.map(callback: (path: DataConnectPath, value: Value) -> Value?): Li
   return mappedValue.listValue
 }
 
-fun <V : Value?> Value.map(
-  callback: (path: DataConnectPath, value: Value) -> V,
-): V =
+fun <V : Value?> Value.map(callback: (path: DataConnectPath, value: Value) -> V): V =
   mapRecursive(
     value = this,
     path = mutableListOf(),
