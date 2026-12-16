@@ -143,11 +143,9 @@ internal class OpenSessionStore(
         return pointerDir
       }
     }
-    // Fallback if latest-session is missing or corrupt: pick the newest unmarked earlier folder so
-    // an already-marked crash cannot shadow a newer unmarked crash.
-    return earlierSessionDirs()
-      .lastOrNull { (_, dir) -> !File(dir, CRASHED_MARKER_FILE_NAME).exists() }
-      ?.second
+    // TODO: Handle a missing or corrupt latest-session pointer without guessing which folder
+    // crashed.
+    return null
   }
 
   private fun readLatestSessionId(): TelemetrySessionId? {

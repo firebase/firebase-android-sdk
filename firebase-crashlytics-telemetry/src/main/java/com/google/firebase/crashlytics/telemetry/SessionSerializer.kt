@@ -18,6 +18,7 @@ package com.google.firebase.crashlytics.telemetry
 
 import kotlinx.serialization.json.Json
 
+// TODO: Move to a models package.
 /**
  * Serializes and validates finalized [TelemetrySession] payloads stored by [FinalizedSessionStore].
  */

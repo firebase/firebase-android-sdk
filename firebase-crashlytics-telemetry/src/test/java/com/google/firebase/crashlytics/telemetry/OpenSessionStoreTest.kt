@@ -165,7 +165,7 @@ class OpenSessionStoreTest {
   }
 
   @Test
-  fun markPreviousSessionCrashed_whenLatestPointerMissing_fallsBackToNewestUnmarkedFolder() {
+  fun markPreviousSessionCrashed_whenLatestPointerMissing_marksNothing() {
     val launch1 = launch()
     savedSpans[launch1.currentSessionId] = listOf(testSpan("crash-1"))
 
@@ -175,7 +175,6 @@ class OpenSessionStoreTest {
     launch2.openCurrentSession()
     savedSpans[launch2.currentSessionId] = listOf(testSpan("crash-2"))
 
-    // Simulate missing latest-session pointer: fallback skips already-marked Launch 1.
     File(storageRoot, "open-sessions/latest-session").delete()
 
     nowMillis += 1_000L
@@ -185,8 +184,9 @@ class OpenSessionStoreTest {
     launch3.prune()
 
     assertThat(launch3.readCrashedSessions().map { it.id })
-      .containsExactly(launch2.currentSessionId, launch1.currentSessionId)
-      .inOrder()
+      .containsExactly(launch1.currentSessionId)
+    assertThat(openSessionDirNames())
+      .containsExactly(launch1.currentSessionId.value, launch3.currentSessionId.value)
   }
 
   @Test

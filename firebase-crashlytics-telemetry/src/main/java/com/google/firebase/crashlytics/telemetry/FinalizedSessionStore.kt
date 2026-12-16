@@ -88,7 +88,7 @@ internal class FinalizedSessionStore(
         file.delete()
         continue
       }
-      val session = readSession(file, id)
+      val session = readMatchingSession(file, id)
       if (session != null) {
         keptSessions += session
       } else {
@@ -131,10 +131,15 @@ internal class FinalizedSessionStore(
     return saved
   }
 
-  private fun readSession(file: File, expectedId: TelemetrySessionId): TelemetrySession? {
+  private fun readMatchingSession(file: File, expectedId: TelemetrySessionId): TelemetrySession? {
     return try {
       serializer.decode(file.readBytes()).takeIf { it.id == expectedId }
-    } catch (e: Exception) {
+    } catch (e: IOException) {
+      // Also covers CharacterCodingException from invalid UTF-8 in the serializer.
+      Log.d(LOG_TAG, "Unreadable finalized session $expectedId", e)
+      null
+    } catch (e: IllegalArgumentException) {
+      // Covers bounds checks and kotlinx.serialization's SerializationException.
       Log.d(LOG_TAG, "Unreadable finalized session $expectedId", e)
       null
     }
