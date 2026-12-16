@@ -29,12 +29,14 @@ import io.opentelemetry.sdk.trace.data.LinkData
 import io.opentelemetry.sdk.trace.data.SpanData
 import io.opentelemetry.sdk.trace.data.StatusData
 import java.util.Locale
+import kotlinx.serialization.Serializable
 
 /**
  * Represents a Span (both mutable session spans and recovered spans are identical). Enforces strict
  * traceId hexadecimal and length validation upon initialization to catch failures at the
  * configuration boundary.
  */
+@Serializable
 internal data class Span(
   val traceId: String,
   val spanId: String,
