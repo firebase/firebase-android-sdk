@@ -31,8 +31,8 @@ import com.google.firebase.appdistribution.gradle.AppDistributionExtension.Proje
 import com.google.firebase.appdistribution.gradle.tasks.AddTestersTask
 import com.google.firebase.appdistribution.gradle.tasks.RemoveTestersTask
 import com.google.firebase.appdistribution.gradle.tasks.UploadDistributionTask
+import com.google.firebase.appdistribution.gradle.tasks.UploadDistributionTaskConfigurator.capitalizedVariantName
 import com.google.firebase.appdistribution.gradle.tasks.UploadDistributionTaskConfigurator.configure
-import java.util.Locale
 import org.gradle.api.GradleException
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -192,11 +192,9 @@ class AppDistributionPlugin : Plugin<Project> {
     private const val REMOVE_TESTERS_TASK_NAME = "appDistributionRemoveTesters"
     private val logger = Logging.getLogger(this::class.java)
 
-    private fun uploadDistributionTaskName(variant: ApplicationVariant): String {
-      // Force capitalization for Gradle 1.9
-      val taskSuffix =
-        "${variant.name.substring(0, 1).uppercase(Locale.getDefault())}${variant.name.substring(1)}"
-      return "appDistributionUpload$taskSuffix"
-    }
+    // Capitalize the variant name like the assemble and bundle task names, with Locale.ROOT. With
+    // the default locale, a Turkish or Azerbaijani one turns "internal" into "İnternal".
+    internal fun uploadDistributionTaskName(variant: ApplicationVariant): String =
+      "appDistributionUpload${capitalizedVariantName(variant)}"
   }
 }
