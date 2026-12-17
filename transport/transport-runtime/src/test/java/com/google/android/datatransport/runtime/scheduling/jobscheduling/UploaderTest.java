@@ -372,4 +372,16 @@ public class UploaderTest {
     assertThat(store.hasPendingEventsFor(TRANSPORT_CONTEXT)).isTrue();
     verify(mockScheduler, times(1)).schedule(TRANSPORT_CONTEXT, 1, true);
   }
+
+  @Test(timeout = 5000)
+  public void logAndUpdateState_whenBackendIsNull_deletesEventsAndTerminates() {
+    when(mockRegistry.get(BACKEND_NAME)).thenReturn(null);
+    store.persist(TRANSPORT_CONTEXT, EVENT);
+    store.persist(TRANSPORT_CONTEXT, ANOTHER_EVENT);
+
+    BackendResponse response = uploader.logAndUpdateState(TRANSPORT_CONTEXT, 1);
+
+    assertThat(response).isEqualTo(BackendResponse.fatalError());
+    assertThat(store.hasPendingEventsFor(TRANSPORT_CONTEXT)).isFalse();
+  }
 }
