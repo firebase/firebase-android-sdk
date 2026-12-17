@@ -1,5 +1,7 @@
 # Unreleased
 
+- [unchanged] Updated to keep Crashlytics SDK versions aligned.
+
 # 21.1.1
 
 - [changed] Stopped passing the redundant `MATCH_UNINSTALLED_PACKAGES` flag when looking up the
