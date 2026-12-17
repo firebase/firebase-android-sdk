@@ -30,7 +30,7 @@ import java.security.GeneralSecurityException
 class AuthenticatedHttpClient
 private constructor(
   // This is thread safe and should be shared between requests.
-  private val httpRequestFactory: HttpRequestFactory,
+  private val httpRequestFactory: HttpRequestFactory
 ) {
   constructor(
     requestInitializer: HttpRequestInitializer
@@ -59,7 +59,7 @@ private constructor(
       if (trustStorePath != null && trustStorePassword != null) {
         builder.trustCertificatesFromJavaKeyStore(
           Files.newInputStream(Paths.get(trustStorePath)),
-          trustStorePassword
+          trustStorePassword,
         )
       }
       return builder.build()

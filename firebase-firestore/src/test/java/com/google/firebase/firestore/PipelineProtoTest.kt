@@ -51,7 +51,7 @@ class PipelineProtoTest {
             .withSort(field("foo").ascending())
             .withAddFields(constant(true).alias("bar"))
           // .withSelect(field("id"))
-          )
+        )
 
     val request = pipeline.toExecutePipelineRequest(null)
 
@@ -122,7 +122,7 @@ class PipelineProtoTest {
             .range(30, WindowBound.CURRENT, "day")
             .sort(field("date").ascending())
             .partition("department"),
-          AggregateFunction.rawAggregate("sum", field("sales")).alias("totalSales")
+          AggregateFunction.rawAggregate("sum", field("sales")).alias("totalSales"),
         )
 
     val request = pipeline.toExecutePipelineRequest(null)
@@ -177,7 +177,7 @@ class PipelineProtoTest {
           WindowSpec().partition("department"),
           AggregateFunction.rawAggregate("sum", field("sales"))
             .over(WindowSpec().documents(1, 1).sort(field("date").ascending()))
-            .alias("rollingSales")
+            .alias("rollingSales"),
         )
 
     val windowStage =

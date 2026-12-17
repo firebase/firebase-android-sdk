@@ -57,7 +57,7 @@ abstract class DataConnectVariantDslExtension(
   @Suppress("unused")
   constructor(
     extensionConfig: VariantExtensionConfig<*>,
-    objectFactory: ObjectFactory
+    objectFactory: ObjectFactory,
   ) : this(
     extensionConfig.variant,
     extensionConfig.buildTypeExtension(),
@@ -67,6 +67,7 @@ abstract class DataConnectVariantDslExtension(
 
   /** @see DataConnectDslExtension.configDir */
   abstract val configDir: Property<File>
+
   init {
     configDir.setFrom(
       variant,
@@ -79,6 +80,7 @@ abstract class DataConnectVariantDslExtension(
 
   /** @see DataConnectDslExtension.dataConnectExecutable */
   abstract val dataConnectExecutable: Property<DataConnectExecutable>
+
   init {
     dataConnectExecutable.setFrom(
       variant,
@@ -91,6 +93,7 @@ abstract class DataConnectVariantDslExtension(
 
   /** @see DataConnectDslExtension.previewFlags */
   abstract val previewFlags: Property<Collection<String>>
+
   init {
     previewFlags.setFrom(
       variant,
@@ -135,6 +138,7 @@ abstract class DataConnectVariantDslExtension(
   ) {
     /** @see DataConnectCodegenDslExtension.connectors */
     abstract val connectors: Property<Collection<String>>
+
     init {
       connectors.setFrom(
         variant,
@@ -156,25 +160,27 @@ abstract class DataConnectVariantDslExtension(
   ) {
     /** @see DataConnectEmulatorDslExtension.postgresConnectionUrl */
     abstract val postgresConnectionUrl: Property<String>
+
     init {
       postgresConnectionUrl.setFrom(
         variant,
         buildTypeExtension,
         productFlavorExtensions,
         "postgresConnectionUrl",
-        DataConnectEmulatorDslExtension::postgresConnectionUrl
+        DataConnectEmulatorDslExtension::postgresConnectionUrl,
       )
     }
 
     /** @see DataConnectEmulatorDslExtension.schemaExtensionsOutputEnabled */
     abstract val schemaExtensionsOutputEnabled: Property<Boolean>
+
     init {
       schemaExtensionsOutputEnabled.setFrom(
         variant,
         buildTypeExtension,
         productFlavorExtensions,
         "schemaExtensionsOutputEnabled",
-        DataConnectEmulatorDslExtension::schemaExtensionsOutputEnabled
+        DataConnectEmulatorDslExtension::schemaExtensionsOutputEnabled,
       )
     }
   }
@@ -189,13 +195,14 @@ abstract class DataConnectVariantDslExtension(
   ) {
     /** @see DataConnectKtfmtDslExtension.jarFile */
     abstract val jarFile: Property<File>
+
     init {
       jarFile.setFrom(
         variant,
         buildTypeExtension,
         productFlavorExtensions,
         "jarFile",
-        DataConnectKtfmtDslExtension::jarFile
+        DataConnectKtfmtDslExtension::jarFile,
       )
     }
   }
@@ -226,7 +233,7 @@ abstract class DataConnectVariantDslExtension(
           "z9hmj4bmgs",
           "$name is specified in ${values.size} places," +
             " but at most one is supported: " +
-            values.keys.sorted().joinToString(", ")
+            values.keys.sorted().joinToString(", "),
         )
       }
     }

@@ -70,7 +70,7 @@ abstract class UpdateDataConnectExecutableVersionsTask : DefaultTask() {
       registry.versions.size,
       jsonFile.absolutePath,
       registry.defaultVersion,
-      registry.versions.sortedWith(versionInfoComparator).toLogString()
+      registry.versions.sortedWith(versionInfoComparator).toLogString(),
     )
 
     val cloudStorageVersions: Set<CloudStorageVersionInfo> =
@@ -87,7 +87,7 @@ abstract class UpdateDataConnectExecutableVersionsTask : DefaultTask() {
     if (cloudStorageVersionsMissingFromRegistry.isEmpty()) {
       logger.lifecycle(
         "Not updating {} since it already contains all versions.",
-        jsonFile.absolutePath
+        jsonFile.absolutePath,
       )
       return
     }
@@ -95,16 +95,17 @@ abstract class UpdateDataConnectExecutableVersionsTask : DefaultTask() {
     logger.lifecycle(
       "Downloading details for {} versions missing from registry file: {}",
       cloudStorageVersionsMissingFromRegistry.size,
-      cloudStorageVersionsMissingFromRegistry.toLogString()
+      cloudStorageVersionsMissingFromRegistry.toLogString(),
     )
-    val missingRegistryVersionInfos =
-      cloudStorageVersionsMissingFromRegistry.map { it.toRegistryVersionInfo(workDirectory) }
+    val missingRegistryVersionInfos = cloudStorageVersionsMissingFromRegistry.map {
+      it.toRegistryVersionInfo(workDirectory)
+    }
 
     logger.lifecycle(
       "Updating {} with {} versions: {}",
       jsonFile.absolutePath,
       cloudStorageVersionsMissingFromRegistry.size,
-      cloudStorageVersionsMissingFromRegistry.toLogString()
+      cloudStorageVersionsMissingFromRegistry.toLogString(),
     )
 
     val updatedRegistry = registry.updatedWith(missingRegistryVersionInfos)
@@ -113,14 +114,14 @@ abstract class UpdateDataConnectExecutableVersionsTask : DefaultTask() {
       logger.lifecycle(
         "Not updating default version in {} because it is already the latest version: {}",
         jsonFile.absolutePath,
-        updatedRegistry.defaultVersion
+        updatedRegistry.defaultVersion,
       )
     } else {
       logger.lifecycle(
         "Updating default version in {} to the latest version: {} (was {})",
         jsonFile.absolutePath,
         updatedRegistry.defaultVersion,
-        registry.defaultVersion
+        registry.defaultVersion,
       )
     }
 
@@ -167,7 +168,7 @@ abstract class UpdateDataConnectExecutableVersionsTask : DefaultTask() {
             "[p4vjjcp2kq] Ignoring Data Connect executable file: {} " +
               "(does not match regex: {})",
             name,
-            fileNameRegex
+            fileNameRegex,
           )
           return null
         }
@@ -180,7 +181,7 @@ abstract class UpdateDataConnectExecutableVersionsTask : DefaultTask() {
           "(invalid version: {} (in match for regex {}))",
         name,
         versionString,
-        fileNameRegex
+        fileNameRegex,
       )
       return null
     }
@@ -191,7 +192,7 @@ abstract class UpdateDataConnectExecutableVersionsTask : DefaultTask() {
           "(version {} is less than the minimum version: {})",
         name,
         versionString,
-        minVersion
+        minVersion,
       )
       return null
     }
@@ -200,7 +201,7 @@ abstract class UpdateDataConnectExecutableVersionsTask : DefaultTask() {
       logger.info(
         "Ignoring Data Connect executable file: {} (version {} is a known invalid version)",
         name,
-        versionString
+        versionString,
       )
       return null
     }
@@ -216,7 +217,7 @@ abstract class UpdateDataConnectExecutableVersionsTask : DefaultTask() {
               "(unknown operating system name: {} (in match for regex {}))",
             name,
             operatingSystemString,
-            fileNameRegex
+            fileNameRegex,
           )
           return null
         }
@@ -233,7 +234,7 @@ abstract class UpdateDataConnectExecutableVersionsTask : DefaultTask() {
               "(unknown CPU architecture name: {} (in match for regex {}))",
             name,
             cpuArchitectureString,
-            fileNameRegex
+            fileNameRegex,
           )
           return null
         }
@@ -249,7 +250,7 @@ abstract class UpdateDataConnectExecutableVersionsTask : DefaultTask() {
       "Downloading version {} ({} bytes, created {})",
       toLogString(),
       blob.size.toStringWithThousandsSeparator(),
-      dateFormatter.format(blob.createTimeOffsetDateTime.atZoneSameInstant(ZoneId.systemDefault()))
+      dateFormatter.format(blob.createTimeOffsetDateTime.atZoneSameInstant(ZoneId.systemDefault())),
     )
     workDirectory.mkdirs()
     val outputFile = File(workDirectory, Random.nextAlphanumericString(12))
@@ -267,7 +268,7 @@ abstract class UpdateDataConnectExecutableVersionsTask : DefaultTask() {
       operatingSystem,
       cpuArchitecture,
       fileInfo.sizeInBytes,
-      fileInfo.sha512DigestHex
+      fileInfo.sha512DigestHex,
     )
   }
 
@@ -299,7 +300,7 @@ abstract class UpdateDataConnectExecutableVersionsTask : DefaultTask() {
     fun createLogStringFromVersionOsArch(
       version: Version,
       operatingSystem: OperatingSystem,
-      cpuArchitecture: CpuArchitecture?
+      cpuArchitecture: CpuArchitecture?,
     ): String = buildString {
       append(version)
       append('-')

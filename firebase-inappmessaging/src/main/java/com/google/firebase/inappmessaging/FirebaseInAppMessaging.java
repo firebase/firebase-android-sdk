@@ -82,13 +82,22 @@ public class FirebaseInAppMessaging {
     this.developerListenerManager = developerListenerManager;
     this.lightWeightExecutor = lightWeightExecutor;
 
-    firebaseInstallations
-        .getId()
-        .addOnSuccessListener(
-            lightWeightExecutor,
-            id -> {
-              Logging.logi("Starting InAppMessaging runtime with Installation ID " + id);
-            });
+    // Requesting the installation ID creates and registers one if there isn't one, so only request
+    // it when automatic data collection is enabled.
+    if (dataCollectionHelper.isAutomaticDataCollectionEnabled()) {
+      firebaseInstallations
+          .getId()
+          .addOnSuccessListener(
+              lightWeightExecutor,
+              id -> {
+                Logging.logi("Starting InAppMessaging runtime with Installation ID " + id);
+              });
+    } else {
+      Logging.logi(
+          "Starting InAppMessaging runtime with automatic data collection disabled. In-App"
+              + " Messaging won't fetch messages or use the Firebase installation ID until data"
+              + " collection is enabled.");
+    }
 
     // Log stream errors instead of letting RxJava crash the app with
     // OnErrorNotImplementedException.
@@ -121,59 +130,67 @@ public class FirebaseInAppMessaging {
   /**
    * Enables, disables, or clears automatic data collection for Firebase In-App Messaging.
    *
-   * <p>When enabled, generates a registration token on app startup if there is no valid one and
-   * generates a new token when it is deleted (which prevents {@link
-   * FirebaseInstallationsApi#delete} from stopping the periodic sending of data). This setting is
-   * persisted across app restarts and overrides the setting specified in your manifest.
+   * <p>When enabled, In-App Messaging fetches messages from the Firebase backend and logs message
+   * events, such as impressions and clicks. It uses the Firebase installation ID to do so, and
+   * creates a new one if the current one is deleted with {@link FirebaseInstallationsApi#delete()}.
    *
-   * <p>When null, the enablement of the auto-initialization depends on the manifest and then on the
-   * global enablement setting in this order. If none of these settings are present then it is
-   * enabled by default.
+   * <p>When disabled, In-App Messaging doesn't fetch messages, doesn't log message events, and
+   * doesn't create or request a Firebase installation ID. Messages fetched before data collection
+   * was disabled are cached and can still be displayed until the cache expires.
    *
-   * <p>If you need to change the default, (for example, because you want to prompt the user before
-   * generates/refreshes a registration token on app startup), add the following to your
-   * application’s manifest:
+   * <p>This setting is persisted across app restarts and overrides the setting specified in your
+   * manifest. When null, the setting is cleared, so automatic data collection depends on the
+   * manifest setting and then on {@link FirebaseApp#setDataCollectionDefaultEnabled(Boolean)}, in
+   * that order. If neither is set, automatic data collection is enabled.
+   *
+   * <p>To disable automatic data collection by default, for example to ask users for consent first,
+   * add the following to your application's manifest:
    *
    * <pre>{@code
-   * <meta-data android:name="firebase_inapp_messaging_auto_init_enabled" android:value="false" />
+   * <meta-data
+   *     android:name="firebase_inapp_messaging_auto_data_collection_enabled"
+   *     android:value="false" />
    * }</pre>
    *
-   * <p>Note, this will require you to manually initialize Firebase In-App Messaging, via:
+   * <p>Then enable it, for example after a user opts in, with:
    *
    * <pre>{@code FirebaseInAppMessaging.getInstance().setAutomaticDataCollectionEnabled(true)}</pre>
    *
-   * <p>Manual initialization will also be required in order to clear these settings and fall back
-   * on other settings, via:
-   *
-   * <pre>{@code FirebaseInAppMessaging.getInstance().setAutomaticDataCollectionEnabled(null)}</pre>
-   *
-   * @param isAutomaticCollectionEnabled Whether isEnabled
+   * @param isAutomaticCollectionEnabled whether to enable automatic data collection, or null to
+   *     clear the setting
    */
   public void setAutomaticDataCollectionEnabled(@Nullable Boolean isAutomaticCollectionEnabled) {
     dataCollectionHelper.setAutomaticDataCollectionEnabled(isAutomaticCollectionEnabled);
   }
 
   /**
-   * Enables, disables, or clears automatic data collection for Firebase In-App Messaging.
+   * Enables or disables automatic data collection for Firebase In-App Messaging.
    *
-   * <p>When enabled, generates a registration token on app startup if there is no valid one and
-   * generates a new token when it is deleted (which prevents {@link
-   * FirebaseInstallationsApi#delete} from stopping the periodic sending of data). This setting is
-   * persisted across app restarts and overrides the setting specified in your manifest.
+   * <p>When enabled, In-App Messaging fetches messages from the Firebase backend and logs message
+   * events, such as impressions and clicks. It uses the Firebase installation ID to do so, and
+   * creates a new one if the current one is deleted with {@link FirebaseInstallationsApi#delete()}.
    *
-   * <p>By default, auto-initialization is enabled. If you need to change the default, (for example,
-   * because you want to prompt the user before generates/refreshes a registration token on app
-   * startup), add to your application’s manifest:
+   * <p>When disabled, In-App Messaging doesn't fetch messages, doesn't log message events, and
+   * doesn't create or request a Firebase installation ID. Messages fetched before data collection
+   * was disabled are cached and can still be displayed until the cache expires.
+   *
+   * <p>This setting is persisted across app restarts and overrides the setting specified in your
+   * manifest. To clear it, pass null to {@link #setAutomaticDataCollectionEnabled(Boolean)}.
+   *
+   * <p>Automatic data collection is enabled by default. To disable it by default, for example to
+   * ask users for consent first, add the following to your application's manifest:
    *
    * <pre>{@code
-   * <meta-data android:name="firebase_inapp_messaging_auto_init_enabled" android:value="false" />
+   * <meta-data
+   *     android:name="firebase_inapp_messaging_auto_data_collection_enabled"
+   *     android:value="false" />
    * }</pre>
    *
-   * <p>Note, this will require you to manually initialize Firebase In-App Messaging, via:
+   * <p>Then enable it, for example after a user opts in, with:
    *
    * <pre>{@code FirebaseInAppMessaging.getInstance().setAutomaticDataCollectionEnabled(true)}</pre>
    *
-   * @param isAutomaticCollectionEnabled Whether isEnabled
+   * @param isAutomaticCollectionEnabled whether to enable automatic data collection
    */
   public void setAutomaticDataCollectionEnabled(boolean isAutomaticCollectionEnabled) {
     dataCollectionHelper.setAutomaticDataCollectionEnabled(isAutomaticCollectionEnabled);

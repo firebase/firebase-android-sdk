@@ -32,9 +32,10 @@ public abstract class LiveModelFutures internal constructor() {
 
   /**
    * Start a [LiveSessionFutures] with the server for bidirectional streaming.
+   *
    * @return A [LiveSessionFutures] that you can use to stream messages to and from the server.
    * @throws [ServiceConnectionHandshakeFailedException] If the client was not able to establish a
-   * connection with the server.
+   *   connection with the server.
    */
   public abstract fun connect(): ListenableFuture<LiveSessionFutures>
 

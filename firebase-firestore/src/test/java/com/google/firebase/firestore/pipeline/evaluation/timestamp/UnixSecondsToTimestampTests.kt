@@ -36,7 +36,7 @@ internal class UnixSecondsToTimestampTests {
     for (testCase in MirroringTestCases.UNARY_MIRROR_TEST_CASES) {
       assertEvaluatesToNull(
         evaluate(unixSecondsToTimestamp(testCase.input)),
-        "unixSecondsToTimestamp(${'$'}{testCase.name})"
+        "unixSecondsToTimestamp(${'$'}{testCase.name})",
       )
     }
   }
@@ -69,7 +69,7 @@ internal class UnixSecondsToTimestampTests {
     assertEvaluatesTo(
       result,
       encodeValue(Timestamp(9876543210L, 0)),
-      "unixSecondsToTimestamp(9876543210L)"
+      "unixSecondsToTimestamp(9876543210L)",
     )
   }
 
@@ -91,7 +91,7 @@ internal class UnixSecondsToTimestampTests {
     assertEvaluatesTo(
       boundaryResult,
       encodeValue(Timestamp(minSeconds, 0)),
-      "unixSecondsToTimestamp(minSeconds)"
+      "unixSecondsToTimestamp(minSeconds)",
     )
 
     // Test value just below the boundary (minSeconds - 1)
@@ -112,7 +112,7 @@ internal class UnixSecondsToTimestampTests {
     assertEvaluatesTo(
       boundaryResult,
       encodeValue(Timestamp(maxSeconds, 0)),
-      "unixSecondsToTimestamp(maxSeconds)"
+      "unixSecondsToTimestamp(maxSeconds)",
     )
 
     // Test value just above the boundary (maxSeconds + 1)

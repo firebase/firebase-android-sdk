@@ -166,7 +166,7 @@ class QuerySubscriptionImplUnitTest {
     FirebaseAppUnitTestingRule(
       appNameKey = "vt9xvmbqja",
       applicationIdKey = "e9tnx2t8aa",
-      projectIdKey = "snbchrkbz8"
+      projectIdKey = "snbchrkbz8",
     )
 
   private val rs: RandomSource by randomSeedTestRule.rs
@@ -276,10 +276,9 @@ class QuerySubscriptionImplUnitTest {
 
       turbineScope {
         val serverCollector = server.events.testIn(backgroundScope, name = "serverCollector")
-        val clientCollectors =
-          subscriptions.mapIndexed { index, subscription ->
-            subscription.flow.testIn(backgroundScope, name = "clientCollector$index")
-          }
+        val clientCollectors = subscriptions.mapIndexed { index, subscription ->
+          subscription.flow.testIn(backgroundScope, name = "clientCollector$index")
+        }
 
         val connection: ConnectRpcStarted = serverCollector.awaitUntilItemIsInstance()
         serverCollector.awaitUntilInitStreamRequest()
@@ -317,19 +316,17 @@ class QuerySubscriptionImplUnitTest {
         val responseObserver = serverCollector.awaitConnectRpcStarted().responseObserver
         val subscribeRequest = serverCollector.awaitUntilSubscribeStreamRequest()
         val testData = testDataArb().let { arb -> List(requestIds.size) { arb.sample() } }
-        val respondJob =
-          backgroundScope.launch {
-            val requestId = subscribeRequest.streamRequest.requestId
-            val testDataIterator = testData.iterator()
-            while (true) {
-              responseObserver.onNext(requestId, testDataIterator.next())
-              val resumeRequest = serverCollector.awaitUntilResumeStreamRequest()
-              resumeRequest.connectionId shouldBe subscribeRequest.connectionId
-              resumeRequest.streamRequest.requestId shouldBe
-                subscribeRequest.streamRequest.requestId
-              resumeRequest.streamRequest.requestKindCase shouldBe RequestKindCase.RESUME
-            }
+        val respondJob = backgroundScope.launch {
+          val requestId = subscribeRequest.streamRequest.requestId
+          val testDataIterator = testData.iterator()
+          while (true) {
+            responseObserver.onNext(requestId, testDataIterator.next())
+            val resumeRequest = serverCollector.awaitUntilResumeStreamRequest()
+            resumeRequest.connectionId shouldBe subscribeRequest.connectionId
+            resumeRequest.streamRequest.requestId shouldBe subscribeRequest.streamRequest.requestId
+            resumeRequest.streamRequest.requestKindCase shouldBe RequestKindCase.RESUME
           }
+        }
 
         subscribeRequest.streamRequest.requestId shouldBeIn requestIds
         subscribeRequest.streamRequest.requestKindCase shouldBe RequestKindCase.SUBSCRIBE
@@ -357,10 +354,9 @@ class QuerySubscriptionImplUnitTest {
       distinctOperationNameVariablesPairWithRepeatedComponentsArb().sampleList(10)
     val server = runningInProcessDataConnectServer()
     runWithDataConnect(server) { dataConnect ->
-      val subscriptions =
-        subscriptionParameters.map {
-          querySubscription(dataConnect, it.operationName, it.variables)
-        }
+      val subscriptions = subscriptionParameters.map {
+        querySubscription(dataConnect, it.operationName, it.variables)
+      }
 
       turbineScope {
         val serverCollector = server.events.testIn(backgroundScope, name = "serverCollector")
@@ -461,22 +457,20 @@ class QuerySubscriptionImplUnitTest {
 
       turbineScope {
         val serverCollector = server.events.testIn(backgroundScope, name = "serverCollector")
-        val clientCollectors =
-          subscriptions.mapIndexed { index, subscription ->
-            subscription.flow.testIn(backgroundScope, name = "clientCollector$index")
-          }
+        val clientCollectors = subscriptions.mapIndexed { index, subscription ->
+          subscription.flow.testIn(backgroundScope, name = "clientCollector$index")
+        }
 
-        val respondJob =
-          backgroundScope.launch {
-            val responseObserver = serverCollector.awaitConnectRpcStarted().responseObserver
-            val testDataIterator = testData.iterator()
-            while (true) {
-              val streamRequest = serverCollector.awaitUntilStreamRequest().streamRequest
-              if (streamRequest.hasSubscribe() || streamRequest.hasResume()) {
-                responseObserver.onNext(streamRequest.requestId, testDataIterator.next())
-              }
+        val respondJob = backgroundScope.launch {
+          val responseObserver = serverCollector.awaitConnectRpcStarted().responseObserver
+          val testDataIterator = testData.iterator()
+          while (true) {
+            val streamRequest = serverCollector.awaitUntilStreamRequest().streamRequest
+            if (streamRequest.hasSubscribe() || streamRequest.hasResume()) {
+              responseObserver.onNext(streamRequest.requestId, testDataIterator.next())
             }
           }
+        }
         clientCollectors.forEach { clientCollector -> clientCollector.awaitItem() }
         respondJob.cancelAndJoin()
 
@@ -658,7 +652,7 @@ class QuerySubscriptionImplUnitTest {
 
       runWithDataConnect(
         serverLocalBindPort = server.port,
-        deferredAuthProvider = ImmediateDeferred(authProvider)
+        deferredAuthProvider = ImmediateDeferred(authProvider),
       ) { dataConnect ->
         dataConnect.awaitAuthReady()
 
@@ -709,7 +703,7 @@ class QuerySubscriptionImplUnitTest {
 
         runWithDataConnect(
           serverLocalBindPort = server.port,
-          deferredAuthProvider = ImmediateDeferred(authProvider)
+          deferredAuthProvider = ImmediateDeferred(authProvider),
         ) { dataConnect ->
           dataConnect.awaitAuthReady()
 
@@ -778,7 +772,7 @@ class QuerySubscriptionImplUnitTest {
 
         runWithDataConnect(
           serverLocalBindPort = server.port,
-          deferredAuthProvider = ImmediateDeferred(authProvider)
+          deferredAuthProvider = ImmediateDeferred(authProvider),
         ) { dataConnect ->
           dataConnect.awaitAuthReady()
 
@@ -851,7 +845,7 @@ class QuerySubscriptionImplUnitTest {
 
   private fun testAuthHeaderOmittedOnInitialConnection(
     awaitAuthReady: Boolean,
-    deferredAuthProvider: com.google.firebase.inject.Deferred<InternalAuthProvider>
+    deferredAuthProvider: com.google.firebase.inject.Deferred<InternalAuthProvider>,
   ) = runTest {
     val server = runningInProcessDataConnectServer()
     checkAll(
@@ -1070,7 +1064,7 @@ class QuerySubscriptionImplUnitTest {
 
   private fun testAuthHeaderOmittedOnReconnection(
     awaitAuthReady: Boolean,
-    deferredAuthProvider: com.google.firebase.inject.Deferred<InternalAuthProvider>
+    deferredAuthProvider: com.google.firebase.inject.Deferred<InternalAuthProvider>,
   ) = runTest {
     val server = runningInProcessDataConnectServer()
     checkAll(
@@ -1366,7 +1360,7 @@ class QuerySubscriptionImplUnitTest {
     awaitReady: suspend FirebaseDataConnectImpl.() -> Unit,
     headerKey: Metadata.Key<String>,
     tokens: List<String>,
-    getTokenCalls: () -> List<GetTokenCall>
+    getTokenCalls: () -> List<GetTokenCall>,
   ) {
     val server = runningInProcessDataConnectServer()
     val (token1, token2) = tokens
@@ -1403,7 +1397,7 @@ class QuerySubscriptionImplUnitTest {
         getTokenCalls()
           .shouldContainExactly(
             GetTokenCall(forceRefresh = false),
-            GetTokenCall(forceRefresh = true)
+            GetTokenCall(forceRefresh = true),
           )
 
         clientCollector.cancelAndIgnoreRemainingEvents()
@@ -1419,7 +1413,7 @@ class QuerySubscriptionImplUnitTest {
     awaitReady: suspend FirebaseDataConnectImpl.() -> Unit,
     headerKey: Metadata.Key<String>,
     token: String?,
-    getTokenCalls: (() -> List<GetTokenCall>)?
+    getTokenCalls: (() -> List<GetTokenCall>)?,
   ) {
     val server = runningInProcessDataConnectServer()
 
@@ -1458,7 +1452,7 @@ class QuerySubscriptionImplUnitTest {
           getTokenCalls()
             .shouldContainExactly(
               GetTokenCall(forceRefresh = false),
-              GetTokenCall(forceRefresh = true)
+              GetTokenCall(forceRefresh = true),
             )
         }
 
@@ -1683,7 +1677,7 @@ class QuerySubscriptionImplUnitTest {
               delayMillis = lastBackoffWaitTime / 3,
               emit = networkConnectivityRestoredFlow::emit,
               serverCollector,
-              firstBackoffWaitTime = backoffValues[0]
+              firstBackoffWaitTime = backoffValues[0],
             )
           )
 
@@ -1849,7 +1843,7 @@ class QuerySubscriptionImplUnitTest {
             Arb.dataConnect.authToken().distinct().let { arb -> List(5) { arb.sample() } }
           val authProvider = LoggedInMultiTokenInternalAuthProvider(tokens.toList(), authUid)
           ImmediateDeferred(authProvider)
-        }
+        },
     ) { dataConnect ->
       val subscription = querySubscription(dataConnect)
 
@@ -1910,7 +1904,7 @@ class QuerySubscriptionImplUnitTest {
 
       runWithDataConnect(
         serverLocalBindPort = server.port,
-        deferredAuthProvider = ImmediateDeferred(authProvider)
+        deferredAuthProvider = ImmediateDeferred(authProvider),
       ) { dataConnect ->
         dataConnect.awaitAuthReady()
 
@@ -1957,7 +1951,7 @@ class QuerySubscriptionImplUnitTest {
 
       runWithDataConnect(
         serverLocalBindPort = server.port,
-        deferredAuthProvider = ImmediateDeferred(authProvider)
+        deferredAuthProvider = ImmediateDeferred(authProvider),
       ) { dataConnect ->
         dataConnect.awaitAuthReady()
 
@@ -1974,8 +1968,9 @@ class QuerySubscriptionImplUnitTest {
             // Close the connection from the server to force a reconnection attempt
             responseSender.onCompleted()
 
-            val authUpdateRequest =
-              serverCollector.awaitUntilStreamRequest { it.requestId.startsWith("auth") }
+            val authUpdateRequest = serverCollector.awaitUntilStreamRequest {
+              it.requestId.startsWith("auth")
+            }
             authUpdateRequest.streamRequest.asClue {
               it.headersMap["x-firebase-auth-token"] shouldBe authToken2
             }
@@ -2009,7 +2004,7 @@ class QuerySubscriptionImplUnitTest {
 
       runWithDataConnect(
         serverLocalBindPort = server.port,
-        deferredAuthProvider = ImmediateDeferred(authProvider)
+        deferredAuthProvider = ImmediateDeferred(authProvider),
       ) { dataConnect ->
         dataConnect.awaitAuthReady()
 
@@ -2120,7 +2115,7 @@ class QuerySubscriptionImplUnitTest {
   @OptIn(ExperimentalCoroutinesApi::class)
   private fun testConnectionGracePeriod(
     delayMillisArb: Arb<Long>,
-    block: suspend TurbineContext.(TestConnectionGracePeriodContext) -> Unit
+    block: suspend TurbineContext.(TestConnectionGracePeriodContext) -> Unit,
   ) = runTest {
     val server = runningInProcessDataConnectServer()
     checkAll(propTestConfig, delayMillisArb, Arb.dataConnect.operationName(), testVariablesArb()) {
@@ -2315,7 +2310,7 @@ suspend fun ReceiveTurbine<InProcessDataConnectGrpcStreamingServer.Event>
 
 private fun StreamRequest.shouldBeSubscribeRequestFor(
   queryRef: QueryRef<TestData, TestVariables>,
-  expectedRequestId: String
+  expectedRequestId: String,
 ): Unit =
   withClue("StreamRequest=${print().value}") {
     withClue("requestId") { requestId shouldBe expectedRequestId }
@@ -2382,16 +2377,19 @@ private fun <T> List<T>.secondLast(): T = get(size - 2)
 
 private object ZeroJitterRandom : Random() {
   override fun nextBits(bitCount: Int): Int = 0
+
   override fun nextDouble(): Double = 0.5
 }
 
 private object MinJitterRandom : Random() {
   override fun nextBits(bitCount: Int): Int = 0
+
   override fun nextDouble(): Double = 0.0
 }
 
 private object MaxJitterRandom : Random() {
   override fun nextBits(bitCount: Int): Int = 0
+
   override fun nextDouble(): Double = 1.0
 }
 

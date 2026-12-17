@@ -35,8 +35,9 @@ class MinTests {
   private data class VariadicValueTestCase(
     val inputs: List<Expression>,
     val expected: Expression,
-    val description: String = ""
+    val description: String = "",
   )
+
   private data class EqualValues(val left: Expression, val right: Expression)
 
   private val generalCases =
@@ -53,11 +54,11 @@ class MinTests {
       VariadicValueTestCase(listOf(array(2, 3), constant("foo")), constant("foo")),
       VariadicValueTestCase(
         listOf(Expression.map(mapOf<String, Any>()), array(listOf<Any>())),
-        array(listOf<Any>())
+        array(listOf<Any>()),
       ),
       VariadicValueTestCase(
         listOf(array(listOf<Any>()), Expression.map(mapOf<String, Any>())),
-        array(listOf<Any>())
+        array(listOf<Any>()),
       ),
 
       // Testing numeric comparisons are equal across types.
@@ -68,11 +69,11 @@ class MinTests {
       VariadicValueTestCase(listOf(constant(2.5), constant(2.6)), constant(2.5)),
       VariadicValueTestCase(
         listOf(constant(Double.NEGATIVE_INFINITY), constant(Long.MIN_VALUE)),
-        constant(Double.NEGATIVE_INFINITY)
+        constant(Double.NEGATIVE_INFINITY),
       ),
       VariadicValueTestCase(
         listOf(constant(Double.POSITIVE_INFINITY), constant(Long.MAX_VALUE)),
-        constant(Long.MAX_VALUE)
+        constant(Long.MAX_VALUE),
       ),
 
       // Testing comparisons within the same type.
@@ -90,7 +91,7 @@ class MinTests {
       VariadicValueTestCase(listOf(array(listOf(2)), array(listOf(1))), array(listOf(1))),
       VariadicValueTestCase(
         listOf(array(listOf(2)), array(listOf(1, 1, 2, 3, 4))),
-        array(listOf(1, 1, 2, 3, 4))
+        array(listOf(1, 1, 2, 3, 4)),
       ),
       VariadicValueTestCase(listOf(array(listOf(2, 3)), array(listOf(2, 2))), array(listOf(2, 2))),
       VariadicValueTestCase(listOf(array(listOf(2)), array(listOf(2, -10))), array(listOf(2))),
@@ -99,39 +100,39 @@ class MinTests {
       // size as a tie-breaker.
       VariadicValueTestCase(
         listOf(Expression.map(mapOf("b" to 1)), Expression.map(mapOf("a" to 10))),
-        Expression.map(mapOf("a" to 10))
+        Expression.map(mapOf("a" to 10)),
       ),
       VariadicValueTestCase(
         listOf(Expression.map(mapOf("b" to 1)), Expression.map(mapOf("b" to 0))),
-        Expression.map(mapOf("b" to 0))
+        Expression.map(mapOf("b" to 0)),
       ),
       VariadicValueTestCase(
         listOf(
           Expression.map(mapOf("b" to 1, "c" to 2)),
-          Expression.map(mapOf("a" to 3, "b" to 5))
+          Expression.map(mapOf("a" to 3, "b" to 5)),
         ),
-        Expression.map(mapOf("a" to 3, "b" to 5))
+        Expression.map(mapOf("a" to 3, "b" to 5)),
       ),
       VariadicValueTestCase(
         listOf(
           Expression.map(mapOf("b" to 1, "a" to 1)),
-          Expression.map(mapOf("a" to 3, "b" to 0))
+          Expression.map(mapOf("a" to 3, "b" to 0)),
         ),
-        Expression.map(mapOf("b" to 1, "a" to 1))
+        Expression.map(mapOf("b" to 1, "a" to 1)),
       ),
       VariadicValueTestCase(
         listOf(Expression.map(mapOf("b" to 1, "a" to 2)), Expression.map(mapOf("b" to 1))),
-        Expression.map(mapOf("b" to 1, "a" to 2))
+        Expression.map(mapOf("b" to 1, "a" to 2)),
       ),
       VariadicValueTestCase(
         listOf(Expression.map(mapOf("b" to 1, "c" to 2)), Expression.map(mapOf("b" to 1))),
-        Expression.map(mapOf("b" to 1))
+        Expression.map(mapOf("b" to 1)),
       ),
 
       // Testing across different value types
       VariadicValueTestCase(
         listOf(array(listOf(2, 3)), constant(2), Expression.map(mapOf("2" to 2, "3" to 3))),
-        constant(2)
+        constant(2),
       ),
       VariadicValueTestCase(listOf(constant("a"), constant("b"), constant("c")), constant("a")),
       VariadicValueTestCase(listOf(constant(1L), constant("1"), constant(0L)), constant(0L)),
@@ -140,7 +141,7 @@ class MinTests {
       VariadicValueTestCase(listOf(nullValue(), constant(1L)), constant(1L)),
       VariadicValueTestCase(listOf(nullValue(), constant(1L)), constant(1L)), // for UNSET
       VariadicValueTestCase(listOf(nullValue(), constant(12)), constant(12)),
-      VariadicValueTestCase(listOf(nullValue(), constant(12)), constant(12))
+      VariadicValueTestCase(listOf(nullValue(), constant(12)), constant(12)),
     )
 
   private val equalCases =
@@ -155,16 +156,16 @@ class MinTests {
       EqualValues(constant(Double.NaN), constant(Double.NaN)), // Decimal128.NAN
       EqualValues(
         constant(Double.NEGATIVE_INFINITY),
-        constant(Double.NEGATIVE_INFINITY)
+        constant(Double.NEGATIVE_INFINITY),
       ), // Decimal128.NEGATIVE_INFINITY
       EqualValues(
         constant(Double.POSITIVE_INFINITY),
-        constant(Double.POSITIVE_INFINITY)
+        constant(Double.POSITIVE_INFINITY),
       ), // Decimal128.POSITIVE_INFINITY
       EqualValues(constant(-0.0), constant(-0.0)), // Decimal128.NEGATIVE_ZERO
       EqualValues(constant(0.0), constant(0.0)), // Decimal128.POSITIVE_ZERO
       EqualValues(array(listOf(2)), array(listOf(2.0))),
-      EqualValues(Expression.map(mapOf("a" to 2)), Expression.map(mapOf("a" to 2.0)))
+      EqualValues(Expression.map(mapOf("a" to 2)), Expression.map(mapOf("a" to 2.0))),
     )
 
   @Test
@@ -174,7 +175,7 @@ class MinTests {
       assertEvaluatesTo(
         evaluate(expr, emptyDoc),
         evaluate(expected, emptyDoc),
-        "Min(${inputs.joinToString()}) should be $expected. $description"
+        "Min(${inputs.joinToString()}) should be $expected. $description",
       )
     }
   }
@@ -187,12 +188,12 @@ class MinTests {
       assertEvaluatesTo(
         evaluate(logicalMinimum(left, right), emptyDoc),
         evaluate(left, emptyDoc),
-        "Min(${left}, ${right}) should be ${left}"
+        "Min(${left}, ${right}) should be ${left}",
       )
       assertEvaluatesTo(
         evaluate(logicalMinimum(right, left), emptyDoc),
         evaluate(right, emptyDoc),
-        "Min(${right}, ${left}) should be ${right}"
+        "Min(${right}, ${left}) should be ${right}",
       )
     }
   }
@@ -206,7 +207,7 @@ class MinTests {
   fun `error value isError`() {
     assertEvaluatesToError(
       evaluate(logicalMinimum(error("error-1"), constant(1L)), emptyDoc),
-      "minimum(error, 1)"
+      "minimum(error, 1)",
     )
   }
 
@@ -214,7 +215,7 @@ class MinTests {
   fun `value error isError`() {
     assertEvaluatesToError(
       evaluate(logicalMinimum(constant(1L), error("error-2")), emptyDoc),
-      "minimum(1, error)"
+      "minimum(1, error)",
     )
   }
 
@@ -222,7 +223,7 @@ class MinTests {
   fun `error error isError`() {
     assertEvaluatesToError(
       evaluate(logicalMinimum(error("error-1"), error("error-2")), emptyDoc),
-      "minimum(error, error)"
+      "minimum(error, error)",
     )
   }
 }

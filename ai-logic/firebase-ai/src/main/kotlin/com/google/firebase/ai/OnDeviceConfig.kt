@@ -24,15 +24,15 @@ import com.google.firebase.ai.type.PublicPreviewAPI
  *
  * @property mode The [InferenceMode] to use for the model.
  * @property maxOutputTokens The maximum number of tokens to generate in the response. See
- * [GenerationConfig] for more detail.
+ *   [GenerationConfig] for more detail.
  * @property temperature A parameter controlling the degree of randomness in token selection. See
- * [GenerationConfig] for more detail.
+ *   [GenerationConfig] for more detail.
  * @property topK The `topK` parameter changes how the model selects tokens for output. See
- * [GenerationConfig] for more detail.
+ *   [GenerationConfig] for more detail.
  * @property seed The seed to use for generation to ensure reproducibility. See [GenerationConfig]
- * for more detail.
+ *   for more detail.
  * @property candidateCount The number of generated responses to return. See [GenerationConfig] for
- * more detail. By default it's set to `1`.
+ *   more detail. By default it's set to `1`.
  * @property modelOption Configuration for the on-device model selection and performance.
  * @property enableThinking Whether to enable thinking mode for the on-device model.
  */
@@ -47,7 +47,7 @@ constructor(
   public val seed: Int? = null,
   public val candidateCount: Int = 1,
   public val modelOption: OnDeviceModelOption? = null,
-  public val enableThinking: Boolean? = null
+  public val enableThinking: Boolean? = null,
 ) {
 
   public companion object {
@@ -126,21 +126,21 @@ internal fun OnDeviceModelOption.toInterop():
       com.google.firebase.ai.ondevice.interop.GenerationConfig(
         com.google.firebase.ai.ondevice.interop.ModelConfig(
           com.google.firebase.ai.ondevice.interop.ModelReleaseStage.STABLE,
-          com.google.firebase.ai.ondevice.interop.ModelPreference.FULL
+          com.google.firebase.ai.ondevice.interop.ModelPreference.FULL,
         )
       )
     OnDeviceModelOption.PREVIEW ->
       com.google.firebase.ai.ondevice.interop.GenerationConfig(
         com.google.firebase.ai.ondevice.interop.ModelConfig(
           com.google.firebase.ai.ondevice.interop.ModelReleaseStage.PREVIEW,
-          com.google.firebase.ai.ondevice.interop.ModelPreference.FULL
+          com.google.firebase.ai.ondevice.interop.ModelPreference.FULL,
         )
       )
     OnDeviceModelOption.PREVIEW_FAST ->
       com.google.firebase.ai.ondevice.interop.GenerationConfig(
         com.google.firebase.ai.ondevice.interop.ModelConfig(
           com.google.firebase.ai.ondevice.interop.ModelReleaseStage.PREVIEW,
-          com.google.firebase.ai.ondevice.interop.ModelPreference.FAST
+          com.google.firebase.ai.ondevice.interop.ModelPreference.FAST,
         )
       )
     else -> throw IllegalArgumentException("Unknown option")
@@ -192,6 +192,7 @@ public abstract class DownloadStatus internal constructor() {
     DownloadStatus() {
     override fun equals(other: Any?): Boolean =
       other is DownloadStarted && bytesToDownload == other.bytesToDownload
+
     override fun hashCode(): Int = bytesToDownload.hashCode()
   }
 
@@ -200,6 +201,7 @@ public abstract class DownloadStatus internal constructor() {
     DownloadStatus() {
     override fun equals(other: Any?): Boolean =
       other is DownloadInProgress && totalBytesDownloaded == other.totalBytesDownloaded
+
     override fun hashCode(): Int = totalBytesDownloaded.hashCode()
   }
 
@@ -208,6 +210,7 @@ public abstract class DownloadStatus internal constructor() {
     DownloadStatus() {
     override fun equals(other: Any?): Boolean =
       other is DownloadFailed && exception == other.exception
+
     override fun hashCode(): Int = exception.hashCode()
   }
 

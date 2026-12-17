@@ -41,7 +41,7 @@ class TesterManagementOptionsTest {
         projectNumber = 123L,
         credentialsRetriever = mockCredentialsRetriever,
         emailsValue = "1@e.mail,2@e.mail",
-        serviceCredentialsFile = MOCK_CREDENTIALS_JSON_PATH
+        serviceCredentialsFile = MOCK_CREDENTIALS_JSON_PATH,
       )
 
     assertEquals(options.projectNumber, 123L)
@@ -59,7 +59,7 @@ class TesterManagementOptionsTest {
         credentialsRetriever = mockCredentialsRetriever,
         emailsValue = "list1@e.mail,list2@e.mail",
         emailsFile = "src/test/fixtures/emails.txt",
-        serviceCredentialsFile = MOCK_CREDENTIALS_JSON_PATH
+        serviceCredentialsFile = MOCK_CREDENTIALS_JSON_PATH,
       )
 
     assertEquals(options.emails, ImmutableList.of("list1@e.mail", "list2@e.mail"))
@@ -74,7 +74,7 @@ class TesterManagementOptionsTest {
         projectNumber = 123L,
         credentialsRetriever = mockCredentialsRetriever,
         emailsFile = "src/test/fixtures/emails.txt",
-        serviceCredentialsFile = MOCK_CREDENTIALS_JSON_PATH
+        serviceCredentialsFile = MOCK_CREDENTIALS_JSON_PATH,
       )
 
     // Emails from the fixture emails.txt
@@ -90,7 +90,7 @@ class TesterManagementOptionsTest {
         TesterManagementOptions(
           projectNumber = 123L,
           credentialsRetriever = mockCredentialsRetriever,
-          serviceCredentialsFile = MOCK_CREDENTIALS_JSON_PATH
+          serviceCredentialsFile = MOCK_CREDENTIALS_JSON_PATH,
         )
       }
 
@@ -107,7 +107,7 @@ class TesterManagementOptionsTest {
           projectNumber = 123L,
           credentialsRetriever = mockCredentialsRetriever,
           emailsValue = "",
-          serviceCredentialsFile = MOCK_CREDENTIALS_JSON_PATH
+          serviceCredentialsFile = MOCK_CREDENTIALS_JSON_PATH,
         )
       }
 
@@ -124,7 +124,7 @@ class TesterManagementOptionsTest {
           projectNumber = -1,
           credentialsRetriever = mockCredentialsRetriever,
           emailsValue = "1@e.mail,2@e.mail",
-          serviceCredentialsFile = MOCK_CREDENTIALS_JSON_PATH
+          serviceCredentialsFile = MOCK_CREDENTIALS_JSON_PATH,
         )
       }
 

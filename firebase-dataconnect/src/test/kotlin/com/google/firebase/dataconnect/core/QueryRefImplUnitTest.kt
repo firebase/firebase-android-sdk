@@ -70,8 +70,11 @@ import org.junit.Test
 class QueryRefImplUnitTest {
 
   private interface TestData
+
   private interface TestVariables
+
   private interface TestData2
+
   private interface TestVariables2
 
   @Test
@@ -108,7 +111,7 @@ class QueryRefImplUnitTest {
         dataConnectWithQueryResult(
           Result.success(SourcedData(dataSource, sqliteSequenceNumber, data)),
           querySlot,
-          fetchPolicySlot
+          fetchPolicySlot,
         )
       val queryRefImpl = Arb.dataConnect.queryRefImpl(dataConnect).next()
 
@@ -139,7 +142,7 @@ class QueryRefImplUnitTest {
         dataConnectWithQueryResult(
           Result.success(SourcedData(dataSource, sqliteSequenceNumber, data)),
           querySlot,
-          fetchPolicySlot
+          fetchPolicySlot,
         )
       val queryRefImpl = Arb.dataConnect.queryRefImpl(dataConnect).next()
 
@@ -233,7 +236,7 @@ class QueryRefImplUnitTest {
     checkAll(
       propTestConfig,
       Arb.dataConnect.queryRefImpl(),
-      Arb.mock<FirebaseDataConnectInternal>()
+      Arb.mock<FirebaseDataConnectInternal>(),
     ) { queryRefImpl1, newDataConnect ->
       assume(queryRefImpl1.dataConnect.hashCode() != newDataConnect.hashCode())
       val queryRefImpl2 = queryRefImpl1.withDataConnect(newDataConnect)
@@ -268,7 +271,7 @@ class QueryRefImplUnitTest {
     checkAll(
       propTestConfig,
       Arb.dataConnect.queryRefImpl(),
-      Arb.mock<DeserializationStrategy<TestData>>()
+      Arb.mock<DeserializationStrategy<TestData>>(),
     ) { queryRefImpl1, newDataDeserializer ->
       assume(queryRefImpl1.dataDeserializer.hashCode() != newDataDeserializer.hashCode())
       val queryRefImpl2 = queryRefImpl1.copy(dataDeserializer = newDataDeserializer)
@@ -281,7 +284,7 @@ class QueryRefImplUnitTest {
     checkAll(
       propTestConfig,
       Arb.dataConnect.queryRefImpl(),
-      Arb.mock<SerializationStrategy<TestVariables>>()
+      Arb.mock<SerializationStrategy<TestVariables>>(),
     ) { queryRefImpl1, newVariablesSerializer ->
       assume(queryRefImpl1.variablesSerializer.hashCode() != newVariablesSerializer.hashCode())
       val queryRefImpl2 = queryRefImpl1.copy(variablesSerializer = newVariablesSerializer)
@@ -296,7 +299,7 @@ class QueryRefImplUnitTest {
     checkAll(
       propTestConfig.copy(maxDiscardPercentage = 70),
       Arb.dataConnect.queryRefImpl(),
-      Arb.enum<CallerSdkType>()
+      Arb.enum<CallerSdkType>(),
     ) { queryRefImpl1, newCallerSdkType ->
       assume(queryRefImpl1.callerSdkType.hashCode() != newCallerSdkType.hashCode())
       val queryRefImpl2 = queryRefImpl1.copy(callerSdkType = newCallerSdkType)
@@ -359,7 +362,7 @@ class QueryRefImplUnitTest {
         Arb.string(),
         Arb.int(),
         Arb.dataConnect.operationRefImpl<Nothing, TestVariables>(),
-        Arb.dataConnect.mutationRefImpl<Nothing, TestVariables>()
+        Arb.dataConnect.mutationRefImpl<Nothing, TestVariables>(),
       )
     checkAll(propTestConfig, Arb.dataConnect.queryRefImpl(), othersArb) { queryRefImpl, other ->
       queryRefImpl.equals(other) shouldBe false
@@ -371,7 +374,7 @@ class QueryRefImplUnitTest {
     checkAll(
       propTestConfig,
       Arb.dataConnect.queryRefImpl(),
-      Arb.mock<FirebaseDataConnectInternal>()
+      Arb.mock<FirebaseDataConnectInternal>(),
     ) { queryRefImpl1, newDataConnect ->
       assume(queryRefImpl1.dataConnect != newDataConnect)
       val queryRefImpl2 = queryRefImpl1.withDataConnect(newDataConnect)
@@ -406,7 +409,7 @@ class QueryRefImplUnitTest {
     checkAll(
       propTestConfig,
       Arb.dataConnect.queryRefImpl(),
-      Arb.mock<DeserializationStrategy<TestData>>()
+      Arb.mock<DeserializationStrategy<TestData>>(),
     ) { queryRefImpl1, newDataDeserializer ->
       assume(queryRefImpl1.dataDeserializer != newDataDeserializer)
       val queryRefImpl2 = queryRefImpl1.copy(dataDeserializer = newDataDeserializer)
@@ -419,7 +422,7 @@ class QueryRefImplUnitTest {
     checkAll(
       propTestConfig,
       Arb.dataConnect.queryRefImpl(),
-      Arb.mock<SerializationStrategy<TestVariables>>()
+      Arb.mock<SerializationStrategy<TestVariables>>(),
     ) { queryRefImpl1, newVariablesSerializer ->
       assume(queryRefImpl1.variablesSerializer != newVariablesSerializer)
       val queryRefImpl2 = queryRefImpl1.copy(variablesSerializer = newVariablesSerializer)
@@ -434,7 +437,7 @@ class QueryRefImplUnitTest {
     checkAll(
       propTestConfig.copy(maxDiscardPercentage = 70),
       Arb.dataConnect.queryRefImpl(),
-      Arb.enum<CallerSdkType>()
+      Arb.enum<CallerSdkType>(),
     ) { queryRefImpl1, newCallerSdkType ->
       assume(queryRefImpl1.callerSdkType != newCallerSdkType)
       val queryRefImpl2 = queryRefImpl1.copy(callerSdkType = newCallerSdkType)
@@ -521,7 +524,7 @@ class QueryRefImplUnitTest {
       checkAll(
         propTestConfig,
         Arb.dataConnect.queryRefImpl(),
-        Arb.dataConnect.operationRefConstructorArguments<TestData?, TestVariables>()
+        Arb.dataConnect.operationRefConstructorArguments<TestData?, TestVariables>(),
       ) { queryRefImpl1, newValues ->
         val queryRefImpl2 =
           queryRefImpl1.copy(
@@ -548,7 +551,7 @@ class QueryRefImplUnitTest {
         propTestConfig,
         Arb.dataConnect.queryRefImpl(),
         Arb.mock<TestVariables2>(),
-        Arb.mock<SerializationStrategy<TestVariables2>>()
+        Arb.mock<SerializationStrategy<TestVariables2>>(),
       ) { queryRefImpl1, newVariables, newVariablesSerializer ->
         val queryRefImpl2 =
           queryRefImpl1.withVariablesSerializer(
@@ -571,7 +574,7 @@ class QueryRefImplUnitTest {
         Arb.dataConnect.queryRefImpl(),
         Arb.mock<TestVariables2>(),
         Arb.mock<SerializationStrategy<TestVariables2>>(),
-        Arb.mock<SerializersModule>()
+        Arb.mock<SerializersModule>(),
       ) { queryRefImpl1, newVariables, newVariablesSerializer, newVariablesSerializersModule ->
         val queryRefImpl2 =
           queryRefImpl1.withVariablesSerializer(
@@ -594,7 +597,7 @@ class QueryRefImplUnitTest {
       checkAll(
         propTestConfig,
         Arb.dataConnect.queryRefImpl(),
-        Arb.mock<DeserializationStrategy<TestData2>>()
+        Arb.mock<DeserializationStrategy<TestData2>>(),
       ) { queryRefImpl1, newDataDeserializer ->
         val queryRefImpl2 =
           queryRefImpl1.withDataDeserializer(dataDeserializer = newDataDeserializer)
@@ -612,12 +615,12 @@ class QueryRefImplUnitTest {
         propTestConfig,
         Arb.dataConnect.queryRefImpl(),
         Arb.mock<DeserializationStrategy<TestData2>>(),
-        Arb.mock<SerializersModule>()
+        Arb.mock<SerializersModule>(),
       ) { queryRefImpl1, newDataDeserializer, newDataSerializersModule ->
         val queryRefImpl2 =
           queryRefImpl1.withDataDeserializer(
             dataDeserializer = newDataDeserializer,
-            dataSerializersModule = newDataSerializersModule
+            dataSerializersModule = newDataSerializersModule,
           )
 
         val expected =

@@ -51,24 +51,24 @@ import kotlinx.coroutines.withContext
  *
  * ### Key Behavioral Characteristics for Consumers:
  * * **Cold Flow**: The returned [Flow] is cold. No network connection is established, and no gRPC
- * call is initiated, until the flow collection actually starts.
+ *   call is initiated, until the flow collection actually starts.
  * * **Multiple Collections**: The flow can be collected multiple times, either sequentially or
- * concurrently. Each collection acts as a completely independent gRPC call with its own connection
- * and unique connection ID.
+ *   concurrently. Each collection acts as a completely independent gRPC call with its own
+ *   connection and unique connection ID.
  * * **Initialization & Request Channel**: As the very first action upon collection, the flow emits
- * an [Event.ConnectionInfo] containing a [SendChannel] (the `outgoingRequests` channel). Consumers
- * must use this channel to send request messages to the server.
+ *   an [Event.ConnectionInfo] containing a [SendChannel] (the `outgoingRequests` channel).
+ *   Consumers must use this channel to send request messages to the server.
  * * **Half-Closure**: Closing the `outgoingRequests` channel will half-close the gRPC call from the
- * client side, signaling to the server that no more requests will be sent. The client will continue
- * to receive responses from the server until the server closes its side of the stream.
+ *   client side, signaling to the server that no more requests will be sent. The client will
+ *   continue to receive responses from the server until the server closes its side of the stream.
  * * **Backpressure**: The flow employs gRPC backpressure mechanisms by requesting only one response
- * at a time from the server. If the collector is slow to process emissions, the server will be
- * throttled, preventing memory bloat from unbuffered incoming messages.
+ *   at a time from the server. If the collector is slow to process emissions, the server will be
+ *   throttled, preventing memory bloat from unbuffered incoming messages.
  * * **Cancellation & Teardown**:
  * * Cancelling the coroutine scope in which the flow is being collected will immediately cancel the
- * underlying gRPC call and gracefully shut down all internal worker coroutines.
+ *   underlying gRPC call and gracefully shut down all internal worker coroutines.
  * * If the server closes the call exceptionally, the flow will throw the corresponding exception to
- * the collector. If closed normally, the flow completes normally.
+ *   the collector. If closed normally, the flow completes normally.
  */
 internal object GrpcBidiFlow {
 
@@ -135,15 +135,21 @@ internal object GrpcBidiFlow {
       )
 
       fun sendingMessage(message: RequestT)
+
       fun sendingMessagesComplete()
+
       fun sendingMessagesFailed(exception: Throwable)
 
       fun receivingMessagesComplete()
+
       fun receivingMessagesFailed(exception: Throwable)
 
       fun onCallReady()
+
       fun onCallHeaders(headers: GrpcMetadata)
+
       fun onCallMessage(message: ResponseT)
+
       fun onCallClose(status: Status, trailers: GrpcMetadata, calculatedCause: Throwable?)
     }
   }
@@ -170,7 +176,7 @@ internal object GrpcBidiFlow {
    * @param headers The metadata headers to send with the initial request.
    * @param idStringGenerator Generator used to create unique connection identifiers.
    * @param initRequests Optional requests to send on the [SendChannel] that will be given to the
-   * downstream collector via the [Event.ConnectionInfo] event ahead of the downstream collector.
+   *   downstream collector via the [Event.ConnectionInfo] event ahead of the downstream collector.
    * @param listener Optional listener to receive lifecycle callbacks.
    * @return A cold flow of [Event]s.
    * @throws IllegalArgumentException if [method] is not a bidirectional streaming RPC.
@@ -306,7 +312,7 @@ internal object GrpcBidiFlow {
               collectionListener?.sendingMessagesFailed(exception)
               clientCall.cancel(
                 "Collection of requests for connectionId=$connectionId completed exceptionally",
-                exception
+                exception,
               )
             }
 
@@ -328,7 +334,7 @@ internal object GrpcBidiFlow {
           withContext(NonCancellable) {
             sendJob.cancel(
               "Collection of responses for connectionId=$connectionId completed exceptionally",
-              exception
+              exception,
             )
             sendJob.join()
           }
@@ -337,7 +343,7 @@ internal object GrpcBidiFlow {
           // sending to a dead call, which results in ugly exception messages
           clientCall.cancel(
             "Collection of responses for connectionId=$connectionId completed exceptionally",
-            exception
+            exception,
           )
         }
 
@@ -448,7 +454,7 @@ internal class LoggingGrpcBidiFlowListener<RequestT, ResponseT>(
  */
 @Suppress("unused")
 internal class PrintlnGrpcBidiFlowListener<RequestT, ResponseT>(
-  formatter: GrpcBidiFlowListenerMessageFormatter.Formatter<RequestT, ResponseT>? = null,
+  formatter: GrpcBidiFlowListenerMessageFormatter.Formatter<RequestT, ResponseT>? = null
 ) : GrpcBidiFlow.Listener<RequestT, ResponseT> {
 
   private val formatter = GrpcBidiFlowListenerMessageFormatter(formatter)
@@ -517,14 +523,18 @@ internal class PrintlnGrpcBidiFlowListener<RequestT, ResponseT>(
 
 /** Formats string messages in a standard way for [GrpcBidiFlow.Listener] logging. */
 internal class GrpcBidiFlowListenerMessageFormatter<RequestT, ResponseT>(
-  private val formatter: Formatter<RequestT, ResponseT>? = null,
+  private val formatter: Formatter<RequestT, ResponseT>? = null
 ) {
 
   open class Formatter<RequestT, ResponseT> {
     open fun connectionStartingHeaders(headers: GrpcMetadata?): Any? = headers
+
     open fun onHeaders(headers: GrpcMetadata): Any? = headers
+
     open fun onCloseTrailers(trailers: GrpcMetadata): Any? = trailers
+
     open fun request(message: RequestT): Any? = message
+
     open fun response(message: ResponseT): Any? = message
   }
 

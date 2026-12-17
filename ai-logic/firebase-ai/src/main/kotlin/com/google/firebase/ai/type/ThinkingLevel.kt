@@ -38,6 +38,7 @@ public class ThinkingLevel private constructor(public val ordinal: Int) {
     MEDIUM,
     HIGH,
   }
+
   public companion object {
     /** A minimal quality thinking response, which provides the lowest latency. */
     @JvmField public val MINIMAL: ThinkingLevel = ThinkingLevel(0)

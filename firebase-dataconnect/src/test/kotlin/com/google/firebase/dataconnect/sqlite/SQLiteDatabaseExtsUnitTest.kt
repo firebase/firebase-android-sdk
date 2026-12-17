@@ -177,7 +177,7 @@ class SQLiteDatabaseExtsUnitTest {
           mockLogger,
           "INSERT INTO $tableName (${columnNames.joinToString()})" +
             " VALUES (${columnValues.joinToString { "?" }})",
-          columnValues.map { it.bindArgsValue }.toTypedArray()
+          columnValues.map { it.bindArgsValue }.toTypedArray(),
         )
 
         verify {
@@ -185,7 +185,7 @@ class SQLiteDatabaseExtsUnitTest {
             null,
             LogLevel.DEBUG,
             "INSERT INTO $tableName (${columnNames.joinToString()}) " +
-              "VALUES (${columnValues.joinToString { it.loggedValue }})"
+              "VALUES (${columnValues.joinToString { it.loggedValue }})",
           )
         }
       }
@@ -316,7 +316,8 @@ class SQLiteDatabaseExtsUnitTest {
     val mockLogger: Logger = mockk(relaxed = true)
     sqliteDatabase.execSQL("CREATE TABLE foo (mycol)")
     val whereText = Arb.string(10..20, Codepoint.alphanumeric()).next(rs)
-    val sql = """
+    val sql =
+      """
       SELECT *
       FROM foo
       WHERE mycol='$whereText'
@@ -369,7 +370,8 @@ class SQLiteDatabaseExtsUnitTest {
     val mockLogger: Logger = mockk(relaxed = true)
     sqliteDatabase.execSQL("CREATE TABLE foo (mycol)")
     val whereText = Arb.string(10..20, Codepoint.alphanumeric()).next(rs)
-    val sql = """
+    val sql =
+      """
       SELECT *
       FROM foo
       WHERE mycol='$whereText'
@@ -418,7 +420,8 @@ class SQLiteDatabaseExtsUnitTest {
     val mockLogger: Logger = mockk(relaxed = true)
     sqliteDatabase.execSQL("CREATE TABLE foo (mycol)")
     val whereText = Arb.string(10..20, Codepoint.alphanumeric()).next(rs)
-    val sql = """
+    val sql =
+      """
       SELECT *
       FROM foo
       WHERE mycol='$whereText'
@@ -680,7 +683,7 @@ class SQLiteDatabaseExtsUnitTest {
     val propTestConfig =
       PropTestConfig(
         iterations = 50,
-        edgeConfig = EdgeConfig(edgecasesGenerationProbability = 0.33)
+        edgeConfig = EdgeConfig(edgecasesGenerationProbability = 0.33),
       )
 
     fun Cursor.toLongList(): List<Long> = buildList {

@@ -122,7 +122,7 @@ private class NonZeroNanosArb : Arb<NonZeroNanosArb.Sample>() {
         rs,
         edgeCases = emptySet(),
         numDigitsEdgeCaseProbability = rs.random.nextFloat(),
-        digitEdgeCaseProbability = rs.random.nextFloat()
+        digitEdgeCaseProbability = rs.random.nextFloat(),
       )
       .asSample()
 

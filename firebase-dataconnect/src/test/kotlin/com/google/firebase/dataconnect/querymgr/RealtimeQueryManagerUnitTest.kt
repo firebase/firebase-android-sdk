@@ -69,7 +69,7 @@ class RealtimeQueryManagerUnitTest {
         idStringGenerator = IdStringGenerator(rs.random),
         serialization = DataConnectSerialization(StandardTestDispatcher(testScheduler)),
         cache = null,
-        logger = newMockLogger("s78hgm6fff")
+        logger = newMockLogger("s78hgm6fff"),
       )
 
     class TestException(message: String) : Exception(message)
@@ -106,7 +106,7 @@ class RealtimeQueryManagerUnitTest {
         idStringGenerator = IdStringGenerator(rs.random),
         serialization = DataConnectSerialization(StandardTestDispatcher(testScheduler)),
         cache = null,
-        logger = newMockLogger("yzrpk2m6tt")
+        logger = newMockLogger("yzrpk2m6tt"),
       )
 
     class TestException(message: String) : Exception(message)

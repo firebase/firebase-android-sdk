@@ -17,14 +17,13 @@
 package com.google.firebase.sessions.testing
 
 import androidx.datastore.core.DataStore
-import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ClosedReceiveChannelException
+import kotlinx.coroutines.channels.ClosedSendChannelException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
 /** Fake [DataStore] that can act like an in memory data store, or throw provided exceptions. */
-@OptIn(DelicateCoroutinesApi::class)
 internal class FakeDataStore<T>(
   private val firstValue: T,
   private val firstThrowable: Throwable? = null,
@@ -77,9 +76,9 @@ internal class FakeDataStore<T>(
     // Apply the transformation and send it to the channel
     val transformedValue = transform(value)
     value = transformedValue
-    if (!channel.isClosedForSend) {
+    try {
       channel.send { transformedValue }
-    }
+    } catch (_: ClosedSendChannelException) {}
 
     return transformedValue
   }
@@ -91,9 +90,9 @@ internal class FakeDataStore<T>(
 
   /** Set an exception to throw on the next emit. */
   suspend fun throwOnNextEmit(throwable: Throwable) {
-    if (!channel.isClosedForSend) {
+    try {
       channel.send { throw throwable }
-    }
+    } catch (_: ClosedSendChannelException) {}
   }
 
   /** Finish the test. */

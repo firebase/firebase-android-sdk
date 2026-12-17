@@ -20,50 +20,50 @@ import com.android.tools.lint.checks.infrastructure.LintDetectorTest
 
 fun annotationSource(): String {
   return """
-        package com.google.firebase.annotations;
+  package com.google.firebase.annotations;
 
-        @Inherited
-        public @interface DeferredApi {}
-    """
+  @Inherited
+  public @interface DeferredApi {}
+  """
     .trimIndent()
 }
 
 fun deferredSource(): String {
   return """
-        package com.google.firebase.inject;
-        import com.google.firebase.annotations.DeferredApi;
+    package com.google.firebase.inject;
+    import com.google.firebase.annotations.DeferredApi;
 
-        public interface Deferred<T> {
-        interface DeferredHandler<T> {
-          @DeferredApi
-          void handle(Provider<T> provider);
-        }
+    public interface Deferred<T> {
+    interface DeferredHandler<T> {
+      @DeferredApi
+      void handle(Provider<T> provider);
+    }
 
-        void whenAvailable(@NonNull DeferredHandler<T> handler);
-      }
-    """
+    void whenAvailable(@NonNull DeferredHandler<T> handler);
+  }
+  """
     .trimIndent()
 }
 
 fun providerSource(): String {
   return """
-        package com.google.firebase.inject;
+  package com.google.firebase.inject;
 
-        public interface Provider<T> {
-          T get();
-        }
-    """
+  public interface Provider<T> {
+    T get();
+  }
+  """
     .trimIndent()
 }
 
 fun annotatedInterface() =
   """
-            import com.google.firebase.annotations.DeferredApi;
-            
-            interface MyApi {
-              @DeferredApi void myMethod();
-            }
-        """
+  import com.google.firebase.annotations.DeferredApi;
+
+  interface MyApi {
+    @DeferredApi void myMethod();
+  }
+  """
     .trimIndent()
 
 class DeferredApiDetectorTests : LintDetectorTest() {
@@ -78,14 +78,14 @@ class DeferredApiDetectorTests : LintDetectorTest() {
         java(annotatedInterface()),
         java(
           """
-                     class UseOfMyApi {
-                       UseOfMyApi(MyApi api) {
-                         api.myMethod();
-                       }
-                     }
-                     """
+          class UseOfMyApi {
+            UseOfMyApi(MyApi api) {
+              api.myMethod();
+            }
+          }
+          """
             .trimIndent()
-        )
+        ),
       )
       .run()
       .checkContains("myMethod is only safe to call")
@@ -98,19 +98,19 @@ class DeferredApiDetectorTests : LintDetectorTest() {
         java(annotatedInterface()),
         java(
           """
-                     class UseOfMyApi {
-                       private final MyApi api;
-                       UseOfMyApi(MyApi api) {
-                         this.api = api;
-                       }
-                       
-                       void foo() {
-                         api.myMethod();
-                       }
-                     }
-                     """
+          class UseOfMyApi {
+            private final MyApi api;
+            UseOfMyApi(MyApi api) {
+              this.api = api;
+            }
+            
+            void foo() {
+              api.myMethod();
+            }
+          }
+          """
             .trimIndent()
-        )
+        ),
       )
       .run()
       .checkContains("myMethod is only safe to call")
@@ -125,20 +125,20 @@ class DeferredApiDetectorTests : LintDetectorTest() {
         java(annotatedInterface()),
         java(
           """
-                     import com.google.firebase.inject.Deferred;
-                     class UseOfMyApi {
-                       private final Deferred<MyApi> api;
-                       UseOfMyApi(Deferred<MyApi> api) {
-                         this.api = api;
-                       }
-                       void foo() {
-                         api.whenAvailable(apiProvider -> 
-                             apiProvider.get().myMethod());
-                       }
-                     }
-                     """
+          import com.google.firebase.inject.Deferred;
+          class UseOfMyApi {
+            private final Deferred<MyApi> api;
+            UseOfMyApi(Deferred<MyApi> api) {
+              this.api = api;
+            }
+            void foo() {
+              api.whenAvailable(apiProvider -> 
+                  apiProvider.get().myMethod());
+            }
+          }
+          """
             .trimIndent()
-        )
+        ),
       )
       .run()
       .expectClean()
@@ -153,24 +153,24 @@ class DeferredApiDetectorTests : LintDetectorTest() {
         java(annotatedInterface()),
         java(
           """
-                     import com.google.firebase.inject.Deferred;
-                     import com.google.firebase.inject.Provider;
-                     class UseOfMyApi {
-                       private final Deferred<MyApi> api;
-                       UseOfMyApi(Deferred<MyApi> api) {
-                         this.api = api;
-                       }
-                       void foo() {
-                         api.whenAvailable(new Deferred.DeferredHandler<MyApi>() {
-                           @Override public void handle(Provider<MyApi> apiProvider) {
-                             apiProvider.get().myMethod();
-                           }
-                         });
-                       }
-                     }
-                     """
+          import com.google.firebase.inject.Deferred;
+          import com.google.firebase.inject.Provider;
+          class UseOfMyApi {
+            private final Deferred<MyApi> api;
+            UseOfMyApi(Deferred<MyApi> api) {
+              this.api = api;
+            }
+            void foo() {
+              api.whenAvailable(new Deferred.DeferredHandler<MyApi>() {
+                @Override public void handle(Provider<MyApi> apiProvider) {
+                  apiProvider.get().myMethod();
+                }
+              });
+            }
+          }
+          """
             .trimIndent()
-        )
+        ),
       )
       .run()
       .expectClean()
@@ -185,16 +185,16 @@ class DeferredApiDetectorTests : LintDetectorTest() {
         java(annotatedInterface()),
         java(
           """
-                     import com.google.firebase.inject.Deferred;
-                     class UseOfMyApi {
-                       UseOfMyApi(Deferred<MyApi> api) {
-                         api.whenAvailable(apiProvider -> 
-                             apiProvider.get().myMethod());
-                       }
-                     }
-                     """
+          import com.google.firebase.inject.Deferred;
+          class UseOfMyApi {
+            UseOfMyApi(Deferred<MyApi> api) {
+              api.whenAvailable(apiProvider -> 
+                  apiProvider.get().myMethod());
+            }
+          }
+          """
             .trimIndent()
-        )
+        ),
       )
       .run()
       .expectClean()
@@ -209,23 +209,23 @@ class DeferredApiDetectorTests : LintDetectorTest() {
         java(annotatedInterface()),
         java(
           """
-                     import com.google.firebase.annotations.DeferredApi;
-                     import com.google.firebase.inject.Deferred;
-                     class UseOfMyApi {
-                       UseOfMyApi(Deferred<MyApi> api) {
-                         api.whenAvailable(apiProvider -> {
-                             call(apiProvider.get());
-                             });
-                       }
-                       
-                       @DeferredApi
-                       void call(MyApi api) {
-                         api.myMethod();
-                       }
-                     }
-                     """
+          import com.google.firebase.annotations.DeferredApi;
+          import com.google.firebase.inject.Deferred;
+          class UseOfMyApi {
+            UseOfMyApi(Deferred<MyApi> api) {
+              api.whenAvailable(apiProvider -> {
+                  call(apiProvider.get());
+                  });
+            }
+            
+            @DeferredApi
+            void call(MyApi api) {
+              api.myMethod();
+            }
+          }
+          """
             .trimIndent()
-        )
+        ),
       )
       .run()
       .expectClean()
@@ -240,22 +240,22 @@ class DeferredApiDetectorTests : LintDetectorTest() {
         java(annotatedInterface()),
         java(
           """
-                     import com.google.firebase.annotations.DeferredApi;
-                     import com.google.firebase.inject.Deferred;
-                     class UseOfMyApi {
-                       UseOfMyApi(Deferred<MyApi> api) {
-                         api.whenAvailable(apiProvider -> {
-                             call(apiProvider.get());
-                             });
-                       }
+          import com.google.firebase.annotations.DeferredApi;
+          import com.google.firebase.inject.Deferred;
+          class UseOfMyApi {
+            UseOfMyApi(Deferred<MyApi> api) {
+              api.whenAvailable(apiProvider -> {
+                  call(apiProvider.get());
+                  });
+            }
 
-                       void call(MyApi api) {
-                         api.myMethod();
-                       }
-                     }
-                     """
+            void call(MyApi api) {
+              api.myMethod();
+            }
+          }
+          """
             .trimIndent()
-        )
+        ),
       )
       .run()
       .checkContains("myMethod is only safe to call")

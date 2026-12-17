@@ -46,7 +46,12 @@ class ErrorPronePlugin : Plugin<Project> {
             }
             tasks.withType<JavaCompile>().configureEach {
               options.errorprone.excludedPaths.set(".*/build/generated/.*")
-              options.errorprone.disable("JdkObsolete", "ProtoTimestampGetSecondsGetNano")
+              // StaticOrDefaultInterfaceMethod is obsolete with minSdk 24 and Java 8 desugaring.
+              options.errorprone.disable(
+                "JdkObsolete",
+                "ProtoTimestampGetSecondsGetNano",
+                "StaticOrDefaultInterfaceMethod",
+              )
             }
           }
         }

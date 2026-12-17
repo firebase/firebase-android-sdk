@@ -71,7 +71,7 @@ android {
     buildConfigField(
       "String",
       "FIREPERF_VERSION_NAME",
-      "String.valueOf(\"${property("version")}\")"
+      "String.valueOf(\"${property("version")}\")",
     )
 
     if (project.hasProperty("fireperfBuildForAutopush")) {

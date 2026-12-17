@@ -43,7 +43,7 @@ public abstract class GenerativeModelFutures internal constructor() {
    */
   public abstract fun generateContent(
     prompt: Content,
-    vararg prompts: Content
+    vararg prompts: Content,
   ): ListenableFuture<GenerateContentResponse>
 
   /**
@@ -55,7 +55,7 @@ public abstract class GenerativeModelFutures internal constructor() {
    */
   public abstract fun generateContentStream(
     prompt: Content,
-    vararg prompts: Content
+    vararg prompts: Content,
   ): Publisher<GenerateContentResponse>
 
   /**
@@ -67,7 +67,7 @@ public abstract class GenerativeModelFutures internal constructor() {
    */
   public abstract fun countTokens(
     prompt: Content,
-    vararg prompts: Content
+    vararg prompts: Content,
   ): ListenableFuture<CountTokensResponse>
 
   /**
@@ -89,21 +89,23 @@ public abstract class GenerativeModelFutures internal constructor() {
   private class FuturesImpl(private val model: GenerativeModel) : GenerativeModelFutures() {
     override fun generateContent(
       prompt: Content,
-      vararg prompts: Content
-    ): ListenableFuture<GenerateContentResponse> =
-      SuspendToFutureAdapter.launchFuture { model.generateContent(prompt, *prompts) }
+      vararg prompts: Content,
+    ): ListenableFuture<GenerateContentResponse> = SuspendToFutureAdapter.launchFuture {
+      model.generateContent(prompt, *prompts)
+    }
 
     override fun generateContentStream(
       prompt: Content,
-      vararg prompts: Content
+      vararg prompts: Content,
     ): Publisher<GenerateContentResponse> =
       model.generateContentStream(prompt, *prompts).asPublisher()
 
     override fun countTokens(
       prompt: Content,
-      vararg prompts: Content
-    ): ListenableFuture<CountTokensResponse> =
-      SuspendToFutureAdapter.launchFuture { model.countTokens(prompt, *prompts) }
+      vararg prompts: Content,
+    ): ListenableFuture<CountTokensResponse> = SuspendToFutureAdapter.launchFuture {
+      model.countTokens(prompt, *prompts)
+    }
 
     override fun startChat(): ChatFutures = startChat(emptyList())
 

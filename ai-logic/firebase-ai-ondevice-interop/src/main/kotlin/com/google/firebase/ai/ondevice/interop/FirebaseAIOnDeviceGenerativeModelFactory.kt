@@ -30,7 +30,7 @@ public interface FirebaseAIOnDeviceGenerativeModelFactory {
    */
   @Deprecated(
     message = "Use newGenerativeModel(GenerationConfig?) instead",
-    replaceWith = ReplaceWith("newGenerativeModel(null)")
+    replaceWith = ReplaceWith("newGenerativeModel(null)"),
   )
   public fun newGenerativeModel(): GenerativeModel
 
@@ -39,7 +39,7 @@ public interface FirebaseAIOnDeviceGenerativeModelFactory {
    * [GenerationConfig].
    *
    * @param generationConfig The configuration for the model, `null` if the default configuration
-   * should be used.
+   *   should be used.
    * @return A new [GenerativeModel] instance ready for use.
    */
   public fun newGenerativeModel(generationConfig: GenerationConfig?): GenerativeModel

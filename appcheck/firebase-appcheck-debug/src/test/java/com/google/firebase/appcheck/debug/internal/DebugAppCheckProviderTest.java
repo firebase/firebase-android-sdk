@@ -326,6 +326,15 @@ public class DebugAppCheckProviderTest {
                 "Debug token was rejected by server. Run 'firebase appcheck:debugtokens:create"
                     + " --force' to provision a new token, then rebuild the app."))
         .isTrue();
+    assertThat(
+            hasLogMessage(
+                "Failed to exchange debug token. If you haven't registered it, you can do so in"
+                    + " the Firebase Console: "
+                    + String.format(
+                        "https://console.firebase.google.com/project/%s/appcheck/apps?selectedAppId=%s",
+                        PROJECT_ID, APP_ID)))
+        .isTrue();
+    assertThat(countLogsContaining(DEBUG_SECRET)).isEqualTo(0);
   }
 
   @Test
@@ -358,6 +367,15 @@ public class DebugAppCheckProviderTest {
                 "Debug token from InternalDebugSecretProvider was rejected by server. Update or"
                     + " register the configured secret."))
         .isTrue();
+    assertThat(
+            hasLogMessage(
+                "Failed to exchange debug token. If you haven't registered it, you can do so in"
+                    + " the Firebase Console: "
+                    + String.format(
+                        "https://console.firebase.google.com/project/%s/appcheck/apps?selectedAppId=%s",
+                        PROJECT_ID, APP_ID)))
+        .isTrue();
+    assertThat(countLogsContaining(DEBUG_SECRET)).isEqualTo(0);
   }
 
   @Test
@@ -392,6 +410,15 @@ public class DebugAppCheckProviderTest {
                         + " appcheck:debugtokens:create %s --project %s --app %s",
                     DEBUG_SECRET, PROJECT_ID, APP_ID)))
         .isTrue();
+    assertThat(
+            hasLogMessage(
+                "Failed to exchange debug token. If you haven't registered it, you can do so in"
+                    + " the Firebase Console: "
+                    + String.format(
+                        "https://console.firebase.google.com/project/%s/appcheck/apps?selectedAppId=%s",
+                        PROJECT_ID, APP_ID)))
+        .isTrue();
+    assertThat(countLogsContaining(DEBUG_SECRET)).isEqualTo(1);
   }
 
   @Test
@@ -424,6 +451,71 @@ public class DebugAppCheckProviderTest {
                 "Debug token was rejected by server. Run 'firebase appcheck:debugtokens:create"
                     + " --force' to provision a new token, then rebuild the app."))
         .isFalse();
+    assertThat(countLogsContaining(DEBUG_SECRET)).isEqualTo(0);
+  }
+
+  @Test
+  public void exchangeDebugToken_onFailureWithResourceSource_omitsDebugSecretFromLog()
+      throws Exception {
+    ShadowLog.clear();
+    when(mockNetworkClient.getProjectId()).thenReturn(PROJECT_ID);
+    when(mockNetworkClient.getAppId()).thenReturn(APP_ID);
+    when(mockNetworkClient.exchangeAttestationForAppCheckToken(
+            any(), eq(NetworkClient.DEBUG), eq(mockRetryManager)))
+        .thenThrow(new IOException());
+
+    DebugAppCheckProvider provider =
+        new DebugAppCheckProvider(
+            DEBUG_SECRET,
+            DebugAppCheckProvider.SecretSource.RESOURCE,
+            mockNetworkClient,
+            liteExecutor,
+            blockingExecutor,
+            mockRetryManager);
+    Task<AppCheckToken> task = provider.getToken();
+
+    assertThat(task.isSuccessful()).isFalse();
+    assertThat(
+            hasLogMessage(
+                "Failed to exchange debug token. If you haven't registered it, you can do so in"
+                    + " the Firebase Console: "
+                    + String.format(
+                        "https://console.firebase.google.com/project/%s/appcheck/apps?selectedAppId=%s",
+                        PROJECT_ID, APP_ID)))
+        .isTrue();
+    assertThat(countLogsContaining(DEBUG_SECRET)).isEqualTo(0);
+  }
+
+  @Test
+  public void exchangeDebugToken_onFailureWithProviderSource_omitsDebugSecretFromLog()
+      throws Exception {
+    ShadowLog.clear();
+    when(mockNetworkClient.getProjectId()).thenReturn(PROJECT_ID);
+    when(mockNetworkClient.getAppId()).thenReturn(APP_ID);
+    when(mockNetworkClient.exchangeAttestationForAppCheckToken(
+            any(), eq(NetworkClient.DEBUG), eq(mockRetryManager)))
+        .thenThrow(new IOException());
+
+    DebugAppCheckProvider provider =
+        new DebugAppCheckProvider(
+            DEBUG_SECRET,
+            DebugAppCheckProvider.SecretSource.PROVIDER,
+            mockNetworkClient,
+            liteExecutor,
+            blockingExecutor,
+            mockRetryManager);
+    Task<AppCheckToken> task = provider.getToken();
+
+    assertThat(task.isSuccessful()).isFalse();
+    assertThat(
+            hasLogMessage(
+                "Failed to exchange debug token. If you haven't registered it, you can do so in"
+                    + " the Firebase Console: "
+                    + String.format(
+                        "https://console.firebase.google.com/project/%s/appcheck/apps?selectedAppId=%s",
+                        PROJECT_ID, APP_ID)))
+        .isTrue();
+    assertThat(countLogsContaining(DEBUG_SECRET)).isEqualTo(0);
   }
 
   private void configureMockResourceToken(String resourceToken, boolean isDebuggable) {
@@ -445,6 +537,12 @@ public class DebugAppCheckProviderTest {
   private static boolean hasLogMessage(String expectedMessage) {
     return ShadowLog.getLogsForTag(Logger.TAG).stream()
         .anyMatch(log -> expectedMessage.equals(log.msg));
+  }
+
+  private static long countLogsContaining(String substring) {
+    return ShadowLog.getLogs().stream()
+        .filter(log -> log.msg != null && log.msg.contains(substring))
+        .count();
   }
 
   @Test

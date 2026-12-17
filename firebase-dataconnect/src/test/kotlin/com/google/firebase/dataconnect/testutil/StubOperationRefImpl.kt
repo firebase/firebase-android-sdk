@@ -117,8 +117,11 @@ internal class StubOperationRefImpl<Data, Variables>(
     )
 
   interface StubVariables
+
   interface StubData
+
   interface StubVariables2
+
   interface StubData2
 }
 

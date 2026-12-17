@@ -237,8 +237,9 @@ abstract class PublishingPlugin : Plugin<Project> {
 
     if (projectsToPublish == null) return null
 
-    val publishingProjects =
-      allFirebaseLibraries.filter { it.artifactId.get() in projectsToPublish.split(",") }
+    val publishingProjects = allFirebaseLibraries.filter {
+      it.artifactId.get() in projectsToPublish.split(",")
+    }
 
     val librariesToRelease = getDeepTransitiveReleases(publishingProjects, libraryGroups)
 

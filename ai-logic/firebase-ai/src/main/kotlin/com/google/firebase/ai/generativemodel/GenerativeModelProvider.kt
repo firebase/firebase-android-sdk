@@ -37,7 +37,7 @@ internal interface GenerativeModelProvider {
 
   suspend fun <T : Any> generateObject(
     jsonSchema: JsonSchema<T>,
-    prompt: List<Content>
+    prompt: List<Content>,
   ): GenerateObjectResponse<T>
 
   suspend fun warmUp()

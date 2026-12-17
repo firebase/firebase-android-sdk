@@ -65,7 +65,6 @@ public class MockClock implements Clock {
     mNanoTime = nanoTime;
   }
 
-  @SuppressWarnings("StaticOrDefaultInterfaceMethod")
   @Override
   public long currentThreadTimeMillis() {
     return SystemClock.currentThreadTimeMillis();

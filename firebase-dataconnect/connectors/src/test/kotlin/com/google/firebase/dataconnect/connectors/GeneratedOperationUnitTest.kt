@@ -61,7 +61,7 @@ class GeneratedOperationUnitTest {
     FirebaseAppUnitTestingRule(
       appNameKey = "sydvwzh68f",
       applicationIdKey = "6qy4t5mbfc",
-      projectIdKey = "dj5qhzdbwy"
+      projectIdKey = "dj5qhzdbwy",
     )
 
   private val connector: DemoConnector by lazy {
@@ -69,6 +69,7 @@ class GeneratedOperationUnitTest {
   }
 
   private interface TestData
+
   private interface TestVariables
 
   @Test
@@ -122,9 +123,7 @@ class GeneratedOperationUnitTest {
         Arb.mock<SerializationStrategy<TestVariables>>(),
       ) { generatedOperation1, newVariablesSerializer ->
         val generatedOperation2 =
-          generatedOperation1.withVariablesSerializer(
-            variablesSerializer = newVariablesSerializer,
-          )
+          generatedOperation1.withVariablesSerializer(variablesSerializer = newVariablesSerializer)
         generatedOperation2.shouldHaveProperties(
           generatedOperation1,
           variablesSerializer = newVariablesSerializer,
@@ -140,9 +139,7 @@ class GeneratedOperationUnitTest {
       Arb.mock<DeserializationStrategy<TestData>>(),
     ) { generatedOperation1, newDataDeserializer ->
       val generatedOperation2 =
-        generatedOperation1.withDataDeserializer(
-          dataDeserializer = newDataDeserializer,
-        )
+        generatedOperation1.withDataDeserializer(dataDeserializer = newDataDeserializer)
       generatedOperation2.shouldHaveProperties(
         generatedOperation1,
         dataDeserializer = newDataDeserializer,
@@ -230,7 +227,7 @@ class GeneratedOperationUnitTest {
     checkAll(
       propTestConfig,
       Arb.generatedOperation(),
-      Arb.mock<DeserializationStrategy<Nothing>>()
+      Arb.mock<DeserializationStrategy<Nothing>>(),
     ) { generatedOperation1, newDataDeserializer ->
       val generatedOperation2 = generatedOperation1.copy(dataDeserializer = newDataDeserializer)
       generatedOperation1.equals(generatedOperation2) shouldBe false
@@ -293,7 +290,7 @@ class GeneratedOperationUnitTest {
       checkAll(
         propTestConfig,
         Arb.generatedOperation(),
-        Arb.mock<DeserializationStrategy<Nothing>>()
+        Arb.mock<DeserializationStrategy<Nothing>>(),
       ) { generatedOperation1, newDataDeserializer ->
         assume(generatedOperation1.dataDeserializer.hashCode() != newDataDeserializer.hashCode())
         val generatedOperation2 = generatedOperation1.copy(dataDeserializer = newDataDeserializer)
@@ -339,19 +336,19 @@ class GeneratedOperationUnitTest {
   }
 
   private fun Arb.Companion.generatedOperation(
-    demoConnector: Arb<DemoConnector> = Arb.constant(connector),
+    demoConnector: Arb<DemoConnector> = Arb.constant(connector)
   ): Arb<GeneratedOperation<DemoConnector, *, *>> = arbitrary { rs ->
     demoConnector.bind().operations().random(rs.random)
   }
 
   private fun Arb.Companion.generatedQuery(
-    demoConnector: Arb<DemoConnector> = Arb.constant(connector),
+    demoConnector: Arb<DemoConnector> = Arb.constant(connector)
   ): Arb<GeneratedQuery<DemoConnector, *, *>> = arbitrary { rs ->
     demoConnector.bind().queries().random(rs.random)
   }
 
   private fun Arb.Companion.generatedMutation(
-    demoConnector: Arb<DemoConnector> = Arb.constant(connector),
+    demoConnector: Arb<DemoConnector> = Arb.constant(connector)
   ): Arb<GeneratedMutation<DemoConnector, *, *>> = arbitrary { rs ->
     demoConnector.bind().mutations().random(rs.random)
   }

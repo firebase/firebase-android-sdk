@@ -39,18 +39,18 @@ import kotlinx.coroutines.flow.onEach
  *
  * @param defaultModel The primary [GenerativeModelProvider] to use for generating content.
  * @param fallbackModel The secondary [GenerativeModelProvider] to use if the `defaultModel` cannot
- * be used or encounters an exception.
+ *   be used or encounters an exception.
  * @param precondition A lambda function that returns `true` if the `defaultModel` should be used,
- * or `false` to immediately use the `fallbackModel`. Defaults to always `true`.
+ *   or `false` to immediately use the `fallbackModel`. Defaults to always `true`.
  * @param shouldFallbackInException If `true`, the `fallbackModel` will be used when the
- * `defaultModel` throws a [FirebaseAIException]. If `false`, the exception will be rethrown.
- * Defaults to `true`.
+ *   `defaultModel` throws a [FirebaseAIException]. If `false`, the exception will be rethrown.
+ *   Defaults to `true`.
  */
 internal class FallbackGenerativeModelProvider(
   internal val defaultModel: GenerativeModelProvider,
   internal val fallbackModel: GenerativeModelProvider,
   private val precondition: () -> Boolean = { true },
-  private val shouldFallbackInException: Boolean = true
+  private val shouldFallbackInException: Boolean = true,
 ) : GenerativeModelProvider {
 
   override suspend fun generateContent(prompt: List<Content>): GenerateContentResponse {
@@ -67,7 +67,7 @@ internal class FallbackGenerativeModelProvider(
 
   override suspend fun <T : Any> generateObject(
     jsonSchema: JsonSchema<T>,
-    prompt: List<Content>
+    prompt: List<Content>,
   ): GenerateObjectResponse<T> {
     return withFallback("generateObject") { generateObject(jsonSchema, prompt) }
   }
@@ -81,12 +81,12 @@ internal class FallbackGenerativeModelProvider(
 
   private inline fun <T> withFallback(
     methodName: String,
-    block: GenerativeModelProvider.() -> T
+    block: GenerativeModelProvider.() -> T,
   ): T {
     if (!precondition()) {
       Log.w(
         TAG,
-        "Precondition was not met, switching to fallback model `${fallbackModel.javaClass.simpleName}`"
+        "Precondition was not met, switching to fallback model `${fallbackModel.javaClass.simpleName}`",
       )
       return fallbackModel.block()
     }
@@ -99,7 +99,7 @@ internal class FallbackGenerativeModelProvider(
         Log.w(
           TAG,
           "Error running `$methodName` on `${defaultModel.javaClass.simpleName}`. Falling back to `${fallbackModel.javaClass.simpleName}`",
-          e
+          e,
         )
         return fallbackModel.block()
       }
@@ -117,12 +117,12 @@ internal class FallbackGenerativeModelProvider(
   //    where partial data from one source could be combined with data from another.
   private inline fun <T> withFlowFallback(
     methodName: String,
-    crossinline block: GenerativeModelProvider.() -> Flow<T>
+    crossinline block: GenerativeModelProvider.() -> Flow<T>,
   ): Flow<T> {
     if (!precondition()) {
       Log.w(
         TAG,
-        "Precondition was not met, switching to fallback model `${fallbackModel.javaClass.simpleName}`"
+        "Precondition was not met, switching to fallback model `${fallbackModel.javaClass.simpleName}`",
       )
       return fallbackModel.block()
     }
@@ -140,7 +140,7 @@ internal class FallbackGenerativeModelProvider(
           Log.w(
             TAG,
             "Error running `$methodName` on `${defaultModel.javaClass.simpleName}`. Falling back to `${fallbackModel.javaClass.simpleName}`",
-            e
+            e,
           )
           emitAll(fallbackModel.block())
         } else {

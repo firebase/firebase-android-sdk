@@ -69,7 +69,7 @@ internal constructor(
   private val actualModel: GenerativeModelProvider,
   internal val requestOptions: RequestOptions,
   private val tools: List<Tool> = emptyList(),
-  @PublicPreviewAPI public val onDeviceExtension: OnDeviceExtension? = null
+  @PublicPreviewAPI public val onDeviceExtension: OnDeviceExtension? = null,
 ) {
 
   /**
@@ -93,7 +93,7 @@ internal constructor(
    */
   public suspend fun generateContent(
     prompt: Content,
-    vararg prompts: Content
+    vararg prompts: Content,
   ): GenerateContentResponse = generateContent(listOf(prompt, *prompts))
 
   /**
@@ -139,7 +139,7 @@ internal constructor(
    */
   public fun generateContentStream(
     prompt: Content,
-    vararg prompts: Content
+    vararg prompts: Content,
   ): Flow<GenerateContentResponse> = generateContentStream(listOf(prompt, *prompts))
 
   /**
@@ -170,10 +170,10 @@ internal constructor(
    * **Note for Structured Output:**
    *
    * * **For on-device and hybrid inference (`ONLY_ON_DEVICE`, `PREFER_ON_DEVICE`, and
-   * `PREFER_IN_CLOUD`):** Requires using the `@Generable` annotation on a `data class`. Manual
-   * schemas are not supported.
+   *   `PREFER_IN_CLOUD`):** Requires using the `@Generable` annotation on a `data class`. Manual
+   *   schemas are not supported.
    * * **For cloud-only inference (`ONLY_IN_CLOUD`):** Supports both `@Generable` annotations
-   * (recommended) and manual schemas.
+   *   (recommended) and manual schemas.
    *
    * @param jsonSchema A schema for the output
    * @param prompt The input(s) given to the model as a prompt.
@@ -184,7 +184,7 @@ internal constructor(
   public suspend fun <T : Any> generateObject(
     jsonSchema: JsonSchema<T>,
     prompt: Content,
-    vararg prompts: Content
+    vararg prompts: Content,
   ): GenerateObjectResponse<T> = actualModel.generateObject(jsonSchema, listOf(prompt, *prompts))
 
   /**
@@ -193,10 +193,10 @@ internal constructor(
    * **Note for Structured Output:**
    *
    * * **For on-device and hybrid inference (`ONLY_ON_DEVICE`, `PREFER_ON_DEVICE`, and
-   * `PREFER_IN_CLOUD`):** Requires using the `@Generable` annotation on a `data class`. Manual
-   * schemas are not supported.
+   *   `PREFER_IN_CLOUD`):** Requires using the `@Generable` annotation on a `data class`. Manual
+   *   schemas are not supported.
    * * **For cloud-only inference (`ONLY_IN_CLOUD`):** Supports both `@Generable` annotations
-   * (recommended) and manual schemas.
+   *   (recommended) and manual schemas.
    *
    * @param jsonSchema A schema for the output
    * @param prompt The text to be send to the model as a prompt.
@@ -206,7 +206,7 @@ internal constructor(
    */
   public suspend fun <T : Any> generateObject(
     jsonSchema: JsonSchema<T>,
-    prompt: String
+    prompt: String,
   ): GenerateObjectResponse<T> = generateObject(jsonSchema, content { text(prompt) })
 
   /** Creates a [Chat] instance using this model with the optionally provided history. */
@@ -274,14 +274,14 @@ internal constructor(
     return executeFunction<Any, Any>(
       call,
       declaration as AutoFunctionDeclaration<Any, Any>,
-      JsonObject(call.args).toString()
+      JsonObject(call.args).toString(),
     )
   }
 
   internal suspend fun <I : Any, O : Any> executeFunction(
     functionCall: FunctionCallPart,
     functionDeclaration: AutoFunctionDeclaration<I, O>,
-    parameter: String
+    parameter: String,
   ): FunctionResponsePart {
     val inputDeserializer = functionDeclaration.inputSchema.getSerializer()
     val input = JSON.decodeFromString(inputDeserializer, parameter)
@@ -358,7 +358,7 @@ internal constructor(
               TAG,
               useLimitedUseAppCheckTokens,
               appCheckTokenProvider,
-              internalAuthProvider
+              internalAuthProvider,
             ),
           ),
       )
@@ -373,10 +373,9 @@ internal constructor(
           it.newGenerativeModel(modelOption?.toInterop()),
           onDeviceConfig,
           systemInstruction,
-          tools
+          tools,
         )
-      }
-        ?: MissingOnDeviceGenerativeModelProvider()
+      } ?: MissingOnDeviceGenerativeModelProvider()
 
     @PublicPreviewAPI
     internal fun getModelProvider(): GenerativeModelProvider =
@@ -389,14 +388,14 @@ internal constructor(
           if (shouldReturnNonTextResponse) {
             Log.w(
               TAG,
-              "On Device model doesn't support non-text response modalities, falling back to cloud"
+              "On Device model doesn't support non-text response modalities, falling back to cloud",
             )
             buildCloudModelProvider()
           } else {
             FallbackGenerativeModelProvider(
               defaultModel = buildOnDeviceModelProvider(onDeviceConfig.modelOption),
               fallbackModel = buildCloudModelProvider(isHybrid = true),
-              shouldFallbackInException = true
+              shouldFallbackInException = true,
             )
           }
         }
@@ -409,7 +408,7 @@ internal constructor(
                 firebaseApp.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE)
                   as ConnectivityManager
               )::isDeviceOnline,
-            shouldFallbackInException = false
+            shouldFallbackInException = false,
           )
         else -> throw InvalidStateException("Invalid inference mode")
       }
@@ -430,7 +429,7 @@ internal constructor(
         tools = tools,
         actualModel = getModelProvider(),
         requestOptions = requestOptions,
-        onDeviceExtension = onDeviceExtension
+        onDeviceExtension = onDeviceExtension,
       )
     }
   }
@@ -445,8 +444,7 @@ internal class NetworkStatusChecker(private val connectivityManager: Connectivit
     connectivityManager.getNetworkCapabilities(connectivityManager.activeNetwork)?.let {
       it.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
         it.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-    }
-      ?: false
+    } ?: false
 }
 
 /** Extension class for performing on-device operations. */

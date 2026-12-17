@@ -20,7 +20,7 @@ package com.google.firebase.ai.ondevice.interop
  * Represents a structured object generation response from the on-device model interop layer.
  *
  * @property instances The list of generated object instances across all candidates returned
- * directly by the model engine.
+ *   directly by the model engine.
  */
 public class GenerateObjectResponse<T>(public val instances: List<T>) {
   public constructor(instance: T) : this(listOf(instance))

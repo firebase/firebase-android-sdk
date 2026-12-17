@@ -51,14 +51,14 @@ internal data object NetworkConnectivityRestored
  *
  * @param context The [Context] used to retrieve the [ConnectivityManager] system service.
  * @return A cold [Flow] emitting [NetworkConnectivityRestored] on network state transitions that
- * suggest that network connectivity is now (or continues to be) available.
+ *   suggest that network connectivity is now (or continues to be) available.
  */
 internal fun networkConnectivityRestoredFlow(context: Context): Flow<NetworkConnectivityRestored> =
   networkConnectivityRestoredFlow(context) { registerDefaultNetworkCallback(it) }
 
 private fun networkConnectivityRestoredFlow(
   context: Context,
-  registerCallback: ConnectivityManager.(ConnectivityManager.NetworkCallback) -> Unit
+  registerCallback: ConnectivityManager.(ConnectivityManager.NetworkCallback) -> Unit,
 ): Flow<NetworkConnectivityRestored> = flow {
   val connectivityManager = context.getSystemService(CONNECTIVITY_SERVICE)
   checkNotNull(connectivityManager) {
@@ -89,23 +89,21 @@ private class NetworkCallbackImpl : ConnectivityManager.NetworkCallback() {
   private val validatedNetworks = mutableSetOf<Network>()
 
   override fun onAvailable(network: Network) {
-    val signalOrNull =
-      lock.withLock {
-        val networkAdded = availableNetworks.add(network)
-        if (networkAdded) NetworkConnectivityRestored else null
-      }
+    val signalOrNull = lock.withLock {
+      val networkAdded = availableNetworks.add(network)
+      if (networkAdded) NetworkConnectivityRestored else null
+    }
 
     signal.signalIfNotNull(signalOrNull)
   }
 
   override fun onLost(network: Network) {
-    val signalOrNull =
-      lock.withLock {
-        availableNetworks.remove(network)
-        val wasValidated = validatedNetworks.remove(network)
-        // Only signal if we have other validated networks that can take over (API 23 failover)
-        if (wasValidated && validatedNetworks.isNotEmpty()) NetworkConnectivityRestored else null
-      }
+    val signalOrNull = lock.withLock {
+      availableNetworks.remove(network)
+      val wasValidated = validatedNetworks.remove(network)
+      // Only signal if we have other validated networks that can take over (API 23 failover)
+      if (wasValidated && validatedNetworks.isNotEmpty()) NetworkConnectivityRestored else null
+    }
 
     signal.signalIfNotNull(signalOrNull)
   }
@@ -137,18 +135,16 @@ private class NetworkCallbackImpl : ConnectivityManager.NetworkCallback() {
   override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
     val isValidated = networkCapabilities.hasCapability(NET_CAPABILITY_VALIDATED)
 
-    val signalOrNull =
-      lock.withLock {
-        availableNetworks.add(network)
-        if (isValidated) {
-          val networkAdded = validatedNetworks.add(network)
-          if (networkAdded) NetworkConnectivityRestored else null
-        } else {
-          val networkRemoved = validatedNetworks.remove(network)
-          if (networkRemoved && validatedNetworks.isNotEmpty()) NetworkConnectivityRestored
-          else null
-        }
+    val signalOrNull = lock.withLock {
+      availableNetworks.add(network)
+      if (isValidated) {
+        val networkAdded = validatedNetworks.add(network)
+        if (networkAdded) NetworkConnectivityRestored else null
+      } else {
+        val networkRemoved = validatedNetworks.remove(network)
+        if (networkRemoved && validatedNetworks.isNotEmpty()) NetworkConnectivityRestored else null
       }
+    }
 
     signal.signalIfNotNull(signalOrNull)
   }

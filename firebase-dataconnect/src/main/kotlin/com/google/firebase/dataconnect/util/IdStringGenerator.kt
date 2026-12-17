@@ -36,7 +36,7 @@ internal class IdStringGenerator(private val random: Random) {
    *
    * @param prefix a string that the returned string will start with.
    * @return a string of the form prefix + random-characters + sequence-number-in-hex, a string that
-   * will never be returned from a future invocation of this method on this object.
+   *   will never be returned from a future invocation of this method on this object.
    */
   internal fun next(prefix: String): String {
     val sequenceNumber = nextSequenceNumber.incrementAndGet()

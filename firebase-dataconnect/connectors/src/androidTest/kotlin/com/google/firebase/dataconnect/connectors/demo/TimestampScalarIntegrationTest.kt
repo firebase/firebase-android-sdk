@@ -102,7 +102,7 @@ class TimestampScalarIntegrationTest : DemoConnectorIntegrationTestBase() {
 
   private suspend fun verifyNonNullTimestampVariableRoundTrip(
     testCase: InstantTestCase,
-    timestampVariable: String
+    timestampVariable: String,
   ) {
     val insertResult = connector.nonNullTimestampInsert.executeWithStringVariable(timestampVariable)
     val queryResult = connector.nonNullTimestampGetByKey.execute(insertResult.data.key)
@@ -112,7 +112,7 @@ class TimestampScalarIntegrationTest : DemoConnectorIntegrationTestBase() {
 
   private suspend fun verifyNonNullTimestampVariableRoundTrip(
     testCase: InstantTestCase,
-    timestampVariable: Timestamp
+    timestampVariable: Timestamp,
   ) {
     withClue(testCase) {
       val insertResult = connector.nonNullTimestampInsert.execute(timestampVariable)
@@ -125,14 +125,14 @@ class TimestampScalarIntegrationTest : DemoConnectorIntegrationTestBase() {
 
   private suspend fun verifyNonNullTimestampQueryVariable(
     testCase: QueryVariableTestCase,
-    timestampVariable: String
+    timestampVariable: String,
   ) {
     withClue(testCase) {
       val insertResult =
         connector.nonNullTimestampInsert3.execute(
           value1 = testCase.value1.timestamp,
           value2 = testCase.value2.timestamp,
-          value3 = testCase.value3.timestamp
+          value3 = testCase.value3.timestamp,
         ) {
           tag = testCase.tag
         }
@@ -150,7 +150,7 @@ class TimestampScalarIntegrationTest : DemoConnectorIntegrationTestBase() {
 
   private suspend fun verifyNonNullTimestampQueryVariable(
     testCase: QueryVariableTestCase,
-    timestampVariable: Timestamp
+    timestampVariable: Timestamp,
   ) {
     withClue(testCase) {
       val insertResult =
@@ -158,7 +158,7 @@ class TimestampScalarIntegrationTest : DemoConnectorIntegrationTestBase() {
           tag = testCase.tag,
           value1 = testCase.value1.fdcStringVariable,
           value2 = testCase.value2.fdcStringVariable,
-          value3 = testCase.value3.fdcStringVariable
+          value3 = testCase.value3.fdcStringVariable,
         )
 
       val queryResult =
@@ -272,7 +272,7 @@ class TimestampScalarIntegrationTest : DemoConnectorIntegrationTestBase() {
     val tag: String,
     val value1: String?,
     val value2: String?,
-    val value3: String?
+    val value3: String?,
   )
 
   private companion object {
@@ -289,7 +289,7 @@ class TimestampScalarIntegrationTest : DemoConnectorIntegrationTestBase() {
 
     suspend fun <Data> GeneratedOperation<*, Data, *>.executeWithTagAndStringTimestampVariables(
       tag: String,
-      value: String?
+      value: String?,
     ) =
       withVariablesSerializer(serializer<TagAndTimestampStringVariables>())
         .ref(TagAndTimestampStringVariables(tag, value))
@@ -304,7 +304,7 @@ class TimestampScalarIntegrationTest : DemoConnectorIntegrationTestBase() {
       tag: String,
       value1: String?,
       value2: String?,
-      value3: String?
+      value3: String?,
     ) =
       withVariablesSerializer(serializer<Insert3TimestampsStringVariables>())
         .ref(Insert3TimestampsStringVariables(tag, value1, value2, value3))

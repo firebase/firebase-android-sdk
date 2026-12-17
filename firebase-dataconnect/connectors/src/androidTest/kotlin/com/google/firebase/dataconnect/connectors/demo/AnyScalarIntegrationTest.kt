@@ -278,7 +278,7 @@ class AnyScalarIntegrationTest : DemoConnectorIntegrationTestBase() {
   private suspend fun verifyAnyScalarNullableQueryVariable(
     value: Any?,
     value2: Any?,
-    value3: Any?
+    value3: Any?,
   ) {
     require(value != value2)
     require(value != value3)
@@ -339,7 +339,7 @@ class AnyScalarIntegrationTest : DemoConnectorIntegrationTestBase() {
             verifyAnyScalarNullableListOfNullableQueryVariable(
               value,
               curOtherValues.next(),
-              curOtherValues.next()
+              curOtherValues.next(),
             )
           }
         }
@@ -368,7 +368,7 @@ class AnyScalarIntegrationTest : DemoConnectorIntegrationTestBase() {
         verifyAnyScalarNullableListOfNullableQueryVariable(
           value,
           curOtherValues.next(),
-          curOtherValues.next()
+          curOtherValues.next(),
         )
       }
     }
@@ -530,7 +530,7 @@ class AnyScalarIntegrationTest : DemoConnectorIntegrationTestBase() {
             verifyAnyScalarNullableListOfNonNullableQueryVariable(
               value,
               curOtherValues.next(),
-              curOtherValues.next()
+              curOtherValues.next(),
             )
           }
         }
@@ -559,7 +559,7 @@ class AnyScalarIntegrationTest : DemoConnectorIntegrationTestBase() {
         verifyAnyScalarNullableListOfNonNullableQueryVariable(
           value,
           curOtherValues.next(),
-          curOtherValues.next()
+          curOtherValues.next(),
         )
       }
     }
@@ -720,7 +720,7 @@ class AnyScalarIntegrationTest : DemoConnectorIntegrationTestBase() {
             verifyAnyScalarNonNullableListOfNullableQueryVariable(
               value,
               curOtherValues.next(),
-              curOtherValues.next()
+              curOtherValues.next(),
             )
           }
         }
@@ -748,7 +748,7 @@ class AnyScalarIntegrationTest : DemoConnectorIntegrationTestBase() {
         verifyAnyScalarNonNullableListOfNullableQueryVariable(
           value,
           curOtherValues.next(),
-          curOtherValues.next()
+          curOtherValues.next(),
         )
       }
     }
@@ -864,7 +864,7 @@ class AnyScalarIntegrationTest : DemoConnectorIntegrationTestBase() {
             verifyAnyScalarNonNullableListOfNonNullableQueryVariable(
               value,
               curOtherValues.next(),
-              curOtherValues.next()
+              curOtherValues.next(),
             )
           }
         }
@@ -892,7 +892,7 @@ class AnyScalarIntegrationTest : DemoConnectorIntegrationTestBase() {
         verifyAnyScalarNonNullableListOfNonNullableQueryVariable(
           value,
           curOtherValues.next(),
-          curOtherValues.next()
+          curOtherValues.next(),
         )
       }
     }

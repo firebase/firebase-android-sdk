@@ -123,7 +123,7 @@ class protoUnitTest {
   fun `listValue() should produce Values with kindCase LIST_VALUE`() =
     verifyArbGeneratesValuesWithKindCase(
       Arb.proto.listValue().map { it.toValueProto() },
-      Value.KindCase.LIST_VALUE
+      Value.KindCase.LIST_VALUE,
     )
 
   @Test
@@ -279,7 +279,7 @@ class protoUnitTest {
 
   private fun verifyArbGeneratesValuesWithKindCase(
     arb: Arb<Value>,
-    expectedKindCase: Value.KindCase
+    expectedKindCase: Value.KindCase,
   ) = runTest {
     checkAll(propTestConfig, arb) { value -> value.kindCase shouldBe expectedKindCase }
   }

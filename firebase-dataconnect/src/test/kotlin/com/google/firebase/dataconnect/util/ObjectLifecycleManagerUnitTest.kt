@@ -64,34 +64,31 @@ class ObjectLifecycleManagerUnitTest {
   private val testScope = TestScope()
 
   @Test
-  fun `close() on an unopened instance does not call create()`() =
-    testScope.runTest {
-      val objectLifecycleManager = TestObjectLifecycleManager()
+  fun `close() on an unopened instance does not call create()`() = testScope.runTest {
+    val objectLifecycleManager = TestObjectLifecycleManager()
 
-      objectLifecycleManager.close()
+    objectLifecycleManager.close()
 
-      objectLifecycleManager.createCallCount.sum() shouldBe 0
-    }
-
-  @Test
-  fun `close() on an unopened instance does not call initialize()`() =
-    testScope.runTest {
-      val objectLifecycleManager = TestObjectLifecycleManager()
-
-      objectLifecycleManager.close()
-
-      objectLifecycleManager.initializeCalls.shouldBeEmpty()
-    }
+    objectLifecycleManager.createCallCount.sum() shouldBe 0
+  }
 
   @Test
-  fun `close() on an unopened instance does not call destroy()`() =
-    testScope.runTest {
-      val objectLifecycleManager = TestObjectLifecycleManager()
+  fun `close() on an unopened instance does not call initialize()`() = testScope.runTest {
+    val objectLifecycleManager = TestObjectLifecycleManager()
 
-      objectLifecycleManager.close()
+    objectLifecycleManager.close()
 
-      objectLifecycleManager.destroyCalls.shouldBeEmpty()
-    }
+    objectLifecycleManager.initializeCalls.shouldBeEmpty()
+  }
+
+  @Test
+  fun `close() on an unopened instance does not call destroy()`() = testScope.runTest {
+    val objectLifecycleManager = TestObjectLifecycleManager()
+
+    objectLifecycleManager.close()
+
+    objectLifecycleManager.destroyCalls.shouldBeEmpty()
+  }
 
   @Test
   fun `close() on an unopened instance sequential calls do not call other methods`() =
@@ -126,142 +123,133 @@ class ObjectLifecycleManagerUnitTest {
     }
 
   @Test
-  fun `close() on an unopened instance causes future open() calls to throw`() =
-    testScope.runTest {
-      val objectLifecycleManager = TestObjectLifecycleManager()
-      objectLifecycleManager.close()
+  fun `close() on an unopened instance causes future open() calls to throw`() = testScope.runTest {
+    val objectLifecycleManager = TestObjectLifecycleManager()
+    objectLifecycleManager.close()
 
-      val exception =
-        shouldThrow<ObjectLifecycleManager.ClosedException> { objectLifecycleManager.open() }
+    val exception =
+      shouldThrow<ObjectLifecycleManager.ClosedException> { objectLifecycleManager.open() }
 
-      exception.message shouldContainWithNonAbuttingText "cm2ga6aaej"
-      exception.message shouldContainWithNonAbuttingTextIgnoringCase "close()"
-    }
-
-  @Test
-  fun `open() calls create() exactly once`() =
-    testScope.runTest {
-      val objectLifecycleManager = TestObjectLifecycleManager()
-
-      objectLifecycleManager.open()
-
-      objectLifecycleManager.createCallCount.sum() shouldBe 1
-    }
+    exception.message shouldContainWithNonAbuttingText "cm2ga6aaej"
+    exception.message shouldContainWithNonAbuttingTextIgnoringCase "close()"
+  }
 
   @Test
-  fun `open() returns whatever create() returns`() =
-    testScope.runTest {
-      val testObject: TestType = mockk()
-      val objectLifecycleManager = TestObjectLifecycleManager(createImpl = { testObject })
+  fun `open() calls create() exactly once`() = testScope.runTest {
+    val objectLifecycleManager = TestObjectLifecycleManager()
 
-      val openReturnValue = objectLifecycleManager.open()
+    objectLifecycleManager.open()
 
-      openReturnValue shouldBeSameInstanceAs testObject
-    }
+    objectLifecycleManager.createCallCount.sum() shouldBe 1
+  }
 
   @Test
-  fun `open() calls initialize() exactly once`() =
-    testScope.runTest {
-      val objectLifecycleManager = TestObjectLifecycleManager()
+  fun `open() returns whatever create() returns`() = testScope.runTest {
+    val testObject: TestType = mockk()
+    val objectLifecycleManager = TestObjectLifecycleManager(createImpl = { testObject })
 
-      objectLifecycleManager.open()
+    val openReturnValue = objectLifecycleManager.open()
 
-      objectLifecycleManager.initializeCalls shouldHaveSize 1
-    }
-
-  @Test
-  fun `open() calls initialize() with the return value of create()`() =
-    testScope.runTest {
-      val testObject: TestType = mockk()
-      val objectLifecycleManager = TestObjectLifecycleManager(createImpl = { testObject })
-
-      objectLifecycleManager.open()
-
-      objectLifecycleManager.initializeCalls.shouldNotBeEmpty().first() shouldBeSameInstanceAs
-        testObject
-    }
+    openReturnValue shouldBeSameInstanceAs testObject
+  }
 
   @Test
-  fun `open() concurrent calls call create() and initialize() exactly once`() =
-    testScope.runTest {
-      val testObject: TestType = mockk()
-      val objectLifecycleManager = TestObjectLifecycleManager(createImpl = { testObject })
-      val latch = SuspendingCountDownLatch(100)
-      val jobs =
-        List(latch.count) {
-          backgroundScope.launch {
-            latch.countDown().await()
-            objectLifecycleManager.open()
-          }
+  fun `open() calls initialize() exactly once`() = testScope.runTest {
+    val objectLifecycleManager = TestObjectLifecycleManager()
+
+    objectLifecycleManager.open()
+
+    objectLifecycleManager.initializeCalls shouldHaveSize 1
+  }
+
+  @Test
+  fun `open() calls initialize() with the return value of create()`() = testScope.runTest {
+    val testObject: TestType = mockk()
+    val objectLifecycleManager = TestObjectLifecycleManager(createImpl = { testObject })
+
+    objectLifecycleManager.open()
+
+    objectLifecycleManager.initializeCalls.shouldNotBeEmpty().first() shouldBeSameInstanceAs
+      testObject
+  }
+
+  @Test
+  fun `open() concurrent calls call create() and initialize() exactly once`() = testScope.runTest {
+    val testObject: TestType = mockk()
+    val objectLifecycleManager = TestObjectLifecycleManager(createImpl = { testObject })
+    val latch = SuspendingCountDownLatch(100)
+    val jobs =
+      List(latch.count) {
+        backgroundScope.launch {
+          latch.countDown().await()
+          objectLifecycleManager.open()
         }
-
-      jobs.joinAll()
-
-      objectLifecycleManager.createCallCount.sum() shouldBe 1
-      objectLifecycleManager.initializeCalls shouldHaveSize 1
-      objectLifecycleManager.initializeCalls.single() shouldBeSameInstanceAs testObject
-    }
-
-  @Test
-  fun `open() concurrent calls all return the same instance`() =
-    testScope.runTest {
-      val testObject: TestType = mockk()
-      val objectLifecycleManager = TestObjectLifecycleManager(createImpl = { testObject })
-      val latch = SuspendingCountDownLatch(100)
-      val jobs =
-        List(latch.count) {
-          backgroundScope.async {
-            latch.countDown().await()
-            objectLifecycleManager.open()
-          }
-        }
-
-      val results = jobs.awaitAll()
-
-      results.forEach { it shouldBeSameInstanceAs testObject }
-    }
-
-  @Test
-  fun `open() calls create() from coroutine with the given dispatcher`() =
-    testScope.runTest {
-      val executor = Executors.newSingleThreadExecutor()
-      cleanups.register { executor.shutdownNow() }
-      val createThread = AtomicReference<Thread>()
-      val objectLifecycleManager =
-        TestObjectLifecycleManager(
-          createImpl = {
-            createThread.set(Thread.currentThread())
-            mockk()
-          },
-          coroutineDispatcher = executor.asCoroutineDispatcher()
-        )
-
-      objectLifecycleManager.open()
-
-      val executorThread = executor.submit(Callable { Thread.currentThread() }).get()
-      createThread.get() shouldBeSameInstanceAs executorThread
-    }
-
-  @Test
-  fun `open() when closed concurrently during create() throws`() =
-    testScope.runTest {
-      val barrier = CyclicBarrier(2)
-      val objectLifecycleManager =
-        TestObjectLifecycleManager(
-          createImpl = {
-            barrier.await()
-            barrier.await()
-            error("should never get here [a3cm34bqjm]")
-          },
-          coroutineDispatcher = Dispatchers.Default,
-        )
-      backgroundScope.launch(Dispatchers.Default) {
-        runInterruptible { barrier.await() }
-        objectLifecycleManager.close()
       }
 
-      shouldThrow<ObjectLifecycleManager.ClosedException> { objectLifecycleManager.open() }
+    jobs.joinAll()
+
+    objectLifecycleManager.createCallCount.sum() shouldBe 1
+    objectLifecycleManager.initializeCalls shouldHaveSize 1
+    objectLifecycleManager.initializeCalls.single() shouldBeSameInstanceAs testObject
+  }
+
+  @Test
+  fun `open() concurrent calls all return the same instance`() = testScope.runTest {
+    val testObject: TestType = mockk()
+    val objectLifecycleManager = TestObjectLifecycleManager(createImpl = { testObject })
+    val latch = SuspendingCountDownLatch(100)
+    val jobs =
+      List(latch.count) {
+        backgroundScope.async {
+          latch.countDown().await()
+          objectLifecycleManager.open()
+        }
+      }
+
+    val results = jobs.awaitAll()
+
+    results.forEach { it shouldBeSameInstanceAs testObject }
+  }
+
+  @Test
+  fun `open() calls create() from coroutine with the given dispatcher`() = testScope.runTest {
+    val executor = Executors.newSingleThreadExecutor()
+    cleanups.register { executor.shutdownNow() }
+    val createThread = AtomicReference<Thread>()
+    val objectLifecycleManager =
+      TestObjectLifecycleManager(
+        createImpl = {
+          createThread.set(Thread.currentThread())
+          mockk()
+        },
+        coroutineDispatcher = executor.asCoroutineDispatcher(),
+      )
+
+    objectLifecycleManager.open()
+
+    val executorThread = executor.submit(Callable { Thread.currentThread() }).get()
+    createThread.get() shouldBeSameInstanceAs executorThread
+  }
+
+  @Test
+  fun `open() when closed concurrently during create() throws`() = testScope.runTest {
+    val barrier = CyclicBarrier(2)
+    val objectLifecycleManager =
+      TestObjectLifecycleManager(
+        createImpl = {
+          barrier.await()
+          barrier.await()
+          error("should never get here [a3cm34bqjm]")
+        },
+        coroutineDispatcher = Dispatchers.Default,
+      )
+    backgroundScope.launch(Dispatchers.Default) {
+      runInterruptible { barrier.await() }
+      objectLifecycleManager.close()
     }
+
+    shouldThrow<ObjectLifecycleManager.ClosedException> { objectLifecycleManager.open() }
+  }
 
   @Test
   fun `open() when closed concurrently during create() causes InterruptedException`() =
@@ -288,24 +276,23 @@ class ObjectLifecycleManagerUnitTest {
     }
 
   @Test
-  fun `open() when closed concurrently during initialize() throws`() =
-    testScope.runTest {
-      val latch1 = SuspendingCountDownLatch(2)
-      val latch2 = SuspendingCountDownLatch(2)
-      val objectLifecycleManager =
-        TestObjectLifecycleManager(
-          initializeImpl = {
-            latch1.countDown().await()
-            latch2.countDown().await()
-          }
-        )
-      backgroundScope.launch(Dispatchers.Default) {
-        latch1.countDown().await()
-        objectLifecycleManager.close()
-      }
-
-      shouldThrow<ObjectLifecycleManager.ClosedException> { objectLifecycleManager.open() }
+  fun `open() when closed concurrently during initialize() throws`() = testScope.runTest {
+    val latch1 = SuspendingCountDownLatch(2)
+    val latch2 = SuspendingCountDownLatch(2)
+    val objectLifecycleManager =
+      TestObjectLifecycleManager(
+        initializeImpl = {
+          latch1.countDown().await()
+          latch2.countDown().await()
+        }
+      )
+    backgroundScope.launch(Dispatchers.Default) {
+      latch1.countDown().await()
+      objectLifecycleManager.close()
     }
+
+    shouldThrow<ObjectLifecycleManager.ClosedException> { objectLifecycleManager.open() }
+  }
 
   @Test
   fun `open() when closed concurrently during initialize() causes CancellationException`() =
@@ -317,9 +304,9 @@ class ObjectLifecycleManagerUnitTest {
         TestObjectLifecycleManager(
           initializeImpl = {
             runCatching {
-                latch1.countDown().await()
-                latch2.countDown().await()
-              }
+              latch1.countDown().await()
+              latch2.countDown().await()
+            }
               .onFailure { awaitException.set(it) }
           }
         )
@@ -334,28 +321,26 @@ class ObjectLifecycleManagerUnitTest {
     }
 
   @Test
-  fun `open() rethrows exception from create()`() =
-    testScope.runTest {
-      class TestException(message: String) : Exception(message)
-      val objectLifecycleManager =
-        TestObjectLifecycleManager(createImpl = { throw TestException("qx3p7r8eyf") })
+  fun `open() rethrows exception from create()`() = testScope.runTest {
+    class TestException(message: String) : Exception(message)
+    val objectLifecycleManager =
+      TestObjectLifecycleManager(createImpl = { throw TestException("qx3p7r8eyf") })
 
-      val exception = shouldThrow<TestException> { objectLifecycleManager.open() }
+    val exception = shouldThrow<TestException> { objectLifecycleManager.open() }
 
-      exception.message shouldBe "qx3p7r8eyf"
-    }
+    exception.message shouldBe "qx3p7r8eyf"
+  }
 
   @Test
-  fun `open() rethrows exception from initialize()`() =
-    testScope.runTest {
-      class TestException(message: String) : Exception(message)
-      val objectLifecycleManager =
-        TestObjectLifecycleManager(initializeImpl = { throw TestException("p9x27hb52h") })
+  fun `open() rethrows exception from initialize()`() = testScope.runTest {
+    class TestException(message: String) : Exception(message)
+    val objectLifecycleManager =
+      TestObjectLifecycleManager(initializeImpl = { throw TestException("p9x27hb52h") })
 
-      val exception = shouldThrow<TestException> { objectLifecycleManager.open() }
+    val exception = shouldThrow<TestException> { objectLifecycleManager.open() }
 
-      exception.message shouldBe "p9x27hb52h"
-    }
+    exception.message shouldBe "p9x27hb52h"
+  }
 
   @Test
   fun `open() concurrent and subsequent calls rethrow exception from create()`() =
@@ -439,15 +424,14 @@ class ObjectLifecycleManagerUnitTest {
     }
 
   @Test
-  fun `close() after open() calls destroy() exactly once`() =
-    testScope.runTest {
-      val objectLifecycleManager = TestObjectLifecycleManager()
-      objectLifecycleManager.open()
+  fun `close() after open() calls destroy() exactly once`() = testScope.runTest {
+    val objectLifecycleManager = TestObjectLifecycleManager()
+    objectLifecycleManager.open()
 
-      objectLifecycleManager.close()
+    objectLifecycleManager.close()
 
-      objectLifecycleManager.destroyCalls shouldHaveSize 1
-    }
+    objectLifecycleManager.destroyCalls shouldHaveSize 1
+  }
 
   @Test
   fun `close() after open() calls destroy() with object returned from create()`() =
@@ -463,118 +447,108 @@ class ObjectLifecycleManagerUnitTest {
     }
 
   @Test
-  fun `close() after open() sequential calls call destroy() exactly once`() =
-    testScope.runTest {
-      val objectLifecycleManager = TestObjectLifecycleManager()
-      objectLifecycleManager.open()
+  fun `close() after open() sequential calls call destroy() exactly once`() = testScope.runTest {
+    val objectLifecycleManager = TestObjectLifecycleManager()
+    objectLifecycleManager.open()
 
-      repeat(100) { objectLifecycleManager.close() }
+    repeat(100) { objectLifecycleManager.close() }
 
-      objectLifecycleManager.destroyCalls shouldHaveSize 1
-    }
-
-  @Test
-  fun `close() during create() calls destroy()`() =
-    testScope.runTest {
-      val testObject: TestType = mockk()
-      val barrier = CyclicBarrier(2)
-      val objectLifecycleManager =
-        TestObjectLifecycleManager(
-          createImpl = {
-            barrier.runCatching {
-              await()
-              Thread.sleep(Long.MAX_VALUE)
-            }
-            testObject
-          },
-          coroutineDispatcher = Dispatchers.Default,
-        )
-      backgroundScope.launch(Dispatchers.Default) { objectLifecycleManager.runCatching { open() } }
-
-      runInterruptible { barrier.await() }
-      objectLifecycleManager.close()
-
-      objectLifecycleManager.destroyCalls.shouldHaveSize(1)
-      objectLifecycleManager.destroyCalls[0] shouldBeSameInstanceAs testObject
-    }
+    objectLifecycleManager.destroyCalls shouldHaveSize 1
+  }
 
   @Test
-  fun `close() during initialize() calls destroy()`() =
-    testScope.runTest {
-      val testObject: TestType = mockk()
-      val latch1 = SuspendingCountDownLatch(2)
-      val latch2 = SuspendingCountDownLatch(2)
-      val objectLifecycleManager =
-        TestObjectLifecycleManager(
-          createImpl = { testObject },
-          initializeImpl = {
-            latch1.countDown().await()
-            latch2.await()
-          },
-        )
-      backgroundScope.launch { objectLifecycleManager.runCatching { open() } }
-
-      latch1.countDown().await()
-      objectLifecycleManager.close()
-
-      objectLifecycleManager.destroyCalls.shouldHaveSize(1)
-      objectLifecycleManager.destroyCalls[0] shouldBeSameInstanceAs testObject
-    }
-
-  @Test
-  fun `close() when initialize() throws still calls destroy()`() =
-    testScope.runTest {
-      val testObject: TestType = mockk()
-      val objectLifecycleManager =
-        TestObjectLifecycleManager(
-          createImpl = { testObject },
-          initializeImpl = { throw Exception("forced test exception [hra4hzrfha]") },
-        )
-
-      objectLifecycleManager.runCatching { open() }
-      objectLifecycleManager.close()
-
-      objectLifecycleManager.destroyCalls.shouldHaveSize(1)
-      objectLifecycleManager.destroyCalls[0] shouldBeSameInstanceAs testObject
-    }
-
-  @Test
-  fun `close() throws exception from destroy()`() =
-    testScope.runTest {
-      class TestException(message: String) : Exception(message)
-      val objectLifecycleManager =
-        TestObjectLifecycleManager(
-          destroyImpl = { throw TestException("kvdwd69s9e") },
-        )
-      objectLifecycleManager.open()
-
-      val exception = shouldThrow<TestException> { objectLifecycleManager.close() }
-
-      exception.message shouldBe "kvdwd69s9e"
-    }
-
-  @Test
-  fun `close() concurrent calls all throw exception from destroy()`() =
-    testScope.runTest {
-      class TestException(message: String) : Exception(message)
-      val objectLifecycleManager =
-        TestObjectLifecycleManager(
-          destroyImpl = { throw TestException("zbyqek6ft2") },
-        )
-      objectLifecycleManager.open()
-      val latch = SuspendingCountDownLatch(100)
-      val jobs =
-        List(latch.count) {
-          backgroundScope.async(Dispatchers.Default) {
-            latch.countDown().await()
-            objectLifecycleManager.runCatching { close() }
+  fun `close() during create() calls destroy()`() = testScope.runTest {
+    val testObject: TestType = mockk()
+    val barrier = CyclicBarrier(2)
+    val objectLifecycleManager =
+      TestObjectLifecycleManager(
+        createImpl = {
+          barrier.runCatching {
+            await()
+            Thread.sleep(Long.MAX_VALUE)
           }
+          testObject
+        },
+        coroutineDispatcher = Dispatchers.Default,
+      )
+    backgroundScope.launch(Dispatchers.Default) { objectLifecycleManager.runCatching { open() } }
+
+    runInterruptible { barrier.await() }
+    objectLifecycleManager.close()
+
+    objectLifecycleManager.destroyCalls.shouldHaveSize(1)
+    objectLifecycleManager.destroyCalls[0] shouldBeSameInstanceAs testObject
+  }
+
+  @Test
+  fun `close() during initialize() calls destroy()`() = testScope.runTest {
+    val testObject: TestType = mockk()
+    val latch1 = SuspendingCountDownLatch(2)
+    val latch2 = SuspendingCountDownLatch(2)
+    val objectLifecycleManager =
+      TestObjectLifecycleManager(
+        createImpl = { testObject },
+        initializeImpl = {
+          latch1.countDown().await()
+          latch2.await()
+        },
+      )
+    backgroundScope.launch { objectLifecycleManager.runCatching { open() } }
+
+    latch1.countDown().await()
+    objectLifecycleManager.close()
+
+    objectLifecycleManager.destroyCalls.shouldHaveSize(1)
+    objectLifecycleManager.destroyCalls[0] shouldBeSameInstanceAs testObject
+  }
+
+  @Test
+  fun `close() when initialize() throws still calls destroy()`() = testScope.runTest {
+    val testObject: TestType = mockk()
+    val objectLifecycleManager =
+      TestObjectLifecycleManager(
+        createImpl = { testObject },
+        initializeImpl = { throw Exception("forced test exception [hra4hzrfha]") },
+      )
+
+    objectLifecycleManager.runCatching { open() }
+    objectLifecycleManager.close()
+
+    objectLifecycleManager.destroyCalls.shouldHaveSize(1)
+    objectLifecycleManager.destroyCalls[0] shouldBeSameInstanceAs testObject
+  }
+
+  @Test
+  fun `close() throws exception from destroy()`() = testScope.runTest {
+    class TestException(message: String) : Exception(message)
+    val objectLifecycleManager =
+      TestObjectLifecycleManager(destroyImpl = { throw TestException("kvdwd69s9e") })
+    objectLifecycleManager.open()
+
+    val exception = shouldThrow<TestException> { objectLifecycleManager.close() }
+
+    exception.message shouldBe "kvdwd69s9e"
+  }
+
+  @Test
+  fun `close() concurrent calls all throw exception from destroy()`() = testScope.runTest {
+    class TestException(message: String) : Exception(message)
+    val objectLifecycleManager =
+      TestObjectLifecycleManager(destroyImpl = { throw TestException("zbyqek6ft2") })
+    objectLifecycleManager.open()
+    val latch = SuspendingCountDownLatch(100)
+    val jobs =
+      List(latch.count) {
+        backgroundScope.async(Dispatchers.Default) {
+          latch.countDown().await()
+          objectLifecycleManager.runCatching { close() }
         }
+      }
 
-      val exceptions = jobs.map { shouldThrow<TestException> { it.await().getOrThrow() } }
+    val exceptions = jobs.map { shouldThrow<TestException> { it.await().getOrThrow() } }
 
-      exceptions.forEach { it.message shouldBe "zbyqek6ft2" }
-    }
+    exceptions.forEach { it.message shouldBe "zbyqek6ft2" }
+  }
 
   private fun newMockLogger(): Logger = newMockLogger(testName.methodName)
 

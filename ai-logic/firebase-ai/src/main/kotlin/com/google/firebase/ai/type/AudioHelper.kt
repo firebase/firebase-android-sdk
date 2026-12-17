@@ -80,7 +80,7 @@ internal class AudioHelper(
     if (result == 0) {
       Log.w(
         TAG,
-        "Failed to write any audio bytes to the playback track. The audio track may have been stopped or paused."
+        "Failed to write any audio bytes to the playback track. The audio track may have been stopped or paused.",
       )
       return
     }
@@ -105,9 +105,8 @@ internal class AudioHelper(
    *
    * Does nothing if this [AudioHelper] has been [released][release].
    *
-   * @see resumeRecording
-   *
    * @throws IllegalStateException If the playback track was not properly initialized.
+   * @see resumeRecording
    */
   fun pauseRecording() {
     if (released || recorder.recordingState == AudioRecord.RECORDSTATE_STOPPED) return
@@ -158,9 +157,9 @@ internal class AudioHelper(
      * constructor.
      *
      * @param initializationHandler A callback that is invoked immediately following the successful
-     * initialization of the associated [AudioRecord.Builder] and [AudioTrack.Builder] objects. This
-     * offers a final opportunity to configure these objects, which will remain valid and effective
-     * for the duration of the current audio session.
+     *   initialization of the associated [AudioRecord.Builder] and [AudioTrack.Builder] objects.
+     *   This offers a final opportunity to configure these objects, which will remain valid and
+     *   effective for the duration of the current audio session.
      */
     @RequiresPermission(Manifest.permission.RECORD_AUDIO)
     fun build(
@@ -185,8 +184,8 @@ internal class AudioHelper(
           AudioTrack.getMinBufferSize(
             24000,
             AudioFormat.CHANNEL_OUT_MONO,
-            AudioFormat.ENCODING_PCM_16BIT
-          ),
+            AudioFormat.ENCODING_PCM_16BIT,
+          )
         )
         .setTransferMode(AudioTrack.MODE_STREAM)
 
@@ -194,7 +193,7 @@ internal class AudioHelper(
         AudioRecord.getMinBufferSize(
           16000,
           AudioFormat.CHANNEL_IN_MONO,
-          AudioFormat.ENCODING_PCM_16BIT
+          AudioFormat.ENCODING_PCM_16BIT,
         )
 
       if (bufferSize <= 0)

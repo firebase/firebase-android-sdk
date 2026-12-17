@@ -171,7 +171,7 @@ public class RequestTimeoutException
 internal constructor(
   message: String,
   cause: Throwable? = null,
-  history: List<Content> = emptyList()
+  history: List<Content> = emptyList(),
 ) : FirebaseAIException(message, cause)
 
 /**
@@ -251,7 +251,7 @@ public class UnknownException internal constructor(message: String, cause: Throw
 
 internal fun makeMissingCaseException(
   source: String,
-  ordinal: Int
+  ordinal: Int,
 ): com.google.firebase.ai.type.SerializationException {
   return com.google.firebase.ai.type.SerializationException(
     """

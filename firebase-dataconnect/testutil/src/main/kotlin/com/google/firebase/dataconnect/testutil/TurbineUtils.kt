@@ -36,7 +36,7 @@ import kotlinx.coroutines.ensureActive
  * unparsed [String].
  *
  * @param T The type of the mapped value when the predicate is satisfied, which does _not_ have to
- * be the same type as the value that satisfied the predicate.
+ *   be the same type as the value that satisfied the predicate.
  */
 sealed interface TurbinePredicateResult<out T> {
   /**
@@ -44,12 +44,13 @@ sealed interface TurbinePredicateResult<out T> {
    * other value derived from that value.
    *
    * @property mappedValue The value resulting from the satisfied predicate, which can be the
-   * original value or a cast/transformed representation of it.
+   *   original value or a cast/transformed representation of it.
    */
   class Satisfied<out T>(val mappedValue: T) : TurbinePredicateResult<T> {
     override fun toString() =
       "TurbinePredicateResult.Satisfied(mappedValue=${mappedValue.print().value})"
   }
+
   /** Represents a failed match where the predicate is not satisfied. */
   object Unsatisfied : TurbinePredicateResult<Nothing> {
     override fun toString() = "TurbinePredicateResult.Unsatisfied"
@@ -63,15 +64,15 @@ sealed interface TurbinePredicateResult<out T> {
  * @param T The type of items emitted by the turbine.
  * @param R The type of the resulting value returned by the satisfied predicate.
  * @param predicateDescription An optional description of [predicate] to include in the message of
- * [AssertionError], if thrown (for example, "String can be parsed as an Int").
+ *   [AssertionError], if thrown (for example, "String can be parsed as an Int").
  * @param onIgnoredItem An optional callback invoked for each item that does not satisfy the
- * predicate and, therefore, is ignored.
+ *   predicate and, therefore, is ignored.
  * @param predicate The condition to evaluate on each item. Returns
- * [TurbinePredicateResult.Satisfied] with the mapped value if satisfied, or
- * [TurbinePredicateResult.Unsatisfied] otherwise.
+ *   [TurbinePredicateResult.Satisfied] with the mapped value if satisfied, or
+ *   [TurbinePredicateResult.Unsatisfied] otherwise.
  * @return The mapped value from the satisfied predicate.
  * @throws AssertionError if the flow completes, fails, or times out before emitting an item that
- * satisfies [predicate].
+ *   satisfies [predicate].
  */
 @JvmName("awaitUntilItem_TurbinePredicateResult")
 @OptIn(ExperimentalTypeInference::class)
@@ -97,9 +98,9 @@ suspend inline fun <T, R> ReceiveTurbine<T>.awaitUntilItem(
               "after skipping ${skippedItems.size} items " +
               "that didn't satisfy the given predicate ($predicateDescription); " +
               "skippedItems=${skippedItems.print().value}",
-            exception
+            exception,
           )
-        }
+        },
       )
 
     when (event) {
@@ -109,7 +110,7 @@ suspend inline fun <T, R> ReceiveTurbine<T>.awaitUntilItem(
             "after skipping ${skippedItems.size} items " +
             "that didn't satisfy the given predicate ($predicateDescription) " +
             "but expected it to produce an item that satisfied the predicate; " +
-            "skippedItems=${skippedItems.print().value}",
+            "skippedItems=${skippedItems.print().value}"
         )
       is Event.Error ->
         fail(
@@ -117,7 +118,7 @@ suspend inline fun <T, R> ReceiveTurbine<T>.awaitUntilItem(
             "after skipping ${skippedItems.size} items " +
             "that didn't satisfy the given predicate ($predicateDescription) " +
             "but expected it to produce an item that satisfied the predicate; " +
-            "skippedItems=${skippedItems.print().value}",
+            "skippedItems=${skippedItems.print().value}"
         )
       is Event.Item ->
         when (val predicateResult = predicate(event.value)) {
@@ -151,7 +152,7 @@ suspend inline fun <T> ReceiveTurbine<T>.awaitUntilItem(
       } else {
         TurbinePredicateResult.Unsatisfied
       }
-    }
+    },
   )
 
 /**
@@ -161,10 +162,10 @@ suspend inline fun <T> ReceiveTurbine<T>.awaitUntilItem(
  * @param T The base type of items emitted by the turbine.
  * @param U The specific expected type of item to wait for.
  * @param onIgnoredItem An optional callback invoked for each item that is not an instance of [U]
- * and, therefore, is ignored.
+ *   and, therefore, is ignored.
  * @return The first observed emitted item of [U].
  * @throws AssertionError if the flow completes, fails, or times out before emitting an item of type
- * [U].
+ *   [U].
  */
 suspend inline fun <T, reified U : T> ReceiveTurbine<T>.awaitUntilItemIsInstance(
   description: String? = null,
@@ -186,16 +187,16 @@ suspend inline fun <T, reified U : T> ReceiveTurbine<T>.awaitUntilItemIsInstance
  *
  * @param T The expected type of the thrown exception.
  * @param exceptionDescription An optional description of the expected exception to include in the
- * message of [AssertionError], if thrown (for example, "status code 42").
+ *   message of [AssertionError], if thrown (for example, "status code 42").
  * @param validate An optional validation block to assert additional properties on the exception,
- * which is called with the matching exception before it is returned.
+ *   which is called with the matching exception before it is returned.
  * @return The caught exception of type [T].
  * @throws AssertionError if the flow emits an item, completes normally, or fails with an exception
- * other than [T].
+ *   other than [T].
  */
 suspend inline fun <reified T : Throwable> ReceiveTurbine<*>.awaitError(
   exceptionDescription: String? = null,
-  validate: (T) -> Unit = {}
+  validate: (T) -> Unit = {},
 ): T {
   val expectedText = buildString {
     append(T::class.qualifiedName)
@@ -216,9 +217,9 @@ suspend inline fun <reified T : Throwable> ReceiveTurbine<*>.awaitError(
         throw failure(
           "Turbine awaitEvent() threw exception \"$exception\", " +
             "but expected it to return Event.Error with a throwable $expectedText",
-          exception
+          exception,
         )
-      }
+      },
     )
 
   val exception =
@@ -248,14 +249,15 @@ suspend inline fun <reified T : Throwable> ReceiveTurbine<*>.awaitError(
  *
  * @param code The expected gRPC [Status.Code].
  * @param validate An optional validation block to assert additional properties on the
- * [StatusException] before returning it.
+ *   [StatusException] before returning it.
  * @return The caught [StatusException].
  * @throws AssertionError if the flow emits an item, completes normally, fails with an exception
- * other than [StatusException], or fails with a [StatusException] whose code does not match [code].
+ *   other than [StatusException], or fails with a [StatusException] whose code does not match
+ *   [code].
  */
 suspend inline fun ReceiveTurbine<*>.awaitStatusException(
   code: Status.Code,
-  validate: (StatusException) -> Unit = {}
+  validate: (StatusException) -> Unit = {},
 ): StatusException {
   val exceptionDescriptionSuffix = "with code $code"
   val statusException = awaitError<StatusException>(exceptionDescriptionSuffix)

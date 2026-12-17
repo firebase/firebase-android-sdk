@@ -140,7 +140,7 @@ fun ProtoArb.value(exclude: Value.KindCase): Arb<Value> {
 
 fun ProtoArb.value(
   recursiveExcludes: Set<Value.KindCase> = emptySet(),
-  structKey: Arb<String> = structKey()
+  structKey: Arb<String> = structKey(),
 ): Arb<Value> {
   val scalarArbs = buildList {
     if (Value.KindCase.KIND_NOT_SET !in recursiveExcludes) {
@@ -186,9 +186,9 @@ fun ProtoArb.numberValue(
   filter: ((Double) -> Boolean)? = null,
 ): Arb<Value> = number.filter { filter === null || filter(it) }.map { it.toValueProto() }
 
-fun ProtoArb.boolValue(
-  boolean: Arb<Boolean> = Arb.boolean(),
-): Arb<Value> = boolean.map { it.toValueProto() }
+fun ProtoArb.boolValue(boolean: Arb<Boolean> = Arb.boolean()): Arb<Value> = boolean.map {
+  it.toValueProto()
+}
 
 fun ProtoExhaustive.boolValue(): Exhaustive<Value> =
   Exhaustive.of(true.toValueProto(), false.toValueProto())
@@ -407,7 +407,7 @@ private abstract class CompositeValueArb<V, I>(
   protected abstract fun sampleFromValue(
     value: V,
     depth: Int,
-    descendants: List<DataConnectPathValuePair>
+    descendants: List<DataConnectPathValuePair>,
   ): I
 
   private enum class EdgeCase {
@@ -445,7 +445,7 @@ private class StructArb(
   override fun sampleFromValue(
     value: Struct,
     depth: Int,
-    descendants: List<DataConnectPathValuePair>
+    descendants: List<DataConnectPathValuePair>,
   ) = ProtoArb.StructInfo(value, depth, descendants)
 }
 
@@ -474,7 +474,7 @@ private class ListValueArb(
   override fun sampleFromValue(
     value: ListValue,
     depth: Int,
-    descendants: List<DataConnectPathValuePair>
+    descendants: List<DataConnectPathValuePair>,
   ) = ProtoArb.ListValueInfo(value, depth, descendants)
 }
 
@@ -536,11 +536,12 @@ private class StructOrListValueGenerator(
 
     val structBuilder = Struct.newBuilder()
 
-    val childPathSegmentGenerator =
-      generateSequence { structKey.next(rs, probabilities.structKeyEdgeCase) }
-        .filterNot { structBuilder.containsFields(it) }
-        .map(DataConnectPathSegment::Field)
-        .iterator()
+    val childPathSegmentGenerator = generateSequence {
+      structKey.next(rs, probabilities.structKeyEdgeCase)
+    }
+      .filterNot { structBuilder.containsFields(it) }
+      .map(DataConnectPathSegment::Field)
+      .iterator()
 
     generateCompositeValue(
       rs = rs,
@@ -706,7 +707,7 @@ private class StructOrListValueGenerator(
       rs: RandomSource,
       depth: Int,
       sizeRange: IntRange,
-      edgeCaseProbability: Float
+      edgeCaseProbability: Float,
     ): Int {
       require(depth > 0) { "invalid depth: $depth (must be greater than zero)" }
       require(depth == 1 || sizeRange.isNonEmptyExcluding(0)) {

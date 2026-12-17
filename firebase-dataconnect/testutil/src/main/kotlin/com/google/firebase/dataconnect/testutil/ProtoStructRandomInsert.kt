@@ -24,50 +24,50 @@ import kotlin.random.Random
 fun Struct.withRandomlyInsertedStruct(
   struct: Struct,
   random: Random,
-  generateKey: () -> String
+  generateKey: () -> String,
 ): Struct = withRandomlyInsertedStructs(listOf(struct), random, generateKey)
 
 fun Struct.withRandomlyInsertedStructs(
   structs: List<Struct>,
   random: Random,
-  generateKey: () -> String
+  generateKey: () -> String,
 ): Struct = withRandomlyInsertedValues(this, structs.map { it.toValueProto() }, random, generateKey)
 
 fun Struct.withRandomlyInsertedValue(
   value: Value,
   random: Random,
-  generateKey: () -> String
+  generateKey: () -> String,
 ): Struct = withRandomlyInsertedValues(listOf(value), random, generateKey)
 
 fun Struct.withRandomlyInsertedValues(
   values: List<Value>,
   random: Random,
-  generateKey: () -> String
+  generateKey: () -> String,
 ): Struct = withRandomlyInsertedValues(this, values, random, generateKey)
 
 fun Struct.Builder.randomlyInsertStruct(
   struct: Struct,
   random: Random,
-  generateKey: () -> String
+  generateKey: () -> String,
 ): DataConnectPath = randomlyInsertStructs(listOf(struct), random, generateKey).single()
 
 fun Struct.Builder.randomlyInsertStructs(
   structs: List<Struct>,
   random: Random,
-  generateKey: () -> String
+  generateKey: () -> String,
 ): List<DataConnectPath> =
   randomlyInsertValues(this, structs.map { it.toValueProto() }, random, generateKey)
 
 fun Struct.Builder.randomlyInsertValue(
   value: Value,
   random: Random,
-  generateKey: () -> String
+  generateKey: () -> String,
 ): DataConnectPath = randomlyInsertValues(listOf(value), random, generateKey).single()
 
 fun Struct.Builder.randomlyInsertValues(
   values: List<Value>,
   random: Random,
-  generateKey: () -> String
+  generateKey: () -> String,
 ): List<DataConnectPath> = randomlyInsertValues(this, values, random, generateKey)
 
 @JvmName("withRandomlyInsertedValuesInternal")
@@ -75,7 +75,7 @@ private fun withRandomlyInsertedValues(
   struct: Struct,
   values: List<Value>,
   random: Random,
-  generateKey: () -> String
+  generateKey: () -> String,
 ): Struct {
   val structBuilder = struct.toBuilder()
   randomlyInsertValues(structBuilder, values, random, generateKey)
@@ -87,7 +87,7 @@ private fun randomlyInsertValues(
   structBuilder: Struct.Builder,
   values: List<Value>,
   random: Random,
-  generateKey: () -> String
+  generateKey: () -> String,
 ): List<DataConnectPath> {
   val candidateInsertionStructs: List<DataConnectPathValuePair> =
     structBuilder

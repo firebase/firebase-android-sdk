@@ -43,10 +43,10 @@ class Timestamp : Comparable<Timestamp>, Parcelable {
    * Creates a new [Timestamp].
    *
    * @param seconds represents seconds of UTC time since Unix epoch 1970-01-01T00:00:00Z. Must be
-   * from 0001-01-01T00:00:00Z to 9999-12-31T23:59:59Z inclusive.
+   *   from 0001-01-01T00:00:00Z to 9999-12-31T23:59:59Z inclusive.
    * @param nanoseconds represents non-negative fractions of a second at nanosecond resolution.
-   * Negative second values with fractions must still have non-negative nanoseconds values that
-   * count forward in time. Must be from 0 to 999,999,999 inclusive.
+   *   Negative second values with fractions must still have non-negative nanoseconds values that
+   *   count forward in time. Must be from 0 to 999,999,999 inclusive.
    */
   constructor(seconds: Long, nanoseconds: Int) {
     validateRange(seconds, nanoseconds)
@@ -106,6 +106,7 @@ class Timestamp : Comparable<Timestamp>, Parcelable {
       object : Parcelable.Creator<Timestamp> {
         override fun createFromParcel(source: Parcel): Timestamp =
           Timestamp(source.readLong(), source.readInt())
+
         override fun newArray(size: Int): Array<Timestamp?> = arrayOfNulls(size)
       }
 

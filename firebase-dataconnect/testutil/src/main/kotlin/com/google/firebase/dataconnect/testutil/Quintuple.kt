@@ -25,7 +25,7 @@ data class Quintuple<out A, out B, out C, out D, out E>(
   val second: B,
   val third: C,
   val fourth: D,
-  val fifth: E
+  val fifth: E,
 ) : Serializable {
 
   /**

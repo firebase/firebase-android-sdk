@@ -56,11 +56,11 @@ fun Project.applySpotless() {
     }
     kotlin {
       target("src/**/*.kt")
-      ktfmt("0.41").googleStyle()
+      ktfmt("0.64").googleStyle()
     }
     kotlinGradle {
       target("*.gradle.kts") // default target for kotlinGradle
-      ktfmt("0.41").googleStyle()
+      ktfmt("0.64").googleStyle()
     }
     flexmark {
       target("src/**/*.md", "*.md", "docs/**/*.md")

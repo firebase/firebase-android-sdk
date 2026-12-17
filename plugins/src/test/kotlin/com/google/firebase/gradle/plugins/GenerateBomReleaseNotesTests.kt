@@ -54,42 +54,42 @@ class GenerateBomReleaseNotesTests : FunSpec() {
 
     file.readText().trim() shouldBeText
       """
-            ### {{firebase_bom_long}} ({{bill_of_materials}}) version 1.0.0 {: #bom_v1-0-0}
-            {% comment %}
-            These library versions must be flat-typed, do not use variables.
-            The release note for this BoM version is a library-version snapshot.
-            {% endcomment %}
-           
-            <section class="expandable">
-              <p class="showalways">
-                Firebase Android SDKs mapped to this {{bom}} version
-              </p>
-              <p>
-                Libraries that were versioned with this release are in highlighted rows.
-                <br>Refer to a library's release notes (on this page) for details about its
-                changes.
-              </p>
-              <table>
-                <thead>
-                  <th>Artifact name</th>
-                  <th>Version mapped<br>to previous {{bom}} v1.0.0</th>
-                  <th>Version mapped<br>to this {{bom}} v1.0.0</th>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>com.google.firebase:firebase-auth</td>
-                    <td>10.0.0</td>
-                    <td>10.0.0</td>
-                  </tr>
-                  <tr>
-                    <td>com.google.firebase:firebase-firestore</td>
-                    <td>10.0.0</td>
-                    <td>10.0.0</td>
-                  </tr>
-                </tbody>
-              </table>
-            </section>
-        """
+      ### {{firebase_bom_long}} ({{bill_of_materials}}) version 1.0.0 {: #bom_v1-0-0}
+      {% comment %}
+      These library versions must be flat-typed, do not use variables.
+      The release note for this BoM version is a library-version snapshot.
+      {% endcomment %}
+
+      <section class="expandable">
+        <p class="showalways">
+          Firebase Android SDKs mapped to this {{bom}} version
+        </p>
+        <p>
+          Libraries that were versioned with this release are in highlighted rows.
+          <br>Refer to a library's release notes (on this page) for details about its
+          changes.
+        </p>
+        <table>
+          <thead>
+            <th>Artifact name</th>
+            <th>Version mapped<br>to previous {{bom}} v1.0.0</th>
+            <th>Version mapped<br>to this {{bom}} v1.0.0</th>
+          </thead>
+          <tbody>
+            <tr>
+              <td>com.google.firebase:firebase-auth</td>
+              <td>10.0.0</td>
+              <td>10.0.0</td>
+            </tr>
+            <tr>
+              <td>com.google.firebase:firebase-firestore</td>
+              <td>10.0.0</td>
+              <td>10.0.0</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+      """
         .trimIndent()
   }
 
@@ -113,42 +113,42 @@ class GenerateBomReleaseNotesTests : FunSpec() {
 
     file.readText().trim() shouldBeText
       """
-            ### {{firebase_bom_long}} ({{bill_of_materials}}) version 1.0.0 {: #bom_v1-0-0}
-            {% comment %}
-            These library versions must be flat-typed, do not use variables.
-            The release note for this BoM version is a library-version snapshot.
-            {% endcomment %}
-           
-            <section class="expandable">
-              <p class="showalways">
-                Firebase Android SDKs mapped to this {{bom}} version
-              </p>
-              <p>
-                Libraries that were versioned with this release are in highlighted rows.
-                <br>Refer to a library's release notes (on this page) for details about its
-                changes.
-              </p>
-              <table>
-                <thead>
-                  <th>Artifact name</th>
-                  <th>Version mapped<br>to previous {{bom}} v1.0.0</th>
-                  <th>Version mapped<br>to this {{bom}} v1.0.0</th>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>com.google.firebase:firebase-auth</td>
-                    <td>10.0.0</td>
-                    <td>10.0.0</td>
-                  </tr>
-                  <tr>
-                    <td>com.google.firebase:firebase-firestore</td>
-                    <td>10.0.0</td>
-                    <td>10.0.0</td>
-                  </tr>
-                </tbody>
-              </table>
-            </section>
-        """
+      ### {{firebase_bom_long}} ({{bill_of_materials}}) version 1.0.0 {: #bom_v1-0-0}
+      {% comment %}
+      These library versions must be flat-typed, do not use variables.
+      The release note for this BoM version is a library-version snapshot.
+      {% endcomment %}
+
+      <section class="expandable">
+        <p class="showalways">
+          Firebase Android SDKs mapped to this {{bom}} version
+        </p>
+        <p>
+          Libraries that were versioned with this release are in highlighted rows.
+          <br>Refer to a library's release notes (on this page) for details about its
+          changes.
+        </p>
+        <table>
+          <thead>
+            <th>Artifact name</th>
+            <th>Version mapped<br>to previous {{bom}} v1.0.0</th>
+            <th>Version mapped<br>to this {{bom}} v1.0.0</th>
+          </thead>
+          <tbody>
+            <tr>
+              <td>com.google.firebase:firebase-auth</td>
+              <td>10.0.0</td>
+              <td>10.0.0</td>
+            </tr>
+            <tr>
+              <td>com.google.firebase:firebase-firestore</td>
+              <td>10.0.0</td>
+              <td>10.0.0</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+      """
         .trimIndent()
   }
 
@@ -186,41 +186,41 @@ class GenerateBomReleaseNotesTests : FunSpec() {
 
     file.readText().trim() shouldBeText
       """
-          ### {{firebase_bom_long}} ({{bill_of_materials}}) version 2.0.0 {: #bom_v2-0-0}
-          {% comment %}
-          These library versions must be flat-typed, do not use variables.
-          The release note for this BoM version is a library-version snapshot.
-          {% endcomment %}
+      ### {{firebase_bom_long}} ({{bill_of_materials}}) version 2.0.0 {: #bom_v2-0-0}
+      {% comment %}
+      These library versions must be flat-typed, do not use variables.
+      The release note for this BoM version is a library-version snapshot.
+      {% endcomment %}
 
-          <section class="expandable">
-            <p class="showalways">
-              Firebase Android SDKs mapped to this {{bom}} version
-            </p>
-            <p>
-              Libraries that were versioned with this release are in highlighted rows.
-              <br>Refer to a library's release notes (on this page) for details about its
-              changes.
-            </p>
-            <table>
-              <thead>
-                <th>Artifact name</th>
-                <th>Version mapped<br>to previous {{bom}} v1.0.0</th>
-                <th>Version mapped<br>to this {{bom}} v2.0.0</th>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>com.google.firebase:firebase-auth</td>
-                  <td>10.0.0</td>
-                  <td>10.0.0</td>
-                </tr>
-                <tr class="alt">
-                  <td><b>com.google.firebase:firebase-firestore</b></td>
-                  <td><b>N/A</b></td>
-                  <td><b>10.0.0</b></td>
-                </tr>
-              </tbody>
-            </table>
-          </section>
+      <section class="expandable">
+        <p class="showalways">
+          Firebase Android SDKs mapped to this {{bom}} version
+        </p>
+        <p>
+          Libraries that were versioned with this release are in highlighted rows.
+          <br>Refer to a library's release notes (on this page) for details about its
+          changes.
+        </p>
+        <table>
+          <thead>
+            <th>Artifact name</th>
+            <th>Version mapped<br>to previous {{bom}} v1.0.0</th>
+            <th>Version mapped<br>to this {{bom}} v2.0.0</th>
+          </thead>
+          <tbody>
+            <tr>
+              <td>com.google.firebase:firebase-auth</td>
+              <td>10.0.0</td>
+              <td>10.0.0</td>
+            </tr>
+            <tr class="alt">
+              <td><b>com.google.firebase:firebase-firestore</b></td>
+              <td><b>N/A</b></td>
+              <td><b>10.0.0</b></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
       """
         .trimIndent()
   }
