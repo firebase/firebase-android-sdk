@@ -635,7 +635,7 @@ public interface TransformBuilder {
    * `PGRST128`.
    *
    * It also sends `handling=strict`, so PostgREST rejects the request with the code `PGRST122` if
-   * its `Prefer` header, including a `Prefer` that `FirebaseSql.setHeaders()` sets, has a
+   * its `Prefer` header, including a `Prefer` in the `FirebaseSqlSettings` of the instance, has a
    * preference that PostgREST does not know.
    *
    * PostgREST ignores the maximum for the other requests, so [maxAffected] throws an
@@ -667,10 +667,10 @@ public interface TransformBuilder {
    * Sets an HTTP header of this request.
    *
    * Header names are case-insensitive. The value replaces the header with the same name that the
-   * SDK computes, such as `Accept` or `Content-Type`, or that `FirebaseSql.setHeaders()` sets for
-   * every request of the instance, and a later call with the same name replaces it again. A
-   * `Prefer` header is merged instead: its preferences are sent first, followed by the preferences
-   * that the SDK computes and then those of a `Prefer` that `FirebaseSql.setHeaders()` sets, and
+   * SDK computes, such as `Accept` or `Content-Type`, or that the `FirebaseSqlSettings` of the
+   * instance give every request, and a later call with the same name replaces it again. A `Prefer`
+   * header is merged instead: its preferences are sent first, followed by the preferences that the
+   * SDK computes and then those of a `Prefer` in the `FirebaseSqlSettings` of the instance, and
    * PostgREST uses the first value of each preference, so yours win.
    *
    * A name or a value that HTTP does not allow, for example a value with a line break or a name

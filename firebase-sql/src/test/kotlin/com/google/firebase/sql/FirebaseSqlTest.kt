@@ -29,6 +29,9 @@ import com.google.firebase.platforminfo.UserAgentPublisher
 import com.google.firebase.sql.builders.OperationBuilderImpl
 import com.google.firebase.sql.core.QueryRequest
 import com.google.firebase.sql.core.RESERVED_HEADERS
+import java.util.concurrent.Callable
+import java.util.concurrent.CyclicBarrier
+import java.util.concurrent.Executors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -49,8 +52,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * Tests how [FirebaseSql] instances are created, cached, validated, and terminated, how their
- * headers are set, and the URLs that their requests go to.
+ * Tests how [FirebaseSql] instances are created, cached, validated, and terminated, how the
+ * settings of a call are compared with the settings of the instance, the headers that the instances
+ * send, and the URLs that their requests go to.
  *
  * Robolectric provides the Android `Context` that [FirebaseApp] needs.
  */
@@ -270,19 +274,18 @@ class FirebaseSqlTest {
   }
 
   @Test
-  fun theCachedInstanceKeepsItsHeaders() =
+  fun theCachedInstanceKeepsItsSettings() =
     runBlocking<Unit> {
-      // The headers are not part of the config, so a later call with an equal config gets the
-      // instance with the headers that were set on it.
+      // The settings are not part of the config, so a later call with an equal config and no
+      // settings gets the instance with the settings that created it.
       withServer { server, host ->
-        val first = config(host = host)
-        val instance = component.get(first)
-        instance.setHeaders(mapOf("X-Custom" to "1"))
+        val instance = component.get(config(host = host), FirebaseSqlSettings(CUSTOM))
 
         val cached = component.get(config(host = host))
         cached.from("t").select().execute()
 
         assertThat(cached).isSameInstanceAs(instance)
+        assertThat(cached.settings).isEqualTo(FirebaseSqlSettings(CUSTOM))
         assertThat(server.takeRequestOrFail().getHeader("X-Custom")).isEqualTo("1")
       }
     }
@@ -591,14 +594,17 @@ class FirebaseSqlTest {
 
   @Serializable data class PriceLimit(@SerialName("max_price") val maxPrice: Double)
 
-  // --- Headers ---
+  // --- Settings ---
 
   @Test
-  fun theHeadersOfSetHeadersAreSentWithEveryRequest() =
+  fun theHeadersOfTheSettingsAreSentWithEveryRequest() =
     runBlocking<Unit> {
       withServer { server, host ->
-        val fsql = component.get(config(host = host, schemaName = "inventory"))
-        fsql.setHeaders(mapOf("X-Custom-Header" to "custom-value"))
+        val fsql =
+          component.get(
+            config(host = host, schemaName = "inventory"),
+            FirebaseSqlSettings(mapOf("X-Custom-Header" to "custom-value")),
+          )
 
         fsql.from("products").select().execute()
         fsql.rpc("my_function").execute()
@@ -614,71 +620,205 @@ class FirebaseSqlTest {
     }
 
   @Test
-  fun aNewInstanceSendsNoCustomHeader() =
+  fun anInstanceCreatedWithoutSettingsSendsNoCustomHeader() =
     runBlocking<Unit> {
       withServer { server, host ->
-        // An instance with the same URL in another schema, whose headers are set, is another
-        // instance with its own headers.
-        component.get(config(host = host, schemaName = "inventory")).setHeaders(CUSTOM)
+        // An instance with the same URL in another schema, created with headers, is another
+        // instance with its own settings.
+        component.get(config(host = host, schemaName = "inventory"), FirebaseSqlSettings(CUSTOM))
         val fsql = component.get(config(host = host))
 
         fsql.from("products").select().execute()
 
+        assertThat(fsql.settings).isEqualTo(FirebaseSqlSettings())
         assertThat(server.takeRequestOrFail().getHeader("X-Custom")).isNull()
       }
     }
 
   @Test
-  fun setHeadersReplacesTheHeadersOfTheEarlierCalls() =
+  fun equalSettingsReturnTheInstance() =
     runBlocking<Unit> {
+      // Code that runs again, such as onCreate() after a rotation, passes equal settings again,
+      // also once the instance is in use.
       withServer { server, host ->
-        val fsql = component.get(config(host = host))
-        fsql.setHeaders(mapOf("X-First" to "1", "X-Both" to "1"))
-        fsql.setHeaders(mapOf("X-Both" to "2", "X-Second" to "2"))
+        val instance =
+          component.get(
+            config(host = host),
+            FirebaseSqlSettings(mapOf("X-Custom" to "value", "X-Other" to "other")),
+          )
+        instance.from("products").select().execute()
 
-        fsql.from("products").select().execute()
+        // Another map, with the same headers in another order.
+        val again =
+          component.get(
+            config(host = host),
+            FirebaseSqlSettings(mapOf("X-Other" to "other", "X-Custom" to "value")),
+          )
+        again.rpc("my_function").execute()
 
-        val request = server.takeRequestOrFail()
-        assertThat(request.getHeader("X-First")).isNull()
-        assertThat(request.getHeader("X-Both")).isEqualTo("2")
-        assertThat(request.getHeader("X-Second")).isEqualTo("2")
+        assertThat(again).isSameInstanceAs(instance)
+        for (request in listOf(server.takeRequestOrFail(), server.takeRequestOrFail())) {
+          assertThat(request.getHeader("X-Custom")).isEqualTo("value")
+          assertThat(request.getHeader("X-Other")).isEqualTo("other")
+        }
       }
     }
 
   @Test
-  fun setHeadersWithAnEmptyMapRemovesTheHeaders() =
+  fun otherSettingsThrowAndTheInstanceKeepsItsHeaders() =
     runBlocking<Unit> {
       withServer { server, host ->
-        val fsql = component.get(config(host = host))
-        fsql.setHeaders(CUSTOM)
-        fsql.setHeaders(emptyMap())
+        val fsql = component.get(config(host = host), FirebaseSqlSettings(mapOf("X-Custom" to "1")))
+        val query = fsql.from("products").select()
 
-        fsql.from("products").select().execute()
+        val others =
+          listOf(
+            mapOf("X-Custom" to "2"),
+            mapOf("X-Custom" to "1", "X-Other" to "1"),
+            mapOf("X-Other" to "1"),
+            emptyMap(),
+          )
+        for (other in others) {
+          val error =
+            assertThrows("$other", FirebaseSqlException::class.java) {
+              component.get(config(host = host), FirebaseSqlSettings(other))
+            }
+          assertWithMessage("$other").that(error.code).isEqualTo("ALREADY_INITIALIZED")
+        }
 
-        assertThat(server.takeRequestOrFail().getHeader("X-Custom")).isNull()
+        // The instance is still cached, with its headers.
+        assertThat(component.get(config(host = host))).isSameInstanceAs(fsql)
+        assertThat(fsql.settings).isEqualTo(FirebaseSqlSettings(mapOf("X-Custom" to "1")))
+        query.execute()
+        assertThat(server.takeRequestOrFail().getHeader("X-Custom")).isEqualTo("1")
       }
     }
 
   @Test
-  fun setHeadersCopiesTheMap() =
-    runBlocking<Unit> {
-      withServer { server, host ->
-        val fsql = component.get(config(host = host))
-        val headers = mutableMapOf("X-Custom" to "1")
-        fsql.setHeaders(headers)
+  fun otherSettingsAreAClientErrorWithItsCode() {
+    component.get(config(), FirebaseSqlSettings(CUSTOM))
 
-        headers["X-Custom"] = "2"
-        headers["X-Other"] = "3"
+    val error =
+      assertThrows(FirebaseSqlException::class.java) {
+        component.get(config(), FirebaseSqlSettings(mapOf("X-Custom" to "2")))
+      }
+
+    assertThat(error.category).isEqualTo(FirebaseSqlExceptionCategory.CLIENT)
+    assertThat(error.code).isEqualTo("ALREADY_INITIALIZED")
+    assertThat(error.status).isNull()
+  }
+
+  @Test
+  fun theErrorOfOtherSettingsNamesTheHeadersThatDifferWithoutTheirValues() {
+    component.get(
+      config(),
+      FirebaseSqlSettings(
+        mapOf("X-Debug" to "debug-secret", "X-Same" to "same-secret", "X-App-Client" to "secret-1")
+      ),
+    )
+
+    val error =
+      assertThrows(FirebaseSqlException::class.java) {
+        component.get(
+          config(),
+          FirebaseSqlSettings(
+            mapOf(
+              "X-Same" to "same-secret",
+              "X-App-Client" to "secret-2",
+              "X-Extra" to "extra-secret",
+            )
+          ),
+        )
+      }
+
+    // The names that only one of the settings has, or that have another value, in order. Not
+    // X-Same, which has the same value in both.
+    assertThat(error).hasMessageThat().contains("already exists with other settings")
+    assertThat(error)
+      .hasMessageThat()
+      .contains("these headers differ: X-App-Client, X-Debug, X-Extra.")
+    assertThat(error).hasMessageThat().contains("terminate()")
+    // The values can be secrets.
+    assertThat(error).hasMessageThat().doesNotContain("secret")
+  }
+
+  @Test
+  fun defaultSettingsThrowForAnInstanceWithHeaders() {
+    // FirebaseSqlSettings() is settings without headers, not the absence of settings.
+    component.get(config(), FirebaseSqlSettings(CUSTOM))
+
+    val error =
+      assertThrows(FirebaseSqlException::class.java) {
+        component.get(config(), FirebaseSqlSettings())
+      }
+
+    assertThat(error.code).isEqualTo("ALREADY_INITIALIZED")
+    assertThat(error).hasMessageThat().contains("these headers differ: X-Custom.")
+  }
+
+  @Test
+  fun defaultSettingsReturnAnInstanceWithTheDefaultSettings() {
+    val createdWithoutSettings = component.get(config())
+    val createdWithDefaults = component.get(config(schemaName = "inventory"), FirebaseSqlSettings())
+
+    assertThat(component.get(config(), FirebaseSqlSettings()))
+      .isSameInstanceAs(createdWithoutSettings)
+    assertThat(component.get(config(), FirebaseSqlSettings(emptyMap())))
+      .isSameInstanceAs(createdWithoutSettings)
+    assertThat(component.get(config(schemaName = "inventory")))
+      .isSameInstanceAs(createdWithDefaults)
+  }
+
+  @Test
+  fun settingsAreComparedExactly() {
+    // HTTP ignores the case of the names and the whitespace around the values, but the settings
+    // are compared with equals(), which does not.
+    component.get(config(), FirebaseSqlSettings(mapOf("X-Custom" to "value")))
+    val others =
+      listOf(
+        mapOf("x-custom" to "value"),
+        mapOf("X-CUSTOM" to "value"),
+        mapOf("X-Custom" to " value"),
+        mapOf("X-Custom" to "value\t"),
+      )
+
+    for (other in others) {
+      val error =
+        assertThrows("$other", FirebaseSqlException::class.java) {
+          component.get(config(), FirebaseSqlSettings(other))
+        }
+      assertWithMessage("$other").that(error.code).isEqualTo("ALREADY_INITIALIZED")
+    }
+  }
+
+  @Test
+  fun namesThatDifferOnlyInCaseAreSentAsOneHeader() =
+    runBlocking<Unit> {
+      // HTTP header names are case-insensitive, so the instance sends one header, with the last
+      // value.
+      withServer { server, host ->
+        val fsql =
+          component.get(
+            config(host = host),
+            FirebaseSqlSettings(mapOf("X-Custom" to "1", "x-custom" to "2")),
+          )
+
         fsql.from("products").select().execute()
 
-        val request = server.takeRequestOrFail()
-        assertThat(request.getHeader("X-Custom")).isEqualTo("1")
-        assertThat(request.getHeader("X-Other")).isNull()
+        assertThat(server.takeRequestOrFail().headers.values("X-Custom")).containsExactly("2")
+        // The settings keep both names, so only settings with both are equal to them.
+        val same = FirebaseSqlSettings(mapOf("X-Custom" to "1", "x-custom" to "2"))
+        assertThat(component.get(config(host = host), same)).isSameInstanceAs(fsql)
+        val error =
+          assertThrows(FirebaseSqlException::class.java) {
+            component.get(config(host = host), FirebaseSqlSettings(mapOf("X-Custom" to "2")))
+          }
+        assertThat(error.code).isEqualTo("ALREADY_INITIALIZED")
       }
     }
 
   @Test
-  fun setHeadersRejectsTheReservedHeaders() {
+  fun theSettingsCannotHaveAReservedHeader() {
     // The names are compared ignoring case, like HTTP header names.
     val reservedHeaders =
       listOf(
@@ -699,28 +839,27 @@ class FirebaseSqlTest {
       )
     // The list above covers every reserved header.
     assertThat(reservedHeaders.map { it.lowercase() }).containsExactlyElementsIn(RESERVED_HEADERS)
-    val fsql = component.get(config())
 
     for (name in reservedHeaders) {
       val error =
         assertThrows(name, FirebaseSqlException::class.java) {
-          fsql.setHeaders(mapOf("X-Custom" to "1", name to "value"))
+          component.get(config(), FirebaseSqlSettings(mapOf("X-Custom" to "1", name to "value")))
         }
       assertWithMessage(name).that(error.code).isEqualTo("RESERVED_HEADER")
       assertWithMessage(name).that(error).hasMessageThat().contains(name)
-      assertWithMessage(name).that(error).hasMessageThat().contains("setHeaders()")
+      assertWithMessage(name).that(error).hasMessageThat().contains("FirebaseSqlSettings.headers")
     }
-    // Other headers are allowed.
-    fsql.setHeaders(CUSTOM)
+    // No instance was created, so the first valid settings create it.
+    assertThat(component.okHttpClient).isNull()
+    assertThat(component.get(config(), FirebaseSqlSettings(CUSTOM)).settings)
+      .isEqualTo(FirebaseSqlSettings(CUSTOM))
   }
 
   @Test
   fun aReservedHeaderIsAClientErrorWithItsCode() {
-    val fsql = component.get(config())
-
     val error =
       assertThrows(FirebaseSqlException::class.java) {
-        fsql.setHeaders(mapOf("Authorization" to "Bearer token"))
+        component.get(config(), FirebaseSqlSettings(mapOf("Authorization" to "Bearer token")))
       }
 
     assertThat(error.category).isEqualTo(FirebaseSqlExceptionCategory.CLIENT)
@@ -729,26 +868,8 @@ class FirebaseSqlTest {
   }
 
   @Test
-  fun aRejectedCallOfSetHeadersKeepsTheHeaders() =
-    runBlocking<Unit> {
-      withServer { server, host ->
-        val fsql = component.get(config(host = host))
-        fsql.setHeaders(mapOf("X-Custom" to "1"))
-
-        val error =
-          assertThrows(FirebaseSqlException::class.java) {
-            fsql.setHeaders(mapOf("X-Custom" to "2", "Authorization" to "Bearer token"))
-          }
-        assertThat(error.code).isEqualTo("RESERVED_HEADER")
-        fsql.from("products").select().execute()
-
-        assertThat(server.takeRequestOrFail().getHeader("X-Custom")).isEqualTo("1")
-      }
-    }
-
-  @Test
-  fun setHeadersRejectsAHeaderThatHttpDoesNotAllow() {
-    // OkHttp would reject such a header on every request, once the settings can no longer change.
+  fun theSettingsCannotHaveAHeaderThatHttpDoesNotAllow() {
+    // OkHttp would reject such a header on every request of the instance.
     val invalidHeaders =
       listOf(
         mapOf("" to "value"),
@@ -756,212 +877,126 @@ class FirebaseSqlTest {
         mapOf("X-Custom" to "line\nbreak"),
         mapOf("X-Custom" to "Jos\u00e9"),
       )
-    val fsql = component.get(config())
 
     for (headers in invalidHeaders) {
-      assertThrows("$headers", IllegalArgumentException::class.java) { fsql.setHeaders(headers) }
-    }
-    // Nothing changed: the settings are not frozen, so the instance still accepts other headers.
-    fsql.setHeaders(CUSTOM)
-  }
-
-  @Test
-  fun anInvalidHeaderIsAnIllegalArgumentOnAnInstanceInUse() {
-    val fsql = component.get(config())
-    fsql.from("products")
-
-    // Not the ALREADY_INITIALIZED error: the header is invalid whether or not the settings can
-    // change.
-    assertThrows(IllegalArgumentException::class.java) {
-      fsql.setHeaders(mapOf("X Custom" to "value"))
-    }
-  }
-
-  // --- setHeaders() on an instance in use ---
-
-  @Test
-  fun aNewInstanceAcceptsOtherHeaders() {
-    val fsql = component.get(config())
-
-    // Setting the headers does not use the instance, so other headers can still replace them.
-    fsql.setHeaders(CUSTOM)
-    fsql.setHeaders(mapOf("X-Other" to "1"))
-  }
-
-  @Test
-  fun fromFreezesTheHeaders() {
-    val fsql = component.get(config())
-
-    fsql.from("products")
-
-    val error = assertThrows(FirebaseSqlException::class.java) { fsql.setHeaders(CUSTOM) }
-    assertThat(error.code).isEqualTo("ALREADY_INITIALIZED")
-  }
-
-  @Test
-  fun rpcFreezesTheHeaders() {
-    // Both rpc() functions: with a map of arguments, and with an object and its serializer.
-    val withMap = component.get(config())
-    val withObject = component.get(config(schemaName = "inventory"))
-
-    withMap.rpc("my_function")
-    withObject.rpc("products_under", PriceLimit(maxPrice = 10.0))
-
-    for (instance in listOf(withMap, withObject)) {
-      val error = assertThrows(FirebaseSqlException::class.java) { instance.setHeaders(CUSTOM) }
-      assertThat(error.code).isEqualTo("ALREADY_INITIALIZED")
-    }
-  }
-
-  @Test
-  fun aCallWithInvalidArgumentsDoesNotFreezeTheHeaders() {
-    val fsql = component.get(config())
-
-    assertThrows(IllegalArgumentException::class.java) { fsql.from("") }
-
-    fsql.setHeaders(CUSTOM)
-  }
-
-  @Test
-  fun setHeadersOnATerminatedInstanceThrowsTerminated() =
-    runBlocking<Unit> {
-      val terminated = component.get(config())
-      val suspendingTerminated = component.get(config(schemaName = "inventory"))
-
-      terminated.terminate()
-      suspendingTerminated.suspendingTerminate()
-
-      // Whatever the headers: other headers, the headers of the instance, which are empty, a
-      // reserved header, and a header that HTTP does not allow, as from() and rpc() refuse a
-      // terminated instance before their arguments.
-      val allHeaders =
-        listOf(
-          CUSTOM,
-          emptyMap(),
-          mapOf("Authorization" to "Bearer x"),
-          mapOf("X Custom" to "value"),
-        )
-      for (instance in listOf(terminated, suspendingTerminated)) {
-        for (headers in allHeaders) {
-          assertTerminatedError(
-            assertThrows("$headers", FirebaseSqlException::class.java) {
-              instance.setHeaders(headers)
-            },
-            "$headers",
-          )
-        }
+      assertThrows("$headers", IllegalArgumentException::class.java) {
+        component.get(config(), FirebaseSqlSettings(headers))
       }
     }
-
-  @Test
-  fun theInstanceThatReplacesATerminatedInstanceAcceptsHeaders() {
-    val terminated = component.get(config())
-    terminated.from("products")
-    terminated.terminate()
-
-    val replacement = component.get(config())
-
-    replacement.setHeaders(CUSTOM)
+    // No instance was created, so the first valid settings create it.
+    assertThat(component.okHttpClient).isNull()
+    assertThat(component.get(config(), FirebaseSqlSettings(CUSTOM)).settings)
+      .isEqualTo(FirebaseSqlSettings(CUSTOM))
   }
 
   @Test
-  fun setHeadersWithOtherHeadersThrowsOnceTheInstanceIsInUse() =
+  fun invalidSettingsThrowTheirOwnErrorAlsoWhenTheInstanceExists() =
     runBlocking<Unit> {
+      // The headers are checked before the cache, so an invalid header is not reported as other
+      // settings, and the instance keeps its own.
       withServer { server, host ->
-        val fsql = component.get(config(host = host))
-        fsql.setHeaders(mapOf("X-Custom" to "1"))
-        val query = fsql.from("products").select()
+        val fsql = component.get(config(host = host), FirebaseSqlSettings(mapOf("X-Custom" to "1")))
 
-        val others =
-          listOf(
-            mapOf("X-Custom" to "2"),
-            mapOf("X-Custom" to "1", "X-Other" to "1"),
-            mapOf("X-Other" to "1"),
-            emptyMap(),
-          )
-        for (other in others) {
-          val error =
-            assertThrows("$other", FirebaseSqlException::class.java) { fsql.setHeaders(other) }
-          assertWithMessage("$other").that(error.code).isEqualTo("ALREADY_INITIALIZED")
-          assertWithMessage("$other").that(error).hasMessageThat().contains("setHeaders()")
+        val reserved =
+          assertThrows(FirebaseSqlException::class.java) {
+            component.get(
+              config(host = host),
+              FirebaseSqlSettings(mapOf("X-Custom" to "2", "Authorization" to "Bearer token")),
+            )
+          }
+        assertThrows(IllegalArgumentException::class.java) {
+          component.get(config(host = host), FirebaseSqlSettings(mapOf("X Custom" to "value")))
         }
+        fsql.from("products").select().execute()
 
-        // The headers did not change.
-        query.execute()
+        assertThat(reserved.code).isEqualTo("RESERVED_HEADER")
+        assertThat(reserved).hasMessageThat().contains("Authorization")
         assertThat(server.takeRequestOrFail().getHeader("X-Custom")).isEqualTo("1")
       }
     }
 
   @Test
-  fun aChangeOfTheHeadersOfAnInstanceInUseIsAClientErrorWithItsCode() {
-    val fsql = component.get(config())
-    fsql.from("products")
+  fun afterTerminateOtherSettingsCreateANewInstanceWithThem() =
+    runBlocking<Unit> {
+      withServer { server, host ->
+        val first = FirebaseSqlSettings(mapOf("X-Custom" to "1"))
+        val terminated = component.get(config(host = host), first)
+        val suspendingTerminated =
+          component.get(config(host = host, schemaName = "inventory"), first)
+        terminated.from("products")
+        terminated.terminate()
+        suspendingTerminated.suspendingTerminate()
 
-    val error = assertThrows(FirebaseSqlException::class.java) { fsql.setHeaders(CUSTOM) }
+        val second = FirebaseSqlSettings(mapOf("X-Custom" to "2"))
+        val replacement = component.get(config(host = host), second)
+        val suspendingReplacement =
+          component.get(config(host = host, schemaName = "inventory"), second)
+        replacement.from("products").select().execute()
+        suspendingReplacement.from("products").select().execute()
 
-    assertThat(error.category).isEqualTo(FirebaseSqlExceptionCategory.CLIENT)
-    assertThat(error.code).isEqualTo("ALREADY_INITIALIZED")
-    assertThat(error.status).isNull()
-  }
+        assertThat(replacement).isNotSameInstanceAs(terminated)
+        assertThat(suspendingReplacement).isNotSameInstanceAs(suspendingTerminated)
+        assertThat(server.takeRequestOrFail().getHeader("X-Custom")).isEqualTo("2")
+        assertThat(server.takeRequestOrFail().getHeader("X-Custom")).isEqualTo("2")
+      }
+    }
 
   @Test
-  fun setHeadersWithEqualHeadersHasNoEffectOnceTheInstanceIsInUse() =
+  fun afterTerminateACallWithoutSettingsCreatesAnInstanceWithTheDefaultSettings() =
     runBlocking<Unit> {
-      // Code that runs again, such as onCreate() after a rotation, sets the same headers again.
       withServer { server, host ->
-        val fsql = component.get(config(host = host))
-        fsql.setHeaders(mapOf("X-Custom" to "value", "X-Other" to "other"))
-        fsql.from("products").select().execute()
+        component.get(config(host = host), FirebaseSqlSettings(CUSTOM)).terminate()
 
-        // HTTP ignores the case of the names, and the whitespace around the values.
-        fsql.setHeaders(mapOf("x-other" to "other", "X-CUSTOM" to " value\t"))
-        fsql.setHeaders(mapOf("X-Custom" to "value", "X-Other" to "other"))
-        fsql.from("products").select().execute()
+        val replacement = component.get(config(host = host))
+        replacement.from("products").select().execute()
 
-        for (request in listOf(server.takeRequestOrFail(), server.takeRequestOrFail())) {
-          // The instance keeps the headers as they were set first.
-          val names = (0 until request.headers.size).map { request.headers.name(it) }
-          assertThat(names).containsAtLeast("X-Custom", "X-Other")
-          assertThat(request.getHeader("X-Custom")).isEqualTo("value")
-          assertThat(request.getHeader("X-Other")).isEqualTo("other")
+        assertThat(replacement.settings).isEqualTo(FirebaseSqlSettings())
+        assertThat(server.takeRequestOrFail().getHeader("X-Custom")).isNull()
+      }
+    }
+
+  @Test
+  fun concurrentCallsWithDifferentSettingsCreateOneInstance() {
+    // Each call checks the cache and adds its instance in one step, so of the calls that race for
+    // a config with different settings, one creates the instance, and the others throw.
+    val threads = Executors.newFixedThreadPool(RACING_CALLS)
+    try {
+      repeat(50) { iteration ->
+        // Another config in each iteration, so that each iteration races for a new instance.
+        val config = config(location = "location-$iteration")
+        val start = CyclicBarrier(RACING_CALLS)
+        val results =
+          List(RACING_CALLS) { call ->
+              threads.submit(
+                Callable {
+                  start.await()
+                  runCatching {
+                    component.get(config, FirebaseSqlSettings(mapOf("X-Call" to "$call")))
+                  }
+                }
+              )
+            }
+            .map { it.get() }
+
+        val instances = results.mapNotNull { it.getOrNull() }
+        val errors = results.mapNotNull { it.exceptionOrNull() }
+        assertWithMessage("iteration $iteration").that(instances).hasSize(1)
+        for (error in errors) {
+          assertWithMessage("iteration $iteration")
+            .that((error as? FirebaseSqlException)?.code)
+            .isEqualTo("ALREADY_INITIALIZED")
         }
+        // The cache kept the instance that won, with its settings.
+        assertWithMessage("iteration $iteration")
+          .that(component.get(config))
+          .isSameInstanceAs(instances.single())
       }
+    } finally {
+      threads.shutdownNow()
     }
-
-  @Test
-  fun namesThatDifferOnlyInCaseAreOneHeader() =
-    runBlocking<Unit> {
-      // The last value wins, and the headers that are compared are the headers that are sent.
-      withServer { server, host ->
-        val fsql = component.get(config(host = host))
-        fsql.setHeaders(mapOf("X-Custom" to "1", "x-custom" to "2"))
-        fsql.from("products").select().execute()
-
-        fsql.setHeaders(mapOf("X-Custom" to "2"))
-        val error =
-          assertThrows(FirebaseSqlException::class.java) {
-            fsql.setHeaders(mapOf("X-Custom" to "1"))
-          }
-        assertThat(error.code).isEqualTo("ALREADY_INITIALIZED")
-        assertThat(server.takeRequestOrFail().headers.values("X-Custom")).containsExactly("2")
-      }
-    }
-
-  @Test
-  fun setHeadersRejectsAReservedHeaderAlsoOnceTheInstanceIsInUse() {
-    // A reserved header is an invalid argument, so it is reported before the state.
-    val fsql = component.get(config())
-    fsql.setHeaders(CUSTOM)
-    fsql.from("products")
-
-    val error =
-      assertThrows(FirebaseSqlException::class.java) {
-        fsql.setHeaders(CUSTOM + ("Authorization" to "Bearer token"))
-      }
-
-    assertThat(error.code).isEqualTo("RESERVED_HEADER")
-    assertThat(error).hasMessageThat().contains("Authorization")
   }
+
+  // --- The header of the schema ---
 
   @Test
   fun noSchemaHeaderIsSentByDefault() =
@@ -1148,6 +1183,44 @@ class FirebaseSqlTest {
   }
 
   @Test
+  fun theFirebaseSqlExtensionsTakeSettingsLikeGetInstance() {
+    val otherApp = FirebaseApp.initializeApp(app.applicationContext, app.options, "other")
+    val settings = FirebaseSqlSettings(CUSTOM)
+    val other = FirebaseSqlSettings(mapOf("X-Custom" to "2"))
+
+    val instance = Firebase.sql(config(), settings)
+    val otherAppInstance = Firebase.sql(otherApp, config(), other)
+
+    // Each app has its own instance, with its own settings, which getInstance() returns too.
+    assertThat((instance as FirebaseSqlImpl).settings).isEqualTo(settings)
+    assertThat((otherAppInstance as FirebaseSqlImpl).settings).isEqualTo(other)
+    assertThat(FirebaseSql.getInstance(config(), settings)).isSameInstanceAs(instance)
+    assertThat(FirebaseSql.getInstance(app, config())).isSameInstanceAs(instance)
+    assertThat(FirebaseSql.getInstance(otherApp, config(), other))
+      .isSameInstanceAs(otherAppInstance)
+    assertThat(Firebase.sql(otherApp, config())).isSameInstanceAs(otherAppInstance)
+    // Other settings and a reserved header throw, as with getInstance().
+    val errors =
+      listOf(
+        assertThrows(FirebaseSqlException::class.java) { Firebase.sql(config(), other) },
+        assertThrows(FirebaseSqlException::class.java) {
+          Firebase.sql(otherApp, config(), settings)
+        },
+      )
+    for (error in errors) {
+      assertThat(error.code).isEqualTo("ALREADY_INITIALIZED")
+    }
+    val reserved =
+      assertThrows(FirebaseSqlException::class.java) {
+        Firebase.sql(
+          config(schemaName = "inventory"),
+          FirebaseSqlSettings(mapOf("Authorization" to "Bearer token")),
+        )
+      }
+    assertThat(reserved.code).isEqualTo("RESERVED_HEADER")
+  }
+
+  @Test
   fun getInstanceWithoutAnAppUsesTheDefaultApp() {
     val fsql = FirebaseSql.getInstance(config())
 
@@ -1161,6 +1234,12 @@ class FirebaseSqlTest {
 
     assertThrows(IllegalStateException::class.java) { FirebaseSql.getInstance(config()) }
     assertThrows(IllegalStateException::class.java) { Firebase.sql(config()) }
+    assertThrows(IllegalStateException::class.java) {
+      FirebaseSql.getInstance(config(), FirebaseSqlSettings(CUSTOM))
+    }
+    assertThrows(IllegalStateException::class.java) {
+      Firebase.sql(config(), FirebaseSqlSettings(CUSTOM))
+    }
   }
 
   @Test
@@ -1256,6 +1335,9 @@ class FirebaseSqlTest {
 
     /** Custom headers that are not reserved. */
     val CUSTOM = mapOf("X-Custom" to "1")
+
+    /** How many calls race for one instance, each on its own thread. */
+    const val RACING_CALLS = 8
 
     /** The path of the service of [PROJECT], which comes after the base URL. */
     const val PATH = "/v1/projects/$PROJECT/locations/$LOCATION/services/$SERVICE_ID/postgrest"

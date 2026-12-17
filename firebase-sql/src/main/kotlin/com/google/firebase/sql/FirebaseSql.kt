@@ -28,7 +28,7 @@ import kotlinx.serialization.serializer
  * database of a Firebase SQL service.
  *
  * Get an instance with `Firebase.sql(config)`, or with [getInstance]. To send custom headers with
- * every request, call [setHeaders] before the first request.
+ * every request, pass [FirebaseSqlSettings] when the app gets the instance for the first time.
  *
  * Start each request with [from] for a table or a view, or with [rpc] for a PostgreSQL function,
  * add filters and modifiers, then call `execute()`, which sends the request and returns an
@@ -94,16 +94,23 @@ import kotlinx.serialization.serializer
  * **Example: send a custom header with every request**
  *
  * ```kotlin
- * val sql = Firebase.sql(ServiceConfig(serviceId = "my-service", location = "us-central1"))
- * // Before the first request. Setting the same headers again later has no effect.
- * sql.setHeaders(mapOf("X-Request-Source" to "sync"))
+ * val sql =
+ *   Firebase.sql(
+ *     ServiceConfig(serviceId = "my-service", location = "us-central1"),
+ *     FirebaseSqlSettings(headers = mapOf("X-App-Client" to "android")),
+ *   )
  *
+ * // GET /products?select=* with the header X-App-Client: android
  * val products = sql.from("products").select().execute().decodeList<Product>()
+ *
+ * // Elsewhere: no settings, so the instance comes back as it is, with its header.
+ * val same =
+ *   FirebaseSql.getInstance(ServiceConfig(serviceId = "my-service", location = "us-central1"))
  * ```
  *
- * Set the headers where the app creates the instance, before it shares the instance: once the
- * instance is in use, [setHeaders] accepts only the headers that it already has, and throws a
- * [FirebaseSqlException] with the code `ALREADY_INITIALIZED` for other headers.
+ * The settings are fixed for the life of the instance: a later call of [getInstance] or
+ * `Firebase.sql()` with other settings throws a [FirebaseSqlException] with the code
+ * `ALREADY_INITIALIZED`, and the instance keeps its settings. See [FirebaseSqlSettings].
  */
 @SubclassOptInRequired(InternalForInheritanceFirebaseApi::class)
 public interface FirebaseSql {
@@ -133,78 +140,6 @@ public interface FirebaseSql {
    * host and a config with the production host.
    */
   public val restUrl: String
-
-  /**
-   * Sets the custom headers that every request of this instance sends. Call it before the first
-   * request: the first call of [from], [rpc], [terminate], or [suspendingTerminate] freezes the
-   * settings of the instance. A call of [from] or [rpc] that throws because of its arguments, such
-   * as `from("")`, does not count.
-   *
-   * Each call replaces the headers of the earlier calls, and an empty map removes them. The map is
-   * copied, so later changes to it have no effect. Header names are compared ignoring case. A
-   * header that a request sets wins over the header with the same name here: a header set with
-   * `setHeader()`, and the `Accept` header that the SDK computes for a request, for example for
-   * `single()`. `Prefer` is merged instead: its preferences here are added after those of the
-   * request, which the SDK computes, for example for a count, or which `setHeader()` sets, so that
-   * the preferences of the request win.
-   *
-   * Once the settings are frozen, a call with headers equal to the current headers has no effect,
-   * so code that runs again, such as `onCreate()` after a rotation, can set the same headers
-   * safely. Headers are equal when they have the same names, ignoring case, and the same values,
-   * ignoring the whitespace at their start and end. A call with other headers throws a
-   * [FirebaseSqlException] with the category `CLIENT` and the code `ALREADY_INITIALIZED`. To send
-   * other headers, set a header for one request with `setHeader()`, or terminate this instance and
-   * set the headers on the new instance that [getInstance] returns. On a terminated instance, every
-   * call throws a [FirebaseSqlException] with the code `TERMINATED`, whatever the headers.
-   *
-   * It can be called from any thread. It checks whether the settings are frozen and changes the
-   * headers in one step, so when another thread calls [from] or [rpc] at the same time, the headers
-   * change either before the instance uses them, or not at all, and [setHeaders] then throws for
-   * other headers. The headers never change once the instance is in use. There is no separate
-   * check, because a check before the call could be out of date by the time of the call: when
-   * another part of the app can already use this instance with other headers, catch the
-   * [FirebaseSqlException] with the code `ALREADY_INITIALIZED`.
-   *
-   * **Example: send a custom header with every request**
-   *
-   * ```kotlin
-   * val sql = Firebase.sql(ServiceConfig(serviceId = "my-service", location = "us-central1"))
-   * sql.setHeaders(mapOf("X-Request-Source" to "sync"))
-   *
-   * // GET /products?select=* with the header X-Request-Source: sync
-   * val products = sql.from("products").select().execute().decodeList<Product>()
-   * ```
-   *
-   * **Example: set the headers unless another part of the app uses the instance with others**
-   *
-   * ```kotlin
-   * try {
-   *   sql.setHeaders(mapOf("X-Request-Source" to "sync"))
-   * } catch (e: FirebaseSqlException) {
-   *   if (e.code != "ALREADY_INITIALIZED") throw e
-   *   Log.w("Products", "The instance is already in use with other headers", e)
-   * }
-   * ```
-   *
-   * @param headers The custom headers, by name. `Authorization`, `X-Firebase-Auth-Impersonate`, the
-   *   headers that the SDK sets itself, and the headers that Firebase reserves are not allowed, in
-   *   any case: the tokens (`x-firebase-auth-token` and `X-Firebase-AppCheck`), the schema
-   *   (`Accept-Profile` and `Content-Profile`), the versions and the app ID (`x-goog-api-client`,
-   *   `x-client-version`, and `x-firebase-gmpid`), `X-Retry-Count`, the routing headers
-   *   (`x-firebase-sqlconnect-affinity` and `x-goog-request-params`), and the heartbeat headers
-   *   (`x-firebase-client` and `x-firebase-client-log-type`). Choose the schema with
-   *   [ServiceConfig.schemaName].
-   * @throws FirebaseSqlException With the category `CLIENT` and the code `TERMINATED` if this
-   *   instance is terminated; with the code `RESERVED_HEADER` if [headers] has a header that the
-   *   SDK reserves, whether or not the settings are frozen; or with the code `ALREADY_INITIALIZED`
-   *   if the settings are frozen, after the first call of [from] or [rpc], and [headers] are not
-   *   equal to the current headers.
-   * @throws IllegalArgumentException If [headers] has a name or a value that HTTP does not allow,
-   *   whether or not the settings are frozen, unless this instance is terminated: an empty name, a
-   *   name with a space or a character outside visible ASCII, or a value with a line break or a
-   *   character outside ASCII, such as an accented letter.
-   */
-  public fun setHeaders(headers: Map<String, String>)
 
   /**
    * Starts a request on the table or view named [table].
@@ -443,28 +378,29 @@ public interface FirebaseSql {
    * for them.
    *
    * After this call:
-   * - [from], [rpc], and [setHeaders] throw a [FirebaseSqlException] with the category `CLIENT` and
-   *   the code `TERMINATED`, and so does `execute()` on every builder of this instance, including
-   *   the builders created earlier.
+   * - [from] and [rpc] throw a [FirebaseSqlException] with the category `CLIENT` and the code
+   *   `TERMINATED`, and so does `execute()` on every builder of this instance, including the
+   *   builders created earlier.
    * - A request in flight stops, whether it is getting its tokens, waiting for the server, or
    *   waiting before a retry. Its `execute()` throws a [FirebaseSqlException] with the code
    *   `TERMINATED` too.
-   * - [getInstance] with the same config creates another instance, which works normally.
+   * - [getInstance] with the same config creates another instance, which works normally, with the
+   *   settings of that call.
    *
    * Calling [terminate] again has no effect. Terminating an instance does not terminate the other
    * instances. Deleting the [app] terminates all its instances.
    *
-   * The headers of an instance can no longer change once it is in use, so terminate it to change
-   * them: the new instance that [getInstance] returns has no custom headers until [setHeaders] sets
-   * them.
+   * The settings of an instance never change, so terminate it to change them: the next call of
+   * [getInstance] creates a new instance with the [FirebaseSqlSettings] that it passes, or without
+   * custom headers when it passes none.
    *
-   * **Example: change the headers of an instance that is in use**
+   * **Example: change the headers of an instance**
    *
    * ```kotlin
    * val config = ServiceConfig(serviceId = "my-service", location = "us-central1")
    * Firebase.sql(config).terminate()
-   * val withHeader = Firebase.sql(config)
-   * withHeader.setHeaders(mapOf("X-Request-Source" to "sync"))
+   * val withHeader =
+   *   Firebase.sql(config, FirebaseSqlSettings(headers = mapOf("X-Request-Source" to "sync")))
    * ```
    */
   public fun terminate()
@@ -480,23 +416,35 @@ public interface FirebaseSql {
   public companion object {
     /**
      * Returns the [FirebaseSql] instance of the default [FirebaseApp] for the given [config], and
-     * creates it on the first call.
+     * creates it with the given [settings] on the first call.
      *
-     * `Firebase.sql(config)` is a shorthand for this call.
+     * `Firebase.sql(config, settings)` is a shorthand for this call.
      *
      * Instances are cached by app, by the PostgREST URL that the config resolves to, and by schema,
      * ignoring case:
      * - A call whose config resolves to the same URL and schema, ignoring case, as an open instance
-     *   returns that instance, which keeps the [schemaName] and the [restUrl] of the config that
-     *   created it, and the headers that [setHeaders] set on it. For example, a config without a
-     *   host and a config with the production host resolve to the same URL, and `"my-service"` and
-     *   `"My-Service"` match.
+     *   finds that instance, which keeps the [schemaName] and the [restUrl] of the config that
+     *   created it, and its settings. For example, a config without a host and a config with the
+     *   production host resolve to the same URL, and `"my-service"` and `"My-Service"` match.
      * - A config with `schemaName = null` and a config with `schemaName = "public"` give two
      *   different instances, even when they reach the same schema. To query another schema, call
      *   [getInstance] with its name in [ServiceConfig.schemaName].
      *
-     * A new instance sends no custom header. To send custom headers with every request, call
-     * [setHeaders] on the instance before its first request.
+     * The settings of an instance are fixed for its life (see [FirebaseSqlSettings]):
+     * - Without an open instance for the config, the call creates one with [settings], or, when
+     *   [settings] is `null`, with `FirebaseSqlSettings()`, which sends no custom header.
+     * - With an open instance, `null` settings, the default, return it as it is, whatever its
+     *   settings, and settings equal to its settings return it too. Other settings throw a
+     *   [FirebaseSqlException] with the code `ALREADY_INITIALIZED`, and the instance keeps its
+     *   settings. `FirebaseSqlSettings()` counts as settings too, so it throws when the instance
+     *   has custom headers.
+     * - After [terminate] on the instance, the next call creates a new instance, with the settings
+     *   of that call.
+     *
+     * It can be called from any thread. It looks for the instance and creates it in one step, so
+     * when two threads pass different settings for the same config at the same time, one creates
+     * the instance, and the other throws a [FirebaseSqlException] with the code
+     * `ALREADY_INITIALIZED`.
      *
      * The project ID of the service is the one in the `FirebaseOptions` of the default app, which
      * come from the `google-services.json` file of the app. The default app is initialized
@@ -509,7 +457,9 @@ public interface FirebaseSql {
      * request that carried a token, the SDK sends that request once more with refreshed tokens,
      * even a write: the server does not run a request whose token it rejects. See [FirebaseSql].
      *
-     * The config is checked on every call, also when the instance is cached.
+     * The config and the headers of [settings] are checked on every call, also when the instance is
+     * cached. The headers are checked before the instance is looked for, so an invalid header
+     * throws its own error even when an instance exists, and no instance is created.
      *
      * **Example: the production service**
      *
@@ -518,6 +468,20 @@ public interface FirebaseSql {
      *   FirebaseSql.getInstance(
      *     ServiceConfig(serviceId = "my-service", location = "us-central1")
      *   )
+     * ```
+     *
+     * **Example: send a custom header with every request**
+     *
+     * ```kotlin
+     * val config = ServiceConfig(serviceId = "my-service", location = "us-central1")
+     * val sql =
+     *   FirebaseSql.getInstance(
+     *     config,
+     *     FirebaseSqlSettings(headers = mapOf("X-App-Client" to "android")),
+     *   )
+     *
+     * // Elsewhere: no settings, so the instance comes back as it is, with its header.
+     * val same = FirebaseSql.getInstance(config)
      * ```
      *
      * **Example: a local server, from the Android emulator**
@@ -540,8 +504,8 @@ public interface FirebaseSql {
      *
      * ```kotlin
      * val config = ServiceConfig(serviceId = "my-service", location = "us-central1")
-     * val sql = FirebaseSql.getInstance(config)
-     * sql.setHeaders(mapOf("X-Request-Source" to "sync"))
+     * val settings = FirebaseSqlSettings(headers = mapOf("X-Request-Source" to "sync"))
+     * val sql = FirebaseSql.getInstance(config, settings)
      *
      * // The same URL and schema give the same instance, which sends the same headers.
      * val same = FirebaseSql.getInstance(config.copy(host = "firebasedataconnect.googleapis.com"))
@@ -551,25 +515,37 @@ public interface FirebaseSql {
      * ```
      *
      * @param config The service, and how to send it the requests. See [ServiceConfig].
+     * @param settings The settings of the instance, or `null`, the default, to get the instance as
+     *   it is, or to create it with `FirebaseSqlSettings()` when there is none. See
+     *   [FirebaseSqlSettings].
      * @return The cached instance for this config, or a new instance.
+     * @throws FirebaseSqlException With the category `CLIENT` and the code `RESERVED_HEADER` if
+     *   [settings] has a header that the SDK reserves, or with the code `ALREADY_INITIALIZED` if
+     *   the open instance for this config has settings that are not equal to [settings]. These
+     *   errors have no status.
      * @throws IllegalArgumentException When a property of [config] breaks the constraint that
      *   [ServiceConfig] documents for it: an empty service ID, location, or schema name, an invalid
-     *   host or port, or SSL turned off for the production host. Also when the options of the
-     *   default app have no project ID.
+     *   host or port, or SSL turned off for the production host. Also when [settings] has a header
+     *   name or value that HTTP does not allow: an empty name, a name with a space or a character
+     *   outside visible ASCII, or a value with a line break or a character outside ASCII, such as
+     *   an accented letter. Also when the options of the default app have no project ID.
      * @throws IllegalStateException When the default [FirebaseApp] is not initialized, or was
      *   deleted.
      */
-    public fun getInstance(config: ServiceConfig): FirebaseSql =
-      getInstance(FirebaseApp.getInstance(), config)
+    public fun getInstance(
+      config: ServiceConfig,
+      settings: FirebaseSqlSettings? = null,
+    ): FirebaseSql = getInstance(FirebaseApp.getInstance(), config, settings)
 
     /**
-     * Returns the [FirebaseSql] instance of [app] for the given [config], and creates it on the
-     * first call.
+     * Returns the [FirebaseSql] instance of [app] for the given [config], and creates it with the
+     * given [settings] on the first call.
      *
-     * `Firebase.sql(app, config)` is a shorthand for this call.
+     * `Firebase.sql(app, config, settings)` is a shorthand for this call.
      *
-     * Use it for a [FirebaseApp] other than the default app. Each app has its own instances. The
-     * project ID of the service is the one in the `FirebaseOptions` of [app].
+     * Use it for a [FirebaseApp] other than the default app. Each app has its own instances, with
+     * their own settings. The project ID of the service is the one in the `FirebaseOptions` of
+     * [app].
      *
      * The requests carry the tokens of [app]: the Firebase Authentication ID token of its signed-in
      * user, if any, and its Firebase App Check token, if the app uses App Check. Without a
@@ -580,18 +556,32 @@ public interface FirebaseSql {
      * Instances are cached by app, by the PostgREST URL that the config resolves to, and by schema,
      * ignoring case:
      * - A call whose config resolves to the same URL and schema, ignoring case, as an open instance
-     *   returns that instance, which keeps the [schemaName] and the [restUrl] of the config that
-     *   created it, and the headers that [setHeaders] set on it. For example, a config without a
-     *   host and a config with the production host resolve to the same URL, and `"my-service"` and
-     *   `"My-Service"` match.
+     *   finds that instance, which keeps the [schemaName] and the [restUrl] of the config that
+     *   created it, and its settings. For example, a config without a host and a config with the
+     *   production host resolve to the same URL, and `"my-service"` and `"My-Service"` match.
      * - A config with `schemaName = null` and a config with `schemaName = "public"` give two
      *   different instances, even when they reach the same schema. To query another schema, call
      *   [getInstance] with its name in [ServiceConfig.schemaName].
      *
-     * A new instance sends no custom header. To send custom headers with every request, call
-     * [setHeaders] on the instance before its first request.
+     * The settings of an instance are fixed for its life (see [FirebaseSqlSettings]):
+     * - Without an open instance for the config, the call creates one with [settings], or, when
+     *   [settings] is `null`, with `FirebaseSqlSettings()`, which sends no custom header.
+     * - With an open instance, `null` settings, the default, return it as it is, whatever its
+     *   settings, and settings equal to its settings return it too. Other settings throw a
+     *   [FirebaseSqlException] with the code `ALREADY_INITIALIZED`, and the instance keeps its
+     *   settings. `FirebaseSqlSettings()` counts as settings too, so it throws when the instance
+     *   has custom headers.
+     * - After [terminate] on the instance, the next call creates a new instance, with the settings
+     *   of that call.
      *
-     * The config is checked on every call, also when the instance is cached.
+     * It can be called from any thread. It looks for the instance and creates it in one step, so
+     * when two threads pass different settings for the same config at the same time, one creates
+     * the instance, and the other throws a [FirebaseSqlException] with the code
+     * `ALREADY_INITIALIZED`.
+     *
+     * The config and the headers of [settings] are checked on every call, also when the instance is
+     * cached. The headers are checked before the instance is looked for, so an invalid header
+     * throws its own error even when an instance exists, and no instance is created.
      *
      * **Example: an app other than the default app**
      *
@@ -601,21 +591,34 @@ public interface FirebaseSql {
      *   FirebaseSql.getInstance(
      *     otherApp,
      *     ServiceConfig(serviceId = "my-service", location = "us-central1"),
+     *     FirebaseSqlSettings(headers = mapOf("X-App-Client" to "android")),
      *   )
      * ```
      *
      * @param app The app whose project ID and tokens the instance uses.
      * @param config The service, and how to send it the requests. See [ServiceConfig].
+     * @param settings The settings of the instance, or `null`, the default, to get the instance as
+     *   it is, or to create it with `FirebaseSqlSettings()` when there is none. See
+     *   [FirebaseSqlSettings].
      * @return The cached instance for this app and this config, or a new instance.
+     * @throws FirebaseSqlException With the category `CLIENT` and the code `RESERVED_HEADER` if
+     *   [settings] has a header that the SDK reserves, or with the code `ALREADY_INITIALIZED` if
+     *   the open instance for this app and config has settings that are not equal to [settings].
+     *   These errors have no status.
      * @throws IllegalArgumentException When a property of [config] breaks the constraint that
      *   [ServiceConfig] documents for it: an empty service ID, location, or schema name, an invalid
-     *   host or port, or SSL turned off for the production host. Also when the options of [app]
-     *   have no project ID.
+     *   host or port, or SSL turned off for the production host. Also when [settings] has a header
+     *   name or value that HTTP does not allow: an empty name, a name with a space or a character
+     *   outside visible ASCII, or a value with a line break or a character outside ASCII, such as
+     *   an accented letter. Also when the options of [app] have no project ID.
      * @throws IllegalStateException When [app] was deleted.
      */
     @android.annotation.SuppressLint("FirebaseUseExplicitDependencies")
-    public fun getInstance(app: FirebaseApp, config: ServiceConfig): FirebaseSql =
-      app.get(FirebaseSqlComponent::class.java).get(config)
+    public fun getInstance(
+      app: FirebaseApp,
+      config: ServiceConfig,
+      settings: FirebaseSqlSettings? = null,
+    ): FirebaseSql = app.get(FirebaseSqlComponent::class.java).get(config, settings)
   }
 }
 
