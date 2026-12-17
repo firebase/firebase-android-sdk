@@ -32,8 +32,8 @@ import java.util.Objects
  * Every property identifies the instance: [FirebaseSql.getInstance] returns the same instance for
  * all the configs that resolve to the same URL and schema, ignoring case, and that instance keeps
  * the [FirebaseSql.schemaName] and the [FirebaseSql.restUrl] of the config that created it. The
- * custom headers of the requests are not part of the config: set them on the instance with
- * [FirebaseSql.setHeaders].
+ * custom headers of the requests are not part of the config: pass them in the [FirebaseSqlSettings]
+ * of the call of [FirebaseSql.getInstance] that creates the instance.
  *
  * [FirebaseSql.getInstance] checks the config on every call, and throws an
  * [IllegalArgumentException] when a property breaks the constraint that it documents. Two configs

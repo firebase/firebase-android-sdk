@@ -20,10 +20,12 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.appcheck.interop.InteropAppCheckTokenProvider
 import com.google.firebase.auth.internal.InternalAuthProvider
 import com.google.firebase.inject.Deferred
-import com.google.firebase.sql.core.InstanceSettings
+import com.google.firebase.sql.core.ALREADY_INITIALIZED_CODE
 import com.google.firebase.sql.core.OkHttpNetworkClient
 import com.google.firebase.sql.core.OperationsExecutor
 import com.google.firebase.sql.core.newOkHttpClient
+import com.google.firebase.sql.core.requireNotReservedHeader
+import com.google.firebase.sql.core.requireValidHeader
 import java.util.Locale
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
@@ -38,8 +40,8 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 
 /**
- * Creates and caches the [FirebaseSql] instances of one [FirebaseApp], and closes them when that
- * app is deleted.
+ * Creates and caches the [FirebaseSql] instances of one [FirebaseApp], each with the settings of
+ * the call that created it, and closes them when that app is deleted.
  *
  * Every instance uses the project ID and the Firebase Authentication and Firebase App Check
  * providers of that app, and the instances share one [OkHttpClient], so that they share its threads
@@ -109,18 +111,33 @@ internal class FirebaseSqlComponent(
     get() = (state.value as? State.Closing)?.shutdownJob
 
   /**
-   * Returns the instance for the given [config], and creates it on the first call.
+   * Returns the instance for the given [config], and creates it with [settings] on the first call.
    *
    * The project ID of the service is always the one in the options of the [app]. Configs that
    * resolve to the same URL and schema, ignoring case, give the same instance, for example a config
    * without a host and a config with the production host. The instance keeps the schema and the URL
-   * of the config that created it, and the headers that `FirebaseSql.setHeaders()` sets on it.
+   * of the config that created it, and its settings, which never change:
+   * - Without an instance, the call creates one with [settings], or with `FirebaseSqlSettings()`
+   *   when [settings] is `null`.
+   * - With an instance, `null` settings return it as it is, whatever its settings, and equal
+   *   settings return it too. Other settings throw, and the instance keeps its settings.
    *
-   * @throws IllegalArgumentException When the config does not name a valid service, or has an empty
-   *   schema name, or when the options of the [app] have no project ID.
+   * The headers of [settings] are checked first, so that an invalid header throws its own error
+   * whether or not an instance exists, and creates nothing. Then the cache is checked, and the new
+   * instance is added to it, in one atomic step: the compare-and-set of the [state]. When two calls
+   * with different settings race, one adds its instance, and the other finds that instance in its
+   * next iteration, and throws.
+   *
+   * @throws FirebaseSqlException With the category `CLIENT` and the code `RESERVED_HEADER` when
+   *   [settings] has a header that the SDK reserves, or with the code `ALREADY_INITIALIZED` when
+   *   the instance exists with settings that are not equal to [settings].
+   * @throws IllegalArgumentException When [settings] has a header that HTTP does not allow, when
+   *   the config does not name a valid service, or has an empty schema name, or when the options of
+   *   the [app] have no project ID.
    * @throws IllegalStateException When the [app] was deleted.
    */
-  fun get(config: ServiceConfig): FirebaseSqlImpl {
+  fun get(config: ServiceConfig, settings: FirebaseSqlSettings? = null): FirebaseSqlImpl {
+    settings?.let { requireValidHeaders(it) }
     val schemaName = config.schemaName
     require(schemaName == null || schemaName.isNotEmpty()) {
       "ServiceConfig.schemaName must not be empty; use null to send no schema header"
@@ -145,32 +162,35 @@ internal class FirebaseSqlComponent(
     while (true) {
       val current = state.value
       check(current is State.Open) { "FirebaseApp has been deleted" }
-      // The cached instance keeps the schema and the URL of its config, and its headers.
-      current.instances[key]?.let {
-        return it
+      // The cached instance keeps the schema and the URL of its config, and its settings.
+      current.instances[key]?.let { cached ->
+        if (settings != null && settings != cached.settings) {
+          throw alreadyInitializedError(cached.settings, settings)
+        }
+        return cached
       }
 
       val okHttpClient = current.okHttpClient ?: newOkHttpClient()
-      val newInstance = newInstance(config, restUrl, okHttpClient)
+      val newInstance =
+        newInstance(config, settings ?: FirebaseSqlSettings(), restUrl, okHttpClient)
       val newState = State.Open(current.instances + (key to newInstance), okHttpClient)
       if (state.compareAndSet(current, newState)) {
         return newInstance
       }
       // Another call changed the state first, so the new instance was never returned: it is
-      // terminated, and the next iteration sees the change. A client created for it needs no
-      // shutdown: before its first call, it has no threads and no connections.
+      // terminated, and the next iteration sees the change, for example the instance that another
+      // call created, maybe with other settings. A client created for it needs no shutdown: before
+      // its first call, it has no threads and no connections.
       newInstance.terminate()
     }
   }
 
   private fun newInstance(
     config: ServiceConfig,
+    settings: FirebaseSqlSettings,
     restUrl: HttpUrl,
     okHttpClient: OkHttpClient,
   ): FirebaseSqlImpl {
-    // The setters of FirebaseSql change the settings until the instance is used, and the executor
-    // reads the headers when it sends a request.
-    val settings = InstanceSettings()
     val executor =
       OperationsExecutor(
         // Without a schema, no Accept-Profile or Content-Profile header is sent.
@@ -179,7 +199,8 @@ internal class FirebaseSqlComponent(
         authDeferred = authDeferred,
         appCheckDeferred = appCheckDeferred,
         networkClient = OkHttpNetworkClient(okHttpClient),
-        headers = settings::headers,
+        // The settings never change, so every request sends the same headers.
+        headers = settings.headers,
         appId = app.options.applicationId,
         blockingDispatcher = blockingDispatcher,
         nonBlockingDispatcher = nonBlockingDispatcher,
@@ -187,7 +208,10 @@ internal class FirebaseSqlComponent(
     return FirebaseSqlImpl(this, app, config.schemaName, restUrl.toString(), settings, executor)
   }
 
-  /** Removes [instance] from the cache, so that [get] creates another instance for its config. */
+  /**
+   * Removes [instance] from the cache, so that [get] creates another instance for its config, with
+   * the settings of that call.
+   */
   fun remove(instance: FirebaseSqlImpl) {
     state.update { current ->
       if (current !is State.Open) return@update current
@@ -264,6 +288,48 @@ internal class FirebaseSqlComponent(
     }
     return projectId
   }
+}
+
+/**
+ * Checks the headers of [settings] like `setHeader()` checks the header of a request, so that no
+ * instance has a header that the SDK reserves, or that OkHttp would reject on every request.
+ *
+ * @throws FirebaseSqlException With the category `CLIENT` and the code `RESERVED_HEADER` if a
+ *   header is reserved.
+ * @throws IllegalArgumentException If HTTP does not allow the name or the value of a header, with
+ *   the message of OkHttp.
+ */
+private fun requireValidHeaders(settings: FirebaseSqlSettings) {
+  for ((name, value) in settings.headers) {
+    requireNotReservedHeader(name, "FirebaseSqlSettings.headers")
+    requireValidHeader(name, value)
+  }
+}
+
+/**
+ * Returns the error of a call whose [requested] settings are not equal to the [existing] settings
+ * of the instance: a [FirebaseSqlException] with the category `CLIENT` and the code
+ * `ALREADY_INITIALIZED`, whose message names the headers that differ, in order, without their
+ * values, which can be secrets.
+ */
+private fun alreadyInitializedError(
+  existing: FirebaseSqlSettings,
+  requested: FirebaseSqlSettings,
+): FirebaseSqlException {
+  // The names that only one of the settings has, or that have another value, compared exactly,
+  // like the settings.
+  val differentHeaders =
+    (existing.headers.keys + requested.headers.keys)
+      .filter { existing.headers[it] != requested.headers[it] }
+      .sorted()
+  return FirebaseSqlException(
+    "A FirebaseSql instance for this app and config already exists with other settings; these " +
+      "headers differ: ${differentHeaders.joinToString(", ")}. Pass the same settings, pass no " +
+      "settings to get the instance as it is, or call terminate() on the instance first to " +
+      "create it again with these settings.",
+    FirebaseSqlExceptionCategory.CLIENT,
+    code = ALREADY_INITIALIZED_CODE,
+  )
 }
 
 /** The host of the production service. */

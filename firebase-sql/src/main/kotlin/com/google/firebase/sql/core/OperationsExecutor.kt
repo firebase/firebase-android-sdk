@@ -51,10 +51,11 @@ import okhttp3.HttpUrl
  * Adds the headers that every request needs, and sends the request with the [NetworkClient].
  *
  * HTTP header names are case-insensitive, so a header is never sent twice in different cases. The
- * headers of a request win over the global [headers] of the instance, which win over the default
- * headers (`Content-Type`, `Accept-Profile`, and `Content-Profile`). `Prefer` is the exception: it
- * holds a list of preferences, so a global `Prefer` is added after the preferences of the request,
- * and PostgREST, which uses the first value of each preference, applies those of the request first.
+ * headers of a request win over the [headers] of the settings of the instance, which win over the
+ * default headers (`Content-Type`, `Accept-Profile`, and `Content-Profile`). `Prefer` is the
+ * exception: it holds a list of preferences, so a `Prefer` of the settings is added after the
+ * preferences of the request, and PostgREST, which uses the first value of each preference, applies
+ * those of the request first.
  *
  * Every request also carries headers that only the SDK sets: `x-goog-api-client` with the versions
  * of Kotlin, Android, and the SDK, `x-client-version` with the platform and the version of the SDK,
@@ -108,9 +109,10 @@ import okhttp3.HttpUrl
  * @param appCheckDeferred Provides the Firebase App Check token of the requests, or `null` to send
  *   none.
  * @param networkClient Sends the requests.
- * @param headers Returns the global headers, which are sent with every request, unless the request
- *   sets the same header: the headers in the [InstanceSettings] of the instance, which
- *   `FirebaseSql.setHeaders()` sets. It is called each time a request is sent.
+ * @param headers The headers of the `FirebaseSqlSettings` of the instance, which are sent with
+ *   every request, unless the request sets the same header. Their names are compared ignoring case,
+ *   like the names of the other headers: of two names that differ only in case, the last one gives
+ *   the value.
  * @param appId The Firebase app ID, which is sent in the `x-firebase-gmpid` header, or `null` to
  *   send none.
  * @param timeoutMillis The longest time in milliseconds that each attempt can take on the network:
@@ -130,7 +132,7 @@ internal open class OperationsExecutor(
   authDeferred: Deferred<InternalAuthProvider>? = null,
   appCheckDeferred: Deferred<InteropAppCheckTokenProvider>? = null,
   private val networkClient: NetworkClient = OkHttpNetworkClient(),
-  private val headers: () -> Map<String, String> = { emptyMap() },
+  headers: Map<String, String> = emptyMap(),
   private val appId: String? = null,
   private val timeoutMillis: Long = ATTEMPT_TIMEOUT_MILLIS,
   private val maxRetries: Int = MAX_RETRIES,
@@ -146,6 +148,13 @@ internal open class OperationsExecutor(
   private val appCheckTokens: AppCheckTokenManager? = appCheckDeferred?.let {
     AppCheckTokenManager(it, blockingDispatcher, nonBlockingDispatcher)
   }
+
+  /**
+   * The headers of the settings, by name ignoring case, so that two names that differ only in case
+   * give one header, with the value of the last one.
+   */
+  private val instanceHeaders: Map<String, String> =
+    TreeMap<String, String>(String.CASE_INSENSITIVE_ORDER).apply { putAll(headers) }
 
   /**
    * The parent of the requests in flight, which run on the non-blocking dispatcher. [close] cancels
@@ -298,7 +307,7 @@ internal open class OperationsExecutor(
     authToken?.let { finalHeaders["x-firebase-auth-token"] = it }
     appCheckToken?.let { finalHeaders["X-Firebase-AppCheck"] = it }
 
-    // Neither the request nor the global headers replace the versions and the app ID.
+    // Neither the request nor the settings replace the versions and the app ID.
     finalHeaders["x-goog-api-client"] = GOOG_API_CLIENT
     finalHeaders["x-client-version"] = CLIENT_VERSION
     if (!appId.isNullOrBlank()) {
@@ -315,14 +324,14 @@ internal open class OperationsExecutor(
 
   /**
    * Returns the headers of [request] without the tokens and the versions: the headers of the
-   * request, then the global [headers] that the request does not set, and then the default
-   * `Content-Type` of a write and the header of the schema, unless one of them sets them. A global
-   * `Prefer` is added after the preferences of the request instead.
+   * request, then the headers of the settings that the request does not set, and then the default
+   * `Content-Type` of a write and the header of the schema, unless one of them sets them. A
+   * `Prefer` of the settings is added after the preferences of the request instead.
    */
   private fun requestHeaders(request: QueryRequest): TreeMap<String, String> {
     val finalHeaders = TreeMap<String, String>(String.CASE_INSENSITIVE_ORDER)
     finalHeaders.putAll(request.headers)
-    for ((name, value) in headers()) {
+    for ((name, value) in instanceHeaders) {
       val requestValue = finalHeaders[name]
       if (requestValue == null) {
         finalHeaders[name] = value

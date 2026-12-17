@@ -20,11 +20,8 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.sql.builders.FilterBuilder
 import com.google.firebase.sql.builders.OperationBuilderImpl
 import com.google.firebase.sql.builders.QueryBuilder
-import com.google.firebase.sql.core.InstanceSettings
 import com.google.firebase.sql.core.OperationsExecutor
 import com.google.firebase.sql.core.defaultJson
-import com.google.firebase.sql.core.requireNotReservedHeader
-import com.google.firebase.sql.core.requireValidHeader
 import com.google.firebase.sql.core.terminatedError
 import kotlinx.serialization.SerializationStrategy
 import kotlinx.serialization.json.JsonNull
@@ -34,38 +31,25 @@ import kotlinx.serialization.json.JsonNull
  *
  * `from()` and `rpc()` return a new [OperationBuilderImpl] that sends its request with the shared
  * [OperationsExecutor], which keeps the state of the instance. After [terminate], `from()`,
- * `rpc()`, [setHeaders], and the `execute()` of every builder that this instance created throw a
+ * `rpc()`, and the `execute()` of every builder that this instance created throw a
  * [FirebaseSqlException] with the code `TERMINATED`, and the requests in flight are cancelled.
  *
- * The setters, such as [setHeaders], change the [settings], which the executor reads when it sends
- * a request, until the first call of `from()`, `rpc()`, [terminate], or [suspendingTerminate]
- * freezes them.
+ * @property settings The settings that created this instance, which never change: the executor got
+ *   their headers when the component created it, and the component compares them with the settings
+ *   of the next calls of `FirebaseSql.getInstance()` for the same config.
  */
 internal class FirebaseSqlImpl(
   private val component: FirebaseSqlComponent,
   override val app: FirebaseApp,
   override val schemaName: String?,
   override val restUrl: String,
-  private val settings: InstanceSettings,
+  val settings: FirebaseSqlSettings,
   private val executor: OperationsExecutor,
 ) : FirebaseSql {
 
-  override fun setHeaders(headers: Map<String, String>) {
-    // A terminated instance refuses every call, as from() and rpc() do, even with equal headers.
-    checkNotTerminated()
-    // An invalid header is an invalid argument, whether or not the settings can still change.
-    // Checking it here keeps OkHttp from rejecting it on every request once the settings freeze.
-    for ((name, value) in headers) {
-      requireNotReservedHeader(name, "setHeaders()")
-      requireValidHeader(name, value)
-    }
-    settings.setHeaders(headers)
-  }
-
   override fun from(table: String): QueryBuilder {
     checkNotTerminated()
-    // Frozen only once the builder exists, so that a call with invalid arguments changes nothing.
-    return OperationBuilderImpl(table, executor).also { settings.freeze() }
+    return OperationBuilderImpl(table, executor)
   }
 
   override fun rpc(
@@ -97,21 +81,17 @@ internal class FirebaseSqlImpl(
     count: Count?,
   ): FilterBuilder {
     checkNotTerminated()
-    return OperationBuilderImpl.rpc(functionName, params, method, count, executor).also {
-      settings.freeze()
-    }
+    return OperationBuilderImpl.rpc(functionName, params, method, count, executor)
   }
 
   override fun terminate() {
     // Removed from the cache first, so that getInstance() never returns a terminated instance.
     component.remove(this)
-    settings.freeze()
     executor.close()
   }
 
   override suspend fun suspendingTerminate() {
     component.remove(this)
-    settings.freeze()
     executor.suspendingClose()
   }
 

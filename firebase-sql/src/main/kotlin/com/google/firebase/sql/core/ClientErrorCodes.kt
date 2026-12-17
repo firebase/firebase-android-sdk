@@ -26,8 +26,9 @@ package com.google.firebase.sql.core
 internal const val RESERVED_HEADER_CODE = "RESERVED_HEADER"
 
 /**
- * The code of the [com.google.firebase.sql.FirebaseSqlException] for a setter that would change a
- * setting of a `FirebaseSql` instance that is in use.
+ * The code of the [com.google.firebase.sql.FirebaseSqlException] for a call of
+ * `FirebaseSql.getInstance()` whose settings are not equal to the settings of the existing
+ * `FirebaseSql` instance for its app and config.
  */
 internal const val ALREADY_INITIALIZED_CODE = "ALREADY_INITIALIZED"
 
