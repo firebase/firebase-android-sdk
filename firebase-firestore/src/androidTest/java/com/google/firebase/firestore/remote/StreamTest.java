@@ -116,7 +116,7 @@ public class StreamTest {
         new FirestoreChannel(
             testQueue,
             ApplicationProvider.getApplicationContext(),
-            null == null ? new TestCredentialsProvider() : null,
+            new TestCredentialsProvider(),
             new EmptyAppCheckTokenProvider(),
             databaseInfo,
             (GrpcMetadataProvider) null);
