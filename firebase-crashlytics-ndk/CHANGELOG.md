@@ -1,5 +1,9 @@
 # Unreleased
 
+- [unchanged] Updated to keep Crashlytics SDK versions aligned.
+
+# 21.1.1
+
 - [changed] Stopped passing the redundant `MATCH_UNINSTALLED_PACKAGES` flag when looking up the
   app's own `PackageInfo` to configure the native crash handler, ahead of a behaviour change to that
   flag in a future Android release. (#8795)

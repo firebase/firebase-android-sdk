@@ -44,7 +44,7 @@ internal class ComplexQueriesTests {
   private fun seedDatabase(
     numOfDocuments: Int,
     numOfFields: Int,
-    valueSupplier: (Int, Int) -> Any // docIndex, fieldIndex
+    valueSupplier: (Int, Int) -> Any, // docIndex, fieldIndex
   ): List<MutableDocument> {
     docIdCounter = 1 // Reset for each seed
     return List(numOfDocuments) { docIndex ->
@@ -334,7 +334,7 @@ internal class ComplexQueriesTests {
         .where(
           or(
             and(andConditions1.first(), *andConditions1.drop(1).toTypedArray()),
-            and(andConditions2.first(), *andConditions2.drop(1).toTypedArray())
+            and(andConditions2.first(), *andConditions2.drop(1).toTypedArray()),
           )
         )
     val result = runPipeline(pipeline, listOf(*documents.toTypedArray())).toList()

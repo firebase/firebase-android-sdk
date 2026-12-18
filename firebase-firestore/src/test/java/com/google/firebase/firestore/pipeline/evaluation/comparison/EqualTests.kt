@@ -69,26 +69,26 @@ internal class EqualTests {
         evaluate(equal(errorExpr, value), testDoc),
         "eq(%s, %s)",
         errorExpr,
-        value
+        value,
       )
       assertEvaluatesToError(
         evaluate(equal(value, errorExpr), testDoc),
         "eq(%s, %s)",
         value,
-        errorExpr
+        errorExpr,
       )
     }
     assertEvaluatesToError(
       evaluate(equal(errorExpr, errorExpr), testDoc),
       "eq(%s, %s)",
       errorExpr,
-      errorExpr
+      errorExpr,
     )
     assertEvaluatesToError(
       evaluate(equal(errorExpr, nullValue()), testDoc),
       "eq(%s, %s)",
       errorExpr,
-      nullValue()
+      nullValue(),
     )
   }
 
@@ -103,14 +103,14 @@ internal class EqualTests {
       false,
       "eq(%s, %s)",
       missingField,
-      presentValue
+      presentValue,
     )
     assertEvaluatesTo(
       evaluate(equal(presentValue, missingField), testDoc),
       false,
       "eq(%s, %s)",
       presentValue,
-      missingField
+      missingField,
     )
   }
 }

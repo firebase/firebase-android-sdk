@@ -1,5 +1,7 @@
 # Unreleased
 
+# 24.0.2
+
 - [fixed] Fixed an issue where the real-time listener stopped receiving
   updates if the stream connection was started during an active backoff
   period. (#8827)

@@ -79,7 +79,9 @@ class ProtoDiffUnitTest {
     structArb: Arb<Struct>,
     prepare:
       suspend PropertyContext.(
-        struct1: Struct, keyCount: Int, expectedDifferences: MutableList<DifferencePathPair<*>>
+        struct1: Struct,
+        keyCount: Int,
+        expectedDifferences: MutableList<DifferencePathPair<*>>,
       ) -> Struct,
   ) {
     checkAll(propTestConfig, structArb, Arb.int(1..5)) { struct1, keyCount ->
@@ -158,8 +160,8 @@ class ProtoDiffUnitTest {
             replacement.path.dropLast(1),
             Difference.StructMissingKey(
               replacement.path.last().fieldOrThrow(),
-              replacement.oldValue
-            )
+              replacement.oldValue,
+            ),
           )
         }
 
@@ -181,14 +183,14 @@ class ProtoDiffUnitTest {
           keyCount,
           replacementValue = { _, oldValue ->
             valueArb.filterNot { it.kindCase == oldValue.kindCase }.bind()
-          }
+          },
         )
 
       val differences =
         replaceResult.replacements.map { replacement ->
           DifferencePathPair(
             replacement.path,
-            Difference.KindCase(replacement.oldValue, replacement.newValue)
+            Difference.KindCase(replacement.oldValue, replacement.newValue),
           )
         }
 
@@ -272,14 +274,14 @@ class ProtoDiffUnitTest {
           itemCount,
           replacementValue = { _, oldValue ->
             valueArb.filterNot { it.kindCase == oldValue.kindCase }.bind()
-          }
+          },
         )
 
       val differences =
         replaceResult.replacements.map { replacement ->
           DifferencePathPair(
             replacement.path,
-            Difference.KindCase(replacement.oldValue, replacement.newValue)
+            Difference.KindCase(replacement.oldValue, replacement.newValue),
           )
         }
 
@@ -414,7 +416,7 @@ class ProtoDiffUnitTest {
           .shouldContainExactlyInAnyOrder(
             DifferencePathPair(
               path = emptyList(),
-              difference = Difference.BoolValue(boolean, !boolean)
+              difference = Difference.BoolValue(boolean, !boolean),
             )
           )
       }
@@ -445,7 +447,7 @@ class ProtoDiffUnitTest {
           .shouldContainExactlyInAnyOrder(
             DifferencePathPair(
               path = emptyList(),
-              difference = Difference.StringValue(string1, string2)
+              difference = Difference.StringValue(string1, string2),
             )
           )
       }
@@ -477,7 +479,7 @@ class ProtoDiffUnitTest {
           .shouldContainExactlyInAnyOrder(
             DifferencePathPair(
               path = emptyList(),
-              difference = Difference.NumberValue(double1, double2)
+              difference = Difference.NumberValue(double1, double2),
             )
           )
       }
@@ -562,16 +564,15 @@ class ProtoDiffUnitTest {
       val pathsToReplace = randomPathsToReplace(struct.toValueProto(), maxNumPaths, filter)
 
       val replacements = mutableListOf<ReplaceRandomValuesResult.Replacement<V>>()
-      val newStruct =
-        struct.map { path, value ->
-          if (pathsToReplace.contains(path)) {
-            val newValue = replacementValue(path, value)
-            replacements.add(ReplaceRandomValuesResult.Replacement(path, value, newValue))
-            newValue
-          } else {
-            value
-          }
+      val newStruct = struct.map { path, value ->
+        if (pathsToReplace.contains(path)) {
+          val newValue = replacementValue(path, value)
+          replacements.add(ReplaceRandomValuesResult.Replacement(path, value, newValue))
+          newValue
+        } else {
+          value
         }
+      }
 
       return ReplaceRandomValuesResult(newStruct, replacements.toList())
     }
@@ -585,16 +586,15 @@ class ProtoDiffUnitTest {
       val pathsToReplace = randomPathsToReplace(listValue.toValueProto(), maxNumPaths, filter)
 
       val replacements = mutableListOf<ReplaceRandomValuesResult.Replacement<V>>()
-      val newListValue =
-        listValue.map { path, value ->
-          if (pathsToReplace.contains(path)) {
-            val newValue = replacementValue(path, value)
-            replacements.add(ReplaceRandomValuesResult.Replacement(path, value, newValue))
-            newValue
-          } else {
-            value
-          }
+      val newListValue = listValue.map { path, value ->
+        if (pathsToReplace.contains(path)) {
+          val newValue = replacementValue(path, value)
+          replacements.add(ReplaceRandomValuesResult.Replacement(path, value, newValue))
+          newValue
+        } else {
+          value
         }
+      }
 
       return ReplaceRandomValuesResult(newListValue, replacements.toList())
     }
@@ -650,12 +650,12 @@ class ProtoDiffUnitTest {
             Value.KindCase.NUMBER_VALUE ->
               Difference.NumberValue(
                 replacement.oldValue.numberValue,
-                replacement.newValue.numberValue
+                replacement.newValue.numberValue,
               )
             Value.KindCase.STRING_VALUE ->
               Difference.StringValue(
                 replacement.oldValue.stringValue,
-                replacement.newValue.stringValue
+                replacement.newValue.stringValue,
               )
             Value.KindCase.BOOL_VALUE ->
               Difference.BoolValue(replacement.oldValue.boolValue, replacement.newValue.boolValue)

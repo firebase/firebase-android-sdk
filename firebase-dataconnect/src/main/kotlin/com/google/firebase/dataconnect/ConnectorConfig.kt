@@ -34,7 +34,7 @@ import java.util.Objects
 public class ConnectorConfig(
   public val connector: String,
   public val location: String,
-  public val serviceId: String
+  public val serviceId: String,
 ) {
 
   /**
@@ -42,8 +42,8 @@ public class ConnectorConfig(
    *
    * @param other The object to compare to this for equality.
    * @return true if, and only if, the other object is an instance of [ConnectorConfig] whose public
-   * properties compare equal using the `==` operator to the corresponding properties of this
-   * object.
+   *   properties compare equal using the `==` operator to the corresponding properties of this
+   *   object.
    */
   override fun equals(other: Any?): Boolean =
     (other is ConnectorConfig) &&
@@ -57,7 +57,7 @@ public class ConnectorConfig(
    * The hash code is _not_ guaranteed to be stable across application restarts.
    *
    * @return the hash code for this object, that incorporates the values of this object's public
-   * properties.
+   *   properties.
    */
   override fun hashCode(): Int =
     Objects.hash(ConnectorConfig::class, connector, location, serviceId)
@@ -72,7 +72,7 @@ public class ConnectorConfig(
    * changes.
    *
    * @return a string representation of this object, which includes the class name and the values of
-   * all public properties.
+   *   all public properties.
    */
   override fun toString(): String =
     "ConnectorConfig(connector=$connector, location=$location, serviceId=$serviceId)"
@@ -82,6 +82,6 @@ public class ConnectorConfig(
 public fun ConnectorConfig.copy(
   connector: String = this.connector,
   location: String = this.location,
-  serviceId: String = this.serviceId
+  serviceId: String = this.serviceId,
 ): ConnectorConfig =
   ConnectorConfig(connector = connector, location = location, serviceId = serviceId)

@@ -79,7 +79,7 @@ internal class LessThanTests {
       false,
       "lt(%s, %s)",
       arrayWithNaN1,
-      arrayWithNaN2
+      arrayWithNaN2,
     )
   }
 
@@ -93,26 +93,26 @@ internal class LessThanTests {
         evaluate(lessThan(errorExpr, value), testDoc),
         "lt(%s, %s)",
         errorExpr,
-        value
+        value,
       )
       assertEvaluatesToError(
         evaluate(lessThan(value, errorExpr), testDoc),
         "lt(%s, %s)",
         value,
-        errorExpr
+        errorExpr,
       )
     }
     assertEvaluatesToError(
       evaluate(lessThan(errorExpr, errorExpr), testDoc),
       "lt(%s, %s)",
       errorExpr,
-      errorExpr
+      errorExpr,
     )
     assertEvaluatesToError(
       evaluate(lessThan(errorExpr, nullValue()), testDoc),
       "lt(%s, %s)",
       errorExpr,
-      nullValue()
+      nullValue(),
     )
   }
 
@@ -127,14 +127,14 @@ internal class LessThanTests {
       false,
       "lt(%s, %s)",
       missingField,
-      presentValue
+      presentValue,
     )
     assertEvaluatesTo(
       evaluate(lessThan(presentValue, missingField), testDoc),
       false,
       "lt(%s, %s)",
       presentValue,
-      missingField
+      missingField,
     )
   }
 }

@@ -24,7 +24,7 @@ class DataConnectProviders(
   project: Project,
   localSettings: DataConnectLocalSettings,
   projectExtension: DataConnectDslExtension,
-  variantExtension: DataConnectVariantDslExtension
+  variantExtension: DataConnectVariantDslExtension,
 ) {
 
   val dataConnectExecutable: Provider<DataConnectExecutable> = run {
@@ -43,14 +43,14 @@ class DataConnectProviders(
         DataConnectExecutable.Version(it)
       }
     val valueFromVariant: Provider<DataConnectExecutable> = variantExtension.dataConnectExecutable
-    val valueFromProject: Provider<DataConnectExecutable> =
-      project.provider { projectExtension.dataConnectExecutable }
+    val valueFromProject: Provider<DataConnectExecutable> = project.provider {
+      projectExtension.dataConnectExecutable
+    }
 
-    val defaultVersion: Provider<DataConnectExecutable> =
-      project.provider {
-        val root = DataConnectExecutableVersionsRegistry.load()
-        DataConnectExecutable.Version(root.defaultVersion.toString())
-      }
+    val defaultVersion: Provider<DataConnectExecutable> = project.provider {
+      val root = DataConnectExecutableVersionsRegistry.load()
+      DataConnectExecutable.Version(root.defaultVersion.toString())
+    }
 
     valueFromLocalSettings
       .orElse(fileValueFromGradleProperty)
@@ -70,8 +70,9 @@ class DataConnectProviders(
     val valueFromGradleProperty: Provider<String> =
       project.providers.gradleProperty(gradlePropertyName)
     val valueFromVariant: Provider<String> = variantExtension.emulator.postgresConnectionUrl
-    val valueFromProject: Provider<String> =
-      project.provider { projectExtension.emulator.postgresConnectionUrl }
+    val valueFromProject: Provider<String> = project.provider {
+      projectExtension.emulator.postgresConnectionUrl
+    }
 
     valueFromLocalSettings
       .orElse(valueFromGradleProperty)
@@ -88,7 +89,7 @@ class DataConnectProviders(
               " such as by specifying -P${gradlePropertyName}=postgresql://... on the Gradle command line," +
               " or setting ${DataConnectLocalSettings.KEY_POSTGRES_CONNECTION_URL}=postgresql://..." +
               " in ${project.file(DataConnectLocalSettings.FILE_NAME)};" +
-              " an example value is postgresql://postgres:postgres@localhost:5432?sslmode=disable"
+              " an example value is postgresql://postgres:postgres@localhost:5432?sslmode=disable",
           )
         }
       )
@@ -108,14 +109,15 @@ class DataConnectProviders(
             throw DataConnectGradleException(
               "shc2xwypgf",
               "invalid value for gradle property $gradlePropertyName: $it" +
-                " (valid values are: 0, 1, true, false"
+                " (valid values are: 0, 1, true, false",
             )
         }
       }
     val valueFromVariant: Provider<Boolean> =
       variantExtension.emulator.schemaExtensionsOutputEnabled
-    val valueFromProject: Provider<Boolean> =
-      project.provider { projectExtension.emulator.schemaExtensionsOutputEnabled }
+    val valueFromProject: Provider<Boolean> = project.provider {
+      projectExtension.emulator.schemaExtensionsOutputEnabled
+    }
 
     valueFromLocalSettings
       .orElse(valueFromGradleProperty)
@@ -143,28 +145,29 @@ class DataConnectProviders(
 
   val customConfigDir: Provider<Directory> = run {
     val valueFromVariant: Provider<Directory> = project.layout.dir(variantExtension.configDir)
-    val valueFromProject: Provider<Directory> =
-      project.provider {
-        projectExtension.configDir?.let { file ->
-          project.objects.directoryProperty().apply { set(file) }.get()
-        }
+    val valueFromProject: Provider<Directory> = project.provider {
+      projectExtension.configDir?.let { file ->
+        project.objects.directoryProperty().apply { set(file) }.get()
       }
+    }
 
     valueFromVariant.orElse(valueFromProject)
   }
 
   val previewFlags: Provider<Collection<String>> = run {
     val valueFromVariant: Provider<Collection<String>> = variantExtension.previewFlags
-    val valueFromProject: Provider<Collection<String>> =
-      project.provider { projectExtension.previewFlags }
+    val valueFromProject: Provider<Collection<String>> = project.provider {
+      projectExtension.previewFlags
+    }
 
     valueFromVariant.orElse(valueFromProject)
   }
 
   val connectors: Provider<Collection<String>> = run {
     val valueFromVariant: Provider<Collection<String>> = variantExtension.codegen.connectors
-    val valueFromProject: Provider<Collection<String>> =
-      project.provider { projectExtension.codegen.connectors }
+    val valueFromProject: Provider<Collection<String>> = project.provider {
+      projectExtension.codegen.connectors
+    }
 
     valueFromVariant.orElse(valueFromProject)
   }

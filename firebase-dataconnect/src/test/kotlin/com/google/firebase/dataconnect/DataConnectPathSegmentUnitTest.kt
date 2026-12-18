@@ -501,7 +501,7 @@ class DataConnectPathSegmentExtensionFunctionsUnitTest {
       propTestConfig,
       dataConnectPathArb(),
       dataConnectPathSegmentArb(),
-      Arb.int().map(::ReturnValue)
+      Arb.int().map(::ReturnValue),
     ) { path, pathSegment, returnValue ->
       val mutablePath = path.toMutableList()
 
@@ -518,7 +518,7 @@ class DataConnectPathSegmentExtensionFunctionsUnitTest {
       propTestConfig,
       dataConnectPathArb(),
       Arb.dataConnect.string(),
-      Arb.int().map(::ReturnValue)
+      Arb.int().map(::ReturnValue),
     ) { path, fieldName, returnValue ->
       val mutablePath = path.toMutableList()
 

@@ -131,8 +131,8 @@ internal class SchemaSymbolProcessorVisitor(
           guideAnnotation,
           generableClassAnnotation,
           description,
-          baseKdoc
-        )
+          baseKdoc,
+        ),
       )
     val builder = CodeBlock.builder()
     when (className.canonicalName) {
@@ -285,7 +285,7 @@ internal class SchemaSymbolProcessorVisitor(
         "java.util.List",
         "kotlin.collections.MutableList",
         "java.util.ArrayList",
-        "kotlin.collections.ArrayList"
+        "kotlin.collections.ArrayList",
       )
     if (qualifiedName in validListTypes) {
       val argType = type.arguments.firstOrNull()?.type?.resolve()
@@ -369,7 +369,7 @@ internal class SchemaSymbolProcessorVisitor(
           val enumElements = guideValues.enumValues.joinToString { "%S" }
           mlkitGuideBuilder.addMember(
             "enumValues = arrayOf($enumElements)",
-            *guideValues.enumValues.toTypedArray()
+            *guideValues.enumValues.toTypedArray(),
           )
         }
         paramBuilder.addAnnotation(mlkitGuideBuilder.build())
@@ -399,7 +399,7 @@ internal class SchemaSymbolProcessorVisitor(
     classBuilder.primaryConstructor(primaryConstructor.build())
     toSdkBuilder.addStatement(
       "return %T(\n  ${toSdkArgs.joinToString(",\n  ")}\n)",
-      classDeclaration.toClassName()
+      classDeclaration.toClassName(),
     )
     classBuilder.addFunction(toSdkBuilder.build())
 
@@ -414,7 +414,7 @@ internal class SchemaSymbolProcessorVisitor(
         "kotlin.collections.List",
         "java.util.List",
         "kotlin.collections.MutableList",
-        "java.util.ArrayList"
+        "java.util.ArrayList",
       )
   }
 
@@ -437,7 +437,7 @@ internal class SchemaSymbolProcessorVisitor(
       PropertySpec.builder(
           "targetClass",
           ClassName("kotlin.reflect", "KClass")
-            .parameterizedBy(com.squareup.kotlinpoet.WildcardTypeName.producerOf(Any::class))
+            .parameterizedBy(com.squareup.kotlinpoet.WildcardTypeName.producerOf(Any::class)),
         )
         .addModifiers(KModifier.OVERRIDE)
         .getter(FunSpec.getterBuilder().addStatement("return %T::class", companionClass).build())
@@ -532,7 +532,7 @@ internal class SchemaSymbolProcessorVisitor(
         enumValuesCode,
         isList,
         if (listItemTypeClass != null) CodeBlock.of("%T::class", listItemTypeClass)
-        else CodeBlock.of("null")
+        else CodeBlock.of("null"),
       )
     }
 
@@ -541,7 +541,7 @@ internal class SchemaSymbolProcessorVisitor(
     guideDetailListCode.addStatement(
       "return %T(\n  description = %S,\n  guideDetails = guideDetails\n)",
       ClassName("com.google.mlkit.genai.schema.guided", "GenerableDetail"),
-      classDesc
+      classDesc,
     )
 
     getGenerableDetailFun.addCode(guideDetailListCode.build())

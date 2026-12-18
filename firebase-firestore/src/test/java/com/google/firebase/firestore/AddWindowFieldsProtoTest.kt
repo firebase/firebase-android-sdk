@@ -160,7 +160,7 @@ class AddWindowFieldsProtoTest {
           basePipeline()
             .addWindowFields(
               WindowSpec().partition(field("product"), field("region").toLower()),
-              countAll().alias("c")
+              countAll().alias("c"),
             )
         )
       )
@@ -196,7 +196,7 @@ class AddWindowFieldsProtoTest {
           basePipeline()
             .addWindowFields(
               WindowSpec().sort(field("date").ascending(), field("salesPrice").descending()),
-              countAll().alias("c")
+              countAll().alias("c"),
             )
         )
       )
@@ -205,7 +205,7 @@ class AddWindowFieldsProtoTest {
           "sort" to
             array(
               ordering(fieldRef("date"), "ascending"),
-              ordering(fieldRef("salesPrice"), "descending")
+              ordering(fieldRef("salesPrice"), "descending"),
             )
         )
       )
@@ -218,14 +218,14 @@ class AddWindowFieldsProtoTest {
           basePipeline()
             .addWindowFields(
               WindowSpec().partition("product").sort(field("date").ascending()),
-              countAll().alias("c")
+              countAll().alias("c"),
             )
         )
       )
       .isEqualTo(
         map(
           "partition" to array(fieldRef("product")),
-          "sort" to array(ordering(fieldRef("date"), "ascending"))
+          "sort" to array(ordering(fieldRef("date"), "ascending")),
         )
       )
   }
@@ -274,14 +274,14 @@ class AddWindowFieldsProtoTest {
           basePipeline()
             .addWindowFields(
               WindowSpec().documents(2, 1).sort(field("date").ascending()),
-              countAll().alias("c")
+              countAll().alias("c"),
             )
         )
       )
       .isEqualTo(
         map(
           "sort" to array(ordering(fieldRef("date"), "ascending")),
-          "documents" to map("preceding" to int(2), "following" to int(1))
+          "documents" to map("preceding" to int(2), "following" to int(1)),
         )
       )
   }
@@ -294,14 +294,14 @@ class AddWindowFieldsProtoTest {
           basePipeline()
             .addWindowFields(
               WindowSpec().documents(0, 0).sort(field("date").ascending()),
-              countAll().alias("c")
+              countAll().alias("c"),
             )
         )
       )
       .isEqualTo(
         map(
           "sort" to array(ordering(fieldRef("date"), "ascending")),
-          "documents" to map("preceding" to int(0), "following" to int(0))
+          "documents" to map("preceding" to int(0), "following" to int(0)),
         )
       )
   }
@@ -318,7 +318,7 @@ class AddWindowFieldsProtoTest {
         basePipeline()
           .addWindowFields(
             WindowSpec().range(preceding, following).sort(field("date").ascending()),
-            countAll().alias("c")
+            countAll().alias("c"),
           )
       )
 
@@ -329,14 +329,14 @@ class AddWindowFieldsProtoTest {
       .isEqualTo(
         map(
           "sort" to array(ordering(fieldRef("date"), "ascending")),
-          "range" to map("preceding" to int(0), "following" to int(0))
+          "range" to map("preceding" to int(0), "following" to int(0)),
         )
       )
     assertThat(currentBound)
       .isEqualTo(
         map(
           "sort" to array(ordering(fieldRef("date"), "ascending")),
-          "range" to map("preceding" to str("current"), "following" to str("current"))
+          "range" to map("preceding" to str("current"), "following" to str("current")),
         )
       )
     assertThat(zeroOffset).isNotEqualTo(currentBound)
@@ -354,7 +354,7 @@ class AddWindowFieldsProtoTest {
           basePipeline()
             .addWindowFields(
               WindowSpec().documents(Int.MAX_VALUE, Int.MIN_VALUE).sort(field("date").ascending()),
-              countAll().alias("c")
+              countAll().alias("c"),
             )
         )
       )
@@ -364,8 +364,8 @@ class AddWindowFieldsProtoTest {
           "documents" to
             map(
               "preceding" to int(Int.MAX_VALUE.toLong()),
-              "following" to int(Int.MIN_VALUE.toLong())
-            )
+              "following" to int(Int.MIN_VALUE.toLong()),
+            ),
         )
       )
   }
@@ -377,14 +377,14 @@ class AddWindowFieldsProtoTest {
           basePipeline()
             .addWindowFields(
               WindowSpec().documents(-1, 2).sort(field("date").ascending()),
-              countAll().alias("c")
+              countAll().alias("c"),
             )
         )
       )
       .isEqualTo(
         map(
           "sort" to array(ordering(fieldRef("date"), "ascending")),
-          "documents" to map("preceding" to int(-1), "following" to int(2))
+          "documents" to map("preceding" to int(-1), "following" to int(2)),
         )
       )
   }
@@ -398,14 +398,14 @@ class AddWindowFieldsProtoTest {
               WindowSpec()
                 .documents(WindowBound.UNBOUNDED, WindowBound.CURRENT)
                 .sort(field("date").ascending()),
-              countAll().alias("c")
+              countAll().alias("c"),
             )
         )
       )
       .isEqualTo(
         map(
           "sort" to array(ordering(fieldRef("date"), "ascending")),
-          "documents" to map("preceding" to str("unbounded"), "following" to str("current"))
+          "documents" to map("preceding" to str("unbounded"), "following" to str("current")),
         )
       )
   }
@@ -417,7 +417,7 @@ class AddWindowFieldsProtoTest {
           basePipeline()
             .addWindowFields(
               WindowSpec().documents(WindowBound.UNBOUNDED, WindowBound.UNBOUNDED),
-              countAll().alias("c")
+              countAll().alias("c"),
             )
         )
       )
@@ -433,14 +433,14 @@ class AddWindowFieldsProtoTest {
           basePipeline()
             .addWindowFields(
               WindowSpec().documents(constant(3), constant(0)).sort(field("date").ascending()),
-              countAll().alias("c")
+              countAll().alias("c"),
             )
         )
       )
       .isEqualTo(
         map(
           "sort" to array(ordering(fieldRef("date"), "ascending")),
-          "documents" to map("preceding" to int(3), "following" to int(0))
+          "documents" to map("preceding" to int(3), "following" to int(0)),
         )
       )
   }
@@ -456,14 +456,14 @@ class AddWindowFieldsProtoTest {
           basePipeline()
             .addWindowFields(
               WindowSpec().range(10, 10).sort(field("salesPrice").ascending()),
-              countAll().alias("c")
+              countAll().alias("c"),
             )
         )
       )
       .isEqualTo(
         map(
           "sort" to array(ordering(fieldRef("salesPrice"), "ascending")),
-          "range" to map("preceding" to int(10), "following" to int(10))
+          "range" to map("preceding" to int(10), "following" to int(10)),
         )
       )
   }
@@ -481,14 +481,14 @@ class AddWindowFieldsProtoTest {
           basePipeline()
             .addWindowFields(
               WindowSpec().range(2.5 as Any, 0 as Any).sort(field("salesPrice").ascending()),
-              countAll().alias("c")
+              countAll().alias("c"),
             )
         )
       )
       .isEqualTo(
         map(
           "sort" to array(ordering(fieldRef("salesPrice"), "ascending")),
-          "range" to map("preceding" to dbl(2.5), "following" to int(0))
+          "range" to map("preceding" to dbl(2.5), "following" to int(0)),
         )
       )
   }
@@ -501,7 +501,7 @@ class AddWindowFieldsProtoTest {
           basePipeline()
             .addWindowFields(
               WindowSpec().range(30, WindowBound.CURRENT, "day").sort(field("date").ascending()),
-              countAll().alias("c")
+              countAll().alias("c"),
             )
         )
       )
@@ -509,7 +509,7 @@ class AddWindowFieldsProtoTest {
         map(
           "sort" to array(ordering(fieldRef("date"), "ascending")),
           "range" to
-            map("preceding" to int(30), "following" to str("current"), "unit" to str("day"))
+            map("preceding" to int(30), "following" to str("current"), "unit" to str("day")),
         )
       )
   }
@@ -527,7 +527,7 @@ class AddWindowFieldsProtoTest {
         "week",
         "month",
         "quarter",
-        "year"
+        "year",
       )
 
     for (unit in units) {
@@ -536,7 +536,7 @@ class AddWindowFieldsProtoTest {
           basePipeline()
             .addWindowFields(
               WindowSpec().range(1, WindowBound.CURRENT, unit).sort(field("date").ascending()),
-              countAll().alias("c")
+              countAll().alias("c"),
             )
         )
 
@@ -554,7 +554,7 @@ class AddWindowFieldsProtoTest {
             WindowSpec()
               .range(WindowBound.UNBOUNDED, WindowBound.CURRENT)
               .sort(field("salesPrice").ascending()),
-            countAll().alias("c")
+            countAll().alias("c"),
           )
       )
 
@@ -574,7 +574,7 @@ class AddWindowFieldsProtoTest {
             .addWindowFields(
               WindowSpec().partition("product"),
               sum("salesPrice").alias("total"),
-              countAll().alias("c")
+              countAll().alias("c"),
             )
         )
       )
@@ -588,7 +588,7 @@ class AddWindowFieldsProtoTest {
           basePipeline()
             .addWindowFields(
               WindowSpec().partition("product"),
-              sum("salesPrice").alias("stats.total")
+              sum("salesPrice").alias("stats.total"),
             )
         )
       )
@@ -613,7 +613,7 @@ class AddWindowFieldsProtoTest {
               first("salesPrice").alias("first"),
               last("salesPrice").alias("last"),
               arrayAgg("salesPrice").alias("arrayAgg"),
-              arrayAggDistinct("salesPrice").alias("arrayAggDistinct")
+              arrayAggDistinct("salesPrice").alias("arrayAggDistinct"),
             )
         )
       )
@@ -630,7 +630,7 @@ class AddWindowFieldsProtoTest {
           "first" to fn("first", fieldRef("salesPrice")),
           "last" to fn("last", fieldRef("salesPrice")),
           "arrayAgg" to fn("array_agg", fieldRef("salesPrice")),
-          "arrayAggDistinct" to fn("array_agg_distinct", fieldRef("salesPrice"))
+          "arrayAggDistinct" to fn("array_agg_distinct", fieldRef("salesPrice")),
         )
       )
   }
@@ -642,7 +642,7 @@ class AddWindowFieldsProtoTest {
           basePipeline()
             .addWindowFields(
               WindowSpec().partition("product"),
-              sum(field("salesPrice").multiply(2)).alias("doubled")
+              sum(field("salesPrice").multiply(2)).alias("doubled"),
             )
         )
       )
@@ -656,7 +656,7 @@ class AddWindowFieldsProtoTest {
           basePipeline()
             .addWindowFields(
               WindowSpec().sort(field("salesPrice").descending()),
-              WindowFunction.rank().alias("rank")
+              WindowFunction.rank().alias("rank"),
             )
         )
       )
@@ -671,7 +671,7 @@ class AddWindowFieldsProtoTest {
           .addWindowFields(
             WindowSpec().partition("product"),
             sum("salesPrice").alias("total"),
-            average("salesPrice").alias("total")
+            average("salesPrice").alias("total"),
           )
         null
       } catch (e: IllegalArgumentException) {
@@ -693,7 +693,7 @@ class AddWindowFieldsProtoTest {
           basePipeline()
             .addWindowFields(
               WindowSpec().sort(field("date").ascending()),
-              average("salesPrice").over(WindowSpec().documents(1, 1)).alias("movingAverage")
+              average("salesPrice").over(WindowSpec().documents(1, 1)).alias("movingAverage"),
             )
         )
       )
@@ -703,7 +703,7 @@ class AddWindowFieldsProtoTest {
             fn(
               "over",
               fn("average", fieldRef("salesPrice")),
-              map("documents" to map("preceding" to int(1), "following" to int(1)))
+              map("documents" to map("preceding" to int(1), "following" to int(1))),
             )
         )
       )
@@ -716,7 +716,7 @@ class AddWindowFieldsProtoTest {
           basePipeline()
             .addWindowFields(
               WindowSpec().sort(field("date").ascending()),
-              sum("salesPrice").over(WindowSpec().range(10, 0, "day")).alias("tenDayTotal")
+              sum("salesPrice").over(WindowSpec().range(10, 0, "day")).alias("tenDayTotal"),
             )
         )
       )
@@ -728,7 +728,7 @@ class AddWindowFieldsProtoTest {
               fn("sum", fieldRef("salesPrice")),
               map(
                 "range" to map("preceding" to int(10), "following" to int(0), "unit" to str("day"))
-              )
+              ),
             )
         )
       )
@@ -744,7 +744,7 @@ class AddWindowFieldsProtoTest {
               sum("salesPrice")
                 .over(WindowSpec().documents(WindowBound.UNBOUNDED, WindowBound.CURRENT))
                 .alias("runningTotal"),
-              average("salesPrice").over(WindowSpec().documents(1, 1)).alias("movingAverage")
+              average("salesPrice").over(WindowSpec().documents(1, 1)).alias("movingAverage"),
             )
         )
       )
@@ -756,14 +756,14 @@ class AddWindowFieldsProtoTest {
               fn("sum", fieldRef("salesPrice")),
               map(
                 "documents" to map("preceding" to str("unbounded"), "following" to str("current"))
-              )
+              ),
             ),
           "movingAverage" to
             fn(
               "over",
               fn("average", fieldRef("salesPrice")),
-              map("documents" to map("preceding" to int(1), "following" to int(1)))
-            )
+              map("documents" to map("preceding" to int(1), "following" to int(1))),
+            ),
         )
       )
   }
@@ -775,7 +775,7 @@ class AddWindowFieldsProtoTest {
           basePipeline()
             .addWindowFields(
               WindowSpec().sort(field("date").ascending()),
-              sum("salesPrice").alias("total")
+              sum("salesPrice").alias("total"),
             )
         )
       )
@@ -796,7 +796,7 @@ class AddWindowFieldsProtoTest {
               WindowSpec().sort(field("date").ascending()),
               sum("salesPrice")
                 .over(WindowSpec().partition("product").documents(1, 1))
-                .alias("total")
+                .alias("total"),
             )
         )
       )
@@ -808,8 +808,8 @@ class AddWindowFieldsProtoTest {
               fn("sum", fieldRef("salesPrice")),
               map(
                 "partition" to array(fieldRef("product")),
-                "documents" to map("preceding" to int(1), "following" to int(1))
-              )
+                "documents" to map("preceding" to int(1), "following" to int(1)),
+              ),
             )
         )
       )
@@ -824,7 +824,7 @@ class AddWindowFieldsProtoTest {
               WindowSpec().sort(field("date").ascending()),
               sum("salesPrice")
                 .over(WindowSpec().documents(1, 1).sort(field("date").ascending()))
-                .alias("total")
+                .alias("total"),
             )
         )
       )
@@ -836,8 +836,8 @@ class AddWindowFieldsProtoTest {
               fn("sum", fieldRef("salesPrice")),
               map(
                 "sort" to array(ordering(fieldRef("date"), "ascending")),
-                "documents" to map("preceding" to int(1), "following" to int(1))
-              )
+                "documents" to map("preceding" to int(1), "following" to int(1)),
+              ),
             )
         )
       )
@@ -864,14 +864,14 @@ class AddWindowFieldsProtoTest {
           basePipeline()
             .addWindowFields(
               WindowSpec().sort(field("date").ascending()).documents(1, 1).range(2, 2),
-              countAll().alias("c")
+              countAll().alias("c"),
             )
         )
       )
       .isEqualTo(
         map(
           "sort" to array(ordering(fieldRef("date"), "ascending")),
-          "range" to map("preceding" to int(2), "following" to int(2))
+          "range" to map("preceding" to int(2), "following" to int(2)),
         )
       )
 
@@ -880,14 +880,14 @@ class AddWindowFieldsProtoTest {
           basePipeline()
             .addWindowFields(
               WindowSpec().sort(field("date").ascending()).range(2, 2).documents(1, 1),
-              countAll().alias("c")
+              countAll().alias("c"),
             )
         )
       )
       .isEqualTo(
         map(
           "sort" to array(ordering(fieldRef("date"), "ascending")),
-          "documents" to map("preceding" to int(1), "following" to int(1))
+          "documents" to map("preceding" to int(1), "following" to int(1)),
         )
       )
   }
@@ -900,14 +900,14 @@ class AddWindowFieldsProtoTest {
           basePipeline()
             .addWindowFields(
               WindowSpec().sort(field("date").ascending()).documents(1, 1).documents(3, 4),
-              countAll().alias("c")
+              countAll().alias("c"),
             )
         )
       )
       .isEqualTo(
         map(
           "sort" to array(ordering(fieldRef("date"), "ascending")),
-          "documents" to map("preceding" to int(3), "following" to int(4))
+          "documents" to map("preceding" to int(3), "following" to int(4)),
         )
       )
   }
@@ -924,14 +924,14 @@ class AddWindowFieldsProtoTest {
           basePipeline()
             .addWindowFields(
               WindowSpec().sort(field("date").ascending()).range(1, 2, "day").range(3, 4),
-              countAll().alias("c")
+              countAll().alias("c"),
             )
         )
       )
       .isEqualTo(
         map(
           "sort" to array(ordering(fieldRef("date"), "ascending")),
-          "range" to map("preceding" to int(3), "following" to int(4))
+          "range" to map("preceding" to int(3), "following" to int(4)),
         )
       )
 
@@ -941,14 +941,14 @@ class AddWindowFieldsProtoTest {
           basePipeline()
             .addWindowFields(
               WindowSpec().sort(field("date").ascending()).range(1, 2, "day").documents(3, 4),
-              countAll().alias("c")
+              countAll().alias("c"),
             )
         )
       )
       .isEqualTo(
         map(
           "sort" to array(ordering(fieldRef("date"), "ascending")),
-          "documents" to map("preceding" to int(3), "following" to int(4))
+          "documents" to map("preceding" to int(3), "following" to int(4)),
         )
       )
   }

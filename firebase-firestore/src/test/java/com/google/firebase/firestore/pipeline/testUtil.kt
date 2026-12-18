@@ -50,14 +50,14 @@ internal fun assertEvaluatesTo(
   result: EvaluateResult,
   expected: Boolean,
   format: String,
-  vararg args: Any?
+  vararg args: Any?,
 ) = assertEvaluatesTo(result, encodeValue(expected), format, *args)
 
 internal fun assertEvaluatesTo(
   result: EvaluateResult,
   expected: String,
   format: String,
-  vararg args: Any?
+  vararg args: Any?,
 ) = assertEvaluatesTo(result, encodeValue(expected), format, *args)
 
 // Helper to check for successful evaluation to a value
@@ -65,7 +65,7 @@ internal fun assertEvaluatesTo(
   result: EvaluateResult,
   expected: Value,
   format: String,
-  vararg args: Any?
+  vararg args: Any?,
 ) {
   // assertWithMessage(format, *args).that(result.isSuccess).isTrue()
   assertWithMessage(format, *args).that(result.value).isEqualTo(expected)
@@ -76,7 +76,7 @@ internal fun assertEvaluatesTo(
   result: EvaluateResult,
   expected: EvaluateResult,
   format: String,
-  vararg args: Any?
+  vararg args: Any?,
 ) {
   assertWithMessage(format, *args).that(result).isEqualTo(expected)
 }

@@ -59,7 +59,7 @@ class MultiFlavorAppFunctionalTests {
       buildGradleRunner(
         projectDir,
         ":uploadCrashlyticsMappingFileProFrenchRelease",
-        "--configuration-cache"
+        "--configuration-cache",
       )
 
     assertThat(result.output).contains(variantAppId)
@@ -71,7 +71,7 @@ class MultiFlavorAppFunctionalTests {
       buildGradleRunner(
         projectDir,
         ":uploadCrashlyticsMappingFileProFrenchProd",
-        "--configuration-cache"
+        "--configuration-cache",
       )
 
     // This is the app id specific for package name suffix .prod
@@ -105,9 +105,11 @@ class MultiFlavorAppFunctionalTests {
 
     val manifestFile = File(projectDir, "src/main/AndroidManifest.xml")
     manifestFile.parentFile.mkdirs()
-    manifestFile.writeText("""
+    manifestFile.writeText(
+      """
         <manifest></manifest>
-      """)
+      """
+    )
 
     val googleServicesFile = File(projectDir, "google-services.json")
     googleServicesFile.writeText(

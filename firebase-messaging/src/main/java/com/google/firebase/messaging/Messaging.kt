@@ -26,7 +26,7 @@ val Firebase.messaging: FirebaseMessaging
 /** Returns a [RemoteMessage] instance initialized using the [init] function. */
 inline fun remoteMessage(
   to: String,
-  crossinline init: RemoteMessage.Builder.() -> Unit
+  crossinline init: RemoteMessage.Builder.() -> Unit,
 ): RemoteMessage {
   val builder = RemoteMessage.Builder(to)
   builder.init()

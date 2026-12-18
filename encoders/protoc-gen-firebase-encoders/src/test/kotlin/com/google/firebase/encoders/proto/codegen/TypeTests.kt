@@ -63,15 +63,15 @@ class TypeTests {
         fields =
           listOf(
             worldField,
-            ProtoField(name = "my_int", type = Primitive.INT32, number = 2, repeated = true)
-          )
+            ProtoField(name = "my_int", type = Primitive.INT32, number = 2, repeated = true),
+          ),
       )
     val worldMsg =
       UserDefined.Message(
         owner = Owner.MsgRef(helloMsg),
         name = "World",
         fields =
-          listOf(helloField, ProtoField(name = "my_long", type = Primitive.INT64, number = 2))
+          listOf(helloField, ProtoField(name = "my_long", type = Primitive.INT64, number = 2)),
       )
     worldField.type = worldMsg
     helloField.type = helloMsg

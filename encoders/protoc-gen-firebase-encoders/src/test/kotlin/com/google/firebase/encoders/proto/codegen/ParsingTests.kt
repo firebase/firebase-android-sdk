@@ -39,7 +39,7 @@ class ParsingTests {
       parse(
         SimpleProto.getDescriptor().file,
         Timestamp.getDescriptor().file,
-        include = listOf(SimpleProto.getDefaultInstance())
+        include = listOf(SimpleProto.getDefaultInstance()),
       )
 
     val msg = result.messageAt(0)
@@ -49,7 +49,7 @@ class ParsingTests {
     assertThat(msg.fields)
       .containsAtLeast(
         ProtoField(name = "value", number = 1, type = Primitive.INT32),
-        ProtoField(name = "str", number = 2, type = Primitive.STRING, repeated = true)
+        ProtoField(name = "str", number = 2, type = Primitive.STRING, repeated = true),
       )
     val timestamp = msg.fields.withName("time")
     assertThat(timestamp.number).isEqualTo(3)
@@ -61,7 +61,7 @@ class ParsingTests {
     assertThat(tsMsg.fields)
       .containsExactly(
         ProtoField(name = "seconds", number = 1, type = Primitive.INT64),
-        ProtoField(name = "nanos", number = 2, type = Primitive.INT32)
+        ProtoField(name = "nanos", number = 2, type = Primitive.INT32),
       )
 
     val enum =
@@ -92,7 +92,7 @@ class ParsingTests {
         ProtoField(name = "f", number = 3, type = Primitive.FIXED32),
         ProtoField(name = "sf", number = 4, type = Primitive.SFIXED32),
         ProtoField(name = "fl", number = 5, type = Primitive.FLOAT),
-        ProtoField(name = "ui", number = 6, type = Primitive.INT32)
+        ProtoField(name = "ui", number = 6, type = Primitive.INT32),
       )
 
     val types64 = msg.messageFieldNamed("types64")
@@ -104,7 +104,7 @@ class ParsingTests {
         ProtoField(name = "f", number = 3, type = Primitive.FIXED64),
         ProtoField(name = "sf", number = 4, type = Primitive.SFIXED64),
         ProtoField(name = "db", number = 5, type = Primitive.DOUBLE),
-        ProtoField(name = "ui", number = 6, type = Primitive.INT64)
+        ProtoField(name = "ui", number = 6, type = Primitive.INT64),
       )
 
     val other = msg.messageFieldNamed("other")
@@ -113,7 +113,7 @@ class ParsingTests {
       .containsExactly(
         ProtoField(name = "boolean", number = 1, type = Primitive.BOOLEAN),
         ProtoField(name = "str", number = 2, type = Primitive.STRING),
-        ProtoField(name = "bts", number = 3, type = Primitive.BYTES)
+        ProtoField(name = "bts", number = 3, type = Primitive.BYTES),
       )
   }
 
@@ -122,7 +122,7 @@ class ParsingTests {
     val result =
       parse(
         LinkedListProto.getDescriptor().file,
-        include = listOf(LinkedListProto.getDefaultInstance())
+        include = listOf(LinkedListProto.getDefaultInstance()),
       )
 
     val msg = result.messageAt(0)
@@ -130,7 +130,7 @@ class ParsingTests {
     assertThat(msg.fields)
       .containsExactly(
         ProtoField(name = "value", number = 1, type = Primitive.INT32),
-        ProtoField(name = "self", number = 2, type = msg)
+        ProtoField(name = "self", number = 2, type = msg),
       )
   }
 
@@ -153,7 +153,7 @@ class ParsingTests {
 
 private fun parse(
   vararg files: FileDescriptor,
-  include: List<MessageOrBuilder> = listOf()
+  include: List<MessageOrBuilder> = listOf(),
 ): List<UserDefined> {
   return DefaultParser(
       CodeGenConfig.newBuilder()

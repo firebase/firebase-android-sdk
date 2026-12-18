@@ -264,7 +264,7 @@ class DataConnectCacheDatabaseMigratorUnitTest {
     val propTestConfig =
       PropTestConfig(
         iterations = 10,
-        edgeConfig = EdgeConfig(edgecasesGenerationProbability = 0.33)
+        edgeConfig = EdgeConfig(edgecasesGenerationProbability = 0.33),
       )
   }
 }
@@ -427,7 +427,7 @@ private fun SQLiteDatabase.loadVersion110Database(logger: Logger): Version110Dat
           id, user_id, entity_id, data, flags, debug_info, last_update_sequence_number
         FROM
           entities
-      """
+      """,
     ) { cursor ->
       while (cursor.moveToNext()) {
         val id = cursor.getLong(0)
@@ -460,7 +460,7 @@ private fun SQLiteDatabase.loadVersion110Database(logger: Logger): Version110Dat
           id, user_id, query_id, data, flags, expiry, debug_info, last_update_sequence_number
         FROM
           queries
-      """
+      """,
     ) { cursor ->
       while (cursor.moveToNext()) {
         val id = cursor.getLong(0)
@@ -521,84 +521,81 @@ private fun createVersion100Database(
 private fun SQLiteDatabase.populateVersion100Data(
   testValueGenerator: TestValueGenerator,
   logger: Logger,
-): Version100Database =
-  testValueGenerator.run {
-    val stringArb: Arb<String> = Arb.dataConnect.alphabeticString(0..4)
-    val nullableStringArb: Arb<String?> = stringArb.orNull(nullProbability = 0.2)
-    val flagsArb = Arb.long()
-    val immutableByteArrayArb: Arb<ImmutableByteArray> =
-      Arb.byteArray(Arb.int(0..10), Arb.byte()).map(ImmutableByteArray::adopt)
-    val entityIds = stringArb.generateDistinctValues(1..10)
-    val queryIds = immutableByteArrayArb.generateDistinctValues(1..10)
+): Version100Database = testValueGenerator.run {
+  val stringArb: Arb<String> = Arb.dataConnect.alphabeticString(0..4)
+  val nullableStringArb: Arb<String?> = stringArb.orNull(nullProbability = 0.2)
+  val flagsArb = Arb.long()
+  val immutableByteArrayArb: Arb<ImmutableByteArray> =
+    Arb.byteArray(Arb.int(0..10), Arb.byte()).map(ImmutableByteArray::adopt)
+  val entityIds = stringArb.generateDistinctValues(1..10)
+  val queryIds = immutableByteArrayArb.generateDistinctValues(1..10)
 
-    val sequenceNumber = Arb.long(min = 0).generateValue()
-    execSQL(logger, "INSERT INTO sequence_number (id) VALUES ($sequenceNumber)")
+  val sequenceNumber = Arb.long(min = 0).generateValue()
+  execSQL(logger, "INSERT INTO sequence_number (id) VALUES ($sequenceNumber)")
 
-    val users = run {
-      val authUids = nullableStringArb.generateDistinctValues(1..5)
-      val debugInfos = nullableStringArb.generateValues(authUids.size)
-      authUids.zip(debugInfos) { authUid, debugInfo ->
-        execSQL(
-          logger,
-          "INSERT INTO users (auth_uid, debug_info) VALUES (?, ?)",
-          arrayOf(authUid, debugInfo)
-        )
-        val id = getLastInsertRowId(logger)
-        Version100Database.User(id, authUid = authUid, debugInfo = debugInfo)
-      }
+  val users = run {
+    val authUids = nullableStringArb.generateDistinctValues(1..5)
+    val debugInfos = nullableStringArb.generateValues(authUids.size)
+    authUids.zip(debugInfos) { authUid, debugInfo ->
+      execSQL(
+        logger,
+        "INSERT INTO users (auth_uid, debug_info) VALUES (?, ?)",
+        arrayOf(authUid, debugInfo),
+      )
+      val id = getLastInsertRowId(logger)
+      Version100Database.User(id, authUid = authUid, debugInfo = debugInfo)
     }
+  }
 
-    val userEntityIdPairs = cartesianProduct(users, entityIds).randomDistinctValues()
-    val entities =
-      userEntityIdPairs.map { (user, entityId) ->
-        val data = immutableByteArrayArb.generateValue()
-        val debugInfo = nullableStringArb.generateValue()
-        val flags = flagsArb.generateValue()
-        execSQL(
-          logger,
-          "INSERT INTO entities (user_id, entity_id, data, flags, debug_info) VALUES (?, ?, ?, ?, ?)",
-          arrayOf(user.id, entityId, data.peek(), flags, debugInfo)
-        )
-        val id = getLastInsertRowId(logger)
-        Version100Database.Entity(
-          id = id,
-          userId = user.id,
-          entityId = entityId,
-          data = data,
-          flags = flags,
-          debugInfo = debugInfo,
-        )
-      }
-
-    val userQueryIdPairs = cartesianProduct(users, queryIds).randomDistinctValues()
-    val queries =
-      userQueryIdPairs.map { (user, queryId) ->
-        val data = immutableByteArrayArb.generateValue()
-        val debugInfo = nullableStringArb.generateValue()
-        val flags = flagsArb.generateValue()
-        val expiry = immutableByteArrayArb.generateValue()
-
-        execSQL(
-          logger,
-          "INSERT INTO queries (user_id, query_id, data, flags, expiry, debug_info) VALUES (?, ?, ?, ?, ?, ?)",
-          arrayOf(user.id, queryId.peek(), data.peek(), flags, expiry.peek(), debugInfo)
-        )
-        val id = getLastInsertRowId(logger)
-        Version100Database.Query(
-          id = id,
-          userId = user.id,
-          queryId = queryId,
-          data = data,
-          flags = flags,
-          expiry = expiry,
-          debugInfo = debugInfo,
-        )
-      }
-
-    Version100Database(
-      sequenceNumbers = listOf(sequenceNumber),
-      users = users,
-      entities = entities,
-      queries = queries,
+  val userEntityIdPairs = cartesianProduct(users, entityIds).randomDistinctValues()
+  val entities = userEntityIdPairs.map { (user, entityId) ->
+    val data = immutableByteArrayArb.generateValue()
+    val debugInfo = nullableStringArb.generateValue()
+    val flags = flagsArb.generateValue()
+    execSQL(
+      logger,
+      "INSERT INTO entities (user_id, entity_id, data, flags, debug_info) VALUES (?, ?, ?, ?, ?)",
+      arrayOf(user.id, entityId, data.peek(), flags, debugInfo),
+    )
+    val id = getLastInsertRowId(logger)
+    Version100Database.Entity(
+      id = id,
+      userId = user.id,
+      entityId = entityId,
+      data = data,
+      flags = flags,
+      debugInfo = debugInfo,
     )
   }
+
+  val userQueryIdPairs = cartesianProduct(users, queryIds).randomDistinctValues()
+  val queries = userQueryIdPairs.map { (user, queryId) ->
+    val data = immutableByteArrayArb.generateValue()
+    val debugInfo = nullableStringArb.generateValue()
+    val flags = flagsArb.generateValue()
+    val expiry = immutableByteArrayArb.generateValue()
+
+    execSQL(
+      logger,
+      "INSERT INTO queries (user_id, query_id, data, flags, expiry, debug_info) VALUES (?, ?, ?, ?, ?, ?)",
+      arrayOf(user.id, queryId.peek(), data.peek(), flags, expiry.peek(), debugInfo),
+    )
+    val id = getLastInsertRowId(logger)
+    Version100Database.Query(
+      id = id,
+      userId = user.id,
+      queryId = queryId,
+      data = data,
+      flags = flags,
+      expiry = expiry,
+      debugInfo = debugInfo,
+    )
+  }
+
+  Version100Database(
+    sequenceNumbers = listOf(sequenceNumber),
+    users = users,
+    entities = entities,
+    queries = queries,
+  )
+}

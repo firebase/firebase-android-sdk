@@ -55,7 +55,7 @@ private constructor(
   internal val name: String,
   internal val params: Array<out Expression>,
   internal val options: InternalOptions = InternalOptions.EMPTY,
-  internal val window: WindowSpec? = null
+  internal val window: WindowSpec? = null,
 ) {
   private constructor(name: String) : this(name, emptyArray())
 
@@ -82,7 +82,7 @@ private constructor(
    *
    * @param alias The alias to assign to this window function.
    * @return A new [AliasedWindowFunction] that wraps this window function and associates it with
-   * the provided alias.
+   *   the provided alias.
    */
   fun alias(alias: String) = AliasedWindowFunction(alias, this)
 

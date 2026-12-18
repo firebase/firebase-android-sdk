@@ -61,38 +61,38 @@ internal class NotEqualTests {
         evaluate(notEqual(errorExpr, value), testDoc),
         "neq(%s, %s)",
         errorExpr,
-        value
+        value,
       )
       assertEvaluatesToError(
         evaluate(notEqual(value, errorExpr), testDoc),
         "neq(%s, %s)",
         value,
-        errorExpr
+        errorExpr,
       )
     }
     assertEvaluatesToError(
       evaluate(notEqual(errorExpr, errorExpr), testDoc),
       "neq(%s, %s)",
       errorExpr,
-      errorExpr
+      errorExpr,
     )
     assertEvaluatesToError(
       evaluate(notEqual(errorExpr, nullValue()), testDoc),
       "neq(%s, %s)",
       errorExpr,
-      nullValue()
+      nullValue(),
     )
     assertEvaluatesToError(
       evaluate(notEqual(errorExpr, nanExpr), testDoc),
       "neq(%s, %s)",
       errorExpr,
-      nanExpr
+      nanExpr,
     )
     assertEvaluatesToError(
       evaluate(notEqual(nanExpr, errorExpr), testDoc),
       "neq(%s, %s)",
       nanExpr,
-      errorExpr
+      errorExpr,
     )
   }
 }

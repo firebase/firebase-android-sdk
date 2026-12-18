@@ -1239,31 +1239,39 @@ package com.google.firebase.ai.type {
     property public final boolean interrupted;
     property public final com.google.firebase.ai.type.Transcription? outputTranscription;
     property public final boolean turnComplete;
+    property public com.google.firebase.ai.type.UsageMetadata? usageMetadata;
   }
 
   @com.google.firebase.ai.type.PublicPreviewAPI public final class LiveServerGoAway implements com.google.firebase.ai.type.LiveServerMessage {
     method public kotlin.time.Duration? getTimeLeft();
     property public final kotlin.time.Duration? timeLeft;
+    property public com.google.firebase.ai.type.UsageMetadata? usageMetadata;
   }
 
   @com.google.firebase.ai.type.PublicPreviewAPI public interface LiveServerMessage {
+    method public default com.google.firebase.ai.type.UsageMetadata? getUsageMetadata();
+    property public default com.google.firebase.ai.type.UsageMetadata? usageMetadata;
   }
 
   @com.google.firebase.ai.type.PublicPreviewAPI public final class LiveServerSetupComplete implements com.google.firebase.ai.type.LiveServerMessage {
+    property public com.google.firebase.ai.type.UsageMetadata? usageMetadata;
     field public static final com.google.firebase.ai.type.LiveServerSetupComplete INSTANCE;
   }
 
   @com.google.firebase.ai.type.PublicPreviewAPI public final class LiveServerToolCall implements com.google.firebase.ai.type.LiveServerMessage {
     method public java.util.List<com.google.firebase.ai.type.FunctionCallPart> getFunctionCalls();
     property public final java.util.List<com.google.firebase.ai.type.FunctionCallPart> functionCalls;
+    property public com.google.firebase.ai.type.UsageMetadata? usageMetadata;
   }
 
   @com.google.firebase.ai.type.PublicPreviewAPI public final class LiveServerToolCallCancellation implements com.google.firebase.ai.type.LiveServerMessage {
     method public java.util.List<java.lang.String> getFunctionIds();
     property public final java.util.List<java.lang.String> functionIds;
+    property public com.google.firebase.ai.type.UsageMetadata? usageMetadata;
   }
 
   @com.google.firebase.ai.type.PublicPreviewAPI public final class LiveServerUnknownMessage implements com.google.firebase.ai.type.LiveServerMessage {
+    property public com.google.firebase.ai.type.UsageMetadata? usageMetadata;
   }
 
   @com.google.firebase.ai.type.PublicPreviewAPI public final class LiveServerVoiceActivity implements com.google.firebase.ai.type.LiveServerMessage {
@@ -1271,6 +1279,7 @@ package com.google.firebase.ai.type {
     method public com.google.firebase.ai.type.VoiceActivityType getType();
     property public final kotlin.time.Duration? audioOffset;
     property public final com.google.firebase.ai.type.VoiceActivityType type;
+    property public com.google.firebase.ai.type.UsageMetadata? usageMetadata;
   }
 
   @com.google.firebase.ai.type.PublicPreviewAPI public final class LiveSession {
@@ -1306,6 +1315,7 @@ package com.google.firebase.ai.type {
     property public final Integer? lastConsumedClientMessageIndex;
     property public final String? newHandle;
     property public final Boolean? resumable;
+    property public com.google.firebase.ai.type.UsageMetadata? usageMetadata;
   }
 
   public final class ModalityTokenCount {

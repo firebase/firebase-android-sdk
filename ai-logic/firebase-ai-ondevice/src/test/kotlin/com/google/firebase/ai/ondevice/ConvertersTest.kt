@@ -72,7 +72,7 @@ internal class ConvertersTest {
         FunctionCall(
           name = "fetchWeather",
           arguments = mapOf("city" to FunctionArgValue.StringValue("London")),
-          id = "id-123"
+          id = "id-123",
         )
       )
     val interopPart = mlKitPart.toInterop()
@@ -97,7 +97,7 @@ internal class ConvertersTest {
       FunctionResponsePart(
         id = "id-123",
         name = "fetchWeather",
-        response = mapOf("result" to "sunny")
+        response = mapOf("result" to "sunny"),
       )
     val interopPart = mlKitPart.toInterop()
     assertThat(interopPart.name).isEqualTo("fetchWeather")
@@ -142,7 +142,7 @@ internal class ConvertersTest {
       FunctionCall(
         name = "fetchWeather",
         arguments = mapOf("city" to FunctionArgValue.StringValue("London")),
-        id = "id-123"
+        id = "id-123",
       )
     val mlKitCandidate =
       mock(Candidate::class.java).apply {
@@ -174,7 +174,7 @@ internal class ConvertersTest {
     val modelContent =
       InteropContent(
         parts = listOf(InteropTextPart("hi"), InteropTextPart("there")),
-        role = InteropContent.Role.MODEL
+        role = InteropContent.Role.MODEL,
       )
     val mlKitModelContent = modelContent.toMlKit()
     assertThat(mlKitModelContent.role).isEqualTo(MlKitContent.Role.MODEL)
@@ -189,18 +189,18 @@ internal class ConvertersTest {
         description = "weather params",
         properties =
           mapOf("city" to InteropFunctionSchema(type = "STRING", description = "city name")),
-        required = listOf("city")
+        required = listOf("city"),
       )
     val declaration =
       InteropFunctionDeclaration(
         name = "fetchWeather",
         description = "Fetches the weather for a city",
-        parameters = schema
+        parameters = schema,
       )
     val interopRequest =
       InteropGenerateContentRequest(
         contents = listOf(InteropContent(listOf(InteropTextPart("What is the weather?")))),
-        tools = listOf(declaration)
+        tools = listOf(declaration),
       )
     val mlKitRequest = interopRequest.toMlKit()
 
@@ -220,7 +220,7 @@ internal class ConvertersTest {
           listOf(
             InteropContent(
               parts = listOf(InteropTextPart("prompt 1"), InteropTextPart("prompt 2")),
-              role = InteropContent.Role.USER
+              role = InteropContent.Role.USER,
             )
           ),
         temperature = 0.7f,
@@ -229,7 +229,7 @@ internal class ConvertersTest {
         candidateCount = 1,
         maxOutputTokens = 250,
         systemInstruction = InteropTextPart("system instruction"),
-        enableThinking = true
+        enableThinking = true,
       )
     val mlKitRequest = interopRequest.toMlKit()
 
@@ -255,14 +255,14 @@ internal class ConvertersTest {
           listOf(
             InteropContent(
               parts = listOf(InteropTextPart("What is the weather in London?")),
-              role = InteropContent.Role.USER
+              role = InteropContent.Role.USER,
             ),
             InteropContent(
               parts =
                 listOf(
                   InteropFunctionCallPart("fetchWeather", mapOf("city" to "London"), "call-1")
                 ),
-              role = InteropContent.Role.MODEL
+              role = InteropContent.Role.MODEL,
             ),
             InteropContent(
               parts =
@@ -270,19 +270,19 @@ internal class ConvertersTest {
                   InteropFunctionResponsePart(
                     "fetchWeather",
                     mapOf("condition" to "sunny"),
-                    "call-1"
+                    "call-1",
                   )
                 ),
-              role = InteropContent.Role.USER
+              role = InteropContent.Role.USER,
             ),
             InteropContent(
               parts = listOf(InteropTextPart("It is sunny in London.")),
-              role = InteropContent.Role.MODEL
+              role = InteropContent.Role.MODEL,
             ),
             InteropContent(
               parts = listOf(InteropTextPart("Thanks!")),
-              role = InteropContent.Role.USER
-            )
+              role = InteropContent.Role.USER,
+            ),
           )
       )
 
@@ -342,7 +342,7 @@ internal class ConvertersTest {
         contents =
           listOf(
             InteropContent(listOf(InteropTextPart("hello")), InteropContent.Role.USER),
-            InteropContent(emptyList(), InteropContent.Role.MODEL)
+            InteropContent(emptyList(), InteropContent.Role.MODEL),
           )
       )
 

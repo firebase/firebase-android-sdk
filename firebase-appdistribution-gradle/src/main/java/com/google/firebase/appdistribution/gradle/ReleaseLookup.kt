@@ -23,7 +23,7 @@ import org.gradle.api.logging.Logging
 class ReleaseLookup(
   private val apiService: ApiService,
   private val threadSleeper: ThreadSleeper = ThreadSleeper(),
-  private val maxPollingRetries: Int = MAX_POLLING_RETRIES
+  private val maxPollingRetries: Int = MAX_POLLING_RETRIES,
 ) {
   internal fun pollForRelease(operationName: String, binaryType: BinaryType): UploadStatusResponse {
     for (numRetries in 0 until maxPollingRetries) {
@@ -34,7 +34,7 @@ class ReleaseLookup(
         } catch (ie: InterruptedException) {
           throw RuntimeException(
             "App Distribution ran into an error while looking up the release",
-            ie
+            ie,
           )
         }
       } else {
@@ -44,7 +44,7 @@ class ReleaseLookup(
               logger.info(
                 "Uploaded new release {} ({}) successfully",
                 it.release.displayVersion,
-                it.release.buildVersion
+                it.release.buildVersion,
               )
             }
             UploadStatus.RELEASE_UNMODIFIED -> {
@@ -52,7 +52,7 @@ class ReleaseLookup(
               logger.warn(
                 "Re-uploaded already existing release {} ({}) successfully",
                 it.release.displayVersion,
-                it.release.buildVersion
+                it.release.buildVersion,
               )
             }
             UploadStatus.RELEASE_UPDATED, // This is only expected for iOS
@@ -61,7 +61,7 @@ class ReleaseLookup(
               logger.info(
                 "Uploaded release {} ({}) successfully",
                 it.release.displayVersion,
-                it.release.buildVersion
+                it.release.buildVersion,
               )
             }
           }

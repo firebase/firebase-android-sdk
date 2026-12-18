@@ -76,10 +76,12 @@ internal class LiveQuery(
   // read-write-modify operations can be done atomically.
   private val dataDeserializersWriteMutex = Mutex()
   private val dataDeserializers = CopyOnWriteArrayList<RegisteredDataDeserializer<*>>()
+
   private data class Update(
     val requestId: String,
-    val sequencedResult: SequencedReference<Result<SourcedData<OperationResult>>>
+    val sequencedResult: SequencedReference<Result<SourcedData<OperationResult>>>,
   )
+
   // Also, `initialDataDeserializerUpdate` must only be accessed while
   // `dataDeserializersWriteMutex` is held.
   private val initialDataDeserializerUpdate =
@@ -108,20 +110,19 @@ internal class LiveQuery(
     // own query. But we're racing with other concurrent invocations of this method. The first one
     // wins and launches the new job, then awaits its completion; the others simply await completion
     // of the new job that was started by the winner.
-    val newJob =
-      jobMutex.withLock {
-        job.let { currentJob ->
-          if (currentJob !== null && currentJob !== originalJob) {
-            logger.debug { "using in-flight job to execute query" }
-            currentJob
-          } else {
-            logger.debug { "creating new job to execute query" }
-            coroutineScope
-              .async { doExecute(callerSdkType, fetchPolicy) }
-              .also { newJob -> job = newJob }
-          }
+    val newJob = jobMutex.withLock {
+      job.let { currentJob ->
+        if (currentJob !== null && currentJob !== originalJob) {
+          logger.debug { "using in-flight job to execute query" }
+          currentJob
+        } else {
+          logger.debug { "creating new job to execute query" }
+          coroutineScope
+            .async { doExecute(callerSdkType, fetchPolicy) }
+            .also { newJob -> job = newJob }
         }
       }
+    }
 
     newJob.join()
 
@@ -174,19 +175,16 @@ internal class LiveQuery(
     val requestId = idStringGenerator.next("qry")
     val sequenceNumber = nextSequenceNumber()
 
-    val executeQueryResult =
-      grpcClient.runCatching {
-        logger.debug(
-          "Calling executeQuery() with requestId=$requestId callerSdkType=$callerSdkType"
-        )
-        executeQuery(
-          requestId = requestId,
-          operationName = operationName,
-          variables = variables,
-          callerSdkType = callerSdkType,
-          fetchPolicy = fetchPolicy,
-        )
-      }
+    val executeQueryResult = grpcClient.runCatching {
+      logger.debug("Calling executeQuery() with requestId=$requestId callerSdkType=$callerSdkType")
+      executeQuery(
+        requestId = requestId,
+        operationName = operationName,
+        variables = variables,
+        callerSdkType = callerSdkType,
+        fetchPolicy = fetchPolicy,
+      )
+    }
 
     // Normally, setting the value of `initialDataDeserializerUpdate` would be done in a compare-
     // and-swap ("CAS") loop to avoid clobbering a newer update with an older one; however, since
@@ -241,7 +239,7 @@ internal class LiveQuery(
               registeredDataDeserializerFactory.newInstance(
                 dataDeserializer,
                 dataSerializersModule,
-                logger
+                logger,
               )
             dataDeserializers.add(registeredDataDeserializer)
             initialDataDeserializerUpdate.value.ref?.run {
@@ -265,7 +263,7 @@ internal class LiveQuery(
     fun <T> newInstance(
       dataDeserializer: DeserializationStrategy<T>,
       dataSerializersModule: SerializersModule?,
-      parentLogger: Logger
+      parentLogger: Logger,
     ): RegisteredDataDeserializer<T>
   }
 }

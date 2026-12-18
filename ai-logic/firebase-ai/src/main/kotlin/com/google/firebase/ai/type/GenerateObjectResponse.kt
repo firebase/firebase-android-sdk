@@ -27,7 +27,7 @@ public class GenerateObjectResponse<T : Any>
 internal constructor(
   public val response: GenerateContentResponse,
   internal val schema: JsonSchema<T>? = null,
-  internal var instances: MutableList<T?>? = null
+  internal var instances: MutableList<T?>? = null,
 ) {
 
   /**

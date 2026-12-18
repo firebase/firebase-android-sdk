@@ -51,7 +51,7 @@ public sealed interface EnumValue<out T : Enum<out T>> {
      *
      * @param other The object to compare to this for equality.
      * @return true if, and only if, the other object is an instance of [Unknown] whose
-     * [stringValue] compares equal to this object's [stringValue] using the `==` operator.
+     *   [stringValue] compares equal to this object's [stringValue] using the `==` operator.
      */
     override fun equals(other: Any?): Boolean = other is Unknown && stringValue == other.stringValue
 
@@ -61,7 +61,7 @@ public sealed interface EnumValue<out T : Enum<out T>> {
      * The hash code is _not_ guaranteed to be stable across application restarts.
      *
      * @return the hash code for this object, that incorporates the values of this object's public
-     * properties.
+     *   properties.
      */
     override fun hashCode(): Int = stringValue.hashCode()
 
@@ -99,7 +99,7 @@ public sealed interface EnumValue<out T : Enum<out T>> {
      *
      * @param other The object to compare to this for equality.
      * @return true if, and only if, the other object is an instance of [Known] whose [value]
-     * compares equal to this object's [value] using the `==` operator.
+     *   compares equal to this object's [value] using the `==` operator.
      */
     override fun equals(other: Any?): Boolean = other is Known<*> && value == other.value
 
@@ -109,7 +109,7 @@ public sealed interface EnumValue<out T : Enum<out T>> {
      * The hash code is _not_ guaranteed to be stable across application restarts.
      *
      * @return the hash code for this object, that incorporates the values of this object's public
-     * properties.
+     *   properties.
      */
     override fun hashCode(): Int = value.hashCode()
 

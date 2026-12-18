@@ -29,14 +29,14 @@ class TestValueGenerator(val seed: Long, val edgeCaseProbability: Double) {
 
   constructor(
     random: Random,
-    edgeCaseProbability: Double
+    edgeCaseProbability: Double,
   ) : this(random.nextLong(), edgeCaseProbability)
 
   constructor(rs: RandomSource, edgeCaseProbability: Double) : this(rs.random, edgeCaseProbability)
 
   constructor(
     randomSeedTestRule: RandomSeedTestRule,
-    edgeCaseProbability: Double
+    edgeCaseProbability: Double,
   ) : this(randomSeedTestRule.rs.value, edgeCaseProbability)
 
   init {

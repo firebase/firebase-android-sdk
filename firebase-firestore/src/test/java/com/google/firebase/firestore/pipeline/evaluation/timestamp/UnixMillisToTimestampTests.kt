@@ -36,7 +36,7 @@ internal class UnixMillisToTimestampTests {
     for (testCase in MirroringTestCases.UNARY_MIRROR_TEST_CASES) {
       assertEvaluatesToNull(
         evaluate(unixMillisToTimestamp(testCase.input)),
-        "unixMillisToTimestamp(${'$'}{testCase.name})"
+        "unixMillisToTimestamp(${'$'}{testCase.name})",
       )
     }
   }
@@ -73,7 +73,7 @@ internal class UnixMillisToTimestampTests {
     assertEvaluatesTo(
       result,
       encodeValue(Timestamp(9876543, 210000000)),
-      "unixMillisToTimestamp(9876543210L)"
+      "unixMillisToTimestamp(9876543210L)",
     )
   }
 
@@ -97,7 +97,7 @@ internal class UnixMillisToTimestampTests {
     assertEvaluatesTo(
       boundaryResult,
       encodeValue(Timestamp(-62135596800L, 0)),
-      "unixMillisToTimestamp(minMillis)"
+      "unixMillisToTimestamp(minMillis)",
     )
 
     // Test value just below the boundary (minMillis - 1)
@@ -120,7 +120,7 @@ internal class UnixMillisToTimestampTests {
     assertEvaluatesTo(
       boundaryResult,
       encodeValue(Timestamp(253402300799L, 999000000)), // Nanos from 999 millis
-      "unixMillisToTimestamp(maxMillis)"
+      "unixMillisToTimestamp(maxMillis)",
     )
 
     // Test value just above the boundary (maxMillis + 1)

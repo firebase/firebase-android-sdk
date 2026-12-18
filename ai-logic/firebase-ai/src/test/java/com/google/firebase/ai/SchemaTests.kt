@@ -53,46 +53,46 @@ internal class SchemaTests {
             "isCapital" to Schema.boolean(),
             "foundingDate" to Schema.string(nullable = true, format = StringFormat.Custom("date")),
           ),
-          optionalProperties = listOf("population")
+          optionalProperties = listOf("population"),
         )
       )
 
     val expectedJson =
       """
-        {
-          "type": "ARRAY",
-          "items": {
-            "type": "OBJECT",
-            "properties": {
-              "name": {"type": "STRING"},
-              "country": {"type": "STRING"},
-              "population": {"type": "INTEGER", "format": "int32"},
-              "coordinates": {
-                "type": "OBJECT",
-                "properties": {
-                  "latitude": {"type": "NUMBER"},
-                  "longitude": {"type": "NUMBER"}
-                },
-                "required": ["latitude","longitude"]
+      {
+        "type": "ARRAY",
+        "items": {
+          "type": "OBJECT",
+          "properties": {
+            "name": {"type": "STRING"},
+            "country": {"type": "STRING"},
+            "population": {"type": "INTEGER", "format": "int32"},
+            "coordinates": {
+              "type": "OBJECT",
+              "properties": {
+                "latitude": {"type": "NUMBER"},
+                "longitude": {"type": "NUMBER"}
               },
-              "hemisphere": {
-                "type": "OBJECT",
-                "properties": {
-                  "latitudinal": {"type": "STRING","format": "enum","enum": ["N","S"]},
-                  "longitudinal": {"type": "STRING","format": "enum","enum": ["E","W"]}
-                },
-                "required": ["latitudinal","longitudinal"]
-              },
-              "elevation": {"type": "NUMBER"},
-              "isCapital": {"type": "BOOLEAN"},
-              "foundingDate": {"type": "STRING","format": "date","nullable": true}
+              "required": ["latitude","longitude"]
             },
-            "required": [
-              "name","country","coordinates","hemisphere","elevation",
-              "isCapital","foundingDate"]
-          }
+            "hemisphere": {
+              "type": "OBJECT",
+              "properties": {
+                "latitudinal": {"type": "STRING","format": "enum","enum": ["N","S"]},
+                "longitudinal": {"type": "STRING","format": "enum","enum": ["E","W"]}
+              },
+              "required": ["latitudinal","longitudinal"]
+            },
+            "elevation": {"type": "NUMBER"},
+            "isCapital": {"type": "BOOLEAN"},
+            "foundingDate": {"type": "STRING","format": "date","nullable": true}
+          },
+          "required": [
+            "name","country","coordinates","hemisphere","elevation",
+            "isCapital","foundingDate"]
         }
-    """
+      }
+      """
         .trimIndent()
 
     Json.encodeToString(schemaDeclaration.toInternalOpenApi()).shouldEqualJson(expectedJson)
@@ -112,7 +112,7 @@ internal class SchemaTests {
                 Schema.string(
                   description = "country name",
                   nullable = true,
-                  format = StringFormat.Custom("custom format")
+                  format = StringFormat.Custom("custom format"),
                 ),
               "population" to Schema.long(description = "population count", nullable = true),
               "coordinates" to
@@ -123,7 +123,7 @@ internal class SchemaTests {
                     mapOf(
                       "latitude" to Schema.double(description = "latitude", nullable = false),
                       "longitude" to Schema.double(description = "longitude", nullable = false),
-                    )
+                    ),
                 ),
               "hemisphere" to
                 Schema.obj(
@@ -135,13 +135,13 @@ internal class SchemaTests {
                         Schema.enumeration(
                           listOf("N", "S"),
                           description = "latitudinal",
-                          nullable = true
+                          nullable = true,
                         ),
                       "longitudinal" to
                         Schema.enumeration(
                           listOf("E", "W"),
                           description = "longitudinal",
-                          nullable = true
+                          nullable = true,
                         ),
                     ),
                 ),
@@ -149,71 +149,71 @@ internal class SchemaTests {
               "isCapital" to
                 Schema.boolean(
                   description = "True if the city is the capital of the country",
-                  nullable = false
+                  nullable = false,
                 ),
               "foundingDate" to
                 Schema.string(
                   description = "Founding date",
                   nullable = true,
-                  format = StringFormat.Custom("date")
+                  format = StringFormat.Custom("date"),
                 ),
-            )
+            ),
         )
       )
 
     val expectedJson =
       """
-          {
-            "type": "ARRAY",
-            "items": {
+      {
+        "type": "ARRAY",
+        "items": {
+          "type": "OBJECT",
+          "description": "generic description",
+          "nullable": true,
+          "properties": {
+            "name": {"type": "STRING"},
+            "country": {"type": "STRING", "description": "country name", "format": "custom format", "nullable": true},
+            "population": {"type": "INTEGER", "description": "population count", "nullable": true},
+            "coordinates": {
               "type": "OBJECT",
-              "description": "generic description",
+              "description": "coordinates",
               "nullable": true,
               "properties": {
-                "name": {"type": "STRING"},
-                "country": {"type": "STRING", "description": "country name", "format": "custom format", "nullable": true},
-                "population": {"type": "INTEGER", "description": "population count", "nullable": true},
-                "coordinates": {
-                  "type": "OBJECT",
-                  "description": "coordinates",
-                  "nullable": true,
-                  "properties": {
-                    "latitude": {"type": "NUMBER", "description": "latitude"},
-                    "longitude": {"type": "NUMBER", "description": "longitude"}
-                  },
-                  "required": ["latitude","longitude"]
-                },
-                "hemisphere": {
-                  "type": "OBJECT",
-                  "description": "hemisphere",
-                  "properties": {
-                    "latitudinal": {
-                      "type": "STRING",
-                      "description": "latitudinal",
-                      "format": "enum",
-                      "nullable": true,
-                      "enum": ["N","S"]
-                    },
-                    "longitudinal": {
-                      "type": "STRING",
-                      "description": "longitudinal",
-                      "format": "enum",
-                      "nullable": true,
-                      "enum": ["E","W"]
-                    }
-                  },
-                  "required": ["latitudinal","longitudinal"]
-                },
-                "elevation": {"type": "NUMBER", "description": "elevation", "format": "float"},
-                "isCapital": {"type": "BOOLEAN", "description": "True if the city is the capital of the country"},
-                "foundingDate": {"type": "STRING", "description": "Founding date", "format": "date", "nullable": true}
+                "latitude": {"type": "NUMBER", "description": "latitude"},
+                "longitude": {"type": "NUMBER", "description": "longitude"}
               },
-              "required": [
-                "name","country","population","coordinates","hemisphere",
-                "elevation","isCapital","foundingDate"
-              ]
-            }
-          }
+              "required": ["latitude","longitude"]
+            },
+            "hemisphere": {
+              "type": "OBJECT",
+              "description": "hemisphere",
+              "properties": {
+                "latitudinal": {
+                  "type": "STRING",
+                  "description": "latitudinal",
+                  "format": "enum",
+                  "nullable": true,
+                  "enum": ["N","S"]
+                },
+                "longitudinal": {
+                  "type": "STRING",
+                  "description": "longitudinal",
+                  "format": "enum",
+                  "nullable": true,
+                  "enum": ["E","W"]
+                }
+              },
+              "required": ["latitudinal","longitudinal"]
+            },
+            "elevation": {"type": "NUMBER", "description": "elevation", "format": "float"},
+            "isCapital": {"type": "BOOLEAN", "description": "True if the city is the capital of the country"},
+            "foundingDate": {"type": "STRING", "description": "Founding date", "format": "date", "nullable": true}
+          },
+          "required": [
+            "name","country","population","coordinates","hemisphere",
+            "elevation","isCapital","foundingDate"
+          ]
+        }
+      }
 
       """
         .trimIndent()
@@ -253,7 +253,7 @@ internal class SchemaTests {
               nullable = false,
               minimum = 0.0,
               maximum = 5.0,
-              description = "a test long"
+              description = "a test long",
             ),
           "floatTest" to Schema.float(title = "floatTest", nullable = false),
           "doubleTest" to Schema.double(title = "doubleTest", nullable = true),
@@ -263,25 +263,22 @@ internal class SchemaTests {
               title = "listTest",
               nullable = false,
               minItems = 0,
-              maxItems = 5
+              maxItems = 5,
             ),
           "booleanTest" to Schema.boolean(title = "booleanTest", nullable = false),
           "stringTest" to
             Schema.string(title = "stringTest", format = StringFormat.Custom("email")),
           "objTest" to
             Schema.obj(
-              properties =
-                mapOf(
-                  "testInt" to Schema.integer(title = "testInt", nullable = false),
-                ),
+              properties = mapOf("testInt" to Schema.integer(title = "testInt", nullable = false)),
               title = "objTest",
               description = "class kdoc should be used if property kdocs aren't present",
-              nullable = false
+              nullable = false,
             ),
-          "enumTest" to Schema.enumeration(values = listOf("val1", "val2", "val3"))
+          "enumTest" to Schema.enumeration(values = listOf("val1", "val2", "val3")),
         ),
       optionalProperties = listOf("booleanTest"),
       description = "A test kdoc",
-      nullable = false
+      nullable = false,
     )
 }

@@ -120,7 +120,7 @@ class CallResponseTest : BaseTestCase() {
         localServer.url,
         null,
         HttpsCallableContext(null, null, null),
-        HttpsCallOptions()
+        HttpsCallOptions(),
       )
     val completed = CountDownLatch(1)
     // Use a direct executor because the main looper does not run while this thread waits.
@@ -200,8 +200,7 @@ private class LocalHttpServer(private val respond: (OutputStream) -> Unit) : Clo
         .find(head)
         ?.groupValues
         ?.get(1)
-        ?.toInt()
-        ?: 0
+        ?.toInt() ?: 0
     DataInputStream(input).readFully(ByteArray(contentLength))
   }
 }

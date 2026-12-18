@@ -36,7 +36,7 @@ internal class FirebaseAIMultiResourceComponent(
   @Blocking val blockingDispatcher: CoroutineContext,
   private val appCheckProvider: Provider<InteropAppCheckTokenProvider>,
   private val internalAuthProvider: Provider<InternalAuthProvider>,
-  private val onDeviceFactoryProvider: Provider<FirebaseAIOnDeviceGenerativeModelFactory>
+  private val onDeviceFactoryProvider: Provider<FirebaseAIOnDeviceGenerativeModelFactory>,
 ) {
 
   @GuardedBy("this") private val instances: MutableMap<InstanceKey, FirebaseAI> = mutableMapOf()
@@ -51,7 +51,7 @@ internal class FirebaseAIMultiResourceComponent(
           appCheckProvider,
           internalAuthProvider,
           onDeviceFactoryProvider,
-          key.useLimitedUseAppCheckTokens
+          key.useLimitedUseAppCheckTokens,
         )
       }
     }
@@ -59,5 +59,5 @@ internal class FirebaseAIMultiResourceComponent(
 
 internal data class InstanceKey(
   val backend: GenerativeBackend,
-  val useLimitedUseAppCheckTokens: Boolean
+  val useLimitedUseAppCheckTokens: Boolean,
 )

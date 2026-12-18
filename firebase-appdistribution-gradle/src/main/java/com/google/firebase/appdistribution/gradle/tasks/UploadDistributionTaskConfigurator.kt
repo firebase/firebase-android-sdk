@@ -40,7 +40,7 @@ object UploadDistributionTaskConfigurator {
   fun configure(
     task: UploadDistributionTask,
     variant: ApplicationVariant,
-    extension: AppDistributionVariantExtension
+    extension: AppDistributionVariantExtension,
   ) {
     task.apply {
       setMustRunAfter(listOf(bundleTaskName(variant), assembleTaskName(variant)))
@@ -73,7 +73,7 @@ object UploadDistributionTaskConfigurator {
 
   private fun Property<String>.setAbsolutePathFrom(
     extensionProperty: Property<String?>,
-    project: Project
+    project: Project,
   ) {
     set(nullOrAbsolutePath(extensionProperty.getOrNull(), project))
   }
@@ -85,7 +85,7 @@ object UploadDistributionTaskConfigurator {
   fun configure(
     task: UploadDistributionTask,
     variant: ApplicationVariant,
-    extension: AppDistributionExtension
+    extension: AppDistributionExtension,
   ) {
     task.apply {
       setMustRunAfter(listOf(bundleTaskName(variant), assembleTaskName(variant)))
@@ -118,7 +118,7 @@ object UploadDistributionTaskConfigurator {
 
   private fun configureGoogleServicesPluginPath(
     task: UploadDistributionTask,
-    variant: ApplicationVariant
+    variant: ApplicationVariant,
   ) {
     // See below for definition of task name
     // https://github.com/google/play-services-plugins/blob/master/google-services-plugin/src/main/kotlin/com/google/gms/googleservices/GoogleServicesPlugin.kt#L84

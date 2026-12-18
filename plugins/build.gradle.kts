@@ -38,7 +38,7 @@ spotless {
   }
   kotlin {
     target("src/**/*.kt")
-    ktfmt("0.52").googleStyle()
+    ktfmt("0.64").googleStyle()
   }
 }
 

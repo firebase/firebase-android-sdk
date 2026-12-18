@@ -216,7 +216,7 @@ internal val evaluateUnixMicrosToTimestamp = unaryFunction { micros: Long ->
   if (!isMicrosecondsInTimestampBounds(micros)) return@unaryFunction EvaluateResultError
   EvaluateResult.timestamp(
     Math.floorDiv(micros, L_MICROS_PER_SECOND),
-    Math.floorMod(micros, I_MICROS_PER_SECOND) * 1000
+    Math.floorMod(micros, I_MICROS_PER_SECOND) * 1000,
   )
 }
 
@@ -224,7 +224,7 @@ internal val evaluateUnixMillisToTimestamp = unaryFunction { millis: Long ->
   if (!isMillisecondsInTimestampBounds(millis)) return@unaryFunction EvaluateResultError
   EvaluateResult.timestamp(
     Math.floorDiv(millis, L_MILLIS_PER_SECOND),
-    Math.floorMod(millis, I_MILLIS_PER_SECOND) * 1000_000
+    Math.floorMod(millis, I_MILLIS_PER_SECOND) * 1000_000,
   )
 }
 

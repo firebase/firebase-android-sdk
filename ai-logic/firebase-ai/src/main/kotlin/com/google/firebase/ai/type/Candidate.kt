@@ -39,10 +39,10 @@ import kotlinx.serialization.json.JsonPrimitive
  * @property citationMetadata Metadata about the sources used to generate this content.
  * @property finishReason The reason the model stopped generating content, if it exists.
  * @property finishMessage The optional message associated with the finish reason, providing more
- * details.
+ *   details.
  * @property groundingMetadata Metadata returned to the client when the model grounds its response.
  * @property urlContextMetadata Metadata returned to the client when the [UrlContext] tool is
- * enabled.
+ *   enabled.
  */
 public class Candidate
 @OptIn(PublicPreviewAPI::class)
@@ -53,7 +53,7 @@ internal constructor(
   public val finishReason: FinishReason?,
   public val finishMessage: String?,
   public val groundingMetadata: GroundingMetadata?,
-  public val urlContextMetadata: UrlContextMetadata?
+  public val urlContextMetadata: UrlContextMetadata?,
 ) {
 
   @OptIn(PublicPreviewAPI::class)
@@ -65,7 +65,7 @@ internal constructor(
     val safetyRatings: List<SafetyRating.Internal>? = null,
     val citationMetadata: CitationMetadata.Internal? = null,
     val groundingMetadata: GroundingMetadata.Internal? = null,
-    val urlContextMetadata: UrlContextMetadata.Internal? = null
+    val urlContextMetadata: UrlContextMetadata.Internal? = null,
   ) {
 
     @OptIn(PublicPreviewAPI::class)
@@ -84,7 +84,7 @@ internal constructor(
         finishReason,
         finishMessage,
         groundingMetadata,
-        urlContextMetadata
+        urlContextMetadata,
       )
     }
   }
@@ -110,7 +110,7 @@ internal constructor(
                 FunctionCallPart(
                   name = call.name,
                   args = call.args.mapValues { it.value.toJsonElement() },
-                  id = call.id
+                  id = call.id,
                 )
               )
             }
@@ -120,7 +120,7 @@ internal constructor(
         finishReason = FinishReason.fromInterop(candidate.finishReason),
         finishMessage = null,
         groundingMetadata = null,
-        urlContextMetadata = null
+        urlContextMetadata = null,
       )
 
     fun fromInteropThought(thoughts: List<OnDeviceCandidate>) =
@@ -137,7 +137,7 @@ internal constructor(
         finishReason = thoughts.lastOrNull()?.let { FinishReason.fromInterop(it.finishReason) },
         finishMessage = null,
         groundingMetadata = null,
-        urlContextMetadata = null
+        urlContextMetadata = null,
       )
   }
 }
@@ -161,7 +161,7 @@ private fun Any?.toJsonElement(): JsonElement =
  * @property category The category of harm being assessed (for example, Hate speech).
  * @property probability The likelihood of the content causing harm.
  * @property probabilityScore A numerical score representing the probability of harm, between `0`
- * and `1`.
+ *   and `1`.
  * @property blocked Indicates whether the content was blocked due to safety concerns.
  * @property severity The severity of the potential harm.
  * @property severityScore A numerical score representing the severity of harm.
@@ -173,7 +173,7 @@ internal constructor(
   public val probabilityScore: Float = 0f,
   public val blocked: Boolean? = null,
   public val severity: HarmSeverity? = null,
-  public val severityScore: Float? = null
+  public val severityScore: Float? = null,
 ) {
 
   @Serializable
@@ -202,7 +202,7 @@ internal constructor(
           probabilityScore = probabilityScore ?: 0f,
           blocked = blocked,
           severity = severity?.toPublic(),
-          severityScore = severityScore
+          severityScore = severityScore,
         )
       }
   }
@@ -212,7 +212,7 @@ internal constructor(
  * A collection of source attributions for a piece of content.
  *
  * @property citations A list of individual cited sources and the parts of the content to which they
- * apply.
+ *   apply.
  */
 public class CitationMetadata internal constructor(public val citations: List<Citation>) {
 
@@ -235,9 +235,9 @@ public class CitationMetadata internal constructor(public val citations: List<Ci
  *
  * @property title The title of the cited source, if available.
  * @property startIndex The (inclusive) starting index within the model output where the cited
- * content begins.
+ *   content begins.
  * @property endIndex The (exclusive) ending index within the model output where the cited content
- * ends.
+ *   ends.
  * @property uri The URI of the cited source, if available.
  * @property license The license under which the cited content is distributed under, if available.
  * @property publicationDate The date of publication of the cited source, if available.
@@ -249,7 +249,7 @@ internal constructor(
   public val endIndex: Int,
   public val uri: String? = null,
   public val license: String? = null,
-  public val publicationDate: Calendar? = null
+  public val publicationDate: Calendar? = null,
 ) {
 
   @Serializable
@@ -263,27 +263,26 @@ internal constructor(
   ) {
 
     internal fun toPublic(content: Content): Citation {
-      val publicationDateAsCalendar =
-        publicationDate?.let {
-          val calendar = Calendar.getInstance()
-          // Internal `Date.year` uses 0 to represent not specified. We use 1 as default.
-          val year = if (it.year == null || it.year < 1) 1 else it.year
-          // Internal `Date.month` uses 0 to represent not specified, or is 1-12 as months. The
-          // month as
-          // expected by [Calendar] is 0-based, so we subtract 1 or use 0 as default.
-          val month = if (it.month == null || it.month < 1) 0 else it.month - 1
-          // Internal `Date.day` uses 0 to represent not specified. We use 1 as default.
-          val day = if (it.day == null || it.day < 1) 1 else it.day
-          calendar.set(year, month, day)
-          calendar
-        }
+      val publicationDateAsCalendar = publicationDate?.let {
+        val calendar = Calendar.getInstance()
+        // Internal `Date.year` uses 0 to represent not specified. We use 1 as default.
+        val year = if (it.year == null || it.year < 1) 1 else it.year
+        // Internal `Date.month` uses 0 to represent not specified, or is 1-12 as months. The
+        // month as
+        // expected by [Calendar] is 0-based, so we subtract 1 or use 0 as default.
+        val month = if (it.month == null || it.month < 1) 0 else it.month - 1
+        // Internal `Date.day` uses 0 to represent not specified. We use 1 as default.
+        val day = if (it.day == null || it.day < 1) 1 else it.day
+        calendar.set(year, month, day)
+        calendar
+      }
       return Citation(
         title = title,
         startIndex = convertUtf8IndexToUtf16(content, startIndex),
         endIndex = convertUtf8IndexToUtf16(content, endIndex),
         uri = uri,
         license = license,
-        publicationDate = publicationDateAsCalendar
+        publicationDate = publicationDateAsCalendar,
       )
     }
 
@@ -360,6 +359,7 @@ public class FinishReason private constructor(public val name: String, public va
         else -> FinishReason.UNKNOWN
       }
   }
+
   public companion object {
     /** A new and not yet supported value. */
     @JvmField public val UNKNOWN: FinishReason = FinishReason("UNKNOWN", 0)
@@ -456,14 +456,15 @@ public class FinishReason private constructor(public val name: String, public va
  * section within the Service Specific Terms).
  *
  * @property webSearchQueries The list of web search queries that the model performed to gather the
- * grounding information. These can be used to allow users to explore the search results themselves.
+ *   grounding information. These can be used to allow users to explore the search results
+ *   themselves.
  * @property searchEntryPoint Google Search entry point for web searches. This contains an HTML/CSS
- * snippet that **must** be embedded in an app to display a Google Search Entry point for follow-up
- * web searches related to the model's "Grounded Response".
+ *   snippet that **must** be embedded in an app to display a Google Search Entry point for
+ *   follow-up web searches related to the model's "Grounded Response".
  * @property groundingChunks The list of [GroundingChunk] classes. Each chunk represents a piece of
- * retrieved content that the model used to ground its response.
+ *   retrieved content that the model used to ground its response.
  * @property groundingSupports The list of [GroundingSupport] objects. Each object details how
- * specific segments of the model's response are supported by the `groundingChunks`.
+ *   specific segments of the model's response are supported by the `groundingChunks`.
  */
 public class GroundingMetadata
 internal constructor(
@@ -488,7 +489,7 @@ internal constructor(
         retrievalQueries = retrievalQueries.orEmpty(),
         groundingChunks = groundingChunks?.map { it.toPublic() }.orEmpty(),
         groundingSupports =
-          groundingSupports?.map { it.toPublic(content) }.orEmpty().filterNotNull()
+          groundingSupports?.map { it.toPublic(content) }.orEmpty().filterNotNull(),
       )
   }
 }
@@ -497,7 +498,7 @@ internal constructor(
  * Represents a Google Search entry point.
  *
  * @property renderedContent An HTML/CSS snippet that can be embedded in your app. To ensure proper
- * rendering, it's recommended to display this content within a `WebView`.
+ *   rendering, it's recommended to display this content within a `WebView`.
  * @property sdkBlob A blob of data for the client SDK to render the search entry point.
  */
 public class SearchEntryPoint
@@ -548,7 +549,7 @@ internal constructor(
  * @property uri The URI of the place.
  * @property title The title of the place.
  * @property placeId This Place's resource name, in `places/{place_id}` format. This can be used to
- * look up the place using the Google Maps API.
+ *   look up the place using the Google Maps API.
  */
 public class GoogleMapsGroundingChunk
 internal constructor(
@@ -568,13 +569,13 @@ internal constructor(
  * @property uri The URI of the retrieved web page.
  * @property title The title of the retrieved web page.
  * @property domain The domain of the original URI from which the content was retrieved. This is
- * only populated when using the Agent Platform Gemini API.
+ *   only populated when using the Agent Platform Gemini API.
  */
 public class WebGroundingChunk
 internal constructor(
   public val uri: String?,
   public val title: String?,
-  public val domain: String?
+  public val domain: String?,
 ) {
   @Serializable
   internal data class Internal(val uri: String?, val title: String?, val domain: String?) {
@@ -587,12 +588,12 @@ internal constructor(
  * retrieved grounding chunks.
  *
  * @property segment Specifies the segment of the model's response content that this grounding
- * support pertains to.
+ *   support pertains to.
  * @property groundingChunkIndices A list of indices that refer to specific [GroundingChunk] classes
- * within the [GroundingMetadata.groundingChunks] array. These referenced chunks are the sources
- * that support the claim made in the associated `segment` of the response. For example, an array
- * `[1, 3, 4]` means that `groundingChunks[1]`, `groundingChunks[3]`, `groundingChunks[4]` are the
- * retrieved content supporting this part of the response.
+ *   within the [GroundingMetadata.groundingChunks] array. These referenced chunks are the sources
+ *   that support the claim made in the associated `segment` of the response. For example, an array
+ *   `[1, 3, 4]` means that `groundingChunks[1]`, `groundingChunks[3]`, `groundingChunks[4]` are the
+ *   retrieved content supporting this part of the response.
  */
 public class GroundingSupport
 internal constructor(
@@ -621,13 +622,13 @@ internal constructor(
  * location of text or data that grounding information refers to.
  *
  * @property partIndex The zero-based index of the [Part] object within the `parts` array of its
- * parent [Content] object. This identifies which part of the content the segment belongs to.
+ *   parent [Content] object. This identifies which part of the content the segment belongs to.
  * @property startIndex The zero-based start index of the segment within the specified [Part],
- * measured in UTF-16 characters. This offset is inclusive, starting from 0 at the beginning of the
- * part's content.
+ *   measured in UTF-16 characters. This offset is inclusive, starting from 0 at the beginning of
+ *   the part's content.
  * @property endIndex The zero-based end index of the segment within the specified [Part], measured
- * in UTF-16 characters. This offset is exclusive, meaning the character at this index is not
- * included in the segment.
+ *   in UTF-16 characters. This offset is exclusive, meaning the character at this index is not
+ *   included in the segment.
  * @property text The text corresponding to the segment from the response.
  */
 public class Segment
@@ -652,7 +653,7 @@ internal constructor(
         startIndex = convertUtf8IndexToUtf16(fakeContent, startIndex ?: 0),
         endIndex = convertUtf8IndexToUtf16(fakeContent, endIndex ?: 0),
         partIndex = partIndex,
-        text = text ?: ""
+        text = text ?: "",
       )
     }
   }
@@ -680,12 +681,12 @@ public class UrlContextMetadata internal constructor(public val urlMetadata: Lis
 public class UrlMetadata
 internal constructor(
   public val retrievedUrl: String?,
-  public val urlRetrievalStatus: UrlRetrievalStatus
+  public val urlRetrievalStatus: UrlRetrievalStatus,
 ) {
   @Serializable
   internal data class Internal(
     val retrievedUrl: String?,
-    val urlRetrievalStatus: UrlRetrievalStatus.Internal
+    val urlRetrievalStatus: UrlRetrievalStatus.Internal,
   ) {
     internal fun toPublic() = UrlMetadata(retrievedUrl, urlRetrievalStatus.toPublic())
   }

@@ -44,7 +44,7 @@ abstract class BaseTestCase {
         .setApplicationId(APP_ID)
         .setApiKey(API_KEY)
         .setProjectId("123")
-        .build()
+        .build(),
     )
 
     Firebase.initialize(
@@ -54,7 +54,7 @@ abstract class BaseTestCase {
         .setApiKey(API_KEY)
         .setProjectId("123")
         .build(),
-      EXISTING_APP
+      EXISTING_APP,
     )
   }
 

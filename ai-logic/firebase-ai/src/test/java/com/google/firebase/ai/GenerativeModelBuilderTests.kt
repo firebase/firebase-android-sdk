@@ -55,7 +55,7 @@ internal class GenerativeModelBuilderTests {
           apiKey = "apiKey",
           firebaseApp = firebaseApp,
           useLimitedUseAppCheckTokens = false,
-          generativeBackend = GenerativeBackend.googleAI()
+          generativeBackend = GenerativeBackend.googleAI(),
         )
         .apply { onDeviceConfig = OnDeviceConfig(InferenceMode.PREFER_ON_DEVICE) }
 
@@ -79,7 +79,7 @@ internal class GenerativeModelBuilderTests {
           apiKey = "apiKey",
           firebaseApp = firebaseApp,
           useLimitedUseAppCheckTokens = false,
-          generativeBackend = GenerativeBackend.googleAI()
+          generativeBackend = GenerativeBackend.googleAI(),
         )
         .apply { onDeviceConfig = OnDeviceConfig(InferenceMode.PREFER_IN_CLOUD) }
 
@@ -103,7 +103,7 @@ internal class GenerativeModelBuilderTests {
           apiKey = "apiKey",
           firebaseApp = firebaseApp,
           useLimitedUseAppCheckTokens = false,
-          generativeBackend = GenerativeBackend.googleAI()
+          generativeBackend = GenerativeBackend.googleAI(),
         )
         .apply { onDeviceConfig = OnDeviceConfig.IN_CLOUD }
 
@@ -124,7 +124,7 @@ internal class GenerativeModelBuilderTests {
           apiKey = "apiKey",
           firebaseApp = firebaseApp,
           useLimitedUseAppCheckTokens = false,
-          generativeBackend = GenerativeBackend.googleAI()
+          generativeBackend = GenerativeBackend.googleAI(),
         )
         .apply {
           onDeviceConfig = OnDeviceConfig(InferenceMode.PREFER_ON_DEVICE)
@@ -147,7 +147,7 @@ internal class GenerativeModelBuilderTests {
           apiKey = "apiKey",
           firebaseApp = firebaseApp,
           useLimitedUseAppCheckTokens = false,
-          generativeBackend = GenerativeBackend.googleAI()
+          generativeBackend = GenerativeBackend.googleAI(),
         )
         .apply {
           onDeviceConfig = OnDeviceConfig(InferenceMode.PREFER_ON_DEVICE)
@@ -176,7 +176,7 @@ internal class GenerativeModelBuilderTests {
           apiKey = "apiKey",
           firebaseApp = firebaseApp,
           useLimitedUseAppCheckTokens = false,
-          generativeBackend = GenerativeBackend.googleAI()
+          generativeBackend = GenerativeBackend.googleAI(),
         )
         .apply {
           onDeviceConfig = OnDeviceConfig(InferenceMode.ONLY_ON_DEVICE)

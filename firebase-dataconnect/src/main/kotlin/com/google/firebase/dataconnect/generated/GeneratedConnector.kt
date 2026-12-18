@@ -47,9 +47,7 @@ public interface GeneratedConnector<T : GeneratedConnector<T>> {
    * compiler for `data class` classes.
    */
   @ExperimentalFirebaseDataConnect
-  public fun copy(
-    dataConnect: FirebaseDataConnect = this.dataConnect,
-  ): T
+  public fun copy(dataConnect: FirebaseDataConnect = this.dataConnect): T
 
   /**
    * Returns a list containing all [GeneratedQuery] and [GeneratedMutation] objects defined as
@@ -88,7 +86,6 @@ public interface GeneratedConnector<T : GeneratedConnector<T>> {
    * should have the same side effects as accessing the same property or invoking the same method
    * with the same arguments on `other`, respectively. The implementation checks for _logical_
    * equality, rather than _referential_ equality. A likely implementation looks like this:
-   *
    * ```
    * override fun equals(other: Any?): Boolean =
    *   other is DemoGeneratedConnectorImpl &&

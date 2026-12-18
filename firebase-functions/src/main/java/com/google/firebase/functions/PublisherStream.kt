@@ -45,7 +45,7 @@ internal class PublisherStream(
   private val client: OkHttpClient,
   private val serializer: Serializer,
   private val contextTask: Task<HttpsCallableContext?>,
-  private val executor: Executor
+  private val executor: Executor,
 ) : Publisher<StreamResponse> {
 
   private val subscribers = ConcurrentLinkedQueue<Pair<Subscriber<in StreamResponse>, AtomicLong>>()
@@ -61,7 +61,7 @@ internal class PublisherStream(
           FirebaseFunctionsException(
             "Cannot subscribe: Streaming has already completed.",
             FirebaseFunctionsException.Code.CANCELLED,
-            null
+            null,
           )
         )
         return
@@ -96,7 +96,7 @@ internal class PublisherStream(
               FirebaseFunctionsException(
                 "Stream was canceled",
                 FirebaseFunctionsException.Code.CANCELLED,
-                null
+                null,
               )
             )
             val iterator = subscribers.iterator()
@@ -123,7 +123,7 @@ internal class PublisherStream(
             "Error retrieving context",
             FirebaseFunctionsException.Code.INTERNAL,
             null,
-            contextTask.exception
+            contextTask.exception,
           )
         )
         return@addOnCompleteListener
@@ -134,7 +134,7 @@ internal class PublisherStream(
       val requestBody =
         RequestBody.create(
           "application/json".toMediaTypeOrNull(),
-          JSONObject(mapOf("data" to serializer.encode(data))).toString()
+          JSONObject(mapOf("data" to serializer.encode(data))).toString(),
         )
       val request =
         Request.Builder()
@@ -175,7 +175,7 @@ internal class PublisherStream(
                 FirebaseFunctionsException(
                   "Response body is null",
                   FirebaseFunctionsException.Code.INTERNAL,
-                  null
+                  null,
                 )
               )
             }
@@ -191,7 +191,7 @@ internal class PublisherStream(
       FirebaseFunctionsException(
         "Stream was canceled",
         FirebaseFunctionsException.Code.CANCELLED,
-        null
+        null,
       )
     )
   }
@@ -222,7 +222,7 @@ internal class PublisherStream(
           FirebaseFunctionsException(
             e.message ?: "Error reading stream",
             FirebaseFunctionsException.Code.INTERNAL,
-            e
+            e,
           )
         )
       }
@@ -245,7 +245,7 @@ internal class PublisherStream(
               FirebaseFunctionsException(
                 it.toString(),
                 FirebaseFunctionsException.Code.INTERNAL,
-                it
+                it,
               )
             )
           }
@@ -263,7 +263,7 @@ internal class PublisherStream(
         FirebaseFunctionsException(
           "Invalid JSON: $dataChunk",
           FirebaseFunctionsException.Code.INTERNAL,
-          e
+          e,
         )
       )
     }
@@ -317,7 +317,7 @@ internal class PublisherStream(
         FirebaseFunctionsException(
           errorMessage,
           FirebaseFunctionsException.Code.fromHttpStatus(response.code),
-          null
+          null,
         )
       )
       return
@@ -333,7 +333,7 @@ internal class PublisherStream(
         FirebaseFunctionsException(
           "${e.message} Unexpected Response:\n$text ",
           FirebaseFunctionsException.Code.INTERNAL,
-          e
+          e,
         )
       )
       return

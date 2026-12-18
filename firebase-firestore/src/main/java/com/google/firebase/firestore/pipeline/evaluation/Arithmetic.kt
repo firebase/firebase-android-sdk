@@ -81,7 +81,7 @@ internal val evaluateRound =
         val truncated = input - remainder
         if (remainder.absoluteValue >= 0.5) truncated + (if (input < 0) -1 else 1) else truncated
       } else input
-    }
+    },
   )
 
 internal val evaluateRoundToPrecision =
@@ -134,7 +134,7 @@ internal val evaluateRoundToPrecision =
 
       if (result.isFinite()) EvaluateResult.double(result)
       else EvaluateResultError // overflow error
-    }
+    },
   )
 
 internal val evaluateAbs =
@@ -143,7 +143,7 @@ internal val evaluateAbs =
       if (l == Long.MIN_VALUE) throw ArithmeticException("long overflow")
       l.absoluteValue
     },
-    { d: Double -> d.absoluteValue }
+    { d: Double -> d.absoluteValue },
   )
 
 internal val evaluateExp = arithmetic { value: Double ->

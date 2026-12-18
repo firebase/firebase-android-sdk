@@ -79,7 +79,7 @@ internal class OnDeviceGenerativeModelProvider(
   private val onDeviceModel: OnDeviceGenerativeModel,
   private val onDeviceConfig: OnDeviceConfig,
   internal val systemInstruction: Content? = null,
-  internal val tools: List<Tool> = emptyList()
+  internal val tools: List<Tool> = emptyList(),
 ) : GenerativeModelProvider {
 
   /**
@@ -149,7 +149,7 @@ internal class OnDeviceGenerativeModelProvider(
    */
   override suspend fun <T : Any> generateObject(
     jsonSchema: JsonSchema<T>,
-    prompt: List<Content>
+    prompt: List<Content>,
   ): GenerateObjectResponse<T> = withFirebaseAIExceptionHandling {
     ensureOnDeviceModelAvailable(checkFunctionCalling = false)
 
@@ -164,13 +164,13 @@ internal class OnDeviceGenerativeModelProvider(
           finishReason = FinishReason.STOP,
           finishMessage = null,
           groundingMetadata = null,
-          urlContextMetadata = null
+          urlContextMetadata = null,
         )
       }
     @Suppress("UNCHECKED_CAST")
     GenerateObjectResponse(
       GenerateContentResponse(candidates, InferenceSource.ON_DEVICE, null, null, "ondevice"),
-      instances = ArrayList(interopResponse.instances as List<T?>)
+      instances = ArrayList(interopResponse.instances as List<T?>),
     )
   }
 
@@ -196,7 +196,7 @@ internal class OnDeviceGenerativeModelProvider(
 
   private suspend fun ensureOnDeviceModelAvailable(
     checkThinkingMode: Boolean = true,
-    checkFunctionCalling: Boolean = true
+    checkFunctionCalling: Boolean = true,
   ) {
     if (!onDeviceModel.isAvailable()) {
       throw FirebaseAIException.from(
@@ -215,13 +215,12 @@ internal class OnDeviceGenerativeModelProvider(
       )
     }
     if (checkFunctionCalling && tools.isNotEmpty()) {
-      val hasNonFunctionTools =
-        tools.any {
-          it.googleSearch != null ||
-            it.codeExecution != null ||
-            it.urlContext != null ||
-            it.googleMaps != null
-        }
+      val hasNonFunctionTools = tools.any {
+        it.googleSearch != null ||
+          it.codeExecution != null ||
+          it.urlContext != null ||
+          it.googleMaps != null
+      }
       if (hasNonFunctionTools) {
         throw FirebaseAIException.from(
           FirebaseAIOnDeviceNotAvailableException(
@@ -229,10 +228,9 @@ internal class OnDeviceGenerativeModelProvider(
           )
         )
       }
-      val hasFunctionDeclarations =
-        tools.any {
-          !it.functionDeclarations.isNullOrEmpty() || !it.autoFunctionDeclarations.isNullOrEmpty()
-        }
+      val hasFunctionDeclarations = tools.any {
+        !it.functionDeclarations.isNullOrEmpty() || !it.autoFunctionDeclarations.isNullOrEmpty()
+      }
       if (hasFunctionDeclarations && !onDeviceModel.isFunctionCallingAvailable()) {
         throw FirebaseAIException.from(
           FirebaseAIOnDeviceNotAvailableException(
@@ -261,7 +259,7 @@ internal class OnDeviceGenerativeModelProvider(
       InferenceSource.ON_DEVICE,
       null,
       null,
-      response.modelVersion
+      response.modelVersion,
     )
   }
 
@@ -273,90 +271,87 @@ internal class OnDeviceGenerativeModelProvider(
         FirebaseAIOnDeviceInvalidRequestException(IllegalArgumentException("Prompt is empty"))
       )
     }
-    val onDeviceContents =
-      prompt.map { content ->
-        if (content.parts.isEmpty()) {
-          throw FirebaseAIException.from(
-            FirebaseAIOnDeviceInvalidRequestException(IllegalArgumentException("Prompt is empty"))
-          )
-        }
-        val onDeviceRole =
-          when (content.role) {
-            null,
-            "user" -> OnDeviceContent.Role.USER
-            "model" -> OnDeviceContent.Role.MODEL
-            "function" -> {
-              Log.w(
-                TAG,
-                "The 'function' role is deprecated and will be removed in a future release. " +
-                  "Mapping to 'user' role for on-device inference."
+    val onDeviceContents = prompt.map { content ->
+      if (content.parts.isEmpty()) {
+        throw FirebaseAIException.from(
+          FirebaseAIOnDeviceInvalidRequestException(IllegalArgumentException("Prompt is empty"))
+        )
+      }
+      val onDeviceRole =
+        when (content.role) {
+          null,
+          "user" -> OnDeviceContent.Role.USER
+          "model" -> OnDeviceContent.Role.MODEL
+          "function" -> {
+            Log.w(
+              TAG,
+              "The 'function' role is deprecated and will be removed in a future release. " +
+                "Mapping to 'user' role for on-device inference.",
+            )
+            OnDeviceContent.Role.USER
+          }
+          else ->
+            throw FirebaseAIException.from(
+              FirebaseAIOnDeviceInvalidRequestException(
+                IllegalArgumentException("On-device model does not support role: ${content.role}")
               )
-              OnDeviceContent.Role.USER
-            }
+            )
+        }
+      val onDeviceParts =
+        content.parts.map { part ->
+          when (part) {
+            is TextPart -> OnDeviceTextPart(part.text)
+            is ImagePart -> OnDeviceImagePart(part.image)
+            is FunctionCallPart ->
+              OnDeviceFunctionCallPart(
+                name = part.name,
+                args = part.args.mapValues { it.value.toAny() },
+                id = part.id,
+              )
+            is FunctionResponsePart ->
+              OnDeviceFunctionResponsePart(
+                name = part.name,
+                response = part.response.entries.associate { it.key to it.value.toAny() },
+                id = part.id,
+              )
             else ->
               throw FirebaseAIException.from(
                 FirebaseAIOnDeviceInvalidRequestException(
-                  IllegalArgumentException("On-device model does not support role: ${content.role}")
-                )
-              )
-          }
-        val onDeviceParts =
-          content.parts.map { part ->
-            when (part) {
-              is TextPart -> OnDeviceTextPart(part.text)
-              is ImagePart -> OnDeviceImagePart(part.image)
-              is FunctionCallPart ->
-                OnDeviceFunctionCallPart(
-                  name = part.name,
-                  args = part.args.mapValues { it.value.toAny() },
-                  id = part.id
-                )
-              is FunctionResponsePart ->
-                OnDeviceFunctionResponsePart(
-                  name = part.name,
-                  response = part.response.entries.associate { it.key to it.value.toAny() },
-                  id = part.id
-                )
-              else ->
-                throw FirebaseAIException.from(
-                  FirebaseAIOnDeviceInvalidRequestException(
-                    IllegalArgumentException(
-                      "On-device model does not support part type: ${part::class.java.simpleName}"
-                    )
+                  IllegalArgumentException(
+                    "On-device model does not support part type: ${part::class.java.simpleName}"
                   )
                 )
-            }
-          }
-        OnDeviceContent(parts = onDeviceParts, role = onDeviceRole)
-      }
-    val onDeviceSystemInstruction =
-      systemInstruction?.let { instruction ->
-        val systemTextParts = instruction.parts.filterIsInstance<TextPart>()
-        if (systemTextParts.size < instruction.parts.size) {
-          val unsupportedSystemParts = instruction.parts.filter { it !is TextPart }
-          throw FirebaseAIException.from(
-            FirebaseAIOnDeviceInvalidRequestException(
-              IllegalArgumentException(
-                "On-device model does not support non-text parts in systemInstruction: ${unsupportedSystemParts.map { it::class.java.simpleName }}"
               )
+          }
+        }
+      OnDeviceContent(parts = onDeviceParts, role = onDeviceRole)
+    }
+    val onDeviceSystemInstruction = systemInstruction?.let { instruction ->
+      val systemTextParts = instruction.parts.filterIsInstance<TextPart>()
+      if (systemTextParts.size < instruction.parts.size) {
+        val unsupportedSystemParts = instruction.parts.filter { it !is TextPart }
+        throw FirebaseAIException.from(
+          FirebaseAIOnDeviceInvalidRequestException(
+            IllegalArgumentException(
+              "On-device model does not support non-text parts in systemInstruction: ${unsupportedSystemParts.map { it::class.java.simpleName }}"
             )
           )
-        }
-        if (systemTextParts.size > 1) {
-          Log.w(
-            TAG,
-            "On-device model does not support multiple text parts in systemInstruction, concatenating them instead"
-          )
-        }
-        if (systemTextParts.isEmpty()) null
-        else OnDeviceTextPart(systemTextParts.joinToString("\n") { it.text })
+        )
       }
-    val onDeviceTools =
-      tools.flatMap { tool ->
-        val normal = tool.functionDeclarations?.map { it.toInterop() } ?: emptyList()
-        val auto = tool.autoFunctionDeclarations?.map { it.toInterop() } ?: emptyList()
-        normal + auto
+      if (systemTextParts.size > 1) {
+        Log.w(
+          TAG,
+          "On-device model does not support multiple text parts in systemInstruction, concatenating them instead",
+        )
       }
+      if (systemTextParts.isEmpty()) null
+      else OnDeviceTextPart(systemTextParts.joinToString("\n") { it.text })
+    }
+    val onDeviceTools = tools.flatMap { tool ->
+      val normal = tool.functionDeclarations?.map { it.toInterop() } ?: emptyList()
+      val auto = tool.autoFunctionDeclarations?.map { it.toInterop() } ?: emptyList()
+      normal + auto
+    }
     return OnDeviceGenerateContentRequest(
       contents = onDeviceContents,
       temperature = onDeviceConfig.temperature,
@@ -366,7 +361,7 @@ internal class OnDeviceGenerativeModelProvider(
       maxOutputTokens = onDeviceConfig.maxOutputTokens,
       systemInstruction = onDeviceSystemInstruction,
       enableThinking = onDeviceConfig.enableThinking,
-      tools = onDeviceTools
+      tools = onDeviceTools,
     )
   }
 
@@ -393,14 +388,14 @@ private fun Schema.toInterop(): OnDeviceFunctionSchema =
     required = required ?: emptyList(),
     enum = enum,
     nullable = nullable,
-    items = items?.toInterop()
+    items = items?.toInterop(),
   )
 
 private fun FunctionDeclaration.toInterop(): OnDeviceFunctionDeclaration =
   OnDeviceFunctionDeclaration(
     name = name,
     description = description,
-    parameters = schema.toInterop()
+    parameters = schema.toInterop(),
   )
 
 private fun JsonSchema<*>.toInterop(): OnDeviceFunctionSchema =
@@ -411,12 +406,12 @@ private fun JsonSchema<*>.toInterop(): OnDeviceFunctionSchema =
     required = required ?: emptyList(),
     enum = enum,
     nullable = nullable,
-    items = items?.toInterop()
+    items = items?.toInterop(),
   )
 
 private fun AutoFunctionDeclaration<*, *>.toInterop(): OnDeviceFunctionDeclaration =
   OnDeviceFunctionDeclaration(
     name = name,
     description = description,
-    parameters = inputSchema.toInterop()
+    parameters = inputSchema.toInterop(),
   )

@@ -42,58 +42,58 @@ private fun androidxAnnotation(name: String): String {
 
 private val JAVAX_NULLABLE_CLASS =
   """
-    import javax.annotation.Nullable;
-    @Nullable
-    class Foo {}
-"""
+  import javax.annotation.Nullable;
+  @Nullable
+  class Foo {}
+  """
     .trimIndent()
 
 private val ANDROIDX_NULLABLE_CLASS =
   """
-    import androidx.annotation.Nullable;
-    @Nullable
-    class Foo {}
-"""
+  import androidx.annotation.Nullable;
+  @Nullable
+  class Foo {}
+  """
     .trimIndent()
 
 private val JAVAX_NULLABLE_METHOD =
   """
-    import javax.annotation.Nullable;
+  import javax.annotation.Nullable;
 
-    class Foo {
-      @Nullable String hello() { return null; }
-    }
-"""
+  class Foo {
+    @Nullable String hello() { return null; }
+  }
+  """
     .trimIndent()
 
 private val ANDROIDX_NULLABLE_METHOD =
   """
-    import androidx.annotation.Nullable;
+  import androidx.annotation.Nullable;
 
-    class Foo {
-      @Nullable String hello() { return null; }
-    }
-"""
+  class Foo {
+    @Nullable String hello() { return null; }
+  }
+  """
     .trimIndent()
 
 private val JAVAX_NON_NULL_METHOD_PARAMETER =
   """
-    import javax.annotation.Nonnull;
+  import javax.annotation.Nonnull;
 
-    class Foo {
-      String hello(@Nonnull String bar) { return null; }
-    }
-"""
+  class Foo {
+    String hello(@Nonnull String bar) { return null; }
+  }
+  """
     .trimIndent()
 
 private val ANDROIDX_NON_NULL_METHOD_PARAMETER =
   """
-    import androidx.annotation.NonNull;
+  import androidx.annotation.NonNull;
 
-    class Foo {
-      String hello(@NonNull String bar) { return null; }
-    }
-"""
+  class Foo {
+    String hello(@NonNull String bar) { return null; }
+  }
+  """
     .trimIndent()
 
 class AndroidxNullabilityTests : LintDetectorTest() {

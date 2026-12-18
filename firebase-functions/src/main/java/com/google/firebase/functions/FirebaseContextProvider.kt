@@ -41,7 +41,7 @@ constructor(
   private val tokenProvider: Provider<InternalAuthProvider>,
   private val instanceId: Provider<FirebaseInstanceIdInternal>,
   appCheckDeferred: Deferred<InteropAppCheckTokenProvider>,
-  @param:Lightweight private val executor: Executor
+  @param:Lightweight private val executor: Executor,
 ) : ContextProvider {
   private val TAG = "FirebaseContextProvider"
   private val appCheckRef = AtomicReference<InteropAppCheckTokenProvider>()
@@ -89,7 +89,7 @@ constructor(
       val applicationInfo =
         packageManager.getApplicationInfo(
           applicationContext.packageName,
-          PackageManager.GET_META_DATA
+          PackageManager.GET_META_DATA,
         )
       applicationInfo.metaData?.getBoolean(FCM_INSTALLATION_ID_ENABLED_METADATA_KEY) ?: false
     } catch (e: Exception) {

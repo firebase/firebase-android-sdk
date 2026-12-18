@@ -86,7 +86,7 @@ class TestGroovyBuild(private val testGradleProject: TestGradleProject) {
         }
       }
     """
-        .trimIndent()
+        .trimIndent(),
     )
 
     writeFile(
@@ -117,7 +117,7 @@ class TestGroovyBuild(private val testGradleProject: TestGradleProject) {
         }
         ${customProjectBlock}
         """
-        .trimIndent()
+        .trimIndent(),
     )
   }
 

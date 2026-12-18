@@ -34,7 +34,7 @@ class ArrayMaximumNTests {
     val array: Expression,
     val n: Expression,
     val expected: EvaluateResult,
-    val description: String
+    val description: String,
   )
 
   @Test
@@ -45,16 +45,16 @@ class ArrayMaximumNTests {
           array(3, 1, 2),
           constant(2),
           EvaluateResult.list(listOf(encodeValue(3), encodeValue(2))),
-          "basic max 2 (descending)"
+          "basic max 2 (descending)",
         ),
         TestCase(array(1, 2), constant(0), EvaluateResult.list(emptyList()), "n=0"),
         TestCase(
           array(1, 2),
           constant(5),
           EvaluateResult.list(listOf(encodeValue(2), encodeValue(1))),
-          "n > size"
+          "n > size",
         ),
-        TestCase(array(), constant(1), EvaluateResult.list(emptyList()), "empty array")
+        TestCase(array(), constant(1), EvaluateResult.list(emptyList()), "empty array"),
       )
 
     for (testCase in testCases) {
@@ -71,7 +71,7 @@ class ArrayMaximumNTests {
     val testCases =
       listOf(
         TestCase(array(1), constant(-1), EvaluateResultError, "negative n"),
-        TestCase(constant("not array"), constant(1), EvaluateResultUnset, "invalid array type")
+        TestCase(constant("not array"), constant(1), EvaluateResultUnset, "invalid array type"),
       )
 
     for (testCase in testCases) {

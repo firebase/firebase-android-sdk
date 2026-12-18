@@ -31,21 +31,31 @@ internal sealed class EvaluateResult {
     val NULL: EvaluateResultValue = EvaluateResultValue(Values.NULL_VALUE)
     val DOUBLE_ZERO: EvaluateResultValue = double(0.0)
     val LONG_ZERO: EvaluateResultValue = long(0)
+
     fun boolean(boolean: Boolean?) = if (boolean === null) NULL else boolean(boolean)
+
     fun boolean(boolean: Boolean) = if (boolean) TRUE else FALSE
+
     fun double(double: Double) = EvaluateResultValue(encodeValue(double))
+
     fun long(long: Long) = EvaluateResultValue(encodeValue(long))
+
     fun long(int: Int) = EvaluateResultValue(encodeValue(int.toLong()))
+
     fun string(string: String) = EvaluateResultValue(encodeValue(string))
+
     fun list(list: List<Value>) = EvaluateResultValue(encodeValue(list))
+
     fun timestamp(timestamp: Timestamp): EvaluateResult =
       EvaluateResultValue(encodeValue(timestamp))
+
     fun timestamp(seconds: Long, nanos: Int): EvaluateResult =
       try {
         timestamp(Values.timestamp(seconds, nanos))
       } catch (e: IllegalArgumentException) {
         EvaluateResultError
       }
+
     fun value(value: Value) = EvaluateResultValue(value)
   }
 }

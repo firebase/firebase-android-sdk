@@ -52,7 +52,7 @@ internal class ComplexPipelineTests {
           conditional(
             prevVal.greaterThan(constant(0L)),
             add(prevVal, multiply(prevVal, constant(3L))),
-            prevVal
+            prevVal,
           )
         } else {
           add(prevVal, constant(1L))

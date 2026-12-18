@@ -524,9 +524,9 @@ class AnyValueUnitTest {
         "list" to
           listOf(
             mapOf("int" to 111.0, "foo" to null),
-            mapOf("int" to 222.0, "foo" to mapOf("int" to 333.0, "foo" to null))
+            mapOf("int" to 222.0, "foo" to mapOf("int" to 333.0, "foo" to null)),
           ),
-        "foo" to mapOf("int" to 444.0, "foo" to mapOf("int" to 555.0, "foo" to null))
+        "foo" to mapOf("int" to 444.0, "foo" to mapOf("int" to 555.0, "foo" to null)),
       ))
   }
 
@@ -601,7 +601,7 @@ class AnyValueUnitTest {
     val normalCasePropTestConfig =
       PropTestConfig(
         iterations = 100,
-        edgeConfig = EdgeConfig(edgecasesGenerationProbability = 0.0)
+        edgeConfig = EdgeConfig(edgecasesGenerationProbability = 0.0),
       )
   }
 }

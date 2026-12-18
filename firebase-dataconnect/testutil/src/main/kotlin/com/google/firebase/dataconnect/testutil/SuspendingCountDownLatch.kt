@@ -23,8 +23,9 @@ import kotlinx.coroutines.flow.update
 
 /**
  * An implementation of [java.util.concurrent.CountDownLatch] that suspends instead of blocking.
+ *
  * @param count the number of times [countDown] must be invoked before threads can pass through
- * [await].
+ *   [await].
  * @throws IllegalArgumentException if `count` is negative
  */
 class SuspendingCountDownLatch(count: Int) {

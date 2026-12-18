@@ -119,7 +119,7 @@ class ProtoDeepCopyUnitTest {
 
 private fun deepCopiedValuesShouldBeDistinctInstances(
   originalValues: List<Value>,
-  deepCopiedValues: List<Value>
+  deepCopiedValues: List<Value>,
 ) {
   deepCopiedValues shouldContainExactlyInAnyOrder originalValues
   deepCopiedValues.forAll { deepCopiedValue ->

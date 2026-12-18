@@ -219,7 +219,7 @@ internal class OnDeviceGenerativeModelProviderTests {
     val config =
       OnDeviceConfig(
         mode = InferenceMode.ONLY_ON_DEVICE,
-        modelOption = OnDeviceModelOption.PREVIEW_FAST
+        modelOption = OnDeviceModelOption.PREVIEW_FAST,
       )
     config.modelOption shouldBe OnDeviceModelOption.PREVIEW_FAST
   }
@@ -249,7 +249,7 @@ internal class OnDeviceGenerativeModelProviderTests {
       listOf(
         Content(role = "user", parts = listOf(TextPart("hello"))),
         Content(role = "model", parts = listOf(TextPart("hi there"))),
-        Content(role = "user", parts = listOf(TextPart("how are you?")))
+        Content(role = "user", parts = listOf(TextPart("how are you?"))),
       )
 
     provider.generateContent(multiPrompt)
@@ -305,9 +305,9 @@ internal class OnDeviceGenerativeModelProviderTests {
               FunctionResponsePart(
                 name = "fetchWeather",
                 response = buildJsonObject { put("condition", "sunny") },
-                id = "call-1"
+                id = "call-1",
               )
-            )
+            ),
         )
       )
 
@@ -342,7 +342,7 @@ internal class OnDeviceGenerativeModelProviderTests {
       val multiTurnWithEmpty =
         listOf(
           Content(role = "user", parts = listOf(TextPart("hello"))),
-          Content(role = "model", parts = emptyList())
+          Content(role = "model", parts = emptyList()),
         )
 
       val exception =
@@ -362,7 +362,7 @@ internal class OnDeviceGenerativeModelProviderTests {
     val multiPrompt =
       listOf(
         Content(role = "user", parts = listOf(TextPart("hello"))),
-        Content(role = "model", parts = listOf(TextPart("hi")))
+        Content(role = "model", parts = listOf(TextPart("hi"))),
       )
 
     val response = provider.countTokens(multiPrompt)
@@ -388,7 +388,7 @@ internal class OnDeviceGenerativeModelProviderTests {
       listOf(
         Content(role = "user", parts = listOf(TextPart("hello"))),
         Content(role = "model", parts = listOf(TextPart("hi"))),
-        Content(role = "user", parts = listOf(TextPart("next")))
+        Content(role = "user", parts = listOf(TextPart("next"))),
       )
 
     provider.generateContentStream(multiPrompt).first()
@@ -409,7 +409,7 @@ internal class OnDeviceGenerativeModelProviderTests {
     coEvery {
       onDeviceModel.generateObject(
         capture(capturedRequest),
-        any<kotlin.reflect.KClass<TestMovieReview>>()
+        any<kotlin.reflect.KClass<TestMovieReview>>(),
       )
     } returns
       com.google.firebase.ai.ondevice.interop.GenerateObjectResponse(instance = dummyInstance)
@@ -418,7 +418,7 @@ internal class OnDeviceGenerativeModelProviderTests {
       listOf(
         Content(role = "user", parts = listOf(TextPart("Review Inception"))),
         Content(role = "model", parts = listOf(TextPart("Great movie"))),
-        Content(role = "user", parts = listOf(TextPart("Return JSON")))
+        Content(role = "user", parts = listOf(TextPart("Return JSON"))),
       )
 
     provider.generateObject(schema, multiPrompt)
@@ -441,7 +441,7 @@ internal class OnDeviceGenerativeModelProviderTests {
       OnDeviceGenerativeModelProvider(
         onDeviceModel,
         onDeviceConfig,
-        Content(parts = listOf(TextPart("You are a helpful assistant.")))
+        Content(parts = listOf(TextPart("You are a helpful assistant."))),
       )
 
     providerWithSystemInstruction.generateContent(prompt)
@@ -463,7 +463,7 @@ internal class OnDeviceGenerativeModelProviderTests {
         OnDeviceGenerativeModelProvider(
           onDeviceModel,
           onDeviceConfig,
-          Content(parts = listOf(TextPart("Be concise."), TextPart("Respond in piratical tone.")))
+          Content(parts = listOf(TextPart("Be concise."), TextPart("Respond in piratical tone."))),
         )
 
       providerWithSystemInstruction.generateContent(prompt)
@@ -480,7 +480,7 @@ internal class OnDeviceGenerativeModelProviderTests {
       OnDeviceGenerativeModelProvider(
         onDeviceModel,
         onDeviceConfig,
-        Content(parts = listOf(TextPart("system instruction"), image))
+        Content(parts = listOf(TextPart("system instruction"), image)),
       )
 
     val exception =
@@ -503,14 +503,14 @@ internal class OnDeviceGenerativeModelProviderTests {
           thoughtProcess =
             listOf(
               OnDeviceCandidate("step 1", OnDeviceFinishReason.OTHER),
-              OnDeviceCandidate("step 2", OnDeviceFinishReason.STOP)
-            )
+              OnDeviceCandidate("step 2", OnDeviceFinishReason.STOP),
+            ),
         )
 
       val thinkingProvider =
         OnDeviceGenerativeModelProvider(
           onDeviceModel,
-          OnDeviceConfig(mode = InferenceMode.ONLY_ON_DEVICE, enableThinking = true)
+          OnDeviceConfig(mode = InferenceMode.ONLY_ON_DEVICE, enableThinking = true),
         )
 
       val response = thinkingProvider.generateContent(prompt)
@@ -529,7 +529,7 @@ internal class OnDeviceGenerativeModelProviderTests {
       val thinkingProvider =
         OnDeviceGenerativeModelProvider(
           onDeviceModel,
-          OnDeviceConfig(mode = InferenceMode.ONLY_ON_DEVICE, enableThinking = true)
+          OnDeviceConfig(mode = InferenceMode.ONLY_ON_DEVICE, enableThinking = true),
         )
 
       val exception = shouldThrow<FirebaseAIException> { thinkingProvider.generateContent(prompt) }
@@ -547,20 +547,20 @@ internal class OnDeviceGenerativeModelProviderTests {
           thoughtProcess =
             listOf(
               OnDeviceCandidate("thinking 1...", OnDeviceFinishReason.OTHER),
-              OnDeviceCandidate("thinking 2...", OnDeviceFinishReason.OTHER)
-            )
+              OnDeviceCandidate("thinking 2...", OnDeviceFinishReason.OTHER),
+            ),
         )
       val answerChunk =
         OnDeviceGenerateContentResponse(
           candidates = listOf(OnDeviceCandidate("streamed answer", OnDeviceFinishReason.STOP)),
-          thoughtProcess = listOf(OnDeviceCandidate("done thinking", OnDeviceFinishReason.STOP))
+          thoughtProcess = listOf(OnDeviceCandidate("done thinking", OnDeviceFinishReason.STOP)),
         )
       every { onDeviceModel.generateContentStream(any()) } returns flowOf(thoughtChunk, answerChunk)
 
       val thinkingProvider =
         OnDeviceGenerativeModelProvider(
           onDeviceModel,
-          OnDeviceConfig(mode = InferenceMode.ONLY_ON_DEVICE, enableThinking = true)
+          OnDeviceConfig(mode = InferenceMode.ONLY_ON_DEVICE, enableThinking = true),
         )
 
       val emissions = mutableListOf<com.google.firebase.ai.type.GenerateContentResponse>()
@@ -593,12 +593,12 @@ internal class OnDeviceGenerativeModelProviderTests {
                   OnDeviceFunctionCallPart(
                     name = "fetchWeather",
                     args = mapOf("city" to "London"),
-                    id = "call-123"
+                    id = "call-123",
                   )
-                )
+                ),
             )
           ),
-        modelVersion = "gemini-nano"
+        modelVersion = "gemini-nano",
       )
 
     val weatherTool =
@@ -607,7 +607,7 @@ internal class OnDeviceGenerativeModelProviderTests {
           FunctionDeclaration(
             name = "fetchWeather",
             description = "Fetches weather for a city",
-            parameters = mapOf("city" to Schema.string("City name"))
+            parameters = mapOf("city" to Schema.string("City name")),
           )
         )
       )
@@ -616,7 +616,7 @@ internal class OnDeviceGenerativeModelProviderTests {
       OnDeviceGenerativeModelProvider(
         onDeviceModel = onDeviceModel,
         onDeviceConfig = OnDeviceConfig(mode = InferenceMode.ONLY_ON_DEVICE),
-        tools = listOf(weatherTool)
+        tools = listOf(weatherTool),
       )
 
     val response = functionProvider.generateContent(prompt)
@@ -645,7 +645,7 @@ internal class OnDeviceGenerativeModelProviderTests {
           FunctionDeclaration(
             name = "fetchWeather",
             description = "Fetches weather",
-            parameters = mapOf("city" to Schema.string("City name"))
+            parameters = mapOf("city" to Schema.string("City name")),
           )
         )
       )
@@ -654,7 +654,7 @@ internal class OnDeviceGenerativeModelProviderTests {
       OnDeviceGenerativeModelProvider(
         onDeviceModel = onDeviceModel,
         onDeviceConfig = OnDeviceConfig(mode = InferenceMode.ONLY_ON_DEVICE),
-        tools = listOf(weatherTool)
+        tools = listOf(weatherTool),
       )
 
     val exception = shouldThrow<FirebaseAIException> { functionProvider.generateContent(prompt) }
@@ -672,7 +672,7 @@ internal class OnDeviceGenerativeModelProviderTests {
         OnDeviceGenerativeModelProvider(
           onDeviceModel = onDeviceModel,
           onDeviceConfig = OnDeviceConfig(mode = InferenceMode.ONLY_ON_DEVICE),
-          tools = listOf(searchTool)
+          tools = listOf(searchTool),
         )
 
       val exception = shouldThrow<FirebaseAIException> { functionProvider.generateContent(prompt) }
@@ -688,7 +688,7 @@ internal class OnDeviceGenerativeModelProviderTests {
     coEvery { onDeviceModel.generateContent(capture(capturedRequest)) } returns
       OnDeviceGenerateContentResponse(
         candidates = listOf(OnDeviceCandidate("The weather is sunny", OnDeviceFinishReason.STOP)),
-        modelVersion = "gemini-nano"
+        modelVersion = "gemini-nano",
       )
 
     val multiTurnPrompt =
@@ -700,9 +700,9 @@ internal class OnDeviceGenerativeModelProviderTests {
               FunctionCallPart(
                 name = "fetchWeather",
                 args = mapOf("city" to JsonPrimitive("London")),
-                id = "call-123"
+                id = "call-123",
               )
-            )
+            ),
         ),
         Content(
           role = "user",
@@ -711,10 +711,10 @@ internal class OnDeviceGenerativeModelProviderTests {
               FunctionResponsePart(
                 name = "fetchWeather",
                 response = buildJsonObject { put("condition", "sunny") },
-                id = "call-123"
+                id = "call-123",
               )
-            )
-        )
+            ),
+        ),
       )
 
     val weatherTool =
@@ -723,7 +723,7 @@ internal class OnDeviceGenerativeModelProviderTests {
           FunctionDeclaration(
             name = "fetchWeather",
             description = "Fetches weather",
-            parameters = mapOf("city" to Schema.string("City name"))
+            parameters = mapOf("city" to Schema.string("City name")),
           )
         )
       )
@@ -732,7 +732,7 @@ internal class OnDeviceGenerativeModelProviderTests {
       OnDeviceGenerativeModelProvider(
         onDeviceModel = onDeviceModel,
         onDeviceConfig = OnDeviceConfig(mode = InferenceMode.ONLY_ON_DEVICE),
-        tools = listOf(weatherTool)
+        tools = listOf(weatherTool),
       )
 
     val response = functionProvider.generateContent(multiTurnPrompt)
@@ -772,12 +772,12 @@ internal class OnDeviceGenerativeModelProviderTests {
                   OnDeviceFunctionCallPart(
                     name = "fetchWeather",
                     args = mapOf("city" to "London"),
-                    id = "call-123"
+                    id = "call-123",
                   )
-                )
+                ),
             )
           ),
-        modelVersion = "gemini-nano"
+        modelVersion = "gemini-nano",
       )
 
     every { onDeviceModel.generateContentStream(any()) } returns flowOf(functionCallChunk)
@@ -788,7 +788,7 @@ internal class OnDeviceGenerativeModelProviderTests {
           FunctionDeclaration(
             name = "fetchWeather",
             description = "Fetches weather",
-            parameters = mapOf("city" to Schema.string("City name"))
+            parameters = mapOf("city" to Schema.string("City name")),
           )
         )
       )
@@ -797,7 +797,7 @@ internal class OnDeviceGenerativeModelProviderTests {
       OnDeviceGenerativeModelProvider(
         onDeviceModel = onDeviceModel,
         onDeviceConfig = OnDeviceConfig(mode = InferenceMode.ONLY_ON_DEVICE),
-        tools = listOf(weatherTool)
+        tools = listOf(weatherTool),
       )
 
     val emissions = mutableListOf<com.google.firebase.ai.type.GenerateContentResponse>()

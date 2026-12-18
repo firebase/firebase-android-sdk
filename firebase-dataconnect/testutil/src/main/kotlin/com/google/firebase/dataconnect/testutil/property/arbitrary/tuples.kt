@@ -101,7 +101,7 @@ data class FiveValues<T>(
   val value2: T,
   val value3: T,
   val value4: T,
-  val value5: T
+  val value5: T,
 ) : MultipleValues<T> {
   override fun toString() =
     "FiveValues(" +
@@ -156,7 +156,7 @@ fun <A, B, C, D> Arb.Companion.quadruple(
   a: Arb<A>,
   b: Arb<B>,
   c: Arb<C>,
-  d: Arb<D>
+  d: Arb<D>,
 ): Arb<Quadruple<A, B, C, D>> = Arb.bind(a, b, c, d, ::Quadruple)
 
 fun <A, B, C, D, E> Arb.Companion.quintuple(
@@ -164,5 +164,5 @@ fun <A, B, C, D, E> Arb.Companion.quintuple(
   b: Arb<B>,
   c: Arb<C>,
   d: Arb<D>,
-  e: Arb<E>
+  e: Arb<E>,
 ): Arb<Quintuple<A, B, C, D, E>> = Arb.bind(a, b, c, d, e, ::Quintuple)

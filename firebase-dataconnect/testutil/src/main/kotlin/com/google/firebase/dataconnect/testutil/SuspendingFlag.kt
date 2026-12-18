@@ -62,9 +62,8 @@ class SuspendingFlag {
    * Sets the flag encapsulated by this [SuspendingFlag], returning the old value.
    *
    * @return the value of the flag prior to this call; that is, returns `false` if the flag was not
-   * set and was set by this call, or `true` if the flag was already set and this call had no
-   * effect.
-   *
+   *   set and was set by this call, or `true` if the flag was already set and this call had no
+   *   effect.
    * @see set
    * @see isSet
    * @see await

@@ -38,7 +38,7 @@ class ArrayFirstTests {
   private data class ArrayFirstTestCase(
     val array: Expression,
     val expected: EvaluateResult,
-    val description: String
+    val description: String,
   )
 
   @Test
@@ -50,24 +50,24 @@ class ArrayFirstTests {
         ArrayFirstTestCase(
           array(null, "second"),
           EvaluateResultValue(NULL_VALUE),
-          "null first element"
+          "null first element",
         ),
         ArrayFirstTestCase(
           array(array(1L, 2L), 3L),
           EvaluateResultValue(encodeValue(listOf(encodeValue(1L), encodeValue(2L)))),
-          "nested arrays"
+          "nested arrays",
         ),
         ArrayFirstTestCase(
           array("single"),
           EvaluateResultValue(encodeValue("single")),
-          "single element"
+          "single element",
         ),
         ArrayFirstTestCase(nullValue(), EvaluateResultValue(NULL_VALUE), "null input"),
         ArrayFirstTestCase(
           field("nonexistent"),
           EvaluateResultValue(NULL_VALUE),
-          "non-existent input"
-        )
+          "non-existent input",
+        ),
       )
 
     for (testCase in testCases) {
@@ -86,28 +86,28 @@ class ArrayFirstTests {
         ArrayFirstTestCase(
           Expression.vector(doubleArrayOf(1.0, 2.0)),
           EvaluateResultError,
-          "received unexpected input type vector"
+          "received unexpected input type vector",
         ),
         ArrayFirstTestCase(
           constant("notAnArray"),
           EvaluateResultError,
-          "received unexpected input type string"
+          "received unexpected input type string",
         ),
         ArrayFirstTestCase(
           constant(123L),
           EvaluateResultError,
-          "received unexpected input type long"
+          "received unexpected input type long",
         ),
         ArrayFirstTestCase(
           constant(true),
           EvaluateResultError,
-          "received unexpected input type boolean"
+          "received unexpected input type boolean",
         ),
         ArrayFirstTestCase(
           map(mapOf("a" to 1)),
           EvaluateResultError,
-          "received unexpected input type map"
-        )
+          "received unexpected input type map",
+        ),
       )
 
     for (testCase in testCases) {

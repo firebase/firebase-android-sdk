@@ -30,16 +30,15 @@ internal class DataConnectCache(
   private val logger: Logger,
 ) : ObjectLifecycleManager<DataConnectCacheDatabase>(cpuDispatcher, logger) {
 
-  val maxAgeProto: com.google.protobuf.Duration =
-    maxAge.toComponents { seconds, nanos ->
-      com.google.protobuf.Duration.newBuilder().setSeconds(seconds).setNanos(nanos).build()
-    }
+  val maxAgeProto: com.google.protobuf.Duration = maxAge.toComponents { seconds, nanos ->
+    com.google.protobuf.Duration.newBuilder().setSeconds(seconds).setNanos(nanos).build()
+  }
 
   override fun create() =
     DataConnectCacheDatabase(
       dbFile,
       cpuDispatcher,
-      Logger("DataConnectCacheDatabase").apply { debug { "created by ${logger.nameWithId}" } }
+      Logger("DataConnectCacheDatabase").apply { debug { "created by ${logger.nameWithId}" } },
     )
 
   override suspend fun initialize(instance: DataConnectCacheDatabase) {

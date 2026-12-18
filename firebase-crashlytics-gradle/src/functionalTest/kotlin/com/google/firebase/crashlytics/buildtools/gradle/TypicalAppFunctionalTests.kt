@@ -246,9 +246,11 @@ class TypicalAppFunctionalTests {
 
     val manifestFile = File(projectDir, "src/main/AndroidManifest.xml")
     manifestFile.parentFile.mkdirs()
-    manifestFile.writeText("""
+    manifestFile.writeText(
+      """
         <manifest></manifest>
-      """)
+      """
+    )
 
     val googleServicesFile = File(projectDir, "google-services.json")
     googleServicesFile.writeText(

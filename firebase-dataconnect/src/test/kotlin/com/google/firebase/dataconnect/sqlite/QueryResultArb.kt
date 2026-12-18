@@ -147,7 +147,9 @@ internal class QueryResultArb(
       companion object {
 
         fun entriesApplicableWith(entityRepeatPolicy: EntityRepeatPolicy): List<EdgeCase> =
-          entries.filter { entityRepeatPolicy in it.applicableWithEntityRepeatPolicies }
+          entries.filter {
+            entityRepeatPolicy in it.applicableWithEntityRepeatPolicies
+          }
       }
     }
 
@@ -489,7 +491,7 @@ class QueryResultArbUnitTest {
     checkAll(
       propTestConfig,
       Arb.intRange(0..5).filterNot { it.isEmpty() },
-      Arb.enum<EntityRepeatPolicy>()
+      Arb.enum<EntityRepeatPolicy>(),
     ) { entityCountRange, entityRepeatPolicy ->
       val arb =
         QueryResultArb(entityCountRange = entityCountRange, entityRepeatPolicy = entityRepeatPolicy)
@@ -543,14 +545,14 @@ class QueryResultArbUnitTest {
     checkAll(
       propTestConfig,
       Arb.intRange(0..5).filterNot { it.isEmpty() },
-      Arb.enum<EntityRepeatPolicy>()
+      Arb.enum<EntityRepeatPolicy>(),
     ) { entityCountRange, entityRepeatPolicy ->
       val entityIdArb = RememberArb(structKeyArb)
       val arb =
         QueryResultArb(
           entityCountRange = entityCountRange,
           entityIdArb = entityIdArb,
-          entityRepeatPolicy = entityRepeatPolicy
+          entityRepeatPolicy = entityRepeatPolicy,
         )
 
       val samples = List(5) { arb.bind() }
@@ -566,14 +568,14 @@ class QueryResultArbUnitTest {
     checkAll(
       propTestConfig,
       Arb.intRange(0..5).filterNot { it.isEmpty() },
-      Arb.enum<EntityRepeatPolicy>()
+      Arb.enum<EntityRepeatPolicy>(),
     ) { entityCountRange, entityRepeatPolicy ->
       val structArb = RememberArb(structArb)
       val arb =
         QueryResultArb(
           entityCountRange = entityCountRange,
           structArb = structArb,
-          entityRepeatPolicy = entityRepeatPolicy
+          entityRepeatPolicy = entityRepeatPolicy,
         )
 
       val sample = arb.bind()
@@ -598,7 +600,7 @@ class QueryResultArbUnitTest {
     checkAll(
       propTestConfig,
       Arb.intRange(0..5).filterNot { it.isEmpty() },
-      Arb.enum<EntityRepeatPolicy>()
+      Arb.enum<EntityRepeatPolicy>(),
     ) { entityCountRange, entityRepeatPolicy ->
       val structArb = RememberArb(structArb)
       val entityArb = RememberArb(structArb)
@@ -607,7 +609,7 @@ class QueryResultArbUnitTest {
           entityCountRange = entityCountRange,
           structArb = structArb,
           entityArb = entityArb,
-          entityRepeatPolicy = entityRepeatPolicy
+          entityRepeatPolicy = entityRepeatPolicy,
         )
 
       val sample = arb.bind()
@@ -632,7 +634,7 @@ class QueryResultArbUnitTest {
     checkAll(
       propTestConfig,
       Arb.intRange(0..5).filterNot { it.isEmpty() },
-      Arb.enum<EntityRepeatPolicy>()
+      Arb.enum<EntityRepeatPolicy>(),
     ) { entityCountRange, entityRepeatPolicy ->
       val arb =
         QueryResultArb(entityCountRange = entityCountRange, entityRepeatPolicy = entityRepeatPolicy)
@@ -648,7 +650,7 @@ class QueryResultArbUnitTest {
     checkAll(
       propTestConfig,
       Arb.intRange(0..5).filterNot { it.isEmpty() },
-      Arb.enum<EntityRepeatPolicy>()
+      Arb.enum<EntityRepeatPolicy>(),
     ) { entityCountRange, entityRepeatPolicy ->
       val arb =
         QueryResultArb(entityCountRange = entityCountRange, entityRepeatPolicy = entityRepeatPolicy)
@@ -667,7 +669,7 @@ class QueryResultArbUnitTest {
     checkAll(
       propTestConfig,
       Arb.intRange(0..5).filterNot { it.isEmpty() },
-      Arb.enum<EntityRepeatPolicy>()
+      Arb.enum<EntityRepeatPolicy>(),
     ) { entityCountRange, entityRepeatPolicy ->
       val arb =
         QueryResultArb(entityCountRange = entityCountRange, entityRepeatPolicy = entityRepeatPolicy)
@@ -696,7 +698,7 @@ class QueryResultArbUnitTest {
     checkAll(
       propTestConfig,
       Arb.intRange(0..5).filterNot { it.isEmpty() },
-      Arb.enum<EntityRepeatPolicy>()
+      Arb.enum<EntityRepeatPolicy>(),
     ) { entityCountRange, entityRepeatPolicy ->
       val arb =
         QueryResultArb(entityCountRange = entityCountRange, entityRepeatPolicy = entityRepeatPolicy)
@@ -724,7 +726,7 @@ class QueryResultArbUnitTest {
     checkAll(
       propTestConfig,
       Arb.intRange(0..5).filterNot { it.isEmpty() },
-      Arb.enum<EntityRepeatPolicy>()
+      Arb.enum<EntityRepeatPolicy>(),
     ) { entityCountRange, entityRepeatPolicy ->
       val arb =
         QueryResultArb(entityCountRange = entityCountRange, entityRepeatPolicy = entityRepeatPolicy)
@@ -753,7 +755,7 @@ class QueryResultArbUnitTest {
     checkAll(
       propTestConfig,
       Arb.intRange(0..5).filterNot { it.isEmpty() },
-      Arb.enum<EntityRepeatPolicy>()
+      Arb.enum<EntityRepeatPolicy>(),
     ) { entityCountRange, entityRepeatPolicy ->
       val arb =
         QueryResultArb(entityCountRange = entityCountRange, entityRepeatPolicy = entityRepeatPolicy)
@@ -801,7 +803,7 @@ class QueryResultArbUnitTest {
       checkAll(
         propTestConfig,
         Arb.intRange(0..5).filterNot { it.isEmpty() },
-        entityRepeatPolicyArb
+        entityRepeatPolicyArb,
       ) { entityCountRange, entityRepeatPolicy ->
         val arb =
           QueryResultArb(
@@ -903,7 +905,7 @@ class QueryResultArbUnitTest {
             val entityStructsById =
               sample.entityByPath.values.groupBy(
                 keySelector = { it.entityId },
-                valueTransform = { it.struct }
+                valueTransform = { it.struct },
               )
             entityStructsById.entries.forEach { (entityId, entityStructs) ->
               withClue("entityId=$entityId") { entityStructs.shouldBeConsistent() }

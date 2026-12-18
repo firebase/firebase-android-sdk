@@ -175,7 +175,7 @@ class GenerativeModelImplTest {
                       FunctionCall(
                         name = "fetchWeather",
                         arguments = mapOf("city" to FunctionArgValue.StringValue("London")),
-                        id = "call-1"
+                        id = "call-1",
                       )
                     )
                 }
@@ -331,7 +331,7 @@ class GenerativeModelImplTest {
           listOf(
             InteropContent(listOf(InteropTextPart("hello")), InteropContent.Role.USER),
             InteropContent(listOf(InteropTextPart("hi there")), InteropContent.Role.MODEL),
-            InteropContent(listOf(InteropTextPart("how are you?")), InteropContent.Role.USER)
+            InteropContent(listOf(InteropTextPart("how are you?")), InteropContent.Role.USER),
           )
       )
     model.generateContent(request)

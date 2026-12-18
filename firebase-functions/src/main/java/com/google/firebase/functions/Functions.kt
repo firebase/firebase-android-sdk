@@ -39,7 +39,7 @@ public fun Firebase.functions(app: FirebaseApp, regionOrCustomDomain: String): F
 /** Returns a reference to the Callable HTTPS trigger with the given name and call options. */
 public fun FirebaseFunctions.getHttpsCallable(
   name: String,
-  init: HttpsCallableOptions.Builder.() -> Unit
+  init: HttpsCallableOptions.Builder.() -> Unit,
 ): HttpsCallableReference {
   val builder = HttpsCallableOptions.Builder()
   builder.init()
@@ -49,7 +49,7 @@ public fun FirebaseFunctions.getHttpsCallable(
 /** Returns a reference to the Callable HTTPS trigger with the given URL and call options. */
 public fun FirebaseFunctions.getHttpsCallableFromUrl(
   url: URL,
-  init: HttpsCallableOptions.Builder.() -> Unit
+  init: HttpsCallableOptions.Builder.() -> Unit,
 ): HttpsCallableReference {
   val builder = HttpsCallableOptions.Builder()
   builder.init()
