@@ -15,17 +15,12 @@
 package com.google.firebase.inappmessaging.internal;
 
 import static com.google.common.truth.Truth.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.app.Application;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.content.pm.ApplicationInfo;
-import android.content.pm.PackageManager;
-import android.os.Bundle;
+import androidx.test.core.app.ApplicationProvider;
 import com.google.firebase.FirebaseApp;
 import org.junit.Before;
 import org.junit.Test;
@@ -39,34 +34,21 @@ import org.robolectric.annotation.Config;
 @Config(manifest = Config.NONE)
 public class SharedPreferencesUtilsTest {
 
-  private final String packageName = "package.name";
   private final String TEST_PREFERENCE = "TEST_PREF";
-  private final String TEST_MANIFEST_PREFERENCE = "TEST_MANIFEST_PREF";
 
-  @Mock private SharedPreferences sharedPreferences;
-  @Mock private Application application;
   @Mock private FirebaseApp firebaseApp;
-  @Mock private PackageManager packageManager;
-  @Mock private SharedPreferences.Editor editor;
 
+  private SharedPreferences sharedPreferences;
   private SharedPreferencesUtils sharedPreferencesUtils;
-
-  // This is needed to avoid the 'Stub!' runtime exception that happens when you try to instantiate
-  // a new Bundle, because roboelectric tests run with mocks
-  private static Bundle createNewBundle() {
-    return new Bundle();
-  }
 
   @Before
   public void setUp() {
     MockitoAnnotations.initMocks(this);
+    Application application = ApplicationProvider.getApplicationContext();
     when(firebaseApp.getApplicationContext()).thenReturn(application);
-    when(application.getPackageName()).thenReturn(packageName);
-    when(application.getSharedPreferences(
-            SharedPreferencesUtils.PREFERENCES_PACKAGE_NAME, Context.MODE_PRIVATE))
-        .thenReturn(sharedPreferences);
-    when(application.getPackageManager()).thenReturn(packageManager);
-    when(sharedPreferences.edit()).thenReturn(editor);
+    sharedPreferences =
+        application.getSharedPreferences(
+            SharedPreferencesUtils.PREFERENCES_PACKAGE_NAME, Context.MODE_PRIVATE);
 
     sharedPreferencesUtils = new SharedPreferencesUtils(firebaseApp);
   }
@@ -74,102 +56,61 @@ public class SharedPreferencesUtilsTest {
   @Test
   public void getAndSetBooleanPreference_correctlySetsPreference() throws Exception {
     sharedPreferencesUtils.getAndSetBooleanPreference(TEST_PREFERENCE, false);
-    verify(editor).putBoolean(TEST_PREFERENCE, false);
-    verify(editor).apply();
+
+    assertThat(sharedPreferences.contains(TEST_PREFERENCE)).isTrue();
+    assertThat(sharedPreferences.getBoolean(TEST_PREFERENCE, true)).isFalse();
   }
 
   @Test
   public void setBooleanPreference_correctlySetsPreference() throws Exception {
     sharedPreferencesUtils.setBooleanPreference(TEST_PREFERENCE, false);
-    verify(editor).putBoolean(TEST_PREFERENCE, false);
-    verify(editor).apply();
+
+    assertThat(sharedPreferences.contains(TEST_PREFERENCE)).isTrue();
+    assertThat(sharedPreferences.getBoolean(TEST_PREFERENCE, true)).isFalse();
   }
 
   @Test
   public void getAndSetBooleanPreference_correctlyGetsPreference() throws Exception {
-    when(sharedPreferences.contains(TEST_PREFERENCE)).thenReturn(true);
-    when(sharedPreferences.getBoolean(TEST_PREFERENCE, true)).thenReturn(false);
+    sharedPreferences.edit().putBoolean(TEST_PREFERENCE, false).commit();
 
-    // Here we default to true but we know that the mock will return false.
+    // Here we default to true but we know that the stored value is false.
     assertThat(sharedPreferencesUtils.getAndSetBooleanPreference(TEST_PREFERENCE, true)).isFalse();
 
-    verify(sharedPreferences).contains(TEST_PREFERENCE);
-    verify(sharedPreferences).getBoolean(TEST_PREFERENCE, true);
+    assertThat(sharedPreferences.getBoolean(TEST_PREFERENCE, true)).isFalse();
   }
 
   @Test
   public void getAndSetBooleanPreference_correctlyGetsPreferenceFromDefault() throws Exception {
-    when(sharedPreferences.contains(TEST_PREFERENCE)).thenReturn(false);
-
-    // Here we expect the default to be returned.
+    // Here we expect the default to be returned and stored.
     assertThat(sharedPreferencesUtils.getAndSetBooleanPreference(TEST_PREFERENCE, true)).isTrue();
 
-    verify(sharedPreferences).contains(TEST_PREFERENCE);
-    verify(editor).putBoolean(TEST_PREFERENCE, true);
-    verify(editor).apply();
-  }
-
-  @Test
-  public void getAndSetBooleanPreference_correctlyUsesDefaultWhenAllElseFails() throws Exception {
-    Bundle metaData = createNewBundle();
-    ApplicationInfo appInfo = new ApplicationInfo();
-    appInfo.metaData = metaData;
-
-    when(packageManager.getApplicationInfo(packageName, PackageManager.GET_META_DATA))
-        .thenReturn(appInfo);
-    when(sharedPreferences.contains(any())).thenReturn(false);
-
-    assertThat(sharedPreferencesUtils.getAndSetBooleanPreference(TEST_PREFERENCE, false)).isFalse();
-
-    verify(editor).putBoolean(TEST_PREFERENCE, false);
-    verify(editor).apply();
+    assertThat(sharedPreferences.contains(TEST_PREFERENCE)).isTrue();
+    assertThat(sharedPreferences.getBoolean(TEST_PREFERENCE, false)).isTrue();
   }
 
   @Test
   public void getBooleanPreference_correctlyGetsPreference() throws Exception {
-    when(sharedPreferences.contains(TEST_PREFERENCE)).thenReturn(true);
-    when(sharedPreferences.getBoolean(TEST_PREFERENCE, true)).thenReturn(false);
+    sharedPreferences.edit().putBoolean(TEST_PREFERENCE, false).commit();
 
-    // Here we default to true but we know that the mock will return false.
-    assertThat(sharedPreferencesUtils.getAndSetBooleanPreference(TEST_PREFERENCE, true)).isFalse();
-
-    verify(sharedPreferences).contains(TEST_PREFERENCE);
-    verify(sharedPreferences).getBoolean(TEST_PREFERENCE, true);
+    // Here we default to true but we know that the stored value is false.
+    assertThat(sharedPreferencesUtils.getBooleanPreference(TEST_PREFERENCE, true)).isFalse();
   }
 
   @Test
   public void getBooleanPreference_correctlyGetsPreferenceFromDefault() throws Exception {
-    when(sharedPreferences.contains(TEST_PREFERENCE)).thenReturn(false);
+    // Here we expect the default to be returned, without it being stored.
+    assertThat(sharedPreferencesUtils.getBooleanPreference(TEST_PREFERENCE, true)).isTrue();
 
-    // Here we expect the default to be returned.
-    assertThat(sharedPreferencesUtils.getAndSetBooleanPreference(TEST_PREFERENCE, true)).isTrue();
-    // Shouldnt have motif
-
-    verify(sharedPreferences).contains(TEST_PREFERENCE);
+    assertThat(sharedPreferences.contains(TEST_PREFERENCE)).isFalse();
   }
 
   @Test
-  public void getBooleanPreference_correctlyUsesDefaultWhenAllElseFails() throws Exception {
-    Bundle metaData = createNewBundle();
-    ApplicationInfo appInfo = new ApplicationInfo();
-    appInfo.metaData = metaData;
-
-    when(packageManager.getApplicationInfo(packageName, PackageManager.GET_META_DATA))
-        .thenReturn(appInfo);
-    when(sharedPreferences.contains(any())).thenReturn(false);
-
-    assertThat(sharedPreferencesUtils.getAndSetBooleanPreference(TEST_PREFERENCE, false)).isFalse();
-
-    verify(editor).putBoolean(TEST_PREFERENCE, false);
-    verify(editor).apply();
-  }
-
-  @Test
-  public void getBooleanPreference_correctlyRemovesPreference() throws Exception {
+  public void clearPreference_correctlyRemovesPreference() throws Exception {
     sharedPreferencesUtils.setBooleanPreference(TEST_PREFERENCE, false);
-    verify(editor).putBoolean(TEST_PREFERENCE, false);
+    assertThat(sharedPreferences.contains(TEST_PREFERENCE)).isTrue();
+
     sharedPreferencesUtils.clearPreference(TEST_PREFERENCE);
-    verify(editor).remove(TEST_PREFERENCE);
-    verify(editor, times(2)).apply();
+
+    assertThat(sharedPreferences.contains(TEST_PREFERENCE)).isFalse();
   }
 }

@@ -34,10 +34,7 @@ import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.clearInvocations;
-import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -93,7 +90,6 @@ import io.reactivex.FlowableEmitter;
 import io.reactivex.FlowableOnSubscribe;
 import io.reactivex.subscribers.TestSubscriber;
 import java.io.File;
-import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -208,6 +204,9 @@ public class FirebaseInAppMessagingFlowableTest {
   private FirebaseInAppMessaging instance;
   private TestForegroundNotifier foregroundNotifier;
   private Application application;
+  private FaultInjectingProtoStorageClient campaignCacheStorage;
+  private FaultInjectingProtoStorageClient impressionStorage;
+  private FaultInjectingProtoStorageClient rateLimitStorage;
   private DisplayCallbacksFactory displayCallbacksFactory;
   private ProgramaticContextualTriggers programaticContextualTriggers;
   // CampaignId to display callbacks
@@ -253,8 +252,10 @@ public class FirebaseInAppMessagingFlowableTest {
     initMocks(this);
     callbacksHashMap = new HashMap<>();
     clearProtoDiskCache(InstrumentationRegistry.getTargetContext());
-    application =
-        spy((Application) InstrumentationRegistry.getTargetContext().getApplicationContext());
+    application = (Application) InstrumentationRegistry.getTargetContext().getApplicationContext();
+    campaignCacheStorage = new FaultInjectingProtoStorageClient(application, CAMPAIGN_CACHE_FILE);
+    impressionStorage = new FaultInjectingProtoStorageClient(application, IMPRESSIONS_STORE_FILE);
+    rateLimitStorage = new FaultInjectingProtoStorageClient(application, RATE_LIMIT_STORE_FILE);
     when(firebaseInstallations.getId()).thenReturn(Tasks.forResult(INSTALLATION_ID));
     when(firebaseInstallations.getToken(false))
         .thenReturn(Tasks.forResult(INSTALLATION_TOKEN_RESULT));
@@ -270,6 +271,9 @@ public class FirebaseInAppMessagingFlowableTest {
         DaggerTestUniversalComponent.builder()
             .testGrpcModule(new TestGrpcModule(grpcServerRule.getChannel()))
             .testForegroundFlowableModule(new TestForegroundFlowableModule(foregroundNotifier))
+            .testProtoStorageClientModule(
+                new TestProtoStorageClientModule(
+                    campaignCacheStorage, impressionStorage, rateLimitStorage))
             .applicationModule(new ApplicationModule(application))
             .appMeasurementModule(
                 new AppMeasurementModule(
@@ -451,16 +455,13 @@ public class FirebaseInAppMessagingFlowableTest {
   }
 
   @Test
-  public void onCacheDiskReadFailure_notifiesValueFromService()
-      throws InterruptedException, FileNotFoundException {
+  public void onCacheDiskReadFailure_notifiesValueFromService() throws InterruptedException {
     CountDownLatch readExceptionLatch = new CountDownLatch(1);
-    doAnswer(
-            i -> {
-              readExceptionLatch.countDown();
-              throw new NullPointerException();
-            })
-        .when(application)
-        .openFileInput(CAMPAIGN_CACHE_FILE);
+    campaignCacheStorage.setReadFault(
+        () -> {
+          readExceptionLatch.countDown();
+          return new NullPointerException();
+        });
     subscriber = listenerToFlowable(instance);
 
     analyticsConnector.invokeListenerOnEvent(ANALYTICS_EVENT_NAME);
@@ -471,18 +472,15 @@ public class FirebaseInAppMessagingFlowableTest {
   }
 
   @Test
-  public void onCacheAndApiFailure_absorbsErrors()
-      throws InterruptedException, FileNotFoundException {
+  public void onCacheAndApiFailure_absorbsErrors() throws InterruptedException {
     FaultyService faultyService = new FaultyService();
     grpcServerRule.getServiceRegistry().addService(faultyService);
     CountDownLatch readExceptionLatch = new CountDownLatch(1);
-    doAnswer(
-            i -> {
-              readExceptionLatch.countDown();
-              throw new NullPointerException();
-            })
-        .when(application)
-        .openFileInput(CAMPAIGN_CACHE_FILE);
+    campaignCacheStorage.setReadFault(
+        () -> {
+          readExceptionLatch.countDown();
+          return new NullPointerException();
+        });
     subscriber = listenerToFlowable(instance);
 
     analyticsConnector.invokeListenerOnEvent(ANALYTICS_EVENT_NAME);
@@ -493,16 +491,13 @@ public class FirebaseInAppMessagingFlowableTest {
   }
 
   @Test
-  public void onCacheWriteFailure_notifiesValueFetchedFromService()
-      throws FileNotFoundException, InterruptedException {
+  public void onCacheWriteFailure_notifiesValueFetchedFromService() throws InterruptedException {
     CountDownLatch writeExceptionLatch = new CountDownLatch(1);
-    doAnswer(
-            i -> {
-              writeExceptionLatch.countDown();
-              throw new NullPointerException();
-            })
-        .when(application)
-        .openFileInput(CAMPAIGN_CACHE_FILE);
+    campaignCacheStorage.setWriteFault(
+        () -> {
+          writeExceptionLatch.countDown();
+          return new NullPointerException();
+        });
     subscriber = listenerToFlowable(instance);
 
     analyticsConnector.invokeListenerOnEvent(ANALYTICS_EVENT_NAME);
@@ -875,8 +870,9 @@ public class FirebaseInAppMessagingFlowableTest {
   @Test
   @Ignore("Broken due to Impression Store changes. Needs fixing.")
   public void whenlogImpressionFails_doesNotFilterCampaign()
-      throws ExecutionException, InterruptedException, TimeoutException, FileNotFoundException {
-    doThrow(new NullPointerException("e1")).when(application).openFileInput(IMPRESSIONS_STORE_FILE);
+      throws ExecutionException, InterruptedException, TimeoutException {
+    impressionStorage.setReadFault(() -> new NullPointerException("e1"));
+    impressionStorage.setWriteFault(() -> new NullPointerException("e1"));
 
     Task<Void> logImpressionTask =
         displayCallbacksFactory
@@ -892,7 +888,7 @@ public class FirebaseInAppMessagingFlowableTest {
 
   @Test
   public void logImpression_whenlogEventLimitIncrementFails_doesNotRateLimit()
-      throws ExecutionException, InterruptedException, TimeoutException, FileNotFoundException {
+      throws ExecutionException, InterruptedException, TimeoutException {
     CampaignMetadata otherMetadata =
         new CampaignMetadata("otherCampaignId", "otherCampaignName", IS_NOT_TEST_MESSAGE);
     VanillaCampaignPayload.Builder campaign =
@@ -916,7 +912,7 @@ public class FirebaseInAppMessagingFlowableTest {
             .build();
     GoodFiamService impl = new GoodFiamService(response);
     grpcServerRule.getServiceRegistry().addService(impl);
-    doThrow(new NullPointerException("e1")).when(application).openFileInput(RATE_LIMIT_STORE_FILE);
+    rateLimitStorage.setReadFault(() -> new NullPointerException("e1"));
 
     // We have 2 campaigns configured for app foreground.
     // We log impression for one of them during which limiter fails
@@ -942,7 +938,7 @@ public class FirebaseInAppMessagingFlowableTest {
 
   @Test
   public void logImpression_whenlogEventLimitIncrementSuccess_cachesLimitsInMemory()
-      throws ExecutionException, InterruptedException, TimeoutException, FileNotFoundException {
+      throws ExecutionException, InterruptedException, TimeoutException {
     CampaignMetadata otherMetadata =
         new CampaignMetadata("otherCampaignId", "otherCampaignName", IS_NOT_TEST_MESSAGE);
     VanillaCampaignPayload.Builder campaign =
@@ -973,7 +969,7 @@ public class FirebaseInAppMessagingFlowableTest {
     Task<Void> logImpressionTask =
         callbacksHashMap.get(message.getCampaignMetadata().getCampaignId()).impressionDetected();
     await().timeout(2, SECONDS).until(logImpressionTask::isComplete);
-    doThrow(new NullPointerException("e1")).when(application).openFileInput(RATE_LIMIT_STORE_FILE);
+    clearProtoDiskCache(InstrumentationRegistry.getTargetContext());
     simulateAppResume();
     analyticsConnector.invokeListenerOnEvent(ANALYTICS_EVENT_NAME);
     await().timeout(2, SECONDS).until(() -> subscriber.valueCount() > 0);
@@ -1002,7 +998,7 @@ public class FirebaseInAppMessagingFlowableTest {
   @Test
   @Ignore("Broken due to Impression Store changes. Needs fixing.")
   public void onImpressionLog_cachesImpressionsInMemory()
-      throws ExecutionException, InterruptedException, TimeoutException, FileNotFoundException {
+      throws ExecutionException, InterruptedException, TimeoutException {
     CampaignMetadata otherMetadata =
         new CampaignMetadata("otherCampaignId", "other_name", IS_NOT_TEST_MESSAGE);
     BannerMessage otherMessage = createBannerMessageCustomMetadata(otherMetadata);
@@ -1033,7 +1029,7 @@ public class FirebaseInAppMessagingFlowableTest {
             .generateDisplayCallback(MODAL_MESSAGE_MODEL, ANALYTICS_EVENT_NAME)
             .impressionDetected();
     Tasks.await(logImpressionTask, 1000, TimeUnit.MILLISECONDS);
-    doThrow(new NullPointerException("e1")).when(application).openFileInput(IMPRESSIONS_STORE_FILE);
+    clearProtoDiskCache(InstrumentationRegistry.getTargetContext());
 
     analyticsConnector.invokeListenerOnEvent(ANALYTICS_EVENT_NAME);
     analyticsConnector.invokeListenerOnEvent("event2");
@@ -1059,7 +1055,7 @@ public class FirebaseInAppMessagingFlowableTest {
   @Ignore("Broken due to Impression Store changes. Needs fixing.")
   public void onImpressionStoreReadFailure_doesNotFilter()
       throws ExecutionException, InterruptedException, TimeoutException, IOException {
-    doThrow(new NullPointerException("e1")).when(application).openFileInput(IMPRESSIONS_STORE_FILE);
+    impressionStorage.setReadFault(() -> new NullPointerException("e1"));
 
     analyticsConnector.invokeListenerOnEvent(ANALYTICS_EVENT_NAME);
     waitUntilNotified(subscriber);
@@ -1074,7 +1070,7 @@ public class FirebaseInAppMessagingFlowableTest {
   @Test
   @Ignore("Broken due to Impression Store changes. Needs fixing.")
   public void whenImpressionStorageClientFails_injectsEmptyImpressionListUpstream()
-      throws ExecutionException, InterruptedException, TimeoutException, FileNotFoundException {
+      throws ExecutionException, InterruptedException, TimeoutException {
     VanillaCampaignPayload otherCampaign =
         VanillaCampaignPayload.newBuilder(vanillaCampaign.build())
             .setCampaignId("otherCampaignId")
@@ -1109,7 +1105,7 @@ public class FirebaseInAppMessagingFlowableTest {
           }
         };
     grpcServerRule.getServiceRegistry().addService(fakeFilteringService);
-    doThrow(new NullPointerException("e1")).when(application).openFileInput(IMPRESSIONS_STORE_FILE);
+    impressionStorage.setReadFault(() -> new NullPointerException("e1"));
     analyticsConnector.invokeListenerOnEvent(ANALYTICS_EVENT_NAME);
     analyticsConnector.invokeListenerOnEvent("event2");
 
