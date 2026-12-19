@@ -15,12 +15,10 @@
 package com.google.firebase.database;
 
 import static java.util.concurrent.TimeUnit.MILLISECONDS;
-import static org.hamcrest.Matchers.lessThan;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertThat;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -2458,8 +2456,8 @@ public class DataTest {
     assertEquals(snap.getPriority().getClass(), Double.class);
     assertEquals(snap.getPriority(), snap.child("b").getPriority());
     assertEquals(snap.child("a").getValue(), snap.child("b").getValue());
-    long drift = System.currentTimeMillis() - Long.parseLong(snap.child("a").getValue().toString());
-    assertThat(Math.abs(drift), lessThan(2000l));
+    IntegrationTestHelpers.assertServerTimestampDriftWithinTolerance(
+        reader, Long.parseLong(snap.child("a").getValue().toString()));
   }
 
   @Test
@@ -2523,8 +2521,7 @@ public class DataTest {
 
     IntegrationTestHelpers.waitFor(valSemaphore);
 
-    long drift = System.currentTimeMillis() - priority.get();
-    assertThat(Math.abs(drift), lessThan(2000l));
+    IntegrationTestHelpers.assertServerTimestampDriftWithinTolerance(reader, priority.get());
   }
 
   @Test
@@ -2590,9 +2587,8 @@ public class DataTest {
     DataSnapshot snap = readerEventRecord.getSnapshot();
     assertEquals(snap.child("a/b/c").getValue().getClass(), Long.class);
     assertEquals(snap.child("a/b/d").getValue().getClass(), Long.class);
-    long drift =
-        System.currentTimeMillis() - Long.parseLong(snap.child("a/b/c").getValue().toString());
-    assertThat(Math.abs(drift), lessThan(2000l));
+    IntegrationTestHelpers.assertServerTimestampDriftWithinTolerance(
+        reader, Long.parseLong(snap.child("a/b/c").getValue().toString()));
   }
 
   @Test
@@ -2646,8 +2642,8 @@ public class DataTest {
     assertEquals(snap.getPriority().getClass(), Double.class);
     assertEquals(snap.getPriority(), snap.child("b").getPriority());
     assertEquals(snap.child("a").getValue(), snap.child("b").getValue());
-    long drift = System.currentTimeMillis() - Long.parseLong(snap.child("a").getValue().toString());
-    assertThat(Math.abs(drift), lessThan(2000l));
+    IntegrationTestHelpers.assertServerTimestampDriftWithinTolerance(
+        writer, Long.parseLong(snap.child("a").getValue().toString()));
   }
 
   @Test
@@ -2710,8 +2706,7 @@ public class DataTest {
 
     IntegrationTestHelpers.waitFor(valSemaphore);
 
-    long drift = System.currentTimeMillis() - priority.get();
-    assertThat(Math.abs(drift), lessThan(2000l));
+    IntegrationTestHelpers.assertServerTimestampDriftWithinTolerance(writer, priority.get());
   }
 
   @Test
@@ -2775,9 +2770,8 @@ public class DataTest {
     DataSnapshot snap = readerEventRecord.getSnapshot();
     assertEquals(snap.child("a/b/c").getValue().getClass(), Long.class);
     assertEquals(snap.child("a/b/d").getValue().getClass(), Long.class);
-    long drift =
-        System.currentTimeMillis() - Long.parseLong(snap.child("a/b/c").getValue().toString());
-    assertThat(Math.abs(drift), lessThan(2000l));
+    IntegrationTestHelpers.assertServerTimestampDriftWithinTolerance(
+        writer, Long.parseLong(snap.child("a/b/c").getValue().toString()));
   }
 
   @Test
@@ -2802,7 +2796,7 @@ public class DataTest {
     final Semaphore valSemaphore2 = new Semaphore(0);
     ReadFuture readerFuture =
         new ReadFuture(
-            writer,
+            reader,
             new ReadFuture.CompletionCondition() {
               @Override
               public boolean isComplete(List<EventRecord> events) {
@@ -2842,14 +2836,14 @@ public class DataTest {
     EventRecord writerEventRecord = writerFuture.timedGet().get(1);
     DataSnapshot snap1 = writerEventRecord.getSnapshot();
     assertEquals(snap1.getValue().getClass(), Long.class);
-    long drift = System.currentTimeMillis() - Long.parseLong(snap1.getValue().toString());
-    assertThat(Math.abs(drift), lessThan(2000l));
+    IntegrationTestHelpers.assertServerTimestampDriftWithinTolerance(
+        writer, Long.parseLong(snap1.getValue().toString()));
 
     EventRecord readerEventRecord = readerFuture.timedGet().get(1);
     DataSnapshot snap2 = readerEventRecord.getSnapshot();
     assertEquals(snap2.getValue().getClass(), Long.class);
-    drift = System.currentTimeMillis() - Long.parseLong(snap2.getValue().toString());
-    assertThat(Math.abs(drift), lessThan(2000l));
+    IntegrationTestHelpers.assertServerTimestampDriftWithinTolerance(
+        reader, Long.parseLong(snap2.getValue().toString()));
   }
 
   @Test
@@ -3367,7 +3361,7 @@ public class DataTest {
 
   @Test
   public void testLocalServerTimestampEventuallyButNotImmediatelyMatchServer()
-      throws DatabaseException, InterruptedException {
+      throws DatabaseException, TestFailure, TimeoutException, InterruptedException {
     List<DatabaseReference> refs = IntegrationTestHelpers.getRandomNode(2);
     DatabaseReference writer = refs.get(0);
     DatabaseReference reader = refs.get(1);
@@ -3412,12 +3406,14 @@ public class DataTest {
 
     assertEquals(readSnaps.size(), 1);
     assertEquals(writeSnaps.size(), 2);
-    assertTrue(Math.abs(System.currentTimeMillis() - (Long) writeSnaps.get(0).getValue()) < 3000);
-    assertTrue(
-        Math.abs(System.currentTimeMillis() - (Double) writeSnaps.get(0).getPriority()) < 3000);
-    assertTrue(Math.abs(System.currentTimeMillis() - (Long) writeSnaps.get(1).getValue()) < 3000);
-    assertTrue(
-        Math.abs(System.currentTimeMillis() - (Double) writeSnaps.get(1).getPriority()) < 3000);
+    IntegrationTestHelpers.assertLocalOrServerTimestampDriftWithinTolerance(
+        writer, (Long) writeSnaps.get(0).getValue());
+    IntegrationTestHelpers.assertLocalOrServerTimestampDriftWithinTolerance(
+        writer, ((Double) writeSnaps.get(0).getPriority()).longValue());
+    IntegrationTestHelpers.assertServerTimestampDriftWithinTolerance(
+        writer, (Long) writeSnaps.get(1).getValue());
+    IntegrationTestHelpers.assertServerTimestampDriftWithinTolerance(
+        writer, ((Double) writeSnaps.get(1).getPriority()).longValue());
     assertFalse(writeSnaps.get(0).getValue().equals(writeSnaps.get(1).getValue()));
     assertFalse(writeSnaps.get(0).getPriority().equals(writeSnaps.get(1).getPriority()));
     assertEquals(writeSnaps.get(1).getValue(), readSnaps.get(0).getValue());
