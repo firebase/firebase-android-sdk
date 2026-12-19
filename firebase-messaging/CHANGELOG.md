@@ -1,5 +1,8 @@
 # Unreleased
 
+- [fixed] Fixed auto-init and topic operations not being retried after a
+  transient FCM registration error. (#8937)
+
 # 26.0.3
 
 - [changed] Added support for setting notification ID from the notification payload. (#8737)

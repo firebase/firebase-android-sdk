@@ -28,10 +28,13 @@ import com.google.android.gms.cloudmessaging.CloudMessaging;
 import com.google.android.gms.cloudmessaging.CloudMessagingClient;
 import com.google.android.gms.cloudmessaging.RegisterRequest;
 import com.google.android.gms.cloudmessaging.UnregisterRequest;
+import com.google.android.gms.common.api.ApiException;
+import com.google.android.gms.common.api.CommonStatusCodes;
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.installations.FirebaseInstallationsApi;
+import com.google.firebase.installations.FirebaseInstallationsException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 
@@ -110,6 +113,44 @@ class GmsRegistrationClient {
     return e != null
         && !TextUtils.isEmpty(e.getMessage())
         && e.getMessage().contains("FID_ALREADY_USED:");
+  }
+
+  /**
+   * Returns whether registering failed because of a transient error, meaning that it should be
+   * retried using exponential backoff.
+   *
+   * <p>The error itself is usually wrapped (see {@link FirebaseMessaging#blockingRegister}), so
+   * this looks for it in the causes of {@code e}.
+   */
+  static boolean isRetryableRegistrationFailure(@NonNull Throwable e) {
+    for (Throwable cause = e; cause != null; cause = cause.getCause()) {
+      if (cause instanceof ApiException) {
+        // V1 registration request failed.
+        switch (((ApiException) cause).getStatusCode()) {
+          case CommonStatusCodes.NETWORK_ERROR:
+          case CommonStatusCodes.INTERNAL_ERROR:
+          case CommonStatusCodes.TIMEOUT:
+          case CommonStatusCodes.CONNECTION_SUSPENDED_DURING_CALL:
+          case CommonStatusCodes.RECONNECTION_TIMED_OUT_DURING_UPDATE:
+          case CommonStatusCodes.RECONNECTION_TIMED_OUT:
+            return true;
+          default:
+            return false;
+        }
+      }
+      if (cause instanceof FirebaseInstallationsException) {
+        // The FIS auth token needed for the request could not be fetched.
+        FirebaseInstallationsException.Status status =
+            ((FirebaseInstallationsException) cause).getStatus();
+        return status == FirebaseInstallationsException.Status.UNAVAILABLE
+            || status == FirebaseInstallationsException.Status.TOO_MANY_REQUESTS;
+      }
+      if (GmsRpc.isErrorMessageForRetryableError(cause.getMessage())) {
+        // Legacy registration request failed.
+        return true;
+      }
+    }
+    return false;
   }
 
   private Exception getOrCreateException(Task<?> task) {
