@@ -161,6 +161,10 @@ public class DefaultHeartBeatController implements HeartBeatController, HeartBea
   @Override
   @NonNull
   public synchronized HeartBeat getHeartBeatCode(@NonNull String heartBeatTag) {
+    boolean inDirectBoot = !UserManagerCompat.isUserUnlocked(applicationContext);
+    if (inDirectBoot) {
+      return HeartBeat.NONE;
+    }
     long presentTime = System.currentTimeMillis();
     HeartBeatInfoStorage storage = storageProvider.get();
     boolean shouldSendGlobalHB = storage.shouldSendGlobalHeartBeat(presentTime);

@@ -22,9 +22,11 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import android.content.Context;
+import android.os.UserManager;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.google.common.collect.ImmutableSet;
@@ -44,6 +46,7 @@ import java.util.zip.GZIPOutputStream;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 
 @RunWith(AndroidJUnit4.class)
@@ -84,6 +87,35 @@ public class DefaultHeartBeatControllerTest {
   public void getHeartBeatCode_noHeartBeat() {
     when(storage.shouldSendGlobalHeartBeat(anyLong())).thenReturn(Boolean.FALSE);
     assertThat(heartBeatController.getHeartBeatCode("fire-iid").getCode()).isEqualTo(0);
+  }
+
+  @Config(sdk = 29)
+  @Test
+  public void getHeartBeatCode_whenUserLocked_returnsNoneWithoutAccessingStorage() {
+    UserManager userManager = applicationContext.getSystemService(UserManager.class);
+    Shadows.shadowOf(userManager).setUserUnlocked(false);
+    when(storage.shouldSendGlobalHeartBeat(anyLong())).thenReturn(Boolean.TRUE);
+
+    assertThat(heartBeatController.getHeartBeatCode("fire-iid"))
+        .isEqualTo(HeartBeatInfo.HeartBeat.NONE);
+    verifyNoInteractions(storage);
+  }
+
+  @Config(sdk = 29)
+  @Test
+  public void getHeartBeatCode_afterUserUnlocks_returnsGlobalHeartBeat() {
+    UserManager userManager = applicationContext.getSystemService(UserManager.class);
+    Shadows.shadowOf(userManager).setUserUnlocked(false);
+    when(storage.shouldSendGlobalHeartBeat(anyLong())).thenReturn(Boolean.TRUE);
+
+    assertThat(heartBeatController.getHeartBeatCode("fire-iid"))
+        .isEqualTo(HeartBeatInfo.HeartBeat.NONE);
+    verifyNoInteractions(storage);
+
+    Shadows.shadowOf(userManager).setUserUnlocked(true);
+    assertThat(heartBeatController.getHeartBeatCode("fire-iid"))
+        .isEqualTo(HeartBeatInfo.HeartBeat.GLOBAL);
+    verify(storage).postHeartBeatCleanUp();
   }
 
   @Config(sdk = 29)
