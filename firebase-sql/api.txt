@@ -175,6 +175,10 @@ package com.google.firebase.sql {
     property public final java.util.Map<java.lang.String,java.lang.String> headers;
   }
 
+  public final class FirebaseSqlSettingsKt {
+    method public static com.google.firebase.sql.FirebaseSqlSettings copy(com.google.firebase.sql.FirebaseSqlSettings, java.util.Map<java.lang.String,java.lang.String> headers = this.headers);
+  }
+
   public final class OperationResult {
     method public Long? countOrNull();
     method public inline <reified T> T decodeAs();

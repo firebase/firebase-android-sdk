@@ -18,7 +18,6 @@ package com.google.firebase.sql
 
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
-import org.junit.Assert.assertThrows
 import org.junit.Test
 
 /**
@@ -31,8 +30,6 @@ class FirebaseSqlSettingsTest {
   fun theDefaultSettingsHaveNoHeaders() {
     assertThat(FirebaseSqlSettings().headers).isEmpty()
     assertThat(FirebaseSqlSettings()).isEqualTo(FirebaseSqlSettings(emptyMap()))
-    assertThat(FirebaseSqlSettings().hashCode())
-      .isEqualTo(FirebaseSqlSettings(emptyMap()).hashCode())
   }
 
   @Test
@@ -41,7 +38,26 @@ class FirebaseSqlSettingsTest {
     val same = FirebaseSqlSettings(mapOf("X-Debug" to "1", "X-App-Client" to "android"))
 
     assertThat(same).isEqualTo(settings)
-    assertThat(same.hashCode()).isEqualTo(settings.hashCode())
+  }
+
+  @Test
+  fun equalSettingsHaveEqualHashCodes() {
+    val equalPairs =
+      mapOf(
+        "no headers" to (FirebaseSqlSettings() to FirebaseSqlSettings(emptyMap())),
+        "the same headers in another order" to
+          (FirebaseSqlSettings(mapOf("X-App-Client" to "android", "X-Debug" to "1")) to
+            FirebaseSqlSettings(mapOf("X-Debug" to "1", "X-App-Client" to "android"))),
+        "a copy" to
+          (FirebaseSqlSettings(mapOf("X-Custom" to "1")) to
+            FirebaseSqlSettings(mapOf("X-Custom" to "1")).copy()),
+      )
+
+    for ((pair, settings) in equalPairs) {
+      val (a, b) = settings
+      assertWithMessage(pair).that(a).isEqualTo(b)
+      assertWithMessage(pair).that(a.hashCode()).isEqualTo(b.hashCode())
+    }
   }
 
   @Test
@@ -100,14 +116,15 @@ class FirebaseSqlSettingsTest {
   }
 
   @Test
-  fun theHeadersCannotBeChanged() {
-    val settings = FirebaseSqlSettings(mapOf("X-Custom" to "1"))
-    val headers = settings.headers as MutableMap<String, String>
+  fun copyReturnsSettingsWithTheGivenHeaders() {
+    val settings = FirebaseSqlSettings(mapOf("X-App-Client" to "android"))
 
-    assertThrows(UnsupportedOperationException::class.java) { headers["X-Other"] = "2" }
-    assertThrows(UnsupportedOperationException::class.java) { headers.remove("X-Custom") }
-    assertThrows(UnsupportedOperationException::class.java) { headers.clear() }
-    assertThat(settings.headers).containsExactly("X-Custom", "1")
+    val copy = settings.copy(headers = settings.headers + ("X-Debug" to "1"))
+
+    assertThat(copy.headers).containsExactly("X-App-Client", "android", "X-Debug", "1").inOrder()
+    assertThat(settings.headers).containsExactly("X-App-Client", "android")
+    assertThat(settings.copy()).isEqualTo(settings)
+    assertThat(settings.copy(headers = emptyMap())).isEqualTo(FirebaseSqlSettings())
   }
 
   @Test

@@ -35,6 +35,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import okhttp3.Headers
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
@@ -300,9 +301,12 @@ internal class FirebaseSqlComponent(
  *   the message of OkHttp.
  */
 private fun requireValidHeaders(settings: FirebaseSqlSettings) {
+  // One builder for all the headers: the check runs on every call of getInstance(), also when it
+  // returns a cached instance.
+  val builder = Headers.Builder()
   for ((name, value) in settings.headers) {
-    requireNotReservedHeader(name, "FirebaseSqlSettings.headers")
-    requireValidHeader(name, value)
+    requireNotReservedHeader(name)
+    requireValidHeader(name, value, builder)
   }
 }
 
@@ -324,7 +328,7 @@ private fun alreadyInitializedError(
       .sorted()
   return FirebaseSqlException(
     "A FirebaseSql instance for this app and config already exists with other settings; these " +
-      "headers differ: ${differentHeaders.joinToString(", ")}. Pass the same settings, pass no " +
+      "headers differ: ${differentHeaders.joinToString(", ")}. Pass the same settings, pass null " +
       "settings to get the instance as it is, or call terminate() on the instance first to " +
       "create it again with these settings.",
     FirebaseSqlExceptionCategory.CLIENT,

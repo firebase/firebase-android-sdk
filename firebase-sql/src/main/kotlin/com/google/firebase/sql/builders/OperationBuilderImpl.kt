@@ -493,7 +493,7 @@ private constructor(private val executor: OperationsExecutor, private val state:
   override fun noRetry(): FilterBuilder = next { copy(retryEnabled = false) }
 
   override fun setHeader(name: String, value: String): FilterBuilder {
-    requireNotReservedHeader(name, "setHeader()")
+    requireNotReservedHeader(name)
     requireValidHeader(name, value)
     val headers = TreeMap<String, String>(String.CASE_INSENSITIVE_ORDER)
     headers.putAll(state.customHeaders)

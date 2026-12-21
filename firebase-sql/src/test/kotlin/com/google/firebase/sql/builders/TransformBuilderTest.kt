@@ -448,8 +448,7 @@ class TransformBuilderTest {
         }
       assertThat(error.category).isEqualTo(FirebaseSqlExceptionCategory.CLIENT)
       assertThat(error.code).isEqualTo("RESERVED_HEADER")
-      assertThat(error).hasMessageThat().contains(name)
-      assertThat(error).hasMessageThat().contains("setHeader()")
+      assertThat(error).hasMessageThat().isEqualTo("The header '$name' is reserved by the SDK.")
     }
     // The other headers, including the media type headers, can still be set.
     from().select().setHeader("Accept", "text/csv").setHeader("Content-Type", "text/csv")
@@ -482,9 +481,7 @@ class TransformBuilderTest {
       }
     assertThat(error)
       .hasMessageThat()
-      .isEqualTo(
-        "The header 'Accept-Profile' is reserved by the SDK and cannot be set with setHeader()."
-      )
+      .isEqualTo("The header 'Accept-Profile' is reserved by the SDK.")
   }
 
   // --- Order and LongRange forms, and argument checks ---

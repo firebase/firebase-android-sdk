@@ -553,14 +553,13 @@ internal val RESERVED_HEADERS: Set<String> =
 /**
  * Checks that [name] is not one of the [RESERVED_HEADERS], ignoring case.
  *
- * @param source Where the header comes from, for the error message, for example `setHeader()`.
  * @throws FirebaseSqlException With the category [FirebaseSqlExceptionCategory.CLIENT] and the code
  *   [RESERVED_HEADER_CODE] if the header is reserved.
  */
-internal fun requireNotReservedHeader(name: String, source: String) {
+internal fun requireNotReservedHeader(name: String) {
   if (name.lowercase(Locale.ROOT) in RESERVED_HEADERS) {
     throw FirebaseSqlException(
-      "The header '$name' is reserved by the SDK and cannot be set with $source.",
+      "The header '$name' is reserved by the SDK.",
       FirebaseSqlExceptionCategory.CLIENT,
       code = RESERVED_HEADER_CODE,
     )
@@ -572,8 +571,14 @@ internal fun requireNotReservedHeader(name: String, source: String) {
  * when it sends a request: the name must not be empty, and must have only visible ASCII characters,
  * and the value must have only visible ASCII characters, spaces, and tabs.
  *
+ * @param builder The builder that the check adds the header to. A check of several headers passes
+ *   one builder for all of them.
  * @throws IllegalArgumentException If OkHttp would reject the header, with the message of OkHttp.
  */
-internal fun requireValidHeader(name: String, value: String) {
-  Headers.Builder().add(name, value)
+internal fun requireValidHeader(
+  name: String,
+  value: String,
+  builder: Headers.Builder = Headers.Builder(),
+) {
+  builder.add(name, value)
 }

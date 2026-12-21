@@ -16,8 +16,6 @@
 
 package com.google.firebase.sql
 
-import java.util.Collections
-
 /**
  * The settings of a [FirebaseSql] instance: the custom [headers] that every request of the instance
  * sends.
@@ -96,10 +94,10 @@ import java.util.Collections
 public class FirebaseSqlSettings(headers: Map<String, String> = emptyMap()) {
 
   /**
-   * The custom headers that every request of the instance sends, by name: an unmodifiable copy of
-   * the map that the settings were created with, in its order. Empty by default.
+   * The custom headers that every request of the instance sends, by name: a copy of the map that
+   * the settings were created with, in its order. Empty by default.
    */
-  public val headers: Map<String, String> = Collections.unmodifiableMap(LinkedHashMap(headers))
+  public val headers: Map<String, String> = headers.toMap()
 
   /**
    * Compares these settings with another object.
@@ -123,3 +121,23 @@ public class FirebaseSqlSettings(headers: Map<String, String> = emptyMap()) {
    */
   override fun toString(): String = "FirebaseSqlSettings(headerNames=${headers.keys})"
 }
+
+/**
+ * Returns a copy of these settings, with the given properties changed.
+ *
+ * [FirebaseSql.getInstance] checks the copy like any other settings.
+ *
+ * **Example: the settings of the app, with one more header**
+ *
+ * ```kotlin
+ * val settings = FirebaseSqlSettings(headers = mapOf("X-App-Client" to "android"))
+ * val debugSettings = settings.copy(headers = settings.headers + ("X-Debug" to "1"))
+ * ```
+ *
+ * @param headers The [FirebaseSqlSettings.headers] of the copy.
+ * @return Settings with the given properties, and with the properties of these settings for the
+ *   others.
+ */
+public fun FirebaseSqlSettings.copy(
+  headers: Map<String, String> = this.headers
+): FirebaseSqlSettings = FirebaseSqlSettings(headers = headers)

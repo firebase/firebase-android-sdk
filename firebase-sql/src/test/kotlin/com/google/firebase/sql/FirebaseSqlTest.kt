@@ -757,6 +757,31 @@ class FirebaseSqlTest {
   }
 
   @Test
+  fun settingsWithHeadersThrowForAnInstanceWithTheDefaultSettings() {
+    // The reverse of defaultSettingsThrowForAnInstanceWithHeaders: an instance that was created
+    // without settings, or with FirebaseSqlSettings(), has the default settings, and keeps them.
+    val createdWithoutSettings = component.get(config())
+    val createdWithDefaults = component.get(config(schemaName = "inventory"), FirebaseSqlSettings())
+
+    val errors =
+      listOf(config(), config(schemaName = "inventory")).map { instanceConfig ->
+        assertThrows(FirebaseSqlException::class.java) {
+          component.get(instanceConfig, FirebaseSqlSettings(CUSTOM))
+        }
+      }
+
+    for (error in errors) {
+      assertThat(error.code).isEqualTo("ALREADY_INITIALIZED")
+      assertThat(error).hasMessageThat().contains("these headers differ: X-Custom.")
+    }
+    assertThat(createdWithoutSettings.settings).isEqualTo(FirebaseSqlSettings())
+    assertThat(createdWithDefaults.settings).isEqualTo(FirebaseSqlSettings())
+    assertThat(component.get(config())).isSameInstanceAs(createdWithoutSettings)
+    assertThat(component.get(config(schemaName = "inventory")))
+      .isSameInstanceAs(createdWithDefaults)
+  }
+
+  @Test
   fun defaultSettingsReturnAnInstanceWithTheDefaultSettings() {
     val createdWithoutSettings = component.get(config())
     val createdWithDefaults = component.get(config(schemaName = "inventory"), FirebaseSqlSettings())
@@ -846,8 +871,10 @@ class FirebaseSqlTest {
           component.get(config(), FirebaseSqlSettings(mapOf("X-Custom" to "1", name to "value")))
         }
       assertWithMessage(name).that(error.code).isEqualTo("RESERVED_HEADER")
-      assertWithMessage(name).that(error).hasMessageThat().contains(name)
-      assertWithMessage(name).that(error).hasMessageThat().contains("FirebaseSqlSettings.headers")
+      assertWithMessage(name)
+        .that(error)
+        .hasMessageThat()
+        .isEqualTo("The header '$name' is reserved by the SDK.")
     }
     // No instance was created, so the first valid settings create it.
     assertThat(component.okHttpClient).isNull()
