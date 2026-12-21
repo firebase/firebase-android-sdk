@@ -393,34 +393,42 @@ class TransformBuilderTest {
   }
 
   @Test
-  fun setHeaderReplacesAComputedHeaderInAnyCase() {
+  fun aLaterSetHeaderReplacesTheValueInAnyCase() {
     // HTTP header names are case-insensitive, so the request must not contain both headers.
-    val req = from().select().single().setHeader("accept", "application/json").toRequest()
+    val req =
+      from().select().setHeader("X-Request-Id", "1").setHeader("x-request-id", "2").toRequest()
 
-    assertThat(req.headers.values).containsExactly("application/json")
-    assertThat(req.headers["Accept"]).isEqualTo("application/json")
+    assertThat(req.headers.values).containsExactly("2")
+    assertThat(req.headers["X-Request-Id"]).isEqualTo("2")
   }
 
   @Test
-  fun aCustomPreferHeaderIsMergedBeforeTheComputedPreferences() {
-    // PostgREST uses the first value of each preference, so the custom values win, and the other
-    // computed preferences are kept.
+  fun setHeaderKeepsTheComputedHeaders() {
     val req =
       from()
         .insert(mapOf("id" to 1), count = Count.EXACT)
         .select()
-        .setHeader("prefer", "return=minimal, tx=rollback")
+        .single()
+        .setHeader("X-Request-Id", "42")
         .toRequest()
 
-    assertThat(req.headers.values)
-      .containsExactly("return=minimal, tx=rollback,return=representation,count=exact")
+    assertThat(req.headers)
+      .containsExactly(
+        "Accept",
+        "application/vnd.pgrst.object+json",
+        "Prefer",
+        "return=representation,count=exact",
+        "X-Request-Id",
+        "42",
+      )
   }
 
   @Test
   fun setHeaderRejectsTheReservedHeaders() {
     // The tokens, the telemetry headers, and the schema headers are reserved, so a request always
     // carries the tokens of the app and the schema of the config. So are the routing and heartbeat
-    // headers, which the SDK does not send, and the impersonation header of the Admin SDKs.
+    // headers, which the SDK does not send, the impersonation header of the Admin SDKs, and the
+    // headers of the PostgREST options, which the methods of the builder set.
     val reservedHeaders =
       listOf(
         "x-firebase-auth-token",
@@ -437,6 +445,11 @@ class TransformBuilderTest {
         "X-Firebase-Client",
         "x-firebase-client-log-type",
         "x-firebase-auth-impersonate",
+        "Prefer",
+        "accept",
+        "Content-Type",
+        "RANGE",
+        "Range-Unit",
       )
     // The list above covers every reserved header.
     assertThat(reservedHeaders.map { it.lowercase() }).containsExactlyElementsIn(RESERVED_HEADERS)
@@ -451,8 +464,8 @@ class TransformBuilderTest {
       assertThat(error).hasMessageThat().contains(name)
       assertThat(error).hasMessageThat().contains("setHeader()")
     }
-    // The other headers, including the media type headers, can still be set.
-    from().select().setHeader("Accept", "text/csv").setHeader("Content-Type", "text/csv")
+    // Other headers can still be set.
+    from().select().setHeader("X-Request-Id", "42")
   }
 
   @Test

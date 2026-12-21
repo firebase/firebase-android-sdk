@@ -461,25 +461,6 @@ class OperationsExecutorTest {
     }
 
   @Test
-  fun aGlobalPreferIsAddedAfterThePreferencesOfTheRequest() =
-    runBlocking<Unit> {
-      // Prefer holds a list of preferences, so the global ones are kept. PostgREST uses the first
-      // value of each preference, so those of the request win: count=exact here.
-      val client = MockNetworkClient()
-      val executor =
-        executor(client = client, headers = mapOf("prefer" to "timezone=UTC, count=planned"))
-
-      executor.execute(request("GET", headers = mapOf("Prefer" to "count=exact")))
-      val merged = client.lastRequest!!.headers
-      executor.execute(request("GET"))
-      val globalOnly = client.lastRequest!!.headers
-
-      assertThat(merged.valuesOf("Prefer"))
-        .containsExactly("count=exact,timezone=UTC, count=planned")
-      assertThat(globalOnly.valuesOf("Prefer")).containsExactly("timezone=UTC, count=planned")
-    }
-
-  @Test
   fun globalHeadersWinOverDefaultHeaders() =
     runBlocking<Unit> {
       val client = MockNetworkClient()

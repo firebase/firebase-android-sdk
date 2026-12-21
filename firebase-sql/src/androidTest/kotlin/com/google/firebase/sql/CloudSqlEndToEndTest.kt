@@ -1011,29 +1011,6 @@ class CloudSqlEndToEndTest {
     }
 
   /**
-   * A custom `Prefer` header is sent together with the preferences that the SDK computes, so
-   * PostgREST applies both the custom `tx=rollback` and the computed `return=representation`.
-   * Firebase SQL commits by default, so e2e_setup.sql sets `pgrst.db_tx_end` to
-   * `commit-allow-override` in `postgrest.pre_config()`.
-   */
-  @Test
-  fun customPreferHeaderIsMergedWithTheComputedPreferences() =
-    runBlocking<Unit> {
-      val id = generateId()
-
-      val result =
-        fsql
-          .from("products")
-          .insert(mapOf("id" to id, "name" to "Merged Prefer"))
-          .select()
-          .setHeader("Prefer", "tx=rollback")
-          .executeOrFail()
-
-      assertThat(names(result)).containsExactly("Merged Prefer")
-      assertThat(readProduct(id)).isNull()
-    }
-
-  /**
    * `explain()` returns the PostgreSQL plan. Firebase SQL turns plans off by default and answers
    * PGRST107, so e2e_setup.sql sets `pgrst.db_plan_enabled` to `true` in `postgrest.pre_config()`.
    */

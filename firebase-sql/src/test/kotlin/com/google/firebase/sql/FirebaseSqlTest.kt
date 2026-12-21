@@ -696,6 +696,11 @@ class FirebaseSqlTest {
         "x-firebase-client",
         "X-Firebase-Client-Log-Type",
         "X-Firebase-Auth-Impersonate",
+        "prefer",
+        "Accept",
+        "CONTENT-TYPE",
+        "Range",
+        "range-unit",
       )
     // The list above covers every reserved header.
     assertThat(reservedHeaders.map { it.lowercase() }).containsExactlyElementsIn(RESERVED_HEADERS)

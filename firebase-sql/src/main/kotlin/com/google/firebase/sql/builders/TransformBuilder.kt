@@ -637,9 +637,7 @@ public interface TransformBuilder {
    * function must return `SETOF` a type or a `TABLE`; otherwise PostgREST answers with the code
    * `PGRST128`.
    *
-   * It also sends `handling=strict`, so PostgREST rejects the request with the code `PGRST122` if
-   * its `Prefer` header, including a `Prefer` that `FirebaseSql.setHeaders()` sets, has a
-   * preference that PostgREST does not know.
+   * It also sends `handling=strict`, without which PostgREST ignores the maximum.
    *
    * PostgREST ignores the maximum for the other requests, so [maxAffected] throws an
    * [IllegalStateException] on a read, an insert, or an upsert, instead of letting them change more
@@ -669,24 +667,23 @@ public interface TransformBuilder {
   /**
    * Sets an HTTP header of this request.
    *
-   * Header names are case-insensitive. The value replaces the header with the same name that the
-   * SDK computes, such as `Accept` or `Content-Type`, or that `FirebaseSql.setHeaders()` sets for
-   * every request of the instance, and a later call with the same name replaces it again. A
-   * `Prefer` header is merged instead: its preferences are sent first, followed by the preferences
-   * that the SDK computes and then those of a `Prefer` that `FirebaseSql.setHeaders()` sets, and
-   * PostgREST uses the first value of each preference, so yours win.
+   * Header names are case-insensitive. The value replaces the header with the same name that
+   * `FirebaseSql.setHeaders()` sets for every request of the instance, and a later call with the
+   * same name replaces it again. The headers of the PostgREST options, such as `Prefer` and
+   * `Accept`, are reserved: choose those options with the methods of the builder, such as
+   * `single()` or `csv()`.
    *
    * A name or a value that HTTP does not allow, for example a value with a line break or a name
    * with a space, makes [setHeader] throw an `IllegalArgumentException`.
    *
-   * **Example: get the timestamps in another time zone**
+   * **Example: send a custom header with one request**
    *
    * ```kotlin
    * val products =
    *   sql
    *     .from("products")
-   *     .select("id, created_at")
-   *     .setHeader("Prefer", "timezone=America/New_York")
+   *     .select("id, name")
+   *     .setHeader("X-Request-Source", "sync")
    *     .execute()
    * ```
    *
@@ -696,12 +693,14 @@ public interface TransformBuilder {
    * @return A new builder with the header set.
    * @throws FirebaseSqlException With the category `CLIENT` and the code `RESERVED_HEADER` if
    *   [name] is, in any case, `Authorization`, `X-Firebase-Auth-Impersonate`, a header that the SDK
-   *   sets itself, or a header that Firebase reserves: the tokens (`x-firebase-auth-token` and
-   *   `X-Firebase-AppCheck`), the schema (`Accept-Profile` and `Content-Profile`), the versions and
-   *   the app ID (`x-goog-api-client`, `x-client-version`, and `x-firebase-gmpid`),
-   *   `X-Retry-Count`, the routing headers (`x-firebase-sqlconnect-affinity` and
-   *   `x-goog-request-params`), and the heartbeat headers (`x-firebase-client` and
-   *   `x-firebase-client-log-type`). To choose the schema, use `ServiceConfig.schemaName`.
+   *   sets itself, or a header that Firebase or PostgREST reserves: the tokens
+   *   (`x-firebase-auth-token` and `X-Firebase-AppCheck`), the schema (`Accept-Profile` and
+   *   `Content-Profile`), the versions and the app ID (`x-goog-api-client`, `x-client-version`, and
+   *   `x-firebase-gmpid`), `X-Retry-Count`, the routing headers (`x-firebase-sqlconnect-affinity`
+   *   and `x-goog-request-params`), the heartbeat headers (`x-firebase-client` and
+   *   `x-firebase-client-log-type`), and the headers of the PostgREST options (`Prefer`, `Accept`,
+   *   `Content-Type`, `Range`, and `Range-Unit`). To choose the schema, use
+   *   `ServiceConfig.schemaName`.
    * @throws IllegalArgumentException If HTTP does not allow [name] or [value]: an empty name, a
    *   name with a space or a character outside visible ASCII, or a value with a line break or a
    *   character outside ASCII, such as an accented letter.

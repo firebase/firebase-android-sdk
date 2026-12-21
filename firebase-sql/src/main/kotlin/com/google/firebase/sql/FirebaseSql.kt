@@ -142,11 +142,7 @@ public interface FirebaseSql {
    *
    * Each call replaces the headers of the earlier calls, and an empty map removes them. The map is
    * copied, so later changes to it have no effect. Header names are compared ignoring case. A
-   * header that a request sets wins over the header with the same name here: a header set with
-   * `setHeader()`, and the `Accept` header that the SDK computes for a request, for example for
-   * `single()`. `Prefer` is merged instead: its preferences here are added after those of the
-   * request, which the SDK computes, for example for a count, or which `setHeader()` sets, so that
-   * the preferences of the request win.
+   * header that a request sets with `setHeader()` wins over the header with the same name here.
    *
    * Once the settings are frozen, a call with headers equal to the current headers has no effect,
    * so code that runs again, such as `onCreate()` after a rotation, can set the same headers
@@ -187,13 +183,14 @@ public interface FirebaseSql {
    * ```
    *
    * @param headers The custom headers, by name. `Authorization`, `X-Firebase-Auth-Impersonate`, the
-   *   headers that the SDK sets itself, and the headers that Firebase reserves are not allowed, in
-   *   any case: the tokens (`x-firebase-auth-token` and `X-Firebase-AppCheck`), the schema
-   *   (`Accept-Profile` and `Content-Profile`), the versions and the app ID (`x-goog-api-client`,
-   *   `x-client-version`, and `x-firebase-gmpid`), `X-Retry-Count`, the routing headers
-   *   (`x-firebase-sqlconnect-affinity` and `x-goog-request-params`), and the heartbeat headers
-   *   (`x-firebase-client` and `x-firebase-client-log-type`). Choose the schema with
-   *   [ServiceConfig.schemaName].
+   *   headers that the SDK sets itself, and the headers that Firebase or PostgREST reserves are not
+   *   allowed, in any case: the tokens (`x-firebase-auth-token` and `X-Firebase-AppCheck`), the
+   *   schema (`Accept-Profile` and `Content-Profile`), the versions and the app ID
+   *   (`x-goog-api-client`, `x-client-version`, and `x-firebase-gmpid`), `X-Retry-Count`, the
+   *   routing headers (`x-firebase-sqlconnect-affinity` and `x-goog-request-params`), the heartbeat
+   *   headers (`x-firebase-client` and `x-firebase-client-log-type`), and the headers of the
+   *   PostgREST options (`Prefer`, `Accept`, `Content-Type`, `Range`, and `Range-Unit`). Choose the
+   *   schema with [ServiceConfig.schemaName].
    * @throws FirebaseSqlException With the category `CLIENT` and the code `TERMINATED` if this
    *   instance is terminated; with the code `RESERVED_HEADER` if [headers] has a header that the
    *   SDK reserves, whether or not the settings are frozen; or with the code `ALREADY_INITIALIZED`

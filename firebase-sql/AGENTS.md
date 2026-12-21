@@ -84,8 +84,7 @@ Run these commands from the root of the repository after a change:
 `CloudSqlEndToEndTest` runs the SDK on a device or emulator against a live Firebase SQL service
 that you use only for these tests, through `Firebase.sql()` like an app. The service must not
 enforce App Check, because the tests send no App Check token. `testMultipleSchemas` is ignored,
-because the service exposes only its own schema.
-`customPreferHeaderIsMergedWithTheComputedPreferences` and `testExplain` need the settings that
+because the service exposes only its own schema. `testExplain` needs the setting that
 `e2e_setup.sql` puts in `postgrest.pre_config()`.
 
 `e2e_setup.sql` lets requests without a token read and change the test tables, and replaces

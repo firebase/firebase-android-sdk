@@ -311,20 +311,20 @@ class MockServerEndToEndTest {
   }
 
   @Test
-  fun aGlobalPreferIsSentAfterThePreferencesOfTheRequest() =
+  fun customHeadersAreSentWithTheComputedHeaders() =
     runBlocking<Unit> {
-      // The preferences of setHeader() come first, then those that the SDK computes, then those of
-      // setHeaders(). PostgREST uses the first value of each preference.
       server.enqueue(MockResponse().setBody("[]"))
 
-      sql(headers = mapOf("Prefer" to "timezone=UTC"))
+      sql(headers = mapOf("X-Request-Source" to "sync"))
         .from("products")
         .select(count = Count.EXACT)
-        .setHeader("Prefer", "handling=lenient")
+        .setHeader("X-Request-Id", "42")
         .execute()
 
-      assertThat(server.takeRequestOrFail().headers.values("Prefer"))
-        .containsExactly("handling=lenient,count=exact,timezone=UTC")
+      val request = server.takeRequestOrFail()
+      assertThat(request.headers.values("X-Request-Source")).containsExactly("sync")
+      assertThat(request.headers.values("X-Request-Id")).containsExactly("42")
+      assertThat(request.headers.values("Prefer")).containsExactly("count=exact")
     }
 
   /**
