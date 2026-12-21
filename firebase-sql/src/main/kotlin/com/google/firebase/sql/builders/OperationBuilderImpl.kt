@@ -490,7 +490,7 @@ private constructor(private val executor: OperationsExecutor, private val state:
     return next { copy(maxAffected = count) }
   }
 
-  override fun noRetry(): FilterBuilder = next { copy(retryEnabled = false) }
+  override fun retry(enabled: Boolean): FilterBuilder = next { copy(retryEnabled = enabled) }
 
   override fun setHeader(name: String, value: String): FilterBuilder {
     requireNotReservedHeader(name)
@@ -509,13 +509,8 @@ private constructor(private val executor: OperationsExecutor, private val state:
     if (preferences.isNotEmpty()) {
       headers["Prefer"] = preferences.joinToString(",")
     }
-    for ((name, value) in state.customHeaders) {
-      val computed = headers[name]
-      // PostgREST uses the first value of each preference, so the custom preferences go first.
-      headers[name] =
-        if (computed != null && name.equals("Prefer", ignoreCase = true)) "$value,$computed"
-        else value
-    }
+    // The custom headers cannot have the names of the computed headers, which are reserved.
+    headers.putAll(state.customHeaders)
 
     return QueryRequest(
       httpMethod = state.httpMethod,

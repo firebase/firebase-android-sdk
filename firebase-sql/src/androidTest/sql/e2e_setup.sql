@@ -71,17 +71,14 @@ END
 $guard$;
 \endif
 \ir e2e_schema.sql
--- customPreferHeaderIsMergedWithTheComputedPreferences needs PostgREST to apply
--- `Prefer: tx=rollback`. Firebase SQL commits by default (db-tx-end = commit,
--- the upstream default) and reads in-database settings from postgrest.pre_config(), which its SQL
--- setup creates as a no-op that belongs to the owner role. testExplain needs execution plans, which
--- are off by default (db-plan-enabled = false). Plans show details of the database, so only test
--- databases should turn them on.
+-- testExplain needs execution plans, which are off by default (db-plan-enabled = false). Firebase
+-- SQL reads in-database settings from postgrest.pre_config(), which its SQL setup creates as a
+-- no-op that belongs to the owner role. Plans show details of the database, so only test databases
+-- should turn them on.
 DO $do$
 BEGIN
   CREATE OR REPLACE FUNCTION postgrest.pre_config() RETURNS void LANGUAGE plpgsql AS $fn$
   BEGIN
-    PERFORM set_config('pgrst.db_tx_end', 'commit-allow-override', true);
     PERFORM set_config('pgrst.db_plan_enabled', 'true', true);
   END;
   $fn$;
@@ -89,7 +86,7 @@ EXCEPTION
   -- A database that Firebase SQL set up before it gave postgrest.pre_config() to the owner role.
   WHEN insufficient_privilege OR invalid_schema_name THEN
     RAISE WARNING 'Could not change postgrest.pre_config(): %', SQLERRM
-      USING HINT = 'The tx=rollback and explain tests will fail. postgrest.pre_config() must '
+      USING HINT = 'The explain test will fail. postgrest.pre_config() must '
         || 'belong to ' || current_user || '; ask the Firebase SQL team to change its owner.';
 END
 $do$;

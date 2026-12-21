@@ -39,13 +39,9 @@ package com.google.firebase.sql
  * instance that was created without settings, and not equal to the settings of an instance with
  * headers.
  *
- * A header that a request sets wins over the header with the same name here: a header set with
- * `setHeader()`, and the `Accept` header that the SDK computes for a request, for example for
- * `single()`. `Prefer` is merged instead: its preferences here are added after those of the
- * request, which the SDK computes, for example for a count, or which `setHeader()` sets, so that
- * the preferences of the request win. When a request is sent, the header names are compared
- * ignoring case, as HTTP does, so two names here that differ only in case give one header, with the
- * value of the last one.
+ * A header that a request sets with `setHeader()` wins over the header with the same name here.
+ * When a request is sent, the header names are compared ignoring case, as HTTP does, so two names
+ * here that differ only in case give one header, with the value of the last one.
  *
  * **Example: send a custom header with every request**
  *
@@ -80,16 +76,18 @@ package com.google.firebase.sql
  *
  * @param headers The custom headers, by name. The map is copied, so later changes to it have no
  *   effect. `Authorization`, `X-Firebase-Auth-Impersonate`, the headers that the SDK sets itself,
- *   and the headers that Firebase reserves are not allowed, in any case: the tokens
+ *   and the headers that Firebase or PostgREST reserves are not allowed, in any case: the tokens
  *   (`x-firebase-auth-token` and `X-Firebase-AppCheck`), the schema (`Accept-Profile` and
  *   `Content-Profile`), the versions and the app ID (`x-goog-api-client`, `x-client-version`, and
  *   `x-firebase-gmpid`), `X-Retry-Count`, the routing headers (`x-firebase-sqlconnect-affinity` and
- *   `x-goog-request-params`), and the heartbeat headers (`x-firebase-client` and
- *   `x-firebase-client-log-type`). Choose the schema with [ServiceConfig.schemaName]. Nor are the
- *   names and the values that HTTP does not allow: an empty name, a name with a space or a
- *   character outside visible ASCII, or a value with a line break or a character outside ASCII,
- *   such as an accented letter. [FirebaseSql.getInstance] and `Firebase.sql()` check the headers
- *   before they look for the instance, and throw for these.
+ *   `x-goog-request-params`), the heartbeat headers (`x-firebase-client` and
+ *   `x-firebase-client-log-type`), and the headers of the PostgREST options (`Prefer`, `Accept`,
+ *   `Content-Type`, `Range`, and `Range-Unit`), which the methods of the builders set. Choose the
+ *   schema with [ServiceConfig.schemaName]. Nor are the names and the values that HTTP does not
+ *   allow: an empty name, a name with a space or a character outside visible ASCII, or a value with
+ *   a line break or a character outside ASCII, such as an accented letter.
+ *   [FirebaseSql.getInstance] and `Firebase.sql()` check the headers before they look for the
+ *   instance, and throw for these.
  */
 public class FirebaseSqlSettings(headers: Map<String, String> = emptyMap()) {
 

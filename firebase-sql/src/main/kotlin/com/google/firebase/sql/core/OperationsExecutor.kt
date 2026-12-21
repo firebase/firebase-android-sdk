@@ -52,10 +52,9 @@ import okhttp3.HttpUrl
  *
  * HTTP header names are case-insensitive, so a header is never sent twice in different cases. The
  * headers of a request win over the [headers] of the settings of the instance, which win over the
- * default headers (`Content-Type`, `Accept-Profile`, and `Content-Profile`). `Prefer` is the
- * exception: it holds a list of preferences, so a `Prefer` of the settings is added after the
- * preferences of the request, and PostgREST, which uses the first value of each preference, applies
- * those of the request first.
+ * default headers (`Content-Type`, `Accept-Profile`, and `Content-Profile`). An app cannot set the
+ * default headers, or the `Accept` and `Prefer` headers that the builders compute: they are among
+ * the [RESERVED_HEADERS].
  *
  * Every request also carries headers that only the SDK sets: `x-goog-api-client` with the versions
  * of Kotlin, Android, and the SDK, `x-client-version` with the platform and the version of the SDK,
@@ -325,20 +324,13 @@ internal open class OperationsExecutor(
   /**
    * Returns the headers of [request] without the tokens and the versions: the headers of the
    * request, then the headers of the settings that the request does not set, and then the default
-   * `Content-Type` of a write and the header of the schema, unless one of them sets them. A
-   * `Prefer` of the settings is added after the preferences of the request instead.
+   * `Content-Type` of a write and the header of the schema, unless one of them sets them.
    */
   private fun requestHeaders(request: QueryRequest): TreeMap<String, String> {
     val finalHeaders = TreeMap<String, String>(String.CASE_INSENSITIVE_ORDER)
     finalHeaders.putAll(request.headers)
     for ((name, value) in instanceHeaders) {
-      val requestValue = finalHeaders[name]
-      if (requestValue == null) {
-        finalHeaders[name] = value
-      } else if (name.equals("Prefer", ignoreCase = true)) {
-        // PostgREST uses the first value of each preference, so the preferences of the request win.
-        finalHeaders[name] = "$requestValue,$value"
-      }
+      finalHeaders.putIfMissing(name, value)
     }
 
     val isWrite = request.httpMethod in WRITE_METHODS
@@ -469,7 +461,7 @@ internal open class OperationsExecutor(
 
 /**
  * How many times a GET or HEAD request is sent again after a transient failure, after waits of
- * about 1, 2, and 4 seconds by default. `noRetry()` turns the retries off for one request.
+ * about 1, 2, and 4 seconds by default. `retry(false)` turns the retries off for one request.
  */
 internal const val MAX_RETRIES = 3
 
@@ -520,10 +512,11 @@ internal fun terminatedError(): FirebaseSqlException =
 /**
  * The headers that the SDK reserves, in lowercase: the headers that it sets itself,
  * `Authorization`, which the server also reads as a credential, `X-Firebase-Auth-Impersonate`, with
- * which the Admin SDKs run a request as another user, and the routing and heartbeat headers that
- * Firebase reserves. A developer cannot set them, so that the tokens and the schema of a request
- * always come from the app and the config, the server records the real versions and app ID, and a
- * request reaches the service of its URL.
+ * which the Admin SDKs run a request as another user, the routing and heartbeat headers that
+ * Firebase reserves, and the headers of the PostgREST options, which the methods of the builders
+ * control. A developer cannot set them, so that the tokens and the schema of a request always come
+ * from the app and the config, the server records the real versions and app ID, a request reaches
+ * the service of its URL, and PostgREST applies the options that the methods of the request set.
  */
 internal val RESERVED_HEADERS: Set<String> =
   setOf(
@@ -542,6 +535,13 @@ internal val RESERVED_HEADERS: Set<String> =
     "content-profile",
     // The SDK numbers the retries itself.
     "x-retry-count",
+    // PostgREST reads these headers for the options that methods such as count, single(), csv(),
+    // and range() set, so a custom value would conflict with them.
+    "prefer",
+    "accept",
+    "content-type",
+    "range",
+    "range-unit",
     // The SDK sends none of these headers: the load balancer reads the service from the path of the
     // URL instead of the routing headers, and the heartbeat headers are for the Firebase platform.
     "x-firebase-sqlconnect-affinity",

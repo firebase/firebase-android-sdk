@@ -236,7 +236,7 @@ public interface FirebaseSql {
    * parameters: `execute()` throws an [IllegalArgumentException] for it.
    *
    * A call with GET or HEAD is retried up to 3 times after a transient failure, like the other GET
-   * and HEAD requests, unless the request calls `noRetry()`. A POST call is not retried.
+   * and HEAD requests, unless the request calls `retry(false)`. A POST call is not retried.
    *
    * PostgREST: `POST /rpc/<functionName>` with the arguments as a JSON object, or `GET
    * /rpc/<functionName>?<argument>=<value>` with [RpcMethod.GET], or `HEAD` with [RpcMethod.HEAD]

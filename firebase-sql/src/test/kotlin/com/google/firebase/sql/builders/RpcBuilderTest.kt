@@ -326,13 +326,13 @@ class RpcBuilderTest {
   }
 
   @Test
-  fun aCustomPreferHeaderIsMergedWithTheCount() {
+  fun aCustomHeaderIsSentWithTheCount() {
     val req =
       OperationBuilderImpl.rpc("my_rpc", count = Count.PLANNED, executor = executor)
-        .setHeader("Prefer", "tx=rollback")
+        .setHeader("X-Request-Id", "42")
         .toRequest()
 
-    assertThat(req.headers).containsExactly("Prefer", "tx=rollback,count=planned")
+    assertThat(req.headers).containsExactly("Prefer", "count=planned", "X-Request-Id", "42")
   }
 
   @Test

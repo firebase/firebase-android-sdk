@@ -45,7 +45,7 @@ import com.google.firebase.sql.Order
  * - The type of the response, instead of a JSON array of rows: one object with [single] and
  *   [maybeSingle], CSV with [csv], GeoJSON with [geojson], or the plan of the query with [explain].
  * - How a mutation runs: [maxAffected].
- * - How the request is sent: [setHeader] and [noRetry].
+ * - How the request is sent: [setHeader] and [retry].
  *
  * **Filters after modifiers:** On a [FilterBuilder], every modifier returns a [FilterBuilder], so
  * filters can still follow it, except the ones that change the type of the response: [single],
@@ -557,7 +557,7 @@ public interface TransformBuilder {
   ): TransformBuilder
 
   /**
-   * Turns off the automatic retries of this request.
+   * Turns the automatic retries of this request on or off.
    *
    * By default, the SDK retries a GET or HEAD request, that is a read or a function call with `get`
    * or `head`, when it fails with a network error or a timeout, or when the server answers `502` or
@@ -572,22 +572,25 @@ public interface TransformBuilder {
    * such as a certificate that the device does not trust, or plain HTTP that the network security
    * configuration of the app does not allow.
    *
-   * With [noRetry], the result of the first attempt is the result of [execute].
+   * With `retry(false)`, the result of the first attempt is the result of [execute]. `retry(true)`
+   * turns the retries back on.
    *
-   * [noRetry] does not change one other resend: when the server answers `401` because it rejects a
-   * Firebase Authentication or App Check token of the request, the SDK refreshes the tokens and
-   * sends the request once more, whatever its method. Sending it again is safe, because the server
-   * rejects the token before it runs the request.
+   * `retry(false)` does not change one other resend: when the server answers `401` because it
+   * rejects a Firebase Authentication or App Check token of the request, the SDK refreshes the
+   * tokens and sends the request once more, whatever its method. Sending it again is safe, because
+   * the server rejects the token before it runs the request.
    *
    * **Example: fail fast**
    *
    * ```kotlin
-   * val result = sql.from("products").select().noRetry().execute()
+   * val result = sql.from("products").select().retry(false).execute()
    * ```
    *
-   * @return A new builder without automatic retries.
+   * @param enabled Whether the SDK retries this request after a transient failure. Without this
+   *   call, it does.
+   * @return A new builder with the automatic retries turned on or off.
    */
-  public fun noRetry(): TransformBuilder
+  public fun retry(enabled: Boolean): TransformBuilder
 
   /**
    * Leaves the keys whose value is `null` out of the JSON response.
@@ -634,9 +637,7 @@ public interface TransformBuilder {
    * function must return `SETOF` a type or a `TABLE`; otherwise PostgREST answers with the code
    * `PGRST128`.
    *
-   * It also sends `handling=strict`, so PostgREST rejects the request with the code `PGRST122` if
-   * its `Prefer` header, including a `Prefer` in the `FirebaseSqlSettings` of the instance, has a
-   * preference that PostgREST does not know.
+   * It also sends `handling=strict`, without which PostgREST ignores the maximum.
    *
    * PostgREST ignores the maximum for the other requests, so [maxAffected] throws an
    * [IllegalStateException] on a read, an insert, or an upsert, instead of letting them change more
@@ -667,23 +668,21 @@ public interface TransformBuilder {
    * Sets an HTTP header of this request.
    *
    * Header names are case-insensitive. The value replaces the header with the same name that the
-   * SDK computes, such as `Accept` or `Content-Type`, or that the `FirebaseSqlSettings` of the
-   * instance give every request, and a later call with the same name replaces it again. A `Prefer`
-   * header is merged instead: its preferences are sent first, followed by the preferences that the
-   * SDK computes and then those of a `Prefer` in the `FirebaseSqlSettings` of the instance, and
-   * PostgREST uses the first value of each preference, so yours win.
+   * `FirebaseSqlSettings` of the instance give every request, and a later call with the same name
+   * replaces it again. The headers of the PostgREST options, such as `Prefer` and `Accept`, are
+   * reserved: choose those options with the methods of the builder, such as `single()` or `csv()`.
    *
    * A name or a value that HTTP does not allow, for example a value with a line break or a name
    * with a space, makes [setHeader] throw an `IllegalArgumentException`.
    *
-   * **Example: get the timestamps in another time zone**
+   * **Example: send a custom header with one request**
    *
    * ```kotlin
    * val products =
    *   sql
    *     .from("products")
-   *     .select("id, created_at")
-   *     .setHeader("Prefer", "timezone=America/New_York")
+   *     .select("id, name")
+   *     .setHeader("X-Request-Source", "sync")
    *     .execute()
    * ```
    *
@@ -693,12 +692,14 @@ public interface TransformBuilder {
    * @return A new builder with the header set.
    * @throws FirebaseSqlException With the category `CLIENT` and the code `RESERVED_HEADER` if
    *   [name] is, in any case, `Authorization`, `X-Firebase-Auth-Impersonate`, a header that the SDK
-   *   sets itself, or a header that Firebase reserves: the tokens (`x-firebase-auth-token` and
-   *   `X-Firebase-AppCheck`), the schema (`Accept-Profile` and `Content-Profile`), the versions and
-   *   the app ID (`x-goog-api-client`, `x-client-version`, and `x-firebase-gmpid`),
-   *   `X-Retry-Count`, the routing headers (`x-firebase-sqlconnect-affinity` and
-   *   `x-goog-request-params`), and the heartbeat headers (`x-firebase-client` and
-   *   `x-firebase-client-log-type`). To choose the schema, use `ServiceConfig.schemaName`.
+   *   sets itself, or a header that Firebase or PostgREST reserves: the tokens
+   *   (`x-firebase-auth-token` and `X-Firebase-AppCheck`), the schema (`Accept-Profile` and
+   *   `Content-Profile`), the versions and the app ID (`x-goog-api-client`, `x-client-version`, and
+   *   `x-firebase-gmpid`), `X-Retry-Count`, the routing headers (`x-firebase-sqlconnect-affinity`
+   *   and `x-goog-request-params`), the heartbeat headers (`x-firebase-client` and
+   *   `x-firebase-client-log-type`), and the headers of the PostgREST options (`Prefer`, `Accept`,
+   *   `Content-Type`, `Range`, and `Range-Unit`). To choose the schema, use
+   *   `ServiceConfig.schemaName`.
    * @throws IllegalArgumentException If HTTP does not allow [name] or [value]: an empty name, a
    *   name with a space or a character outside visible ASCII, or a value with a line break or a
    *   character outside ASCII, such as an accented letter.
@@ -735,7 +736,7 @@ public interface TransformBuilder {
    * the 90 seconds after which the server cancels a request. An attempt that takes longer is
    * cancelled. A GET or HEAD request that fails because of a timeout or a transient network or
    * server error is retried within the same call, and [execute] throws an `InterruptedIOException`
-   * when its last attempt times out; see [noRetry].
+   * when its last attempt times out; see [retry].
    *
    * **Cancellation.** Cancelling the coroutine that calls [execute] cancels the HTTP call and any
    * wait between attempts, and [execute] throws a `CancellationException`. To give up sooner, wrap
