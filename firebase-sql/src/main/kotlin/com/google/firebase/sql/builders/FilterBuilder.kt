@@ -1520,5 +1520,5 @@ public interface FilterBuilder : TransformBuilder {
 
   override fun setHeader(name: String, value: String): FilterBuilder
 
-  override fun noRetry(): FilterBuilder
+  override fun retry(enabled: Boolean): FilterBuilder
 }

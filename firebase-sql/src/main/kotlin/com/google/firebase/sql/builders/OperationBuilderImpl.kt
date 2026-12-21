@@ -490,7 +490,7 @@ private constructor(private val executor: OperationsExecutor, private val state:
     return next { copy(maxAffected = count) }
   }
 
-  override fun noRetry(): FilterBuilder = next { copy(retryEnabled = false) }
+  override fun retry(enabled: Boolean): FilterBuilder = next { copy(retryEnabled = enabled) }
 
   override fun setHeader(name: String, value: String): FilterBuilder {
     requireNotReservedHeader(name, "setHeader()")

@@ -321,7 +321,7 @@ class FirebaseSqlTest {
             "update" to fsql.from("products").update(mapOf("name" to "x")).eq("id", 1),
             "delete" to fsql.from("products").delete().eq("id", 1),
             "rpc" to fsql.rpc("my_function"),
-            "noRetry" to fsql.from("products").select().noRetry(),
+            "retry" to fsql.from("products").select().retry(false),
           )
 
         fsql.terminate()

@@ -460,7 +460,7 @@ internal open class OperationsExecutor(
 
 /**
  * How many times a GET or HEAD request is sent again after a transient failure, after waits of
- * about 1, 2, and 4 seconds by default. `noRetry()` turns the retries off for one request.
+ * about 1, 2, and 4 seconds by default. `retry(false)` turns the retries off for one request.
  */
 internal const val MAX_RETRIES = 3
 

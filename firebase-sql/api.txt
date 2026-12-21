@@ -278,7 +278,6 @@ package com.google.firebase.sql.builders {
     method public com.google.firebase.sql.builders.FilterBuilder match(java.util.Map<java.lang.String,?> query);
     method public com.google.firebase.sql.builders.FilterBuilder maxAffected(long count);
     method public com.google.firebase.sql.builders.FilterBuilder neq(String column, Object value);
-    method public com.google.firebase.sql.builders.FilterBuilder noRetry();
     method public com.google.firebase.sql.builders.FilterBuilder notIn(String column, java.util.List<?> values);
     method public com.google.firebase.sql.builders.FilterBuilder or(String expr, String? referencedTable = null);
     method public com.google.firebase.sql.builders.FilterBuilder order(String column, com.google.firebase.sql.Order order, Boolean? nullsFirst, String? referencedTable);
@@ -291,6 +290,7 @@ package com.google.firebase.sql.builders {
     method public com.google.firebase.sql.builders.FilterBuilder rangeLte(String column, String range);
     method public com.google.firebase.sql.builders.FilterBuilder regexIMatch(String column, String pattern);
     method public com.google.firebase.sql.builders.FilterBuilder regexMatch(String column, String pattern);
+    method public com.google.firebase.sql.builders.FilterBuilder retry(boolean enabled);
     method public com.google.firebase.sql.builders.FilterBuilder setHeader(String name, String value);
     method public com.google.firebase.sql.builders.FilterBuilder stripNulls();
     method public com.google.firebase.sql.builders.FilterBuilder textSearch(String column, String query, com.google.firebase.sql.TextSearchType textSearchType, String? config = null);
@@ -323,10 +323,10 @@ package com.google.firebase.sql.builders {
     method public com.google.firebase.sql.builders.TransformBuilder limit(long count, String? referencedTable = null);
     method public com.google.firebase.sql.builders.TransformBuilder maxAffected(long count);
     method public com.google.firebase.sql.builders.TransformBuilder maybeSingle();
-    method public com.google.firebase.sql.builders.TransformBuilder noRetry();
     method public com.google.firebase.sql.builders.TransformBuilder order(String column, com.google.firebase.sql.Order order = com.google.firebase.sql.Order.ASCENDING, Boolean? nullsFirst = null, String? referencedTable = null);
     method public com.google.firebase.sql.builders.TransformBuilder range(kotlin.ranges.LongRange range, String? referencedTable = null);
     method public com.google.firebase.sql.builders.TransformBuilder range(long from, long to, String? referencedTable = null);
+    method public com.google.firebase.sql.builders.TransformBuilder retry(boolean enabled);
     method public com.google.firebase.sql.builders.FilterBuilder select(String columns = "*");
     method public com.google.firebase.sql.builders.TransformBuilder setHeader(String name, String value);
     method public com.google.firebase.sql.builders.TransformBuilder single();

@@ -61,10 +61,11 @@ class BuilderImmutabilityTest {
     val single = base.single().setHeader("X-Custom", "1")
     base.stripNulls()
     base.explain(analyze = true)
-    base.noRetry()
+    base.retry(false)
     base.csv()
 
     assertThat(base.toRequest().headers).isEmpty()
+    assertThat(base.toRequest().retryEnabled).isTrue()
     assertThat(single.toRequest().headers)
       .containsExactly("Accept", "application/vnd.pgrst.object+json", "X-Custom", "1")
   }

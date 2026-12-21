@@ -640,12 +640,16 @@ class TransformBuilderTest {
     assertThat(thrown).isSameInstanceAs(error)
   }
 
-  // --- noRetry() ---
+  // --- retry() ---
 
   @Test
-  fun retriesAreOnByDefaultAndNoRetryTurnsThemOff() {
+  fun retriesAreOnByDefaultAndRetryTurnsThemOffOrOn() {
     assertThat(from().select().toRequest().retryEnabled).isTrue()
-    assertThat(from().select().noRetry().toRequest().retryEnabled).isFalse()
+    assertThat(from().select().retry(false).toRequest().retryEnabled).isFalse()
+    assertThat(from().select().retry(true).toRequest().retryEnabled).isTrue()
+    // The last call wins.
+    assertThat(from().select().retry(false).retry(true).toRequest().retryEnabled).isTrue()
+    assertThat(from().select().eq("id", 1).retry(false).toRequest().retryEnabled).isFalse()
   }
 
   // --- maybeSingle() and single() ---
@@ -814,7 +818,7 @@ class TransformBuilderTest {
         "range" to read.range(0, 9),
         "range with a LongRange" to read.range(0L..9L),
         "stripNulls" to read.stripNulls(),
-        "noRetry" to read.noRetry(),
+        "retry" to read.retry(false),
         "setHeader" to read.setHeader("X-Source", "search"),
         "maxAffected" to update.maxAffected(1),
       )

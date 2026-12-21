@@ -45,7 +45,7 @@ import com.google.firebase.sql.Order
  * - The type of the response, instead of a JSON array of rows: one object with [single] and
  *   [maybeSingle], CSV with [csv], GeoJSON with [geojson], or the plan of the query with [explain].
  * - How a mutation runs: [maxAffected].
- * - How the request is sent: [setHeader] and [noRetry].
+ * - How the request is sent: [setHeader] and [retry].
  *
  * **Filters after modifiers:** On a [FilterBuilder], every modifier returns a [FilterBuilder], so
  * filters can still follow it, except the ones that change the type of the response: [single],
@@ -557,7 +557,7 @@ public interface TransformBuilder {
   ): TransformBuilder
 
   /**
-   * Turns off the automatic retries of this request.
+   * Turns the automatic retries of this request on or off.
    *
    * By default, the SDK retries a GET or HEAD request, that is a read or a function call with `get`
    * or `head`, when it fails with a network error or a timeout, or when the server answers `502` or
@@ -572,22 +572,25 @@ public interface TransformBuilder {
    * such as a certificate that the device does not trust, or plain HTTP that the network security
    * configuration of the app does not allow.
    *
-   * With [noRetry], the result of the first attempt is the result of [execute].
+   * With `retry(false)`, the result of the first attempt is the result of [execute]. `retry(true)`
+   * turns the retries back on.
    *
-   * [noRetry] does not change one other resend: when the server answers `401` because it rejects a
-   * Firebase Authentication or App Check token of the request, the SDK refreshes the tokens and
-   * sends the request once more, whatever its method. Sending it again is safe, because the server
-   * rejects the token before it runs the request.
+   * `retry(false)` does not change one other resend: when the server answers `401` because it
+   * rejects a Firebase Authentication or App Check token of the request, the SDK refreshes the
+   * tokens and sends the request once more, whatever its method. Sending it again is safe, because
+   * the server rejects the token before it runs the request.
    *
    * **Example: fail fast**
    *
    * ```kotlin
-   * val result = sql.from("products").select().noRetry().execute()
+   * val result = sql.from("products").select().retry(false).execute()
    * ```
    *
-   * @return A new builder without automatic retries.
+   * @param enabled Whether the SDK retries this request after a transient failure. Without this
+   *   call, it does.
+   * @return A new builder with the automatic retries turned on or off.
    */
-  public fun noRetry(): TransformBuilder
+  public fun retry(enabled: Boolean): TransformBuilder
 
   /**
    * Leaves the keys whose value is `null` out of the JSON response.
@@ -735,7 +738,7 @@ public interface TransformBuilder {
    * the 90 seconds after which the server cancels a request. An attempt that takes longer is
    * cancelled. A GET or HEAD request that fails because of a timeout or a transient network or
    * server error is retried within the same call, and [execute] throws an `InterruptedIOException`
-   * when its last attempt times out; see [noRetry].
+   * when its last attempt times out; see [retry].
    *
    * **Cancellation.** Cancelling the coroutine that calls [execute] cancels the HTTP call and any
    * wait between attempts, and [execute] throws a `CancellationException`. To give up sooner, wrap

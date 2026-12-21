@@ -234,7 +234,7 @@ class MockServerEndToEndTest {
     val port = unreachable.port
     unreachable.shutdown()
     // Without retries, so that the first attempt gives the error.
-    val query = sql(host = host, port = port).from("products").select().noRetry()
+    val query = sql(host = host, port = port).from("products").select().retry(false)
 
     assertThrows(IOException::class.java) { runBlocking { query.execute() } }
   }
