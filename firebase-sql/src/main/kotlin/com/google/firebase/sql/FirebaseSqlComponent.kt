@@ -301,6 +301,8 @@ internal class FirebaseSqlComponent(
  *   the message of OkHttp.
  */
 private fun requireValidHeaders(settings: FirebaseSqlSettings) {
+  // Settings without headers, such as FirebaseSqlSettings(), have nothing to check.
+  if (settings.headers.isEmpty()) return
   // One builder for all the headers: the check runs on every call of getInstance(), also when it
   // returns a cached instance.
   val builder = Headers.Builder()
