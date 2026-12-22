@@ -667,11 +667,10 @@ public interface TransformBuilder {
   /**
    * Sets an HTTP header of this request.
    *
-   * Header names are case-insensitive. The value replaces the header with the same name that
-   * `FirebaseSql.setHeaders()` sets for every request of the instance, and a later call with the
-   * same name replaces it again. The headers of the PostgREST options, such as `Prefer` and
-   * `Accept`, are reserved: choose those options with the methods of the builder, such as
-   * `single()` or `csv()`.
+   * Header names are case-insensitive. The value replaces the header with the same name that the
+   * `FirebaseSqlSettings` of the instance give every request, and a later call with the same name
+   * replaces it again. The headers of the PostgREST options, such as `Prefer` and `Accept`, are
+   * reserved: choose those options with the methods of the builder, such as `single()` or `csv()`.
    *
    * A name or a value that HTTP does not allow, for example a value with a line break or a name
    * with a space, makes [setHeader] throw an `IllegalArgumentException`.

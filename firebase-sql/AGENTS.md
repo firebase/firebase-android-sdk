@@ -18,15 +18,15 @@ retries reads after transient failures, and returns an `OperationResult`, or thr
 
 - `src/main/kotlin/com/google/firebase/sql/`:
   - The public API: `FirebaseSql`, `Firebase.sql()` in `Sql.kt`, `ServiceConfig`,
-    `OperationResult`, the exceptions, and the classes of constants.
+    `FirebaseSqlSettings`, `OperationResult`, the exceptions, and the classes of constants.
   - `FirebaseSqlComponent.kt`: creates and reuses the `FirebaseSql` instances of one `FirebaseApp`,
-    and closes them when that app is deleted. `FirebaseSqlRegistrar.kt` registers it.
+    compares the settings of each call with those of the instance, and closes the instances when
+    that app is deleted. `FirebaseSqlRegistrar.kt` registers it.
   - `builders/`: `QueryBuilder`, `FilterBuilder`, and `TransformBuilder`, which
     `OperationBuilderImpl` implements. `PostgrestSyntax.kt` formats the values of the query string.
   - `core/`: `OperationsExecutor` (headers, tokens, retries, timeouts, and cancellation),
-    `InstanceSettings` (the settings that the setters of `FirebaseSql`, such as `setHeaders()`,
-    change until the first use of the instance freezes them), `NetworkClient` (OkHttp and error
-    responses), the token managers, `QueryRequest`, and the JSON encoding of values.
+    `NetworkClient` (OkHttp and error responses), the token managers, `QueryRequest`, and the JSON
+    encoding of values.
 - `src/test/`: unit tests, which run with Robolectric. `MockServerEndToEndTest` runs the whole SDK
   against a `MockWebServer`.
 - `src/androidTest/`: `CloudSqlEndToEndTest`, which runs against a live service, and the SQL of its
@@ -48,20 +48,27 @@ Run these commands from the root of the repository after a change:
 
 ## Conventions
 
-- **Public API:** `FirebaseSql`, `ServiceConfig`, `OperationResult`, `FirebaseSqlException`,
-  `FirebaseSqlExceptionCategory`, `Count`, `Order`, `TextSearchType`, `RpcMethod`,
-  `FilterOperator`, `ExplainFormat`, `builders/QueryBuilder`, `builders/FilterBuilder`, and
-  `builders/TransformBuilder`. The other classes are internal.
+- **Public API:** `FirebaseSql`, `ServiceConfig`, `FirebaseSqlSettings`, `OperationResult`,
+  `FirebaseSqlException`, `FirebaseSqlExceptionCategory`, `Count`, `Order`, `TextSearchType`,
+  `RpcMethod`, `FilterOperator`, `ExplainFormat`, `builders/QueryBuilder`, `builders/FilterBuilder`,
+  and `builders/TransformBuilder`. The other classes are internal.
 - **Instances:** `FirebaseSqlComponent` caches one instance for each app, PostgREST URL, and schema,
-  so every property of `ServiceConfig` identifies the instance. The other settings are not part
-  of the config: setters on `FirebaseSql`, such as `setHeaders()`, change them on the instance,
-  until the first call of `from()`, `rpc()`, `terminate()`, or `suspendingTerminate()` freezes
-  them. After that, a setter accepts only a value equal to the current one, and throws a
-  `FirebaseSqlException` with the code `ALREADY_INITIALIZED` for another value. On a terminated
-  instance, a setter throws a `FirebaseSqlException` with the code `TERMINATED` instead, whatever
-  the value, even an invalid one. A new setting goes in `InstanceSettings`, behind the same lock
-  and frozen flag as the others, with a setter on `FirebaseSql` that follows the same rules, so
-  that it freezes with the others.
+  so every property of `ServiceConfig` identifies the instance. The other settings are not part of
+  the config: they are in the `FirebaseSqlSettings` that `getInstance()` and `Firebase.sql()` take,
+  and they are fixed for the life of the instance. The call that creates the instance gives them,
+  or `FirebaseSqlSettings()` when it passes `null`. A later call with `null` returns the instance
+  as it is, a call with equal settings returns it too, and a call with other settings throws a
+  `FirebaseSqlException` with the code `ALREADY_INITIALIZED`, whose message names the headers that
+  differ, never their values. Settings are compared exactly with `equals()`: header names are
+  case-sensitive there, and values are not trimmed, even though the requests send the headers with
+  the case-insensitive names of HTTP. The headers of the settings are checked first, like the
+  header of `setHeader()`, so that an invalid header throws its own error, and creates nothing.
+  The component then checks the cache and adds the new instance in one atomic step, the
+  compare-and-set of its state, so that of two calls with different settings, one creates the
+  instance, and the other throws. After `terminate()`, the next call creates a new instance with
+  the settings of that call. A new setting is a property of `FirebaseSqlSettings` with a default
+  value, which `equals()` and `hashCode()` compare, which `toString()` describes without secrets,
+  and which the `ALREADY_INITIALIZED` message names when it differs.
 - **Kotlin only:** the API is built on coroutines and kotlinx.serialization, and is not designed to
   be called from Java. `execute()` is a suspend function.
 - **Public interfaces:** `FirebaseSql` and the three builders are marked

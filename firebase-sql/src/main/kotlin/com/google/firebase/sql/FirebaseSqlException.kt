@@ -22,10 +22,11 @@ import com.google.firebase.FirebaseException
  * The error of a Firebase SQL request, or of a call that the SDK refuses.
  *
  * `execute()` throws it for the errors of the service, for the errors that the SDK finds in a
- * successful response, and for a request of a terminated instance. [FirebaseSql.setHeaders],
+ * successful response, and for a request of a terminated instance. [FirebaseSql.getInstance],
  * `setHeader()`, [FirebaseSql.from], and [FirebaseSql.rpc] throw it right away, before any request,
- * for the errors that the SDK finds itself: a header that the SDK reserves, a change to the headers
- * of an instance that is in use, or a terminated instance. It is a [FirebaseException].
+ * for the errors that the SDK finds itself: a header that the SDK reserves, settings that are not
+ * equal to the settings of the existing instance, or a terminated instance. It is a
+ * [FirebaseException].
  *
  * [category] tells where the error comes from:
  * - [FirebaseSqlExceptionCategory.POSTGREST]: PostgREST or PostgreSQL rejected the request, for
@@ -39,13 +40,13 @@ import com.google.firebase.FirebaseException
  *   proxy. The error has the HTTP [status], and its [code] is the status of the platform error, for
  *   example `PERMISSION_DENIED`, or the code of the HTTP status when the response gives none.
  * - [FirebaseSqlExceptionCategory.CLIENT]: the SDK found the error itself. A header that the SDK
- *   reserves, in `setHeader()` or [FirebaseSql.setHeaders], gives the code `RESERVED_HEADER`; a
- *   change to the headers of an instance that is in use, in [FirebaseSql.setHeaders], gives the
- *   code `ALREADY_INITIALIZED`; and a call on a terminated instance, in [FirebaseSql.setHeaders],
- *   [FirebaseSql.from], [FirebaseSql.rpc], or `execute()`, gives the code `TERMINATED`, and so does
- *   a request that [FirebaseSql.terminate] stops while it runs. These errors have no [status]. A
- *   response that the SDK could not read gives an error with the [status] of the response, no
- *   [code], and the error of reading it as its cause.
+ *   reserves, in `setHeader()` or in the [FirebaseSqlSettings] of [FirebaseSql.getInstance], gives
+ *   the code `RESERVED_HEADER`; settings that are not equal to the settings of the existing
+ *   instance, in [FirebaseSql.getInstance], give the code `ALREADY_INITIALIZED`; and a call on a
+ *   terminated instance, in [FirebaseSql.from], [FirebaseSql.rpc], or `execute()`, gives the code
+ *   `TERMINATED`, and so does a request that [FirebaseSql.terminate] stops while it runs. These
+ *   errors have no [status]. A response that the SDK could not read gives an error with the
+ *   [status] of the response, no [code], and the error of reading it as its cause.
  *
  * Every HTTP error response gives an error with its [status]:
  * - PostgREST answers with a JSON object whose `message`, `code`, `details`, and `hint` fields give
@@ -162,8 +163,9 @@ import com.google.firebase.FirebaseException
  *   `ALREADY_INITIALIZED`, or `TERMINATED`, or no code for a response that the SDK could not read.
  * @property status The HTTP status of the response, for example `400`, `404`, `406`, or `409`, or
  *   `null`, the default, for an error without a response. The errors that `execute()` throws have
- *   one, except the `TERMINATED` error of a terminated instance; the errors that `setHeader()`,
- *   [FirebaseSql.setHeaders], [FirebaseSql.from], and [FirebaseSql.rpc] throw have none.
+ *   one, except the `TERMINATED` error of a terminated instance; the errors that
+ *   [FirebaseSql.getInstance], `setHeader()`, [FirebaseSql.from], and [FirebaseSql.rpc] throw have
+ *   none.
  * @property details More information about the error, or `null`, the default. For a PostgREST
  *   error, its `details` field, for example `The result contains 0 rows`. For an error of the
  *   platform, its `details` array as JSON text, for example

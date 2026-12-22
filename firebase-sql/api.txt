@@ -125,7 +125,6 @@ package com.google.firebase.sql {
     method public String? getSchemaName();
     method public com.google.firebase.sql.builders.FilterBuilder rpc(String functionName, java.util.Map<java.lang.String,? extends java.lang.Object?> params = emptyMap(), com.google.firebase.sql.RpcMethod method = RpcMethod.POST, com.google.firebase.sql.Count? count = null);
     method public <T> com.google.firebase.sql.builders.FilterBuilder rpc(String functionName, T params, kotlinx.serialization.SerializationStrategy<? super T> serializer, com.google.firebase.sql.RpcMethod method = RpcMethod.POST, com.google.firebase.sql.Count? count = null);
-    method public void setHeaders(java.util.Map<java.lang.String,java.lang.String> headers);
     method public suspend Object? suspendingTerminate(kotlin.coroutines.Continuation<? super kotlin.Unit>);
     method public void terminate();
     property public abstract com.google.firebase.FirebaseApp app;
@@ -135,8 +134,8 @@ package com.google.firebase.sql {
   }
 
   public static final class FirebaseSql.Companion {
-    method public com.google.firebase.sql.FirebaseSql getInstance(com.google.firebase.FirebaseApp app, com.google.firebase.sql.ServiceConfig config);
-    method public com.google.firebase.sql.FirebaseSql getInstance(com.google.firebase.sql.ServiceConfig config);
+    method public com.google.firebase.sql.FirebaseSql getInstance(com.google.firebase.FirebaseApp app, com.google.firebase.sql.ServiceConfig config, com.google.firebase.sql.FirebaseSqlSettings? settings = null);
+    method public com.google.firebase.sql.FirebaseSql getInstance(com.google.firebase.sql.ServiceConfig config, com.google.firebase.sql.FirebaseSqlSettings? settings = null);
   }
 
   public final class FirebaseSqlException extends com.google.firebase.FirebaseException {
@@ -168,6 +167,16 @@ package com.google.firebase.sql {
 
   public final class FirebaseSqlKt {
     method public static inline <reified T> com.google.firebase.sql.builders.FilterBuilder rpc(com.google.firebase.sql.FirebaseSql, String functionName, T params, com.google.firebase.sql.RpcMethod method = RpcMethod.POST, com.google.firebase.sql.Count? count = null);
+  }
+
+  public final class FirebaseSqlSettings {
+    ctor public FirebaseSqlSettings(java.util.Map<java.lang.String,java.lang.String> headers = emptyMap());
+    method public java.util.Map<java.lang.String,java.lang.String> getHeaders();
+    property public final java.util.Map<java.lang.String,java.lang.String> headers;
+  }
+
+  public final class FirebaseSqlSettingsKt {
+    method public static com.google.firebase.sql.FirebaseSqlSettings copy(com.google.firebase.sql.FirebaseSqlSettings, java.util.Map<java.lang.String,java.lang.String> headers = this.headers);
   }
 
   public final class OperationResult {
@@ -230,8 +239,8 @@ package com.google.firebase.sql {
   }
 
   public final class SqlKt {
-    method public static com.google.firebase.sql.FirebaseSql sql(com.google.firebase.Firebase, com.google.firebase.FirebaseApp app, com.google.firebase.sql.ServiceConfig config);
-    method public static com.google.firebase.sql.FirebaseSql sql(com.google.firebase.Firebase, com.google.firebase.sql.ServiceConfig config);
+    method public static com.google.firebase.sql.FirebaseSql sql(com.google.firebase.Firebase, com.google.firebase.FirebaseApp app, com.google.firebase.sql.ServiceConfig config, com.google.firebase.sql.FirebaseSqlSettings? settings = null);
+    method public static com.google.firebase.sql.FirebaseSql sql(com.google.firebase.Firebase, com.google.firebase.sql.ServiceConfig config, com.google.firebase.sql.FirebaseSqlSettings? settings = null);
   }
 
   public final class TextSearchType {

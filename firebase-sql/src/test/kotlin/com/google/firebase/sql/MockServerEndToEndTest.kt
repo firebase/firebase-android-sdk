@@ -94,7 +94,7 @@ class MockServerEndToEndTest {
       )
 
       val result =
-        sql(schemaName = "inventory")
+        sql(schemaName = "inventory", headers = mapOf("X-App-Client" to "android"))
           .from("products")
           .insert(mapOf("id" to 1, "name" to "Apple"))
           .select()
@@ -104,9 +104,11 @@ class MockServerEndToEndTest {
       assertThat(request.method).isEqualTo("POST")
       assertThat(request.path).isEqualTo("$SERVICE_PATH/products?select=*")
       assertThat(request.body.readUtf8()).isEqualTo("""{"id":1,"name":"Apple"}""")
-      // The builder sets Prefer, OperationsExecutor adds the other headers, and
-      // OkHttpNetworkClient sends the Content-Type of OperationsExecutor without a charset.
+      // The builder sets Prefer, the settings of the instance add X-App-Client, OperationsExecutor
+      // adds the other headers, and OkHttpNetworkClient sends the Content-Type of
+      // OperationsExecutor without a charset.
       assertThat(request.getHeader("Prefer")).isEqualTo("return=representation")
+      assertThat(request.getHeader("X-App-Client")).isEqualTo("android")
       assertThat(request.headers.values("Content-Type")).containsExactly("application/json")
       assertThat(request.getHeader("Content-Profile")).isEqualTo("inventory")
       assertThat(request.getHeader("Accept-Profile")).isNull()
@@ -293,17 +295,17 @@ class MockServerEndToEndTest {
   @Test
   fun aReservedHeaderNameWithWhitespaceIsNeverSent() {
     // HTTP does not allow whitespace in a header name, so these names are not the reserved headers,
-    // and setHeader() and setHeaders() reject them. Either way, the server never gets a second
-    // credential.
+    // and setHeader() and the settings of an instance reject them. Either way, the server never
+    // gets a second credential.
     val names = listOf(" Authorization", "x-firebase-auth-token ", "\tAuthorization\n")
     val fsql = sql()
     for (name in names) {
       assertThrows(name, IllegalArgumentException::class.java) {
         fsql.from("products").select().setHeader(name, "Bearer token")
       }
-      // An invalid header is an invalid argument, also once the instance is in use.
+      // An invalid header is an invalid argument, also when the instance exists.
       assertThrows(name, IllegalArgumentException::class.java) {
-        fsql.setHeaders(mapOf(name to "Bearer token"))
+        sql(headers = mapOf(name to "Bearer token"))
       }
     }
 
@@ -329,28 +331,25 @@ class MockServerEndToEndTest {
 
   /**
    * Returns the instance for the service of the test project on [server], or on [host] and [port],
-   * and sets its [headers] with `setHeaders()` when they are not empty.
+   * with [headers] in its settings.
    */
   private fun sql(
     schemaName: String? = null,
     host: String = server.hostName,
     port: Int = server.port,
     headers: Map<String, String> = emptyMap(),
-  ): FirebaseSql {
-    val sql =
-      component.get(
-        ServiceConfig(
-          serviceId = SERVICE_ID,
-          location = LOCATION,
-          schemaName = schemaName,
-          host = host,
-          port = port,
-          sslEnabled = false,
-        )
-      )
-    if (headers.isNotEmpty()) sql.setHeaders(headers)
-    return sql
-  }
+  ): FirebaseSql =
+    component.get(
+      ServiceConfig(
+        serviceId = SERVICE_ID,
+        location = LOCATION,
+        schemaName = schemaName,
+        host = host,
+        port = port,
+        sslEnabled = false,
+      ),
+      FirebaseSqlSettings(headers),
+    )
 
   /** Returns the `PGRST116` error that PostgREST sends when a result is not exactly one row. */
   private fun notSingular(details: String) =
