@@ -52,8 +52,11 @@ import kotlinx.serialization.serializer
  * When the server answers `401` because it rejects a token of a request, the SDK refreshes the
  * tokens of the request and sends it once more, even a write: the server does not run a request
  * whose token it rejects. The requests that the server rejects with the same token share one
- * refresh. A `401` that PostgREST answers for a database error, for example `42501` for a request
- * without a signed-in user that the database does not allow, is returned as it is.
+ * refresh. The `401` is returned as it is, and the request is not sent again, when new tokens
+ * cannot help: when PostgREST answers it, for a database error such as `42501` for a request
+ * without a signed-in user that the database does not allow; when the refresh fails, or returns the
+ * tokens that the server rejected; and when the user signed out, or another user signed in, since
+ * the request was sent, so that it would not run as the user who sent it.
  *
  * The API is Kotlin-only: it is built on Kotlin coroutines, so `execute()` is a `suspend` function,
  * and on kotlinx.serialization, which encodes the request bodies and decodes the results into

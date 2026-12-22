@@ -577,8 +577,9 @@ public interface TransformBuilder {
    *
    * `retry(false)` does not change one other resend: when the server answers `401` because it
    * rejects a Firebase Authentication or App Check token of the request, the SDK refreshes the
-   * tokens and sends the request once more, whatever its method. Sending it again is safe, because
-   * the server rejects the token before it runs the request.
+   * tokens and sends the request once more, whatever its method, unless new tokens cannot help (see
+   * `FirebaseSql`). Sending it again is safe, because the server rejects the token before it runs
+   * the request.
    *
    * **Example: fail fast**
    *
