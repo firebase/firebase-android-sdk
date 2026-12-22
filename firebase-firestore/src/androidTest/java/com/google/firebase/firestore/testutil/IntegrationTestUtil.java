@@ -65,7 +65,7 @@ import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
-class MockCredentialsProvider extends EmptyCredentialsProvider {
+class MockCredentialsProvider extends TestCredentialsProvider {
 
   private static MockCredentialsProvider instance;
   private Listener<User> listener;
