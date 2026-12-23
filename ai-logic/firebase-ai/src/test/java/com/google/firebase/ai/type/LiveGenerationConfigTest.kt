@@ -195,4 +195,69 @@ internal class LiveGenerationConfigTest {
 
     JSON.encodeToString(setup).shouldEqualJson(expectedJson)
   }
+
+  @Test
+  fun `LiveClientSetupMessage serializes function declaration behavior`() {
+    val config = liveGenerationConfig { responseModality = ResponseModality.AUDIO }
+    val tool =
+      Tool.functionDeclarations(
+        listOf(
+          FunctionDeclaration(
+            name = "get_weather",
+            description = "Gets the weather.",
+            parameters = mapOf("city" to Schema.string("City name")),
+            behavior = LiveFunctionBehavior.NON_BLOCKING,
+          )
+        )
+      )
+    val setup =
+      LiveClientSetupMessage(
+          model = "my-model",
+          generationConfig = config.toInternal(),
+          tools = listOf(tool.toInternal()),
+          systemInstruction = null,
+          inputAudioTranscription = null,
+          outputAudioTranscription = null,
+          sessionResumption = null,
+          contextWindowCompression = null,
+          realtimeInputConfig = null,
+        )
+        .toInternal()
+
+    val expectedJson =
+      """
+      {
+        "setup": {
+          "model": "my-model",
+          "generationConfig": {
+            "responseModalities": ["AUDIO"]
+          },
+          "tools": [
+            {
+              "functionDeclarations": [
+                {
+                  "name": "get_weather",
+                  "description": "Gets the weather.",
+                  "parameters": {
+                    "type": "OBJECT",
+                    "properties": {
+                      "city": {
+                        "type": "STRING",
+                        "description": "City name"
+                      }
+                    },
+                    "required": ["city"]
+                  },
+                  "behavior": "NON_BLOCKING"
+                }
+              ]
+            }
+          ]
+        }
+      }
+      """
+        .trimIndent()
+
+    JSON.encodeToString(setup).shouldEqualJson(expectedJson)
+  }
 }

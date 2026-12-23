@@ -50,18 +50,42 @@ import kotlinx.serialization.Serializable
  *   arguments.
  * @param optionalParameters The list of parameter names that the model can omit when invoking this
  *   function.
+ * @param behavior Optional execution behavior of the function in a Live API session. When `null`,
+ *   omitted from the request so the server uses the model's default behavior.
  * @see Schema
  */
+@OptIn(PublicPreviewAPI::class)
 public class FunctionDeclaration(
   internal val name: String,
   internal val description: String,
   internal val parameters: Map<String, Schema>,
   internal val optionalParameters: List<String> = emptyList(),
+  @PublicPreviewAPI public val behavior: LiveFunctionBehavior?,
 ) {
+  /**
+   * Constructs a [FunctionDeclaration] using the server's default execution behavior for the model.
+   *
+   * @param name The name of the function.
+   * @param description The description of what the function does and its output. To improve the
+   *   effectiveness of the model, the description should be clear and detailed.
+   * @param parameters The map of parameters names to their [Schema] the function accepts as
+   *   arguments.
+   * @param optionalParameters The list of parameter names that the model can omit when invoking
+   *   this function.
+   */
+  @JvmOverloads
+  public constructor(
+    name: String,
+    description: String,
+    parameters: Map<String, Schema>,
+    optionalParameters: List<String> = emptyList(),
+  ) : this(name, description, parameters, optionalParameters, null)
+
   internal val schema: Schema =
     Schema.obj(properties = parameters, optionalProperties = optionalParameters, nullable = false)
 
-  internal fun toInternal() = Internal(name, description, schema.toInternalOpenApi(), null, null)
+  internal fun toInternal() =
+    Internal(name, description, schema.toInternalOpenApi(), null, null, behavior?.toInternal())
 
   @Serializable
   internal data class Internal(
@@ -70,5 +94,6 @@ public class FunctionDeclaration(
     val parameters: Schema.InternalOpenAPI? = null,
     val parametersJsonSchema: Schema.InternalJson? = null,
     val responseJsonSchema: Schema.InternalJson? = null,
+    val behavior: LiveFunctionBehavior.Internal? = null,
   )
 }

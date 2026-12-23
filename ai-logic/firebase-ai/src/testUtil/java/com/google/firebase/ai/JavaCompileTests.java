@@ -44,7 +44,9 @@ import com.google.firebase.ai.type.CountTokensResponse;
 import com.google.firebase.ai.type.FileDataPart;
 import com.google.firebase.ai.type.FinishReason;
 import com.google.firebase.ai.type.FunctionCallPart;
+import com.google.firebase.ai.type.FunctionDeclaration;
 import com.google.firebase.ai.type.FunctionResponsePart;
+import com.google.firebase.ai.type.FunctionResponseScheduling;
 import com.google.firebase.ai.type.GenerateContentResponse;
 import com.google.firebase.ai.type.GenerationConfig;
 import com.google.firebase.ai.type.HarmCategory;
@@ -55,7 +57,9 @@ import com.google.firebase.ai.type.ImagePart;
 import com.google.firebase.ai.type.ImageSize;
 import com.google.firebase.ai.type.InlineData;
 import com.google.firebase.ai.type.InlineDataPart;
+import com.google.firebase.ai.type.InteractionStatus;
 import com.google.firebase.ai.type.LatLng;
+import com.google.firebase.ai.type.LiveFunctionBehavior;
 import com.google.firebase.ai.type.LiveGenerationConfig;
 import com.google.firebase.ai.type.LiveServerContent;
 import com.google.firebase.ai.type.LiveServerMessage;
@@ -473,9 +477,28 @@ public class JavaCompileTests {
     session.sendStartActivityRealtime();
     session.sendStopActivityRealtime();
 
+    FunctionDeclaration declarationNoOpt =
+        new FunctionDeclaration("myFunction", "desc", Map.of("city", Schema.str("City")));
+    FunctionDeclaration declarationWithOpt =
+        new FunctionDeclaration("myFunction", "desc", Map.of(), List.of());
+    FunctionDeclaration declarationWithBehavior =
+        new FunctionDeclaration(
+            "myFunction", "desc", Map.of(), List.of(), LiveFunctionBehavior.NON_BLOCKING);
+    Assert.assertEquals(LiveFunctionBehavior.NON_BLOCKING, declarationWithBehavior.getBehavior());
+    Assert.assertNull(declarationNoOpt.getBehavior());
+    Assert.assertNull(declarationWithOpt.getBehavior());
+
     FunctionResponsePart functionResponse =
         new FunctionResponsePart("myFunction", new JsonObject(Map.of()));
-    session.sendFunctionResponse(List.of(functionResponse, functionResponse));
+    FunctionResponsePart scheduledResponse =
+        new FunctionResponsePart(
+            "myFunction",
+            new JsonObject(Map.of()),
+            "call_1",
+            List.of(),
+            FunctionResponseScheduling.WHEN_IDLE);
+    Assert.assertEquals(FunctionResponseScheduling.WHEN_IDLE, scheduledResponse.getScheduling());
+    session.sendFunctionResponse(List.of(functionResponse, scheduledResponse));
 
     session.startAudioConversation(part -> functionResponse);
     session.startAudioConversation();
@@ -491,6 +514,12 @@ public class JavaCompileTests {
       boolean complete = content.getGenerationComplete();
       boolean interrupted = content.getInterrupted();
       boolean turnComplete = content.getTurnComplete();
+      InteractionStatus interactionStatus = content.getInteractionStatus();
+      if (interactionStatus == InteractionStatus.IN_PROGRESS
+          || interactionStatus == InteractionStatus.IDLE
+          || interactionStatus == InteractionStatus.UNSPECIFIED) {
+        Assert.assertTrue(interactionStatus.getOrdinal() >= 0);
+      }
     } else if (message instanceof LiveServerSetupComplete) {
       LiveServerSetupComplete setup = (LiveServerSetupComplete) message;
       // No methods

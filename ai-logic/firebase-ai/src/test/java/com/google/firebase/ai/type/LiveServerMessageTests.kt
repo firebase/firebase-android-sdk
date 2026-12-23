@@ -496,4 +496,70 @@ internal class LiveServerMessageTests {
         .shouldNotBeNull()
     zeroPreserved.candidatesTokenCount shouldBe 0
   }
+
+  // ===== LiveServerContent InteractionStatus Tests =====
+
+  @Test
+  fun `LiveServerContent with INTERACTION_STATUS_UNSPECIFIED maps to UNSPECIFIED`() {
+    val json =
+      """{"serverContent": {"turnComplete": true, "interactionStatus": "INTERACTION_STATUS_UNSPECIFIED"}}"""
+
+    val content = JSON.decodeFromString<InternalLiveServerMessage>(json).toPublic()
+    content.shouldBeInstanceOf<LiveServerContent>()
+    content.turnComplete shouldBe true
+    content.interactionStatus shouldBe InteractionStatus.UNSPECIFIED
+  }
+
+  @Test
+  fun `LiveServerContent with IN_PROGRESS maps to IN_PROGRESS`() {
+    val json = """{"serverContent": {"turnComplete": true, "interactionStatus": "IN_PROGRESS"}}"""
+
+    val content = JSON.decodeFromString<InternalLiveServerMessage>(json).toPublic()
+    content.shouldBeInstanceOf<LiveServerContent>()
+    content.turnComplete shouldBe true
+    content.interactionStatus shouldBe InteractionStatus.IN_PROGRESS
+  }
+
+  @Test
+  fun `LiveServerContent with IDLE maps to IDLE`() {
+    val json = """{"serverContent": {"turnComplete": true, "interactionStatus": "IDLE"}}"""
+
+    val content = JSON.decodeFromString<InternalLiveServerMessage>(json).toPublic()
+    content.shouldBeInstanceOf<LiveServerContent>()
+    content.turnComplete shouldBe true
+    content.interactionStatus shouldBe InteractionStatus.IDLE
+  }
+
+  @Test
+  fun `LiveServerContent with deprecated REQUIRES_ACTION maps to UNSPECIFIED`() {
+    val json =
+      """{"serverContent": {"turnComplete": true, "interactionStatus": "REQUIRES_ACTION"}}"""
+
+    val content = JSON.decodeFromString<InternalLiveServerMessage>(json).toPublic()
+    content.shouldBeInstanceOf<LiveServerContent>()
+    content.interactionStatus shouldBe InteractionStatus.UNSPECIFIED
+  }
+
+  @Test
+  fun `LiveServerContent with unknown interactionStatus maps to UNSPECIFIED`() {
+    val json =
+      """{"serverContent": {"turnComplete": false, "interactionStatus": "FUTURE_STATUS"}}"""
+
+    val content = JSON.decodeFromString<InternalLiveServerMessage>(json).toPublic()
+    content.shouldBeInstanceOf<LiveServerContent>()
+    content.interactionStatus shouldBe InteractionStatus.UNSPECIFIED
+  }
+
+  @Test
+  fun `LiveServerContent with null or absent interactionStatus maps to null`() {
+    val absentJson = """{"serverContent": {"turnComplete": true}}"""
+    val absent = JSON.decodeFromString<InternalLiveServerMessage>(absentJson).toPublic()
+    absent.shouldBeInstanceOf<LiveServerContent>()
+    absent.interactionStatus.shouldBeNull()
+
+    val nullJson = """{"serverContent": {"turnComplete": true, "interactionStatus": null}}"""
+    val explicitNull = JSON.decodeFromString<InternalLiveServerMessage>(nullJson).toPublic()
+    explicitNull.shouldBeInstanceOf<LiveServerContent>()
+    explicitNull.interactionStatus.shouldBeNull()
+  }
 }

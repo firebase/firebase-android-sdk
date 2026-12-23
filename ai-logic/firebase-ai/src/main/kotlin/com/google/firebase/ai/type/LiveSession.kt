@@ -324,6 +324,11 @@ internal constructor(
   /**
    * Receives responses from the model for both streaming and standard requests.
    *
+   * When using extended thinking or [LiveFunctionBehavior.NON_BLOCKING] tools, the server may emit
+   * an intermediate [LiveServerContent] with [LiveServerContent.turnComplete] set to `true`
+   * alongside [InteractionStatus.IN_PROGRESS] while background reasoning or asynchronous tool
+   * execution continues, followed by [InteractionStatus.IDLE] when the full interaction finishes.
+   *
    * Call [close] to stop receiving responses from the model.
    *
    * @return A [Flow] which will emit [LiveServerMessage] from the model.
