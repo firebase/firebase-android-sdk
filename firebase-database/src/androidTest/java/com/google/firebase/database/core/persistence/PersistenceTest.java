@@ -14,6 +14,8 @@
 
 package com.google.firebase.database.core.persistence;
 
+import static com.google.firebase.database.IntegrationTestHelpers.assertLocalTimestampDriftWithinTolerance;
+import static com.google.firebase.database.IntegrationTestHelpers.assertServerTimestampDriftWithinTolerance;
 import static com.google.firebase.database.IntegrationTestHelpers.childKeySet;
 import static com.google.firebase.database.IntegrationTestHelpers.defaultQueryAt;
 import static com.google.firebase.database.IntegrationTestHelpers.failOnFirstUncaughtException;
@@ -27,10 +29,8 @@ import static com.google.firebase.database.IntegrationTestHelpers.setForcedPersi
 import static com.google.firebase.database.IntegrationTestHelpers.waitFor;
 import static com.google.firebase.database.IntegrationTestHelpers.waitForQueue;
 import static com.google.firebase.database.snapshot.NodeUtilities.NodeFromJSON;
-import static org.hamcrest.Matchers.lessThan;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertThat;
 import static org.junit.Assert.assertTrue;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -883,8 +883,7 @@ public class PersistenceTest {
     new WriteFuture(ref, ServerValue.TIMESTAMP).timedGet();
 
     Node node = manager.serverCache(query).getNode();
-    long drift = System.currentTimeMillis() - (Long) node.getValue();
-    assertThat(Math.abs(drift), lessThan(2000l));
+    assertServerTimestampDriftWithinTolerance(ref, (Long) node.getValue());
   }
 
   @Test
@@ -894,12 +893,9 @@ public class PersistenceTest {
     DatabaseConfig cfg = newFrozenTestConfig();
     DatabaseReference ref = refWithConfig(cfg, manager).getRoot().child("foo");
     List<EventRecord> records = ReadFuture.untilCount(ref, 2).timedGet();
-    // There will be two events, one local and one when the server responds
-    long now = System.currentTimeMillis();
-    long drift1 = (Long) records.get(0).getSnapshot().getValue() - now;
-    long drift2 = (Long) records.get(1).getSnapshot().getValue() - now;
-    assertThat(Math.abs(drift1), lessThan(2000l));
-    assertThat(Math.abs(drift2), lessThan(2000l));
+    // There will be two events, one local (offset=0 before onReady) and one from the server.
+    assertLocalTimestampDriftWithinTolerance((Long) records.get(0).getSnapshot().getValue());
+    assertServerTimestampDriftWithinTolerance(ref, (Long) records.get(1).getSnapshot().getValue());
   }
 
   @Test
