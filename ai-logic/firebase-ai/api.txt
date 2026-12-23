@@ -390,11 +390,13 @@ package com.google.firebase.ai.type {
   }
 
   public final class AutoFunctionDeclaration<I, O> {
+    method public com.google.firebase.ai.type.LiveFunctionBehavior? getBehavior();
     method public String getDescription();
     method public kotlin.jvm.functions.Function2<I,kotlin.coroutines.Continuation<? super O>,java.lang.Object?>? getFunctionReference();
     method public com.google.firebase.ai.type.JsonSchema<I> getInputSchema();
     method public String getName();
     method public com.google.firebase.ai.type.JsonSchema<O>? getOutputSchema();
+    property public final com.google.firebase.ai.type.LiveFunctionBehavior? behavior;
     property public final String description;
     property public final kotlin.jvm.functions.Function2<I,kotlin.coroutines.Continuation<? super O>,java.lang.Object?>? functionReference;
     property public final com.google.firebase.ai.type.JsonSchema<I> inputSchema;
@@ -404,7 +406,9 @@ package com.google.firebase.ai.type {
   }
 
   public static final class AutoFunctionDeclaration.Companion {
+    method @com.google.firebase.ai.type.PublicPreviewAPI public <I, O> com.google.firebase.ai.type.AutoFunctionDeclaration<I,O> create(String functionName, String description, com.google.firebase.ai.type.JsonSchema<I> inputSchema, com.google.firebase.ai.type.JsonSchema<O> outputSchema, com.google.firebase.ai.type.LiveFunctionBehavior? behavior, kotlin.jvm.functions.Function2<? super I,? super kotlin.coroutines.Continuation<? super O>,? extends java.lang.Object?>? functionReference = null);
     method public <I, O> com.google.firebase.ai.type.AutoFunctionDeclaration<I,O> create(String functionName, String description, com.google.firebase.ai.type.JsonSchema<I> inputSchema, com.google.firebase.ai.type.JsonSchema<O> outputSchema, kotlin.jvm.functions.Function2<? super I,? super kotlin.coroutines.Continuation<? super O>,? extends java.lang.Object?>? functionReference = null);
+    method @com.google.firebase.ai.type.PublicPreviewAPI public <I> com.google.firebase.ai.type.AutoFunctionDeclaration<I,com.google.firebase.ai.type.FunctionResponsePart> create(String functionName, String description, com.google.firebase.ai.type.JsonSchema<I> inputSchema, com.google.firebase.ai.type.LiveFunctionBehavior? behavior, kotlin.jvm.functions.Function2<? super I,? super kotlin.coroutines.Continuation<? super com.google.firebase.ai.type.FunctionResponsePart>,? extends java.lang.Object?>? functionReference = null);
     method public <I> com.google.firebase.ai.type.AutoFunctionDeclaration<I,com.google.firebase.ai.type.FunctionResponsePart> create(String functionName, String description, com.google.firebase.ai.type.JsonSchema<I> inputSchema, kotlin.jvm.functions.Function2<? super I,? super kotlin.coroutines.Continuation<? super com.google.firebase.ai.type.FunctionResponsePart>,? extends java.lang.Object?>? functionReference = null);
   }
 
@@ -665,18 +669,24 @@ package com.google.firebase.ai.type {
   }
 
   public final class FunctionDeclaration {
+    ctor public FunctionDeclaration(String name, String description, java.util.Map<java.lang.String,com.google.firebase.ai.type.Schema> parameters);
     ctor public FunctionDeclaration(String name, String description, java.util.Map<java.lang.String,com.google.firebase.ai.type.Schema> parameters, java.util.List<java.lang.String> optionalParameters = emptyList());
+    ctor public FunctionDeclaration(String name, String description, java.util.Map<java.lang.String,com.google.firebase.ai.type.Schema> parameters, java.util.List<java.lang.String> optionalParameters = emptyList(), @com.google.firebase.ai.type.PublicPreviewAPI com.google.firebase.ai.type.LiveFunctionBehavior? behavior);
+    method public com.google.firebase.ai.type.LiveFunctionBehavior? getBehavior();
+    property public final com.google.firebase.ai.type.LiveFunctionBehavior? behavior;
   }
 
   public final class FunctionResponsePart implements com.google.firebase.ai.type.Part {
     ctor public FunctionResponsePart(String name, kotlinx.serialization.json.JsonObject response);
     ctor public FunctionResponsePart(String name, kotlinx.serialization.json.JsonObject response, String? id = null);
     ctor public FunctionResponsePart(String name, kotlinx.serialization.json.JsonObject response, String? id = null, java.util.List<? extends com.google.firebase.ai.type.Part> parts = emptyList());
+    ctor public FunctionResponsePart(String name, kotlinx.serialization.json.JsonObject response, String? id = null, java.util.List<? extends com.google.firebase.ai.type.Part> parts = emptyList(), com.google.firebase.ai.type.FunctionResponseScheduling? scheduling);
     method @com.google.firebase.ai.type.PublicPreviewAPI public static com.google.firebase.ai.type.FunctionResponsePart createWithThinking(String name, kotlinx.serialization.json.JsonObject response, String? id, java.util.List<? extends com.google.firebase.ai.type.Part> parts, boolean isThought, String? thoughtSignature);
     method public String? getId();
     method public String getName();
     method public java.util.List<com.google.firebase.ai.type.Part> getParts();
     method public kotlinx.serialization.json.JsonObject getResponse();
+    method public com.google.firebase.ai.type.FunctionResponseScheduling? getScheduling();
     method public String? getThoughtSignature();
     method public boolean isThought();
     property public final String? id;
@@ -684,6 +694,7 @@ package com.google.firebase.ai.type {
     property public final String name;
     property public final java.util.List<com.google.firebase.ai.type.Part> parts;
     property public final kotlinx.serialization.json.JsonObject response;
+    property public final com.google.firebase.ai.type.FunctionResponseScheduling? scheduling;
     property public final String? thoughtSignature;
     field public static final com.google.firebase.ai.type.FunctionResponsePart.Companion Companion;
   }
@@ -691,6 +702,18 @@ package com.google.firebase.ai.type {
   public static final class FunctionResponsePart.Companion {
     method @com.google.firebase.ai.type.PublicPreviewAPI public com.google.firebase.ai.type.FunctionResponsePart createWithThinking(String name, kotlinx.serialization.json.JsonObject response, String? id, java.util.List<? extends com.google.firebase.ai.type.Part> parts, boolean isThought, String? thoughtSignature);
     method public com.google.firebase.ai.type.FunctionResponsePart from(kotlinx.serialization.json.JsonObject jsonObject, java.util.List<? extends com.google.firebase.ai.type.Part> parts = emptyList());
+  }
+
+  @com.google.firebase.ai.type.PublicPreviewAPI public final class FunctionResponseScheduling {
+    method public int getOrdinal();
+    property public final int ordinal;
+    field public static final com.google.firebase.ai.type.FunctionResponseScheduling.Companion Companion;
+    field public static final com.google.firebase.ai.type.FunctionResponseScheduling INTERRUPT;
+    field public static final com.google.firebase.ai.type.FunctionResponseScheduling SILENT;
+    field public static final com.google.firebase.ai.type.FunctionResponseScheduling WHEN_IDLE;
+  }
+
+  public static final class FunctionResponseScheduling.Companion {
   }
 
   public final class GenerateContentResponse {
@@ -982,6 +1005,18 @@ package com.google.firebase.ai.type {
     method @com.google.firebase.ai.type.PublicPreviewAPI public com.google.firebase.ai.type.InlineDataPart createWithThinking(byte[] inlineData, String mimeType, String? displayName, boolean isThought, String? thoughtSignature);
   }
 
+  @com.google.firebase.ai.type.PublicPreviewAPI public final class InteractionStatus {
+    method public int getOrdinal();
+    property public final int ordinal;
+    field public static final com.google.firebase.ai.type.InteractionStatus.Companion Companion;
+    field public static final com.google.firebase.ai.type.InteractionStatus IDLE;
+    field public static final com.google.firebase.ai.type.InteractionStatus IN_PROGRESS;
+    field public static final com.google.firebase.ai.type.InteractionStatus UNSPECIFIED;
+  }
+
+  public static final class InteractionStatus.Companion {
+  }
+
   public final class InvalidAPIKeyException extends com.google.firebase.ai.type.FirebaseAIException {
   }
 
@@ -1183,6 +1218,17 @@ package com.google.firebase.ai.type {
     method public static com.google.firebase.ai.type.LiveAudioConversationConfig liveAudioConversationConfig(kotlin.jvm.functions.Function1<? super com.google.firebase.ai.type.LiveAudioConversationConfig.Builder,kotlin.Unit> init);
   }
 
+  @com.google.firebase.ai.type.PublicPreviewAPI public final class LiveFunctionBehavior {
+    method public int getOrdinal();
+    property public final int ordinal;
+    field public static final com.google.firebase.ai.type.LiveFunctionBehavior BLOCKING;
+    field public static final com.google.firebase.ai.type.LiveFunctionBehavior.Companion Companion;
+    field public static final com.google.firebase.ai.type.LiveFunctionBehavior NON_BLOCKING;
+  }
+
+  public static final class LiveFunctionBehavior.Companion {
+  }
+
   @com.google.firebase.ai.type.PublicPreviewAPI public final class LiveGenerationConfig {
     field public static final com.google.firebase.ai.type.LiveGenerationConfig.Companion Companion;
   }
@@ -1230,12 +1276,14 @@ package com.google.firebase.ai.type {
     method public com.google.firebase.ai.type.Content? getContent();
     method public boolean getGenerationComplete();
     method public com.google.firebase.ai.type.Transcription? getInputTranscription();
+    method public com.google.firebase.ai.type.InteractionStatus? getInteractionStatus();
     method public boolean getInterrupted();
     method public com.google.firebase.ai.type.Transcription? getOutputTranscription();
     method public boolean getTurnComplete();
     property public final com.google.firebase.ai.type.Content? content;
     property public final boolean generationComplete;
     property public final com.google.firebase.ai.type.Transcription? inputTranscription;
+    property public final com.google.firebase.ai.type.InteractionStatus? interactionStatus;
     property public final boolean interrupted;
     property public final com.google.firebase.ai.type.Transcription? outputTranscription;
     property public final boolean turnComplete;

@@ -74,11 +74,14 @@ internal constructor(
   /**
    * The model has finished sending data in the current turn.
    *
-   * Generation will only start in response to additional client messages.
+   * When using extended thinking or [LiveFunctionBehavior.NON_BLOCKING] tools, the model may emit
+   * `turnComplete = true` alongside [InteractionStatus.IN_PROGRESS] for an intermediate turn before
+   * emitting [InteractionStatus.IDLE] once the full interaction finishes.
    *
    * Can be set alongside [content], indicating that the [content] is the last in the turn.
    *
    * @see generationComplete
+   * @see interactionStatus
    */
   public val turnComplete: Boolean,
 
@@ -110,6 +113,13 @@ internal constructor(
 
   /** Token usage metadata reported by the server for this message, or `null` if omitted. */
   override val usageMetadata: UsageMetadata? = null,
+
+  /**
+   * The current activity status of the live session, sent alongside [turnComplete] to indicate
+   * whether background reasoning or asynchronous tool execution is still in progress, or `null` if
+   * not provided by the server.
+   */
+  public val interactionStatus: InteractionStatus? = null,
 ) : LiveServerMessage {
   @OptIn(ExperimentalSerializationApi::class)
   @Serializable
@@ -120,6 +130,7 @@ internal constructor(
     val generationComplete: Boolean?,
     val inputTranscription: Transcription.Internal?,
     val outputTranscription: Transcription.Internal?,
+    val interactionStatus: InteractionStatus.Internal? = null,
   )
 
   @Serializable
@@ -138,6 +149,7 @@ internal constructor(
         serverContent.inputTranscription?.toPublic(),
         serverContent.outputTranscription?.toPublic(),
         usageMetadata?.toPublic(),
+        serverContent.interactionStatus?.toPublic(),
       )
     }
   }
