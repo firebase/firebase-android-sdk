@@ -1,6 +1,12 @@
 # Unreleased
 
-- [changed] **Breaking Change**: Updated minSdkVersion to API level 24 or higher. (#8638)
+- [fixed] Updated heartbeat mechanism to be consistent with
+  `FirebaseApp.setDataCollectionDefaultEnabled()`. (#8954)
+
+# 23.0.0
+
+- [changed] **Breaking Change**: Updated minSdkVersion to API level 24
+  or higher. (#8638)
 
 # 22.2.1
 
