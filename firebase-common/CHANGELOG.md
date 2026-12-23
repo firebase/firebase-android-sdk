@@ -1,7 +1,7 @@
 # Unreleased
 
 - [fixed] Updated heartbeat mechanism to be consistent with
-  `FirebaseApp.setDataCollectionDefaultEnabled()`.
+  `FirebaseApp.setDataCollectionDefaultEnabled()`. (#8954)
 
 # 23.0.0
 
