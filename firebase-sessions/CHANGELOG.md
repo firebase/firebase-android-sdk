@@ -1,5 +1,7 @@
 # Unreleased
 
+- [fixed] Always register FirebaseApp deletion listener during init
+
 # 4.0.3
 
 - [fixed] Fixed ANRs during app startup caused by loading the `DataStore`
