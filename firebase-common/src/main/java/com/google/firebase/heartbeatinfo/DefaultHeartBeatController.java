@@ -51,6 +51,8 @@ public class DefaultHeartBeatController implements HeartBeatController, HeartBea
 
   private final Executor backgroundExecutor;
 
+  private final Provider<Boolean> dataCollectionDefaultEnabledProvider;
+
   public Task<Void> registerHeartBeat() {
     if (consumers.size() <= 0) {
       return Tasks.forResult(null);
@@ -64,6 +66,9 @@ public class DefaultHeartBeatController implements HeartBeatController, HeartBea
         backgroundExecutor,
         () -> {
           synchronized (DefaultHeartBeatController.this) {
+            if (!isDataCollectionDefaultEnabled()) {
+              return null;
+            }
             this.storageProvider
                 .get()
                 .storeHeartBeat(
@@ -80,10 +85,19 @@ public class DefaultHeartBeatController implements HeartBeatController, HeartBea
     if (inDirectBoot) {
       return Tasks.forResult("");
     }
+    // Return at once when data collection is off, so that callers that block on this task do not
+    // wait for the background executor. The check in the task below handles a change of the
+    // setting after this point.
+    if (!isDataCollectionDefaultEnabled()) {
+      return Tasks.forResult("");
+    }
     return Tasks.call(
         backgroundExecutor,
         () -> {
           synchronized (DefaultHeartBeatController.this) {
+            if (!isDataCollectionDefaultEnabled()) {
+              return "";
+            }
             HeartBeatInfoStorage storage = this.storageProvider.get();
             List<HeartBeatResult> allHeartBeats = storage.getAllHeartBeats();
             storage.deleteAllHeartBeats();
@@ -115,13 +129,15 @@ public class DefaultHeartBeatController implements HeartBeatController, HeartBea
       String persistenceKey,
       Set<HeartBeatConsumer> consumers,
       Provider<UserAgentPublisher> userAgentProvider,
-      Executor backgroundExecutor) {
+      Executor backgroundExecutor,
+      Provider<Boolean> dataCollectionDefaultEnabledProvider) {
     this(
         new Lazy<>(() -> new HeartBeatInfoStorage(context, persistenceKey)),
         consumers,
         backgroundExecutor,
         userAgentProvider,
-        context);
+        context,
+        dataCollectionDefaultEnabledProvider);
   }
 
   @VisibleForTesting
@@ -131,11 +147,23 @@ public class DefaultHeartBeatController implements HeartBeatController, HeartBea
       Executor executor,
       Provider<UserAgentPublisher> userAgentProvider,
       Context context) {
+    this(testStorage, consumers, executor, userAgentProvider, context, () -> true);
+  }
+
+  @VisibleForTesting
+  DefaultHeartBeatController(
+      Provider<HeartBeatInfoStorage> testStorage,
+      Set<HeartBeatConsumer> consumers,
+      Executor executor,
+      Provider<UserAgentPublisher> userAgentProvider,
+      Context context,
+      Provider<Boolean> dataCollectionDefaultEnabledProvider) {
     storageProvider = testStorage;
     this.consumers = consumers;
     this.backgroundExecutor = executor;
     this.userAgentProvider = userAgentProvider;
     this.applicationContext = context;
+    this.dataCollectionDefaultEnabledProvider = dataCollectionDefaultEnabledProvider;
   }
 
   public static @NonNull Component<DefaultHeartBeatController> component() {
@@ -148,13 +176,16 @@ public class DefaultHeartBeatController implements HeartBeatController, HeartBea
         .add(Dependency.requiredProvider(UserAgentPublisher.class))
         .add(Dependency.required(backgroundExecutor))
         .factory(
-            c ->
-                new DefaultHeartBeatController(
-                    c.get(Context.class),
-                    c.get(FirebaseApp.class).getPersistenceKey(),
-                    c.setOf(HeartBeatConsumer.class),
-                    c.getProvider(UserAgentPublisher.class),
-                    c.get(backgroundExecutor)))
+            c -> {
+              FirebaseApp firebaseApp = c.get(FirebaseApp.class);
+              return new DefaultHeartBeatController(
+                  c.get(Context.class),
+                  firebaseApp.getPersistenceKey(),
+                  c.setOf(HeartBeatConsumer.class),
+                  c.getProvider(UserAgentPublisher.class),
+                  c.get(backgroundExecutor),
+                  firebaseApp::isDataCollectionDefaultEnabled);
+            })
         .build();
   }
 
@@ -165,6 +196,9 @@ public class DefaultHeartBeatController implements HeartBeatController, HeartBea
     if (inDirectBoot) {
       return HeartBeat.NONE;
     }
+    if (!isDataCollectionDefaultEnabled()) {
+      return HeartBeat.NONE;
+    }
     long presentTime = System.currentTimeMillis();
     HeartBeatInfoStorage storage = storageProvider.get();
     boolean shouldSendGlobalHB = storage.shouldSendGlobalHeartBeat(presentTime);
@@ -173,6 +207,15 @@ public class DefaultHeartBeatController implements HeartBeatController, HeartBea
       return HeartBeat.GLOBAL;
     } else {
       return HeartBeat.NONE;
+    }
+  }
+
+  private boolean isDataCollectionDefaultEnabled() {
+    try {
+      return Boolean.TRUE.equals(dataCollectionDefaultEnabledProvider.get());
+    } catch (IllegalStateException e) {
+      // FirebaseApp was deleted.
+      return false;
     }
   }
 }

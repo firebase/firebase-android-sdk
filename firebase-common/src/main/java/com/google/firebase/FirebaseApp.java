@@ -382,6 +382,9 @@ public class FirebaseApp {
   public void setDataCollectionDefaultEnabled(Boolean enabled) {
     checkNotDeleted();
     dataCollectionConfigStorage.get().setEnabled(enabled);
+    if (dataCollectionConfigStorage.get().isEnabled()) {
+      defaultHeartBeatController.get().registerHeartBeat();
+    }
   }
 
   /**
