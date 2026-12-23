@@ -19,6 +19,7 @@ import static com.google.firebase.messaging.testing.FirebaseIidRoboTestHelper.AP
 import static com.google.firebase.messaging.testing.FirebaseIidRoboTestHelper.PROJECT_ID;
 import static com.google.firebase.messaging.testing.FirebaseIidRoboTestHelper.SENDER_ID;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -35,11 +36,15 @@ import android.content.Context;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import androidx.test.core.app.ApplicationProvider;
+import com.google.android.gms.common.api.ApiException;
+import com.google.android.gms.common.api.CommonStatusCodes;
+import com.google.android.gms.common.api.Status;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
 import com.google.firebase.messaging.testing.FakeScheduledExecutorService;
 import com.google.firebase.messaging.testing.FirebaseIidRoboTestHelper;
 import java.io.IOException;
+import java.util.concurrent.ExecutionException;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -167,6 +172,34 @@ public class SyncTaskRoboTest {
     when(firebaseMessaging.blockingGetToken()).thenThrow(new IOException("InternalServerError"));
 
     assertThat(syncTask.maybeRefreshToken()).isFalse(); // will retry
+  }
+
+  @Test
+  public void testMaybeRefreshToken_registrationFailure_transient() throws Exception {
+    when(firebaseMessaging.blockingGetToken())
+        .thenThrow(registrationFailure(new IOException("SERVICE_NOT_AVAILABLE")))
+        .thenThrow(
+            registrationFailure(
+                new ExecutionException(
+                    new ApiException(new Status(CommonStatusCodes.NETWORK_ERROR)))));
+
+    assertThat(syncTask.maybeRefreshToken()).isFalse(); // will retry
+    assertThat(syncTask.maybeRefreshToken()).isFalse(); // will retry
+  }
+
+  @Test
+  public void testMaybeRefreshToken_registrationFailure_permanent() throws Exception {
+    IOException failure = registrationFailure(new IOException("AUTHENTICATION_FAILED"));
+    when(firebaseMessaging.blockingGetToken()).thenThrow(failure);
+
+    // will not retry
+    assertThat(assertThrows(IOException.class, () -> syncTask.maybeRefreshToken()))
+        .isSameInstanceAs(failure);
+  }
+
+  /** Wraps a failed registration request the way FirebaseMessaging#blockingRegister does. */
+  private static IOException registrationFailure(Exception failure) {
+    return new IOException("FCM Registration failed!", new ExecutionException(failure));
   }
 
   @Test

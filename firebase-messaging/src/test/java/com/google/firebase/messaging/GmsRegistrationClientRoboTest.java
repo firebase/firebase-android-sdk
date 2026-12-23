@@ -28,13 +28,18 @@ import android.util.Log;
 import android.util.Pair;
 import androidx.test.core.app.ApplicationProvider;
 import com.google.android.gms.cloudmessaging.CloudMessagingClient;
+import com.google.android.gms.common.api.ApiException;
+import com.google.android.gms.common.api.CommonStatusCodes;
+import com.google.android.gms.common.api.Status;
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
 import com.google.firebase.installations.FirebaseInstallationsApi;
+import com.google.firebase.installations.FirebaseInstallationsException;
 import com.google.firebase.installations.InstallationTokenResult;
 import com.google.firebase.messaging.shadows.ShadowPreconditions;
+import java.io.IOException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.concurrent.ExecutionException;
@@ -362,6 +367,106 @@ public class GmsRegistrationClientRoboTest {
         assertThrows(ExecutionException.class, () -> awaitTaskOnBackground(task));
     assertThat(e.getCause()).hasMessageThat().contains("Simulated Other Failure");
     assertThat(callCount.get()).isEqualTo(1);
+  }
+
+  @Test
+  public void testRegister_legacyFlow_transientFailure_isRetryable() throws Exception {
+    for (String error :
+        new String[] {"SERVICE_NOT_AVAILABLE", "INTERNAL_SERVER_ERROR", "InternalServerError"}) {
+      when(mockGmsRpc.getToken(false)).thenReturn(Tasks.forException(new IOException(error)));
+
+      assertThat(GmsRegistrationClient.isRetryableRegistrationFailure(getRegisterFailure()))
+          .isTrue();
+    }
+  }
+
+  @Test
+  public void testRegister_legacyFlow_permanentFailure_isNotRetryable() throws Exception {
+    when(mockGmsRpc.getToken(false))
+        .thenReturn(Tasks.forException(new IOException("AUTHENTICATION_FAILED")));
+
+    assertThat(GmsRegistrationClient.isRetryableRegistrationFailure(getRegisterFailure()))
+        .isFalse();
+  }
+
+  @Test
+  public void testRegister_v1Flow_transientFailure_isRetryable() throws Exception {
+    for (int statusCode :
+        new int[] {
+          CommonStatusCodes.NETWORK_ERROR,
+          CommonStatusCodes.INTERNAL_ERROR,
+          CommonStatusCodes.TIMEOUT,
+          CommonStatusCodes.CONNECTION_SUSPENDED_DURING_CALL,
+          CommonStatusCodes.RECONNECTION_TIMED_OUT_DURING_UPDATE,
+          CommonStatusCodes.RECONNECTION_TIMED_OUT
+        }) {
+      setV1RegistrationFailure(new ApiException(new Status(statusCode)));
+
+      assertThat(GmsRegistrationClient.isRetryableRegistrationFailure(getRegisterFailure()))
+          .isTrue();
+    }
+  }
+
+  @Test
+  public void testRegister_v1Flow_permanentFailure_isNotRetryable() throws Exception {
+    setV1RegistrationFailure(new ApiException(new Status(CommonStatusCodes.DEVELOPER_ERROR)));
+
+    assertThat(GmsRegistrationClient.isRetryableRegistrationFailure(getRegisterFailure()))
+        .isFalse();
+  }
+
+  @Test
+  public void testRegister_v1Flow_transientFisFailure_isRetryable() throws Exception {
+    setV1RegistrationEnabled(true);
+    when(metadata.getGmsVersionCode()).thenReturn(261200000); // support V1
+    for (FirebaseInstallationsException.Status status :
+        new FirebaseInstallationsException.Status[] {
+          FirebaseInstallationsException.Status.UNAVAILABLE,
+          FirebaseInstallationsException.Status.TOO_MANY_REQUESTS
+        }) {
+      when(mockFirebaseInstallationsApi.getToken(false))
+          .thenReturn(Tasks.forException(new FirebaseInstallationsException(status)));
+
+      assertThat(GmsRegistrationClient.isRetryableRegistrationFailure(getRegisterFailure()))
+          .isTrue();
+    }
+  }
+
+  @Test
+  public void testRegister_v1Flow_permanentFisFailure_isNotRetryable() throws Exception {
+    setV1RegistrationEnabled(true);
+    when(metadata.getGmsVersionCode()).thenReturn(261200000); // support V1
+    when(mockFirebaseInstallationsApi.getToken(false))
+        .thenReturn(
+            Tasks.forException(
+                new FirebaseInstallationsException(
+                    FirebaseInstallationsException.Status.BAD_CONFIG)));
+
+    assertThat(GmsRegistrationClient.isRetryableRegistrationFailure(getRegisterFailure()))
+        .isFalse();
+  }
+
+  /** Makes the V1 registration requests of {@link #client} fail with the given exception. */
+  private void setV1RegistrationFailure(Exception failure) throws Exception {
+    setV1RegistrationEnabled(true);
+    when(metadata.getGmsVersionCode()).thenReturn(261200000); // support V1
+    CloudMessagingClient failingCloudMessagingClient =
+        (CloudMessagingClient)
+            Proxy.newProxyInstance(
+                getClass().getClassLoader(),
+                new Class<?>[] {CloudMessagingClient.class},
+                (proxy, method, args) -> Tasks.forException(failure));
+    client =
+        new GmsRegistrationClient(
+            firebaseApp,
+            mockFirebaseInstallationsApi,
+            mockGmsRpc,
+            failingCloudMessagingClient,
+            metadata);
+  }
+
+  private ExecutionException getRegisterFailure() {
+    return assertThrows(ExecutionException.class, () -> awaitTaskOnBackground(client.register()));
   }
 
   @Test
