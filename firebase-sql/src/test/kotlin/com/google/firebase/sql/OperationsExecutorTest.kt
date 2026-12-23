@@ -39,6 +39,7 @@ import com.google.firebase.sql.core.NetworkResponse
 import com.google.firebase.sql.core.OperationsExecutor
 import com.google.firebase.sql.core.QueryRequest
 import com.google.firebase.sql.core.defaultRetryDelayMillis
+import com.google.firebase.sql.core.userIdOf
 import java.io.IOException
 import java.io.InterruptedIOException
 import java.net.ConnectException
@@ -47,6 +48,7 @@ import java.net.UnknownHostException
 import java.net.UnknownServiceException
 import java.security.cert.CertPathValidatorException
 import java.security.cert.CertificateException
+import java.util.Base64
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -721,10 +723,9 @@ class OperationsExecutorTest {
     }
 
   @Test
-  fun aRefreshThatReturnsTheSameTokenSendsTheRequestOnlyOnceMore() =
+  fun aRefreshThatReturnsTheSameTokenReturnsThe401WithoutSendingAgain() =
     runBlocking<Unit> {
-      // The request is sent once more even when the refresh returns the token that the server
-      // rejected, and the second 401 is the response, so such a provider cannot cause a loop.
+      // The server would reject the same token again, so the request is not sent again.
       val refreshes = AtomicInteger(0)
       val auth =
         object : InternalAuthProvider {
@@ -739,14 +740,14 @@ class OperationsExecutorTest {
 
           override fun removeIdTokenListener(listener: IdTokenListener) {}
         }
-      val client = SequenceNetworkClient(401, 401)
+      val client = SequenceNetworkClient(401)
 
       val response = executor(schema = null, auth = auth, client = client).execute(request("GET"))
 
       assertThat(response.status).isEqualTo(401)
       assertThat(refreshes.get()).isEqualTo(1)
       assertThat(client.requests.map { it.headers.valuesOf("x-firebase-auth-token") })
-        .containsExactly(listOf("same-token"), listOf("same-token"))
+        .containsExactly(listOf("same-token"))
     }
 
   /**
@@ -947,8 +948,8 @@ class OperationsExecutorTest {
   @Test
   fun aFailedRefreshIsForcedAgainByTheNextRequest() =
     runBlocking<Unit> {
-      // The refresh after the 401 fails, for example without network, so the request fails. The
-      // next request refreshes the token again, instead of sending the token that the server
+      // The refresh after the 401 fails, for example without network, so the 401 is the response.
+      // The next request refreshes the token again, instead of sending the token that the server
       // rejected.
       val refreshes = AtomicInteger(0)
       val auth =
@@ -973,7 +974,7 @@ class OperationsExecutorTest {
       val failed = executor.execute(request("GET"))
       val next = executor.execute(request("GET"))
 
-      assertThat(failed.statusText).isEqualTo("Auth Error")
+      assertThat(failed.status).isEqualTo(401)
       assertThat(next.status).isEqualTo(200)
       assertThat(client.requests.map { it.headers.valuesOf("x-firebase-auth-token") })
         .containsExactly(listOf("cached-token"), listOf("fresh-token"))
@@ -1029,27 +1030,32 @@ class OperationsExecutorTest {
     }
 
   @Test
-  fun a401ForAPostgrestTokenErrorIsSentAgainWithARefreshedToken() =
+  fun aPostgrest401IsNeverSentAgain() =
     runBlocking<Unit> {
-      val auth = RotatingAuthProvider()
-      val expired =
-        FirebaseSqlException(
-          "JWT expired",
-          FirebaseSqlExceptionCategory.POSTGREST,
-          code = "PGRST303",
-          status = 401,
-        )
-      val client = RejectingNetworkClient("x-firebase-auth-token", "token-1", expired)
-      val appCheck = RotatingAppCheckProvider()
+      // The service checks the tokens before it passes the request to PostgREST, so PostgREST
+      // answers 401 only for a database error, and never with its errors about the token.
+      for (code in listOf("42501", "PGRST301", "PGRST303")) {
+        val auth = RotatingAuthProvider()
+        val appCheck = RotatingAppCheckProvider()
+        val error =
+          FirebaseSqlException(
+            "rejected",
+            FirebaseSqlExceptionCategory.POSTGREST,
+            code = code,
+            status = 401,
+          )
+        val client = RejectingNetworkClient("x-firebase-auth-token", "token-1", error)
 
-      val response =
-        executor(schema = null, auth = auth, appCheck = appCheck, client = client)
-          .execute(request("GET"))
+        val response =
+          executor(schema = null, auth = auth, appCheck = appCheck, client = client)
+            .execute(request("GET"))
 
-      assertThat(response.status).isEqualTo(200)
-      assertThat(auth.refreshes.get()).isEqualTo(1)
-      // PostgREST reads only the Firebase Authentication token, so the App Check token is kept.
-      assertThat(appCheck.refreshes.get()).isEqualTo(0)
+        assertWithMessage(code).that(response.status).isEqualTo(401)
+        assertWithMessage(code).that(response.error).isSameInstanceAs(error)
+        assertWithMessage(code).that(client.requests).hasSize(1)
+        assertWithMessage(code).that(auth.refreshes.get()).isEqualTo(0)
+        assertWithMessage(code).that(appCheck.refreshes.get()).isEqualTo(0)
+      }
     }
 
   @Test
@@ -1119,6 +1125,187 @@ class OperationsExecutorTest {
       assertThat(executor.isClosed).isFalse()
       executor.close()
     }
+
+  /**
+   * Returns the token [cached], or [refreshed] when asked to refresh, and `null` for no signed-in
+   * user, for which Firebase Authentication throws [FirebaseNoSignedInUserException].
+   */
+  private fun authProviderOf(cached: String?, refreshed: String?): InternalAuthProvider =
+    object : InternalAuthProvider {
+      override fun getAccessToken(forceRefresh: Boolean): Task<GetTokenResult> {
+        val token = if (forceRefresh) refreshed else cached
+        return if (token == null) {
+          Tasks.forException(FirebaseNoSignedInUserException("No user is signed in."))
+        } else {
+          Tasks.forResult(GetTokenResult(token, mutableMapOf()))
+        }
+      }
+
+      override fun getUid(): String? = null
+
+      override fun addIdTokenListener(listener: IdTokenListener) {}
+
+      override fun removeIdTokenListener(listener: IdTokenListener) {}
+    }
+
+  /** Returns an unsigned JWT whose payload is the JSON object [claims]. */
+  private fun jwt(claims: String): String {
+    val encoder = Base64.getUrlEncoder().withoutPadding()
+    fun part(json: String) = encoder.encodeToString(json.toByteArray(Charsets.UTF_8))
+    return "${part("""{"alg":"RS256","typ":"JWT"}""")}.${part(claims)}.signature"
+  }
+
+  @Test
+  fun a401IsSentAgainWithTheRefreshedTokenOfTheSameUser() =
+    runBlocking<Unit> {
+      val expired = jwt("""{"sub":"user-a","user_id":"user-a","iat":1}""")
+      val fresh = jwt("""{"sub":"user-a","user_id":"user-a","iat":2}""")
+      val client = RejectingNetworkClient("x-firebase-auth-token", expired)
+
+      val response =
+        executor(schema = null, auth = authProviderOf(expired, fresh), client = client)
+          .execute(request("POST"))
+
+      assertThat(response.status).isEqualTo(200)
+      assertThat(client.requests.map { it.headers.valuesOf("x-firebase-auth-token") })
+        .containsExactly(listOf(expired), listOf(fresh))
+        .inOrder()
+    }
+
+  @Test
+  fun a401IsNotSentAgainWithTheTokenOfAnotherUser() =
+    runBlocking<Unit> {
+      // Another user signed in since the request was sent: sent again, a write meant for the first
+      // user would run as the other one.
+      val userA = jwt("""{"sub":"user-a","user_id":"user-a"}""")
+      val userB = jwt("""{"sub":"user-b","user_id":"user-b"}""")
+      val client = RejectingNetworkClient("x-firebase-auth-token", userA)
+
+      val response =
+        executor(schema = null, auth = authProviderOf(userA, userB), client = client)
+          .execute(request("POST"))
+
+      assertThat(response.status).isEqualTo(401)
+      assertThat(client.requests.map { it.headers.valuesOf("x-firebase-auth-token") })
+        .containsExactly(listOf(userA))
+    }
+
+  @Test
+  fun a401IsNotSentAgainAfterTheUserSignedOut() =
+    runBlocking<Unit> {
+      // Sent again without a token, the request would run as a signed-out user.
+      val client = SequenceNetworkClient(401)
+
+      val response =
+        executor(schema = null, auth = authProviderOf("cached-token", null), client = client)
+          .execute(request("GET"))
+
+      assertThat(response.status).isEqualTo(401)
+      assertThat(client.requests).hasSize(1)
+    }
+
+  @Test
+  fun a401WithOnlyAnAppCheckTokenIsNotSentAgainAfterAUserSignedIn() =
+    runBlocking<Unit> {
+      // The request was sent without a signed-in user. Sent again, it would carry the token of the
+      // user who signed in since, and run as that user.
+      val signedIn = AtomicBoolean(false)
+      val auth =
+        object : InternalAuthProvider {
+          override fun getAccessToken(forceRefresh: Boolean): Task<GetTokenResult> =
+            if (signedIn.get()) Tasks.forResult(GetTokenResult("user-token", mutableMapOf()))
+            else Tasks.forException(FirebaseNoSignedInUserException("No user is signed in."))
+
+          override fun getUid(): String? = null
+
+          override fun addIdTokenListener(listener: IdTokenListener) {}
+
+          override fun removeIdTokenListener(listener: IdTokenListener) {}
+        }
+      val appCheck = RotatingAppCheckProvider()
+      val requests = ConcurrentLinkedQueue<QueryRequest>()
+      val client =
+        object : NetworkClient {
+          override suspend fun sendRequest(
+            serviceUrl: HttpUrl,
+            request: QueryRequest,
+          ): NetworkResponse {
+            requests.add(request)
+            // The user signs in while the server answers.
+            signedIn.set(true)
+            return NetworkResponse(401, "Unauthorized", null)
+          }
+        }
+
+      val response =
+        executor(schema = null, auth = auth, appCheck = appCheck, client = client)
+          .execute(request("GET"))
+
+      assertThat(response.status).isEqualTo(401)
+      assertThat(requests).hasSize(1)
+      assertThat(requests.single().headers.valuesOf("x-firebase-auth-token")).isEmpty()
+    }
+
+  @Test
+  fun a401IsNotSentAgainWhenTheAppCheckTokenIsGone() =
+    runBlocking<Unit> {
+      // The refresh of the App Check token fails, so the request would carry no App Check token.
+      val appCheck =
+        object : InteropAppCheckTokenProvider {
+          override fun getToken(forceRefresh: Boolean): Task<AppCheckTokenResult> =
+            if (forceRefresh) Tasks.forException(FirebaseException("App Check is unavailable."))
+            else Tasks.forResult(appCheckResult("app-check-1", null))
+
+          override fun getLimitedUseToken(): Task<AppCheckTokenResult> = getToken(false)
+
+          override fun addAppCheckTokenListener(listener: AppCheckTokenListener) {}
+
+          override fun removeAppCheckTokenListener(listener: AppCheckTokenListener) {}
+        }
+      val client = SequenceNetworkClient(401)
+
+      val response =
+        executor(schema = null, appCheck = appCheck, client = client).execute(request("GET"))
+
+      assertThat(response.status).isEqualTo(401)
+      assertThat(client.requests).hasSize(1)
+    }
+
+  @Test
+  fun aRefreshThatChangesOnlyTheAppCheckTokenSendsTheRequestAgain() =
+    runBlocking<Unit> {
+      // The Firebase Authentication token is the same, but a new App Check token can help.
+      val appCheck = RotatingAppCheckProvider()
+      val client = RejectingNetworkClient("X-Firebase-AppCheck", "app-check-1")
+
+      val response =
+        executor(
+            schema = null,
+            auth = authProviderOf("same-token", "same-token"),
+            appCheck = appCheck,
+            client = client,
+          )
+          .execute(request("GET"))
+
+      assertThat(response.status).isEqualTo(200)
+      assertThat(client.requests.map { it.headers.valuesOf("X-Firebase-AppCheck") })
+        .containsExactly(listOf("app-check-1"), listOf("app-check-2"))
+        .inOrder()
+    }
+
+  @Test
+  fun userIdOfReadsTheUserIdOfAFirebaseAuthenticationToken() {
+    assertThat(userIdOf(jwt("""{"sub":"user-a","user_id":"user-a"}"""))).isEqualTo("user-a")
+    // Without sub, user_id has the same ID.
+    assertThat(userIdOf(jwt("""{"user_id":"user-b"}"""))).isEqualTo("user-b")
+    // Payloads whose length needs Base64 padding, which a JWT leaves out.
+    for (id in listOf("u", "us", "use", "user")) {
+      assertWithMessage(id).that(userIdOf(jwt("""{"sub":"$id"}"""))).isEqualTo(id)
+    }
+    for (token in listOf("cached-token", "a.b", "a.!!!.c", jwt("[1]"), jwt("""{"sub":1}"""))) {
+      assertWithMessage(token).that(userIdOf(token)).isNull()
+    }
+  }
 
   /** Returns an executor for [SERVICE_URL] that sends its requests to [client]. */
   // --- Retries ---

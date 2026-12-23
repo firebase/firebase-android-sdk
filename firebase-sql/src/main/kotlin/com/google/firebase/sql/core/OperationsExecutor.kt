@@ -44,8 +44,12 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.job
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.Headers
 import okhttp3.HttpUrl
+import okio.ByteString.Companion.decodeBase64
 
 /**
  * Adds the headers that every request needs, and sends the request with the [NetworkClient].
@@ -75,8 +79,8 @@ import okhttp3.HttpUrl
  * error, so that the server decides whether App Check is enforced.
  *
  * An [AuthTokenManager] and an [AppCheckTokenManager] get the tokens. When the server rejects a
- * token with a 401, the request is sent once more with refreshed tokens, and the requests that the
- * server rejected with the same token cause one refresh.
+ * token with a 401, the request is sent once more with refreshed tokens, unless the refresh cannot
+ * help: see [execute]. The requests that the server rejected with the same token cause one refresh.
  *
  * A GET or HEAD request is sent again, up to [maxRetries] times, when it fails with a network error
  * or a timeout, or the server answers 502 or 503, which are transient: for example, PostgREST
@@ -202,9 +206,17 @@ internal open class OperationsExecutor(
    *
    * When the server rejects a token with a 401, for example because it expired or was revoked, the
    * request is sent once more with refreshed tokens. The server rejects the tokens before it runs
-   * the request, so sending it again is safe. A 401 that PostgREST answers for a database error,
-   * for example `42501` for a request without a signed-in user that the database does not allow, is
-   * returned as it is, because new tokens cannot change it.
+   * the request, so sending it again is safe. The 401 is the response, and the request is not sent
+   * again, when new tokens cannot help:
+   * - PostgREST answered the 401, for example `42501` for a request without a signed-in user that
+   *   the database does not allow. The service checks the tokens before it passes the request to
+   *   PostgREST, so a 401 of PostgREST is about the database, never about the tokens.
+   * - The refresh fails, for example without network, or a token that the request carried is gone,
+   *   for example because the user signed out.
+   * - The refreshed Firebase Authentication token is of another user than the token that the server
+   *   rejected, or a user signed in since the request was sent without a token, so the request
+   *   would run with the permissions of someone else.
+   * - The refresh returns the tokens that the server rejected, which it would reject again.
    *
    * When [close] is called before the response arrives, the request stops, and the response has a
    * status of 0 and the error that [terminatedError] returns.
@@ -247,36 +259,71 @@ internal open class OperationsExecutor(
 
   /**
    * Sends the [request], and sends it once more with refreshed tokens when the server rejects a
-   * token that it carried.
+   * token that it carried and new tokens can help. See [execute].
    */
   private suspend fun executeOnce(request: QueryRequest): NetworkResponse {
-    val (response, sentTokens) = send(request)
-    if (!rejectsAToken(response) || sentTokens == SentTokens.NONE) return response
+    val tokens =
+      try {
+        currentTokens()
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        return NetworkResponse(status = 0, statusText = "Auth Error", body = null, error = e)
+      }
+    val response = send(request, tokens)
+    if (!rejectsAToken(response) || tokens == SentTokens.NONE) return response
     // The response does not say which token the server rejected, so both are refreshed. A token
     // manager ignores a token that is outdated or being refreshed, so it refreshes its token once
-    // for all the requests that the server rejected with it. A PostgREST error, `PGRST301` or
-    // `PGRST303`, is about the Firebase Authentication token: the service checked the App Check
-    // token before.
-    sentTokens.authToken?.let { authTokens?.forceRefresh(rejectedToken = it) }
-    val postgrestError =
-      (response.error as? FirebaseSqlException)?.category == FirebaseSqlExceptionCategory.POSTGREST
-    if (!postgrestError) {
-      sentTokens.appCheckToken?.let { appCheckTokens?.forceRefresh(rejectedToken = it) }
-    }
-    return send(request).first
+    // for all the requests that the server rejected with it.
+    tokens.authToken?.let { authTokens?.forceRefresh(rejectedToken = it) }
+    tokens.appCheckToken?.let { appCheckTokens?.forceRefresh(rejectedToken = it) }
+    val refreshedTokens =
+      try {
+        currentTokens()
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        // The refresh failed, for example without network, so the 401 stands.
+        return response
+      }
+    if (!canSendAgain(rejected = tokens, refreshed = refreshedTokens)) return response
+    return send(request, refreshedTokens)
   }
 
   /**
-   * Whether the [response] rejects a token: a 401, unless PostgREST answered it for an error that
-   * new tokens cannot change. PostgREST answers 401 for a database error, for example `42501` for a
-   * request without a signed-in user that the database does not allow, and for its own errors about
-   * the token, `PGRST301` and `PGRST303`, which a refreshed token can fix.
+   * Whether the [response] rejects a token: a 401 that the service answers. PostgREST answers 401
+   * only for a database error, for example `42501` for a request without a signed-in user that the
+   * database does not allow, which new tokens cannot change: the service checks the tokens before
+   * it passes the request to PostgREST, so PostgREST never answers with its own errors about the
+   * token, `PGRST301` and `PGRST303`. A response to a HEAD request has no body, but names the
+   * PostgREST code in its `Proxy-Status` header, which gives it the category `POSTGREST` too.
    */
-  private fun rejectsAToken(response: NetworkResponse): Boolean {
-    if (response.status != HTTP_UNAUTHORIZED) return false
-    val error = response.error as? FirebaseSqlException ?: return true
-    if (error.category != FirebaseSqlExceptionCategory.POSTGREST) return true
-    return error.code in POSTGREST_TOKEN_ERRORS
+  private fun rejectsAToken(response: NetworkResponse): Boolean =
+    response.status == HTTP_UNAUTHORIZED &&
+      (response.error as? FirebaseSqlException)?.category != FirebaseSqlExceptionCategory.POSTGREST
+
+  /**
+   * Whether the request that the server rejected with the [rejected] tokens is worth sending again
+   * with the [refreshed] tokens: at least one token changed, none of the tokens of the request is
+   * gone, and the request still runs as the same user, or still without a user.
+   */
+  private fun canSendAgain(rejected: SentTokens, refreshed: SentTokens): Boolean {
+    // The server would reject the same tokens again.
+    if (refreshed == rejected) return false
+    // The App Check token is gone, so the server would reject the request again.
+    if (rejected.appCheckToken != null && refreshed.appCheckToken == null) return false
+    val rejectedAuthToken = rejected.authToken
+    val refreshedAuthToken = refreshed.authToken
+    return when {
+      // Without a signed-in user, the request carried only an App Check token. A user who signed
+      // in since would run it.
+      rejectedAuthToken == null -> refreshedAuthToken == null
+      // The user signed out: sent without a token, the request would not run as that user.
+      refreshedAuthToken == null -> false
+      // Another user signed in, who would run the request. A token that is not a JWT, which only
+      // tests use, has no user ID, and two of them count as the same user.
+      else -> userIdOf(rejectedAuthToken) == userIdOf(refreshedAuthToken)
+    }
   }
 
   /** Whether the [response] to the attempt number [attempt] of [request] is worth a retry. */
@@ -288,23 +335,20 @@ internal open class OperationsExecutor(
         (response.isTransportError && !isPermanentNetworkError(response.error)))
 
   /**
-   * Sends the [request] once, and returns the response together with the tokens that it carried.
+   * Returns the tokens of a request: the Firebase Authentication token of the signed-in user, or
+   * `null` without a signed-in user, and the Firebase App Check token (see [appCheckToken]).
+   *
+   * @throws Exception The error of Firebase Authentication, when the token of the signed-in user
+   *   cannot be retrieved.
    */
-  private suspend fun send(request: QueryRequest): Pair<NetworkResponse, SentTokens> {
-    val authToken =
-      try {
-        authTokens?.getToken()
-      } catch (e: CancellationException) {
-        throw e
-      } catch (e: Exception) {
-        val error = NetworkResponse(status = 0, statusText = "Auth Error", body = null, error = e)
-        return error to SentTokens.NONE
-      }
-    val appCheckToken = appCheckToken()
+  private suspend fun currentTokens(): SentTokens =
+    SentTokens(authToken = authTokens?.getToken(), appCheckToken = appCheckToken())
 
+  /** Sends the [request] once, with the [tokens]. */
+  private suspend fun send(request: QueryRequest, tokens: SentTokens): NetworkResponse {
     val finalHeaders = requestHeaders(request)
-    authToken?.let { finalHeaders["x-firebase-auth-token"] = it }
-    appCheckToken?.let { finalHeaders["X-Firebase-AppCheck"] = it }
+    tokens.authToken?.let { finalHeaders["x-firebase-auth-token"] = it }
+    tokens.appCheckToken?.let { finalHeaders["X-Firebase-AppCheck"] = it }
 
     // Neither the request nor the settings replace the versions and the app ID.
     finalHeaders["x-goog-api-client"] = GOOG_API_CLIENT
@@ -314,11 +358,9 @@ internal open class OperationsExecutor(
     }
 
     // On timeout, withTimeoutOrNull cancels the call in flight.
-    val response =
-      withTimeoutOrNull(timeoutMillis) {
-        networkClient.sendRequest(serviceUrl, request.copy(headers = finalHeaders))
-      } ?: timedOut()
-    return response to SentTokens(authToken, appCheckToken)
+    return withTimeoutOrNull(timeoutMillis) {
+      networkClient.sendRequest(serviceUrl, request.copy(headers = finalHeaders))
+    } ?: timedOut()
   }
 
   /**
@@ -433,13 +475,6 @@ internal open class OperationsExecutor(
     const val HTTP_UNAUTHORIZED = 401
 
     /**
-     * The errors of PostgREST about the token, which a refreshed token can fix: `PGRST301` for a
-     * token that cannot be decoded, and `PGRST303` for a token whose claims are not valid, for
-     * example an expired one.
-     */
-    val POSTGREST_TOKEN_ERRORS = setOf("PGRST301", "PGRST303")
-
-    /**
      * The methods that PostgREST reads the schema of from `Content-Profile`, and that get a default
      * `Content-Type`.
      */
@@ -500,6 +535,23 @@ internal fun defaultRetryDelayMillis(attempt: Int, random: Random = Random.Defau
 internal const val CLOSED_MESSAGE =
   "The FirebaseSql instance has been terminated; call Firebase.sql() or FirebaseSql.getInstance() " +
     "to get a new instance."
+
+/**
+ * Returns the ID of the user of a Firebase Authentication ID token: the `sub` claim of its payload,
+ * or its `user_id` claim, which Firebase Authentication sets to the same ID. Returns `null` when
+ * [token] is not a JWT, or its payload has neither claim.
+ */
+internal fun userIdOf(token: String): String? {
+  val parts = token.split('.')
+  if (parts.size != 3) return null
+  val payload = parts[1].decodeBase64()?.utf8() ?: return null
+  val claims = runCatching { Json.parseToJsonElement(payload) }.getOrNull() as? JsonObject
+  for (claim in listOf("sub", "user_id")) {
+    val userId = (claims?.get(claim) as? JsonPrimitive)?.takeIf { it.isString }?.content
+    if (!userId.isNullOrEmpty()) return userId
+  }
+  return null
+}
 
 /**
  * Returns the error of a call on a terminated `FirebaseSql` instance: a [FirebaseSqlException] with
