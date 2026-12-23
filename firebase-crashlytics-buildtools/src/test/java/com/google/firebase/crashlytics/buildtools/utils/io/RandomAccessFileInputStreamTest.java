@@ -205,6 +205,23 @@ public class RandomAccessFileInputStreamTest {
     Assert.assertEquals(_fileSize, _streamUnderTest.getCurrentOffset());
   }
 
+  @Test
+  public void testSkip_largeValueDoesNotOverflow() throws Exception {
+    _streamUnderTest.seek(1);
+
+    Assert.assertEquals(_fileSize - 1, _streamUnderTest.skip(Long.MAX_VALUE));
+    Assert.assertEquals(_fileSize, _streamUnderTest.getCurrentOffset());
+  }
+
+  @Test
+  public void testSkip_beyondEndDoesNotMoveBackwards() throws Exception {
+    long offset = _fileSize + 10;
+    _streamUnderTest.seek(offset);
+
+    Assert.assertEquals(0, _streamUnderTest.skip(1));
+    Assert.assertEquals(offset, _streamUnderTest.getCurrentOffset());
+  }
+
   @Test(expected = IOException.class)
   public void testClose_throwsIOExceptionOnRead() throws Exception {
     _streamUnderTest.close();
