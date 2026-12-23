@@ -158,7 +158,7 @@ class SessionsSettingsTest {
   @Test
   fun sessionSettings_invalidManifestConfigsDoNotOverride() = runTest {
     val metadata = Bundle()
-    metadata.putBoolean("firebase_sessions_enabled", false)
+    metadata.putBoolean("firebase_sessions_enabled", true)
     metadata.putDouble("firebase_sessions_sampling_rate", -0.2) // Invalid
     metadata.putInt("firebase_sessions_sessions_restart_timeout", -2) // Invalid
     val firebaseApp = FakeFirebaseApp(metadata).firebaseApp
@@ -189,11 +189,36 @@ class SessionsSettingsTest {
 
     sessionsSettings.updateSettings()
 
-    assertThat(sessionsSettings.sessionsEnabled).isFalse() // Manifest
+    assertThat(sessionsSettings.sessionsEnabled).isTrue() // Manifest
     assertThat(sessionsSettings.samplingRate).isEqualTo(1.0) // SDK default
     assertThat(sessionsSettings.sessionRestartTimeout).isEqualTo(40.minutes) // Remote
 
     remoteSettings.clearCachedSettings()
+  }
+
+  @Test
+  fun sessionSettings_manifestDisabledDoesNotFetchRemoteSettings() = runTest {
+    val metadata = Bundle().apply { putBoolean("firebase_sessions_enabled", false) }
+    val firebaseApp = FakeFirebaseApp(metadata).firebaseApp
+    val fakeFetcher = FakeRemoteConfigFetcher(JSONObject(VALID_RESPONSE))
+    val remoteSettings =
+      RemoteSettings(
+        FakeTimeProvider(),
+        FakeFirebaseInstallations("FaKeFiD"),
+        SessionEvents.getApplicationInfo(firebaseApp),
+        fakeFetcher,
+        FakeSettingsCache(),
+      )
+    val sessionsSettings =
+      SessionsSettings(
+        localOverrideSettings = LocalOverrideSettings(firebaseApp.applicationContext),
+        remoteSettings = remoteSettings,
+      )
+
+    sessionsSettings.updateSettings()
+
+    assertThat(sessionsSettings.sessionsEnabled).isFalse()
+    assertThat(fakeFetcher.timesCalled).isEqualTo(0)
   }
 
   @After
