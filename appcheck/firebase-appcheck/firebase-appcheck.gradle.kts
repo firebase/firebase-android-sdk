@@ -61,7 +61,7 @@ dependencies {
   api(libs.playservices.tasks)
   api(libs.firebase.annotations)
   api("com.google.firebase:firebase-appcheck-interop:18.0.0")
-  api(libs.firebase.common)
+  api(project(":firebase-common"))
   api(libs.firebase.components)
 
   implementation(libs.androidx.annotation)

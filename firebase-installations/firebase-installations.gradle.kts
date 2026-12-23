@@ -58,7 +58,7 @@ dependencies {
 
   api(libs.playservices.tasks)
   api(libs.firebase.annotations)
-  api(libs.firebase.common)
+  api(project(":firebase-common"))
   api(libs.firebase.components)
   api("com.google.firebase:firebase-installations-interop:18.0.0")
 

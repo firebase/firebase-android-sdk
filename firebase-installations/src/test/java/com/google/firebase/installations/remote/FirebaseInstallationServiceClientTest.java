@@ -18,8 +18,13 @@ import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.fail;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import androidx.test.core.app.ApplicationProvider;
+import com.google.android.gms.tasks.Tasks;
+import com.google.firebase.heartbeatinfo.HeartBeatController;
+import com.google.firebase.inject.Provider;
 import com.google.firebase.installations.FirebaseInstallationsException;
 import com.google.firebase.installations.FirebaseInstallationsException.Status;
 import java.io.ByteArrayInputStream;
@@ -29,6 +34,10 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -130,6 +139,98 @@ public class FirebaseInstallationServiceClientTest {
     assertThat(client.connectionCount).isEqualTo(2);
   }
 
+  @Test
+  public void generateAuthToken_whenHeartBeatHeaderPresent_attachesHeartBeatHeader()
+      throws Exception {
+    FakeResponseServiceClient client =
+        new FakeResponseServiceClient(
+            "{\"token\": \"fis.auth.token\", \"expiresIn\": \"604800s\"}",
+            heartBeatControllerReturning("test-heartbeat"));
+
+    runOffMainThread(
+        () ->
+            client.generateAuthToken(TEST_API_KEY, TEST_FID, TEST_PROJECT_ID, TEST_REFRESH_TOKEN));
+
+    assertThat(client.lastConnection.requestProperties)
+        .containsEntry("x-firebase-client", "test-heartbeat");
+  }
+
+  @Test
+  public void generateAuthToken_whenHeartBeatHeaderEmpty_doesNotAttachHeartBeatHeader()
+      throws Exception {
+    FakeResponseServiceClient client =
+        new FakeResponseServiceClient(
+            "{\"token\": \"fis.auth.token\", \"expiresIn\": \"604800s\"}",
+            heartBeatControllerReturning(""));
+
+    runOffMainThread(
+        () ->
+            client.generateAuthToken(TEST_API_KEY, TEST_FID, TEST_PROJECT_ID, TEST_REFRESH_TOKEN));
+
+    assertThat(client.lastConnection.requestProperties).doesNotContainKey("x-firebase-client");
+  }
+
+  @Test
+  public void generateAuthToken_whenHeartBeatHeaderNull_doesNotAttachHeartBeatHeader()
+      throws Exception {
+    FakeResponseServiceClient client =
+        new FakeResponseServiceClient(
+            "{\"token\": \"fis.auth.token\", \"expiresIn\": \"604800s\"}",
+            heartBeatControllerReturning(null));
+
+    runOffMainThread(
+        () ->
+            client.generateAuthToken(TEST_API_KEY, TEST_FID, TEST_PROJECT_ID, TEST_REFRESH_TOKEN));
+
+    assertThat(client.lastConnection.requestProperties).doesNotContainKey("x-firebase-client");
+  }
+
+  @Test
+  public void createFirebaseInstallation_whenHeartBeatHeaderEmpty_doesNotAttachHeartBeatHeader()
+      throws Exception {
+    FakeResponseServiceClient client =
+        new FakeResponseServiceClient(
+            "{\"name\": \"projects/777777777777/installations/cccccccccccccccccccccc\", "
+                + "\"fid\": \"cccccccccccccccccccccc\", "
+                + "\"refreshToken\": \"1:test-refresh-token\", "
+                + "\"authToken\": {\"token\": \"fis.auth.token\", "
+                + "\"expiresIn\": \"604800s\"}}",
+            heartBeatControllerReturning(""));
+
+    runOffMainThread(
+        () ->
+            client.createFirebaseInstallation(
+                TEST_API_KEY, TEST_FID, TEST_PROJECT_ID, TEST_APP_ID, /* iidToken= */ null));
+
+    assertThat(client.lastConnection.requestProperties).doesNotContainKey("x-firebase-client");
+  }
+
+  private static Provider<HeartBeatController> heartBeatControllerReturning(String header) {
+    HeartBeatController mockHeartBeatController = mock(HeartBeatController.class);
+    when(mockHeartBeatController.getHeartBeatsHeader()).thenReturn(Tasks.forResult(header));
+    return () -> mockHeartBeatController;
+  }
+
+  @FunctionalInterface
+  private interface ThrowingRunnable {
+    void run() throws Exception;
+  }
+
+  private static void runOffMainThread(ThrowingRunnable runnable) throws Exception {
+    ExecutorService executor = Executors.newSingleThreadExecutor();
+    try {
+      executor
+          .submit(
+              () -> {
+                runnable.run();
+                return null;
+              })
+          .get();
+    } finally {
+      executor.shutdownNow();
+    }
+  }
+
   /**
    * Asserts that a generateAuthToken call whose response contains the given body fails with
    * {@link Status#UNAVAILABLE} after one retry, instead of throwing a runtime exception.
@@ -153,25 +254,38 @@ public class FirebaseInstallationServiceClientTest {
   private static class FakeResponseServiceClient extends FirebaseInstallationServiceClient {
     private final String responseBody;
     int connectionCount;
+    FakeHttpURLConnection lastConnection;
 
     FakeResponseServiceClient(String responseBody) {
-      super(ApplicationProvider.getApplicationContext(), () -> null);
+      this(responseBody, () -> null);
+    }
+
+    FakeResponseServiceClient(
+        String responseBody, Provider<HeartBeatController> heartBeatProvider) {
+      super(ApplicationProvider.getApplicationContext(), heartBeatProvider);
       this.responseBody = responseBody;
     }
 
     @Override
     HttpURLConnection openConnection(URL url) {
       connectionCount++;
-      return new FakeHttpURLConnection(url, responseBody);
+      lastConnection = new FakeHttpURLConnection(url, responseBody);
+      return lastConnection;
     }
   }
 
   private static class FakeHttpURLConnection extends HttpURLConnection {
     private final String responseBody;
+    final Map<String, String> requestProperties = new HashMap<>();
 
     FakeHttpURLConnection(URL url, String responseBody) {
       super(url);
       this.responseBody = responseBody;
+    }
+
+    @Override
+    public void addRequestProperty(String key, String value) {
+      requestProperties.put(key, value);
     }
 
     @Override

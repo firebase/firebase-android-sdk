@@ -18,6 +18,7 @@ import static com.google.android.gms.common.internal.Preconditions.checkNotNull;
 
 import android.content.Context;
 import android.content.pm.PackageManager.NameNotFoundException;
+import android.text.TextUtils;
 import android.util.Log;
 import androidx.annotation.IntDef;
 import androidx.annotation.NonNull;
@@ -166,7 +167,7 @@ public class NetworkClient {
       urlConnection.setFixedLengthStreamingMode(requestBytes.length);
       urlConnection.setRequestProperty(CONTENT_TYPE, APPLICATION_JSON);
       String heartBeatHeader = getHeartBeat();
-      if (heartBeatHeader != null) {
+      if (!TextUtils.isEmpty(heartBeatHeader)) {
         urlConnection.setRequestProperty(X_FIREBASE_CLIENT, heartBeatHeader);
       }
 
@@ -212,12 +213,17 @@ public class NetworkClient {
     }
   }
 
+  /**
+   * Returns the heartbeat header, or {@code null} if there is nothing to send. The header is empty
+   * when, for example, data collection is off or the device is in direct boot mode.
+   */
   @VisibleForTesting
   String getHeartBeat() {
     HeartBeatController controller = heartBeatControllerProvider.get();
     if (controller != null) {
       try {
-        return Tasks.await(controller.getHeartBeatsHeader());
+        String header = Tasks.await(controller.getHeartBeatsHeader());
+        return TextUtils.isEmpty(header) ? null : header;
       } catch (Exception e) {
         Log.w(TAG, "Unable to get heartbeats!");
         return null;
