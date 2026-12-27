@@ -3,6 +3,10 @@
 - [fixed] Updated heartbeat mechanism to be consistent with
   `FirebaseApp.setDataCollectionDefaultEnabled()`. (#8954)
 
+- [fixed] Fixed a deadlock that caused an ANR when an app went to the
+  background while `FirebaseApp.initializeApp(Context)` was running on another
+  thread. (#8950)
+
 # 23.0.0
 
 - [changed] **Breaking Change**: Updated minSdkVersion to API level 24
