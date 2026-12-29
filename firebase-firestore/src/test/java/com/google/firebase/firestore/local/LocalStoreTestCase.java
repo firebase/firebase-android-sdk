@@ -1796,4 +1796,33 @@ public abstract class LocalStoreTestCase {
     assertOverlaysRead(/* byKey= */ 0, /* byCollection= */ 1);
     assertOverlayTypes(keyMap("foo/baz", CountingQueryEngine.OverlayType.Patch));
   }
+
+  @Test
+  public void testDeleteNestedMapKeyThenUpdateSiblingKeyOffline() {
+    int targetId = allocateQuery(query("c"));
+    applyRemoteEvent(
+        updateRemoteEvent(
+            doc("c/d", 10, map("t", map("k", 600, "s", 400))), asList(targetId), emptyList()));
+
+    writeMutation(patchMutation("c/d", map("t.k", FieldValue.delete())));
+    assertChanged(doc("c/d", 10, map("t", map("s", 400))).setHasLocalMutations());
+
+    writeMutation(patchMutation("c/d", map("t.s", 5)));
+    MutableDocument expected = doc("c/d", 10, map("t", map("s", 5))).setHasLocalMutations();
+    assertChanged(expected);
+    assertContains(expected);
+  }
+
+  @Test
+  public void testDeleteNestedMapKeyAndUpdateSiblingKeyInSingleWrite() {
+    int targetId = allocateQuery(query("c"));
+    applyRemoteEvent(
+        updateRemoteEvent(
+            doc("c/d", 10, map("t", map("k", 600, "s", 400))), asList(targetId), emptyList()));
+
+    writeMutation(patchMutation("c/d", map("t.k", FieldValue.delete(), "t.s", 5)));
+    MutableDocument expected = doc("c/d", 10, map("t", map("s", 5))).setHasLocalMutations();
+    assertChanged(expected);
+    assertContains(expected);
+  }
 }

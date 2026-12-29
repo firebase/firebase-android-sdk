@@ -154,22 +154,11 @@ public final class ObjectValue implements Cloneable {
       synchronized (lock) {
         value = mergedValue;
         if (value == null) {
-          assert (partialValue != null);
-          if (overlayMap.isEmpty()) {
-            value = partialValue;
-          } else {
-            MapValue mergedResult = applyOverlay(partialValue, FieldPath.EMPTY_PATH, overlayMap);
-            if (mergedResult == null) {
-              value = partialValue;
-            } else {
-              value = Value.newBuilder().setMapValue(mergedResult).build();
-            }
-          }
-
+          applyOverlaysToPartialValue();
+          value = partialValue;
           assert (value != null);
           mergedValue = value;
           partialValue = null;
-          overlayMap.clear();
         }
       }
     }
@@ -210,6 +199,18 @@ public final class ObjectValue implements Cloneable {
     }
   }
 
+  @GuardedBy("lock")
+  private void applyOverlaysToPartialValue() {
+    assert (partialValue != null);
+    if (!overlayMap.isEmpty()) {
+      MapValue mergedResult = applyOverlay(partialValue, FieldPath.EMPTY_PATH, overlayMap);
+      if (mergedResult != null) {
+        partialValue = Value.newBuilder().setMapValue(mergedResult).build();
+      }
+      overlayMap.clear();
+    }
+  }
+
   /**
    * Adds {@code value} to the overlay map at {@code path}. Creates nested map entries if needed.
    */
@@ -219,36 +220,36 @@ public final class ObjectValue implements Cloneable {
         partialValue = mergedValue;
         mergedValue = null;
       }
-      setOverlay(overlayMap, path, value);
-    }
-  }
 
-  private static void setOverlay(
-      Map<String, Object> overlayMap, FieldPath path, @Nullable Value value) {
-    Map<String, Object> currentLevel = overlayMap;
+      Map<String, Object> currentLevel = overlayMap;
+      for (int i = 0; i < path.length() - 1; ++i) {
+        String currentSegment = path.getSegment(i);
+        Object currentValue = currentLevel.get(currentSegment);
 
-    for (int i = 0; i < path.length() - 1; ++i) {
-      String currentSegment = path.getSegment(i);
-      Object currentValue = currentLevel.get(currentSegment);
-
-      if (currentValue instanceof Map) {
-        // Re-use a previously created map
-        currentLevel = (Map<String, Object>) currentValue;
-      } else if (currentValue instanceof Value && ((Value) currentValue).hasMapValue()) {
-        // Convert the existing Protobuf MapValue into a Java map
-        Map<String, Object> nextLevel =
-            new HashMap<>(((Value) currentValue).getMapValue().getFieldsMap());
-        currentLevel.put(currentSegment, nextLevel);
-        currentLevel = nextLevel;
-      } else {
-        // Create an empty hash map to represent the current nesting level
-        Map<String, Object> nextLevel = new HashMap<>();
-        currentLevel.put(currentSegment, nextLevel);
-        currentLevel = nextLevel;
+        if (currentValue instanceof Map) {
+          // Re-use a previously created map
+          currentLevel = (Map<String, Object>) currentValue;
+        } else if (currentValue != null || currentLevel.containsKey(currentSegment)) {
+          // Materialize pending overlays before descending through a whole-value replacement or
+          // deletion so applyOverlay does not merge over stale data in partialValue.
+          applyOverlaysToPartialValue();
+          currentLevel = overlayMap;
+          for (int j = 0; j < path.length() - 1; ++j) {
+            Map<String, Object> nextLevel = new HashMap<>();
+            currentLevel.put(path.getSegment(j), nextLevel);
+            currentLevel = nextLevel;
+          }
+          break;
+        } else {
+          // Create an empty hash map to represent the current nesting level
+          Map<String, Object> nextLevel = new HashMap<>();
+          currentLevel.put(currentSegment, nextLevel);
+          currentLevel = nextLevel;
+        }
       }
-    }
 
-    currentLevel.put(path.getLastSegment(), value);
+      currentLevel.put(path.getLastSegment(), value);
+    }
   }
 
   /**

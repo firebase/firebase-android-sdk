@@ -1,5 +1,9 @@
 # Unreleased
 
+- [fixed] Fixed an issue where a map key removed with `FieldValue.delete()`
+  could reappear in local cache reads and snapshot listeners when another key
+  in the same map had a pending write. (#8960)
+
 - [fixed] Fixed a crash (`IllegalStateException: call was cancelled`) when
   sending requests, closing streams, or draining pending gRPC calls after a
   gRPC call was cancelled. (#8608, #8601)
