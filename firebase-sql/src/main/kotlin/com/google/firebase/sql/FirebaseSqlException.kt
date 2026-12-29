@@ -62,7 +62,8 @@ import com.google.firebase.FirebaseException
  *   `HTTP <status>: <body>`, or `HTTP <status>` for an empty body. A body of more than 1,000
  *   characters is cut to its first 1,000 characters, followed by `…`.
  *
- * An error response without details gets its status text, for example `Not Found`, as [details].
+ * For HTTP error responses, [details] is `null` when the server omits the `details` field or sends
+ * JSON `null`. An empty string stays empty.
  *
  * The SDK reports `maybeSingle()` with more than one row in the same form as PostgREST: status
  * `406` and code `PGRST116`.
@@ -167,10 +168,9 @@ import com.google.firebase.FirebaseException
  *   [FirebaseSql.getInstance], `setHeader()`, [FirebaseSql.from], and [FirebaseSql.rpc] throw have
  *   none.
  * @property details More information about the error, or `null`, the default. For a PostgREST
- *   error, its `details` field, for example `The result contains 0 rows`. For an error of the
- *   platform, its `details` array as JSON text, for example
- *   `[{"@type":"type.googleapis.com/google.rpc.ErrorInfo",...}]`. For an error response without
- *   details, its HTTP status text, for example `Not Found`.
+ *   error, its `details` field, for example `The result contains 0 rows`. Arrays and objects are
+ *   returned as JSON text, for example `[{"@type":"type.googleapis.com/google.rpc.ErrorInfo",...}]`
+ *   for a platform error.
  * @property hint A suggestion to fix the error, from the `hint` field of a PostgREST error, for
  *   example `You might need to add explicit type casts.`, or `null`, the default.
  * @param cause The underlying error, or `null`, the default.

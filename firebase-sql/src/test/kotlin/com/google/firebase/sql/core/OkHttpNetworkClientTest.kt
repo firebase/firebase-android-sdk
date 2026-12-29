@@ -391,8 +391,7 @@ class OkHttpNetworkClientTest {
     assertThat(error.status).isEqualTo(404)
     assertThat(error.code).isEqualTo("42883")
     assertThat(error).hasMessageThat().isEqualTo("operator does not exist: text > integer")
-    // The error has no details, so it gets the status text.
-    assertThat(error.details).isEqualTo("Not Found")
+    assertThat(error.details).isNull()
     assertThat(error.hint).isEqualTo("You might need to add explicit type casts.")
     assertThat(error.category).isEqualTo(FirebaseSqlExceptionCategory.POSTGREST)
   }
@@ -416,7 +415,7 @@ class OkHttpNetworkClientTest {
     assertThat(error.status).isEqualTo(403)
     assertThat(error).hasMessageThat().isEqualTo("Permission denied.")
     assertThat(error.code).isEqualTo("PERMISSION_DENIED")
-    assertThat(error.details).isEqualTo("Forbidden")
+    assertThat(error.details).isNull()
     assertThat(error.hint).isNull()
     assertThat(error.category).isEqualTo(FirebaseSqlExceptionCategory.PLATFORM)
   }
@@ -462,33 +461,33 @@ class OkHttpNetworkClientTest {
     assertThat(error.status).isEqualTo(406)
     assertThat(error.code).isEqualTo("PGRST116")
     assertThat(error).hasMessageThat().isEqualTo("HTTP 406")
-    assertThat(error.details).isEqualTo("Not Acceptable")
+    assertThat(error.details).isNull()
     assertThat(error.category).isEqualTo(FirebaseSqlExceptionCategory.POSTGREST)
   }
 
   @Test
-  fun usesTheStatusTextOfTheResponseAsTheDetailsOfAnErrorWithoutDetails() {
+  fun keepsTheStatusTextOnTheResponseButNotInTheErrorDetails() {
     val (response, _) =
       send(
         response =
           MockResponse()
             .setStatus("HTTP/1.1 503 Back Soon")
             .setBody(
-              """{"code":"PGRST001","details":null,"hint":null,""" +
+              """{"code":"PGRST001","hint":null,""" +
                 """"message":"Database client error. Retrying the connection."}"""
             )
       )
 
+    assertThat(response.statusText).isEqualTo("Back Soon")
     val error = response.error as FirebaseSqlException
     assertThat(error.code).isEqualTo("PGRST001")
-    assertThat(error.details).isEqualTo("Back Soon")
+    assertThat(error.details).isNull()
   }
 
   @Test
-  fun usesTheStandardStatusTextAsTheDetailsWhenTheResponseHasNoStatusText() {
+  fun doesNotInferErrorDetailsFromTheStatusCode() {
     // An HTTP/2 response has no status text, like these status lines.
-    val expectedDetails = listOf(404 to "Not Found", 503 to "Service Unavailable", 599 to null)
-    for ((status, details) in expectedDetails) {
+    for (status in listOf(404, 503, 520, 599)) {
       val (response, _) =
         send(
           response =
@@ -497,8 +496,22 @@ class OkHttpNetworkClientTest {
 
       val error = response.error as FirebaseSqlException
       assertWithMessage("status $status").that(error.status).isEqualTo(status)
-      assertWithMessage("status $status").that(error.details).isEqualTo(details)
+      assertWithMessage("status $status").that(error.details).isNull()
     }
+  }
+
+  @Test
+  fun preservesAnEmptyDetailsString() {
+    val (response, _) =
+      send(
+        response =
+          MockResponse()
+            .setStatus("HTTP/1.1 400 Bad Request")
+            .setBody("""{"code":"P0001","message":"Failed","details":""}""")
+      )
+
+    val error = response.error as FirebaseSqlException
+    assertThat(error.details).isEmpty()
   }
 
   @Test
@@ -542,7 +555,7 @@ class OkHttpNetworkClientTest {
       assertThat(error).hasMessageThat().isEqualTo("HTTP 502: $body")
       assertThat(error.status).isEqualTo(502)
       assertThat(error.code).isEqualTo("OTHER")
-      assertThat(error.details).isEqualTo("Bad Gateway")
+      assertThat(error.details).isNull()
       assertThat(error.hint).isNull()
       assertThat(error.category).isEqualTo(FirebaseSqlExceptionCategory.PLATFORM)
     }
@@ -608,7 +621,7 @@ class OkHttpNetworkClientTest {
             .setStatus("HTTP/1.1 500 Internal Server Error")
             .setBody(
               """[{"error":{"code":500,"message":"Method not implemented by backend.",""" +
-                """"status":"UNIMPLEMENTED","details":[{"reason":"API_DISABLED"}]}}]"""
+                """"status":"UNIMPLEMENTED","details":[ {"reason": "API_DISABLED"} ]}}]"""
             )
       )
 
@@ -675,7 +688,7 @@ class OkHttpNetworkClientTest {
               .setStatus("HTTP/1.1 401 Unauthorized")
               .setBody(
                 """{"error":"invalid_token","error_description":"Token expired",""" +
-                  """"code":"oauth_401","details":{"scope":"sql"},"hint":"Refresh token"}"""
+                  """"code":"oauth_401","details":{"scope": "sql"},"hint":"Refresh token"}"""
               )
         )
         .first
@@ -710,7 +723,20 @@ class OkHttpNetworkClientTest {
     assertThat(error).hasMessageThat().isEqualTo("HTTP 500")
     assertThat(error.status).isEqualTo(500)
     assertThat(error.code).isEqualTo("INTERNAL")
-    assertThat(error.details).isEqualTo("Internal Server Error")
+    assertThat(error.details).isNull()
+    assertThat(error.category).isEqualTo(FirebaseSqlExceptionCategory.PLATFORM)
+  }
+
+  @Test
+  fun a520WithAnEmptyBodyHasNoErrorDetails() {
+    val (response, _) = send(response = MockResponse().setStatus("HTTP/1.1 520 Unknown"))
+
+    assertThat(response.statusText).isEqualTo("Unknown")
+    val error = response.error as FirebaseSqlException
+    assertThat(error.status).isEqualTo(520)
+    assertThat(error.code).isEqualTo("OTHER")
+    assertThat(error).hasMessageThat().isEqualTo("HTTP 520")
+    assertThat(error.details).isNull()
     assertThat(error.category).isEqualTo(FirebaseSqlExceptionCategory.PLATFORM)
   }
 
