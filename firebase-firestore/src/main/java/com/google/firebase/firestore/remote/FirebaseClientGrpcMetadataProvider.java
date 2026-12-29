@@ -32,6 +32,7 @@ public class FirebaseClientGrpcMetadataProvider implements GrpcMetadataProvider 
   private final Provider<HeartBeatInfo> heartBeatInfoProvider;
   private final Provider<UserAgentPublisher> userAgentPublisherProvider;
   private final FirebaseOptions firebaseOptions;
+  private final Provider<Boolean> dataCollectionDefaultEnabledProvider;
 
   private static final String HEART_BEAT_TAG = "fire-fst";
 
@@ -48,25 +49,48 @@ public class FirebaseClientGrpcMetadataProvider implements GrpcMetadataProvider 
       @NonNull Provider<UserAgentPublisher> userAgentPublisherProvider,
       @NonNull Provider<HeartBeatInfo> heartBeatInfoProvider,
       @Nullable FirebaseOptions firebaseOptions) {
+    this(userAgentPublisherProvider, heartBeatInfoProvider, firebaseOptions, () -> true);
+  }
+
+  public FirebaseClientGrpcMetadataProvider(
+      @NonNull Provider<UserAgentPublisher> userAgentPublisherProvider,
+      @NonNull Provider<HeartBeatInfo> heartBeatInfoProvider,
+      @Nullable FirebaseOptions firebaseOptions,
+      @NonNull Provider<Boolean> dataCollectionDefaultEnabledProvider) {
     this.userAgentPublisherProvider = userAgentPublisherProvider;
     this.heartBeatInfoProvider = heartBeatInfoProvider;
     this.firebaseOptions = firebaseOptions;
+    this.dataCollectionDefaultEnabledProvider = dataCollectionDefaultEnabledProvider;
   }
 
   @Override
   public void updateMetadata(@NonNull Metadata metadata) {
-    if (heartBeatInfoProvider.get() == null || userAgentPublisherProvider.get() == null) {
+    if (!isDataCollectionDefaultEnabled()) {
       return;
     }
 
-    int heartBeatCode = heartBeatInfoProvider.get().getHeartBeatCode(HEART_BEAT_TAG).getCode();
+    HeartBeatInfo heartBeatInfo = heartBeatInfoProvider.get();
+    UserAgentPublisher userAgentPublisher = userAgentPublisherProvider.get();
+    if (heartBeatInfo == null || userAgentPublisher == null) {
+      return;
+    }
+
+    int heartBeatCode = heartBeatInfo.getHeartBeatCode(HEART_BEAT_TAG).getCode();
     // Non-zero values indicate some kind of heartbeat should be sent.
     if (heartBeatCode != 0) {
       metadata.put(HEART_BEAT_HEADER, Integer.toString(heartBeatCode));
     }
 
-    metadata.put(USER_AGENT_HEADER, userAgentPublisherProvider.get().getUserAgent());
+    metadata.put(USER_AGENT_HEADER, userAgentPublisher.getUserAgent());
     maybeAddGmpAppId(metadata);
+  }
+
+  private boolean isDataCollectionDefaultEnabled() {
+    try {
+      return Boolean.TRUE.equals(dataCollectionDefaultEnabledProvider.get());
+    } catch (IllegalStateException e) {
+      return false;
+    }
   }
 
   private void maybeAddGmpAppId(@NonNull Metadata metadata) {

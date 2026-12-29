@@ -17,6 +17,8 @@ package com.google.firebase.firestore.remote;
 import static com.google.common.truth.Truth.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -25,6 +27,7 @@ import com.google.firebase.heartbeatinfo.HeartBeatInfo;
 import com.google.firebase.inject.Provider;
 import com.google.firebase.platforminfo.UserAgentPublisher;
 import io.grpc.Metadata;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -166,5 +169,55 @@ public class FirebaseClientGrpcMetadataProviderTest {
     assertThat(metadata.keys().size()).isEqualTo(2);
     assertThat(metadata.get(HEART_BEAT_HEADER)).isEqualTo("1");
     assertThat(metadata.get(USER_AGENT_HEADER)).isEqualTo("foo:1.2.1");
+  }
+
+  @Test
+  public void omitsAllHeadersWhenDataCollectionDisabled() {
+    Metadata metadata = new Metadata();
+    GrpcMetadataProvider metadataProvider =
+        new FirebaseClientGrpcMetadataProvider(
+            mockUserAgentProvider, mockHeartBeatProvider, options, () -> false);
+    metadataProvider.updateMetadata(metadata);
+    assertThat(metadata.keys()).isEmpty();
+    assertThat(metadata.get(HEART_BEAT_HEADER)).isNull();
+    assertThat(metadata.get(USER_AGENT_HEADER)).isNull();
+    assertThat(metadata.get(GMP_APP_ID_HEADER)).isNull();
+    verify(mockUserAgentProvider, never()).get();
+    verify(mockHeartBeatProvider, never()).get();
+    verify(mockHeartBeat, never()).getHeartBeatCode(any());
+  }
+
+  @Test
+  public void respectsDataCollectionToggling() {
+    AtomicBoolean dataCollectionEnabled = new AtomicBoolean(false);
+    when(mockUserAgentProvider.get()).thenReturn(mockUserAgent);
+    when(mockHeartBeatProvider.get()).thenReturn(mockHeartBeat);
+    when(mockHeartBeat.getHeartBeatCode(any())).thenReturn(HeartBeatInfo.HeartBeat.GLOBAL);
+    when(mockUserAgent.getUserAgent()).thenReturn("foo:1.2.1");
+    GrpcMetadataProvider metadataProvider =
+        new FirebaseClientGrpcMetadataProvider(
+            mockUserAgentProvider, mockHeartBeatProvider, options, dataCollectionEnabled::get);
+
+    Metadata disabledMetadata = new Metadata();
+    metadataProvider.updateMetadata(disabledMetadata);
+    assertThat(disabledMetadata.keys()).isEmpty();
+    assertThat(disabledMetadata.get(HEART_BEAT_HEADER)).isNull();
+    assertThat(disabledMetadata.get(USER_AGENT_HEADER)).isNull();
+    assertThat(disabledMetadata.get(GMP_APP_ID_HEADER)).isNull();
+
+    dataCollectionEnabled.set(true);
+    Metadata enabledMetadata = new Metadata();
+    metadataProvider.updateMetadata(enabledMetadata);
+    assertThat(enabledMetadata.get(HEART_BEAT_HEADER)).isEqualTo("2");
+    assertThat(enabledMetadata.get(USER_AGENT_HEADER)).isEqualTo("foo:1.2.1");
+    assertThat(enabledMetadata.get(GMP_APP_ID_HEADER)).isEqualTo("app_id");
+
+    dataCollectionEnabled.set(false);
+    Metadata reDisabledMetadata = new Metadata();
+    metadataProvider.updateMetadata(reDisabledMetadata);
+    assertThat(reDisabledMetadata.keys()).isEmpty();
+    assertThat(reDisabledMetadata.get(HEART_BEAT_HEADER)).isNull();
+    assertThat(reDisabledMetadata.get(USER_AGENT_HEADER)).isNull();
+    assertThat(reDisabledMetadata.get(GMP_APP_ID_HEADER)).isNull();
   }
 }

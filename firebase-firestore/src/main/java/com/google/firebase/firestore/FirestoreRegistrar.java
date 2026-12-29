@@ -55,16 +55,19 @@ public class FirestoreRegistrar implements ComponentRegistrar {
             .add(Dependency.deferred(InteropAppCheckTokenProvider.class))
             .add(Dependency.optional(FirebaseOptions.class))
             .factory(
-                c ->
-                    new FirestoreMultiDbComponent(
-                        c.get(Context.class),
-                        c.get(FirebaseApp.class),
-                        c.getDeferred(InternalAuthProvider.class),
-                        c.getDeferred(InteropAppCheckTokenProvider.class),
-                        new FirebaseClientGrpcMetadataProvider(
-                            c.getProvider(UserAgentPublisher.class),
-                            c.getProvider(HeartBeatInfo.class),
-                            c.get(FirebaseOptions.class))))
+                c -> {
+                  FirebaseApp firebaseApp = c.get(FirebaseApp.class);
+                  return new FirestoreMultiDbComponent(
+                      c.get(Context.class),
+                      firebaseApp,
+                      c.getDeferred(InternalAuthProvider.class),
+                      c.getDeferred(InteropAppCheckTokenProvider.class),
+                      new FirebaseClientGrpcMetadataProvider(
+                          c.getProvider(UserAgentPublisher.class),
+                          c.getProvider(HeartBeatInfo.class),
+                          c.get(FirebaseOptions.class),
+                          firebaseApp::isDataCollectionDefaultEnabled));
+                })
             .build(),
         LibraryVersionComponent.create(LIBRARY_NAME, BuildConfig.VERSION_NAME));
   }
