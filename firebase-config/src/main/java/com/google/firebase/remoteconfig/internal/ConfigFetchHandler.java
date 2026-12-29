@@ -258,7 +258,9 @@ public class ConfigFetchHandler {
       // Both config caches are empty on disk while SharedPreferences still holds previous fetch
       // metadata (for example, after backup restore). Treat local state as uninitialized so the
       // backend returns the full template.
-      frcSharedPrefs.setLastTemplateVersion(0L);
+      if (frcSharedPrefs.getLastTemplateVersion() != 0L) {
+        frcSharedPrefs.setLastTemplateVersion(0L);
+      }
     }
 
     if (cachedFetchConfigsTask.isSuccessful()
