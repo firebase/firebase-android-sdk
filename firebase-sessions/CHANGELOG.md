@@ -1,6 +1,6 @@
 # Unreleased
 
-- [fixed] Always register FirebaseApp deletion listener during init
+- [fixed] Registered FirebaseApp deletion listener during initialization.
 
 # 4.0.3
 
