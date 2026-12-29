@@ -1,6 +1,6 @@
 # Unreleased
 
-- [fixed] Registered `FirebaseApp` deletion listener during initialization.
+- [fixed] Registered `FirebaseApp` deletion listener during initialization. (#8958)
 
 # 4.0.3
 
