@@ -1,5 +1,7 @@
 # Unreleased
 
+- [fixed] Registered `FirebaseApp` deletion listener during initialization. (#8958)
+
 # 4.0.3
 
 - [fixed] Fixed ANRs during app startup caused by loading the `DataStore`

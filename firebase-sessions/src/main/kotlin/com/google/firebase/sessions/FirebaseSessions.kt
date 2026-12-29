@@ -46,24 +46,17 @@ constructor(
     val appContext = firebaseApp.applicationContext.applicationContext
     if (appContext is Application) {
       appContext.registerActivityLifecycleCallbacks(sessionsActivityLifecycleCallbacks)
+      firebaseApp.addLifecycleEventListener { _, _ ->
+        Log.w(TAG, "FirebaseApp instance deleted. Sessions library will stop collecting data.")
+        sessionsActivityLifecycleCallbacks.onAppDelete()
+      }
 
       CoroutineScope(backgroundDispatcher).launch {
         val subscribers = FirebaseSessionsDependencies.getRegisteredSubscribers()
-        if (subscribers.values.none { it.isDataCollectionEnabled }) {
-          Log.d(TAG, "No Sessions subscribers. Not listening to lifecycle events.")
-        } else {
+        if (subscribers.values.any { it.isDataCollectionEnabled }) {
           settings.updateSettings()
-          if (!settings.sessionsEnabled) {
-            Log.d(TAG, "Sessions SDK disabled. Not listening to lifecycle events.")
-          } else {
-            firebaseApp.addLifecycleEventListener { _, _ ->
-              Log.w(
-                TAG,
-                "FirebaseApp instance deleted. Sessions library will stop collecting data.",
-              )
-              sessionsActivityLifecycleCallbacks.onAppDelete()
-            }
-          }
+        } else {
+          Log.d(TAG, "No Sessions subscribers with data collection enabled. Not fetching settings.")
         }
       }
     } else {

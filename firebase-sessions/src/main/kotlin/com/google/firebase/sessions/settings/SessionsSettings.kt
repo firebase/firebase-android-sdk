@@ -96,7 +96,9 @@ constructor(
   /** Update the settings for all the settings providers. */
   suspend fun updateSettings() {
     localOverrideSettings.updateSettings()
-    remoteSettings.updateSettings()
+    if (localOverrideSettings.sessionEnabled != false) {
+      remoteSettings.updateSettings()
+    }
   }
 
   internal companion object {
