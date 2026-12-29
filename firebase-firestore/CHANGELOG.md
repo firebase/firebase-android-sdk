@@ -3,7 +3,7 @@
 - [fixed] Stopped attaching the `x-firebase-client` and
   `x-firebase-client-log-type` headers to gRPC requests when automatic data
   collection is disabled (for example, via
-  `FirebaseApp.setDataCollectionDefaultEnabled(false)`).
+  `FirebaseApp.setDataCollectionDefaultEnabled(false)`). (#8964)
 
 # 27.3.0
 
