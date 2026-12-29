@@ -65,21 +65,23 @@ public class FirebaseClientGrpcMetadataProvider implements GrpcMetadataProvider 
 
   @Override
   public void updateMetadata(@NonNull Metadata metadata) {
-    if (isDataCollectionDefaultEnabled()) {
-      HeartBeatInfo heartBeatInfo = heartBeatInfoProvider.get();
-      UserAgentPublisher userAgentPublisher = userAgentPublisherProvider.get();
-      if (heartBeatInfo == null || userAgentPublisher == null) {
-        return;
-      }
-
-      int heartBeatCode = heartBeatInfo.getHeartBeatCode(HEART_BEAT_TAG).getCode();
-      // Non-zero values indicate some kind of heartbeat should be sent.
-      if (heartBeatCode != 0) {
-        metadata.put(HEART_BEAT_HEADER, Integer.toString(heartBeatCode));
-      }
-
-      metadata.put(USER_AGENT_HEADER, userAgentPublisher.getUserAgent());
+    if (!isDataCollectionDefaultEnabled()) {
+      return;
     }
+
+    HeartBeatInfo heartBeatInfo = heartBeatInfoProvider.get();
+    UserAgentPublisher userAgentPublisher = userAgentPublisherProvider.get();
+    if (heartBeatInfo == null || userAgentPublisher == null) {
+      return;
+    }
+
+    int heartBeatCode = heartBeatInfo.getHeartBeatCode(HEART_BEAT_TAG).getCode();
+    // Non-zero values indicate some kind of heartbeat should be sent.
+    if (heartBeatCode != 0) {
+      metadata.put(HEART_BEAT_HEADER, Integer.toString(heartBeatCode));
+    }
+
+    metadata.put(USER_AGENT_HEADER, userAgentPublisher.getUserAgent());
     maybeAddGmpAppId(metadata);
   }
 

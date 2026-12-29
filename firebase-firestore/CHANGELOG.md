@@ -1,8 +1,9 @@
 # Unreleased
 
-- [fixed] Stopped attaching the `x-firebase-client` and
-  `x-firebase-client-log-type` headers to gRPC requests when data collection is
-  disabled by automatic data collection settings. (#8964)
+- [fixed] Stopped attaching the `x-firebase-client`,
+  `x-firebase-client-log-type`, and `x-firebase-gmpid` headers to gRPC requests
+  when data collection is disabled by automatic data collection settings.
+  (#8964)
 - [fixed] Fixed a crash (`IllegalStateException: call was cancelled`) when
   sending requests, closing streams, or draining pending gRPC calls after a
   gRPC call was cancelled. (#8608, #8601)

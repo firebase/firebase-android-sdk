@@ -48,7 +48,7 @@ public class FirebaseClientGrpcMetadataProviderUnitTest {
       Metadata.Key.of("x-firebase-gmpid", Metadata.ASCII_STRING_MARSHALLER);
 
   @Test
-  public void omitsClientAndHeartBeatHeadersWhenDataCollectionDisabled() {
+  public void omitsAllHeadersWhenDataCollectionDisabled() {
     Metadata metadata = new Metadata();
     Provider<UserAgentPublisher> throwingUserAgentProvider =
         () -> {
@@ -64,10 +64,38 @@ public class FirebaseClientGrpcMetadataProviderUnitTest {
             throwingUserAgentProvider, throwingHeartBeatProvider, options, () -> false);
     metadataProvider.updateMetadata(metadata);
 
-    assertThat(metadata.keys()).containsExactly("x-firebase-gmpid");
+    assertThat(metadata.keys()).isEmpty();
     assertThat(metadata.get(HEART_BEAT_HEADER)).isNull();
     assertThat(metadata.get(USER_AGENT_HEADER)).isNull();
-    assertThat(metadata.get(GMP_APP_ID_HEADER)).isEqualTo("app_id");
+    assertThat(metadata.get(GMP_APP_ID_HEADER)).isNull();
+  }
+
+  @Test
+  public void omitsAllHeadersWhenDataCollectionProviderThrowsIllegalStateException() {
+    Metadata metadata = new Metadata();
+    Provider<UserAgentPublisher> throwingUserAgentProvider =
+        () -> {
+          throw new AssertionError("userAgentPublisherProvider.get() must not be called");
+        };
+    Provider<HeartBeatInfo> throwingHeartBeatProvider =
+        () -> {
+          throw new AssertionError("heartBeatInfoProvider.get() must not be called");
+        };
+
+    GrpcMetadataProvider metadataProvider =
+        new FirebaseClientGrpcMetadataProvider(
+            throwingUserAgentProvider,
+            throwingHeartBeatProvider,
+            options,
+            () -> {
+              throw new IllegalStateException("FirebaseApp was deleted");
+            });
+    metadataProvider.updateMetadata(metadata);
+
+    assertThat(metadata.keys()).isEmpty();
+    assertThat(metadata.get(HEART_BEAT_HEADER)).isNull();
+    assertThat(metadata.get(USER_AGENT_HEADER)).isNull();
+    assertThat(metadata.get(GMP_APP_ID_HEADER)).isNull();
   }
 
   @Test
@@ -81,9 +109,10 @@ public class FirebaseClientGrpcMetadataProviderUnitTest {
 
     Metadata disabledMetadata = new Metadata();
     metadataProvider.updateMetadata(disabledMetadata);
+    assertThat(disabledMetadata.keys()).isEmpty();
     assertThat(disabledMetadata.get(HEART_BEAT_HEADER)).isNull();
     assertThat(disabledMetadata.get(USER_AGENT_HEADER)).isNull();
-    assertThat(disabledMetadata.get(GMP_APP_ID_HEADER)).isEqualTo("app_id");
+    assertThat(disabledMetadata.get(GMP_APP_ID_HEADER)).isNull();
 
     dataCollectionEnabled.set(true);
     Metadata enabledMetadata = new Metadata();
@@ -91,5 +120,13 @@ public class FirebaseClientGrpcMetadataProviderUnitTest {
     assertThat(enabledMetadata.get(HEART_BEAT_HEADER)).isEqualTo("2");
     assertThat(enabledMetadata.get(USER_AGENT_HEADER)).isEqualTo("foo:1.2.1");
     assertThat(enabledMetadata.get(GMP_APP_ID_HEADER)).isEqualTo("app_id");
+
+    dataCollectionEnabled.set(false);
+    Metadata reDisabledMetadata = new Metadata();
+    metadataProvider.updateMetadata(reDisabledMetadata);
+    assertThat(reDisabledMetadata.keys()).isEmpty();
+    assertThat(reDisabledMetadata.get(HEART_BEAT_HEADER)).isNull();
+    assertThat(reDisabledMetadata.get(USER_AGENT_HEADER)).isNull();
+    assertThat(reDisabledMetadata.get(GMP_APP_ID_HEADER)).isNull();
   }
 }

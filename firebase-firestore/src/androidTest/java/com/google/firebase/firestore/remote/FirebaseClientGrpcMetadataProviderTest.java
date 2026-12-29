@@ -172,16 +172,16 @@ public class FirebaseClientGrpcMetadataProviderTest {
   }
 
   @Test
-  public void omitsClientAndHeartBeatHeadersWhenDataCollectionDisabled() {
+  public void omitsAllHeadersWhenDataCollectionDisabled() {
     Metadata metadata = new Metadata();
     GrpcMetadataProvider metadataProvider =
         new FirebaseClientGrpcMetadataProvider(
             mockUserAgentProvider, mockHeartBeatProvider, options, () -> false);
     metadataProvider.updateMetadata(metadata);
-    assertThat(metadata.keys().size()).isEqualTo(1);
+    assertThat(metadata.keys()).isEmpty();
     assertThat(metadata.get(HEART_BEAT_HEADER)).isNull();
     assertThat(metadata.get(USER_AGENT_HEADER)).isNull();
-    assertThat(metadata.get(GMP_APP_ID_HEADER)).isEqualTo("app_id");
+    assertThat(metadata.get(GMP_APP_ID_HEADER)).isNull();
     verify(mockUserAgentProvider, never()).get();
     verify(mockHeartBeatProvider, never()).get();
     verify(mockHeartBeat, never()).getHeartBeatCode(any());
@@ -200,9 +200,10 @@ public class FirebaseClientGrpcMetadataProviderTest {
 
     Metadata disabledMetadata = new Metadata();
     metadataProvider.updateMetadata(disabledMetadata);
+    assertThat(disabledMetadata.keys()).isEmpty();
     assertThat(disabledMetadata.get(HEART_BEAT_HEADER)).isNull();
     assertThat(disabledMetadata.get(USER_AGENT_HEADER)).isNull();
-    assertThat(disabledMetadata.get(GMP_APP_ID_HEADER)).isEqualTo("app_id");
+    assertThat(disabledMetadata.get(GMP_APP_ID_HEADER)).isNull();
 
     dataCollectionEnabled.set(true);
     Metadata enabledMetadata = new Metadata();
@@ -210,5 +211,13 @@ public class FirebaseClientGrpcMetadataProviderTest {
     assertThat(enabledMetadata.get(HEART_BEAT_HEADER)).isEqualTo("2");
     assertThat(enabledMetadata.get(USER_AGENT_HEADER)).isEqualTo("foo:1.2.1");
     assertThat(enabledMetadata.get(GMP_APP_ID_HEADER)).isEqualTo("app_id");
+
+    dataCollectionEnabled.set(false);
+    Metadata reDisabledMetadata = new Metadata();
+    metadataProvider.updateMetadata(reDisabledMetadata);
+    assertThat(reDisabledMetadata.keys()).isEmpty();
+    assertThat(reDisabledMetadata.get(HEART_BEAT_HEADER)).isNull();
+    assertThat(reDisabledMetadata.get(USER_AGENT_HEADER)).isNull();
+    assertThat(reDisabledMetadata.get(GMP_APP_ID_HEADER)).isNull();
   }
 }
