@@ -209,6 +209,11 @@ public class FirebaseInstallationServiceClientTest {
     ExecutorService executor = Executors.newSingleThreadExecutor();
     try {
       executor.submit(action).get();
+    } catch (java.util.concurrent.ExecutionException e) {
+      if (e.getCause() instanceof Exception) {
+        throw (Exception) e.getCause();
+      }
+      throw e;
     } finally {
       executor.shutdownNow();
     }
