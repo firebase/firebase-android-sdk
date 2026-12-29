@@ -1,5 +1,8 @@
 # Unreleased
 
+- [fixed] Fixed an issue where `delete()` requests included the
+  `x-firebase-client` heartbeat header. (#8966)
+
 # 20.0.1
 
 - [fixed] Fixed an issue where `getToken()` never completed if the server
