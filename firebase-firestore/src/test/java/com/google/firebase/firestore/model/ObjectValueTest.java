@@ -26,6 +26,7 @@ import static org.junit.Assert.assertNull;
 import com.google.firebase.firestore.model.mutation.FieldMask;
 import com.google.firestore.v1.MapValue;
 import com.google.firestore.v1.Value;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -284,5 +285,80 @@ public class ObjectValueTest {
     ObjectValue objectValue = wrapObject("a", map("b", fooString));
     objectValue.set(field("a.c"), fooValue);
     assertEquals(wrapObject("a", map("b", fooString, "c", fooString)), objectValue);
+  }
+
+  @Test
+  public void testSetMapThenSetChildDoesNotRestoreDeletedKeys() {
+    ObjectValue objectValue = wrapObject("t", map("k", 600, "s", 400));
+    objectValue.set(field("t"), wrap(map("s", 400)));
+    objectValue.set(field("t.s"), wrap(5));
+    assertEquals(wrapObject("t", map("s", 5)), objectValue);
+  }
+
+  @Test
+  public void testSetMapThenDeleteChildDoesNotRestoreOldKeys() {
+    ObjectValue objectValue = wrapObject("t", map("k", 600, "s", 400));
+    objectValue.set(field("t"), wrap(map("s", 400)));
+    objectValue.delete(field("t.s"));
+    assertEquals(wrapObject("t", map()), objectValue);
+  }
+
+  @Test
+  public void testSetEmptyMapThenSetDeepChildDoesNotRestoreOldKeys() {
+    ObjectValue objectValue = wrapObject("t", map("a", map("old", 99)));
+    objectValue.set(field("t"), emptyObject);
+    objectValue.set(field("t.a.b"), wrap(1));
+    assertEquals(wrapObject("t", map("a", map("b", 1))), objectValue);
+  }
+
+  @Test
+  public void testDeleteMapThenSetChildDoesNotRestoreOldKeys() {
+    ObjectValue objectValue = wrapObject("t", map("k", 600, "s", 400));
+    objectValue.delete(field("t"));
+    objectValue.set(field("t.s"), wrap(5));
+    assertEquals(wrapObject("t", map("s", 5)), objectValue);
+  }
+
+  @Test
+  public void testDeleteMapThenDeleteChildKeepsMapDeleted() {
+    ObjectValue objectValue = wrapObject("t", map("k", 600, "s", 400));
+    objectValue.delete(field("t"));
+    objectValue.delete(field("t.s"));
+    assertEquals(new ObjectValue(), objectValue);
+  }
+
+  @Test
+  public void testSetScalarThenDeleteChildPreservesScalar() {
+    ObjectValue objectValue = wrapObject("t", map("k", 600, "s", 400));
+    objectValue.set(field("t"), wrap(42));
+    objectValue.delete(field("t.s"));
+    assertEquals(wrapObject("t", 42), objectValue);
+  }
+
+  @Test
+  public void testSetScalarThenSetChildDoesNotRestoreOldKeys() {
+    ObjectValue objectValue = wrapObject("t", map("k", 600, "s", 400));
+    objectValue.set(field("t"), wrap(42));
+    objectValue.set(field("t.s"), wrap(5));
+    assertEquals(wrapObject("t", map("s", 5)), objectValue);
+  }
+
+  @Test
+  public void testSetAllParentAndChildIsOrderIndependent() {
+    Map<FieldPath, Value> parentFirst = new LinkedHashMap<>();
+    parentFirst.put(field("t"), wrap(map("s", 5)));
+    parentFirst.put(field("t.s"), wrap(5));
+
+    ObjectValue objParentFirst = wrapObject("t", map("k", 600, "s", 400));
+    objParentFirst.setAll(parentFirst);
+    assertEquals(wrapObject("t", map("s", 5)), objParentFirst);
+
+    Map<FieldPath, Value> childFirst = new LinkedHashMap<>();
+    childFirst.put(field("t.s"), wrap(5));
+    childFirst.put(field("t"), wrap(map("s", 5)));
+
+    ObjectValue objChildFirst = wrapObject("t", map("k", 600, "s", 400));
+    objChildFirst.setAll(childFirst);
+    assertEquals(wrapObject("t", map("s", 5)), objChildFirst);
   }
 }
