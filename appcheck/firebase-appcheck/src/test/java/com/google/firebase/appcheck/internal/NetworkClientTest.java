@@ -42,6 +42,8 @@ import java.io.ByteArrayInputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import org.json.JSONObject;
 import org.junit.Before;
 import org.junit.Test;
@@ -316,6 +318,44 @@ public class NetworkClientTest {
     assertThat(exception.getMessage()).contains("Too many attempts");
     verify(mockRetryManager, never()).updateBackoffOnFailure(anyInt());
     verify(mockRetryManager, never()).resetBackoffOnSuccess();
+  }
+
+  @Test
+  public void exchangeAttestation_emptyHeartBeatHeader_doesNotAttachHeader() throws Exception {
+    JSONObject responseBodyJson = createAttestationResponse();
+    doReturn("").when(networkClient).getHeartBeat();
+    when(mockHttpUrlConnection.getOutputStream()).thenReturn(mockOutputStream);
+    when(mockHttpUrlConnection.getInputStream())
+        .thenReturn(new ByteArrayInputStream(responseBodyJson.toString().getBytes()));
+    when(mockHttpUrlConnection.getResponseCode()).thenReturn(SUCCESS_CODE);
+
+    networkClient.exchangeAttestationForAppCheckToken(
+        JSON_REQUEST.getBytes(), NetworkClient.DEBUG, mockRetryManager);
+
+    verify(mockHttpUrlConnection, never()).setRequestProperty(eq(X_FIREBASE_CLIENT), any());
+  }
+
+  @Test
+  public void getHeartBeat_returnsHeaderOrNullWhenEmpty() throws Exception {
+    NetworkClient client =
+        new NetworkClient(
+            ApplicationProvider.getApplicationContext(),
+            FIREBASE_OPTIONS,
+            () -> mockHeartBeatController);
+    ExecutorService executor = Executors.newSingleThreadExecutor();
+    try {
+      when(mockHeartBeatController.getHeartBeatsHeader())
+          .thenReturn(Tasks.forResult(HEART_BEAT_HEADER_TEST));
+      assertThat(executor.submit(client::getHeartBeat).get()).isEqualTo(HEART_BEAT_HEADER_TEST);
+
+      when(mockHeartBeatController.getHeartBeatsHeader()).thenReturn(Tasks.forResult(""));
+      assertThat(executor.submit(client::getHeartBeat).get()).isNull();
+
+      when(mockHeartBeatController.getHeartBeatsHeader()).thenReturn(Tasks.forResult(null));
+      assertThat(executor.submit(client::getHeartBeat).get()).isNull();
+    } finally {
+      executor.shutdownNow();
+    }
   }
 
   private void verifyRequestHeaders() {

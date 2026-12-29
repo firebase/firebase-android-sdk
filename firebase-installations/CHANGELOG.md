@@ -1,5 +1,9 @@
 # Unreleased
 
+- [changed] Stopped attaching the `x-firebase-client` header to requests when
+  its value is empty, for example because of automatic data collection
+  settings. (#8957)
+
 # 20.0.1
 
 - [fixed] Fixed an issue where `getToken()` never completed if the server

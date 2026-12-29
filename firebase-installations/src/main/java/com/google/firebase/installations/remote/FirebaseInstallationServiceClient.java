@@ -504,8 +504,12 @@ public class FirebaseInstallationServiceClient {
     HeartBeatController heartBeatController = heartBeatProvider.get();
     if (heartBeatController != null) {
       try {
-        httpURLConnection.addRequestProperty(
-            HEART_BEAT_HEADER, Tasks.await(heartBeatController.getHeartBeatsHeader()));
+        String heartBeatsHeader = Tasks.await(heartBeatController.getHeartBeatsHeader());
+        // The header is empty when there is nothing to send, for example when data collection is
+        // off or the device is in direct boot mode.
+        if (!TextUtils.isEmpty(heartBeatsHeader)) {
+          httpURLConnection.addRequestProperty(HEART_BEAT_HEADER, heartBeatsHeader);
+        }
       } catch (ExecutionException e) {
         Log.w(TAG, "Failed to get heartbeats header", e);
       } catch (InterruptedException e) {

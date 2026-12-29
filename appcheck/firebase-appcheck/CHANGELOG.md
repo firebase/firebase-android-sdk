@@ -1,5 +1,9 @@
 # Unreleased
 
+- [changed] Stopped attaching the `X-Firebase-Client` header to requests when
+  its value is empty, for example because of automatic data collection
+  settings. (#8957)
+
 # 20.1.1
 
 - [fixed] Fixed a crash on every app launch after a custom `AppCheckProvider`
