@@ -123,6 +123,7 @@ public class ConfigFetchHandlerTest {
   private MockClock mockClock;
   @Mock private Random mockRandom;
   @Mock private ConfigCacheClient mockFetchedCache;
+  @Mock private ConfigCacheClient mockActivatedCache;
 
   @Mock private ConfigFetchHttpClient mockBackendFetchApiClient;
 
@@ -151,10 +152,11 @@ public class ConfigFetchHandlerTest {
     loadInstallationIdAndAuthToken();
 
     /*
-     * Every fetch starts with a call to retrieve the cached fetch values. Return successfully in
-     * the base case.
+     * Every fetch starts with a call to retrieve the cached fetch and activated values. Return
+     * successfully in the base case.
      */
     when(mockFetchedCache.get()).thenReturn(Tasks.forResult(null));
+    when(mockActivatedCache.get()).thenReturn(Tasks.forResult(null));
 
     // Assume there is no analytics SDK for most of the tests.
     fetchHandler = getNewFetchHandler(/* analyticsConnector= */ null);
@@ -450,6 +452,7 @@ public class ConfigFetchHandlerTest {
   public void fetch_HasETag_sendsETagAndSavesResponseETag() throws Exception {
     String requestETag = "Request eTag";
     String responseETag = "Response eTag";
+    when(mockActivatedCache.get()).thenReturn(Tasks.forResult(firstFetchedContainer));
     loadETags(requestETag, responseETag);
     fetchCallToHttpClientUpdatesClockAndReturnsConfig(firstFetchedContainer);
 
@@ -793,6 +796,204 @@ public class ConfigFetchHandlerTest {
     assertThat(sharedPrefsClient.getCustomSignals()).isEqualTo(customSignals);
   }
 
+  @Test
+  public void
+      fetch_bothCachesEmptyWithUnexpiredFetchTimeAndETag_fetchesWithoutETagAndUpdatesTemplateVersion()
+          throws Exception {
+    String staleETag = "Stale eTag";
+    String responseETag = "Response eTag";
+    loadETags(staleETag, responseETag);
+    sharedPrefsClient.updateLastFetchAsSuccessfulAt(FIRST_FETCH_TIME);
+    sharedPrefsClient.setLastTemplateVersion(5L);
+    mockClock.setCurrentTime(FIRST_FETCH_TIME.getTime());
+    // Do not wait long enough for the cache to expire.
+    mockClock.advance(DEFAULT_CACHE_EXPIRATION_IN_MILLISECONDS - 1);
+
+    ConfigContainer fetchedWithVersion =
+        ConfigContainer.newBuilder(secondFetchedContainer)
+            .withFetchTime(new Date(mockClock.currentTimeMillis()))
+            .withTemplateVersionNumber(10L)
+            .build();
+    setBackendResponseConfigsTo(fetchedWithVersion);
+    cachePutReturnsConfig(mockFetchedCache, fetchedWithVersion);
+
+    assertWithMessage("Fetch() failed when both caches were empty!")
+        .that(fetchHandler.fetch().isSuccessful())
+        .isTrue();
+
+    verifyETags(/* requestETag= */ null, responseETag);
+    assertThat(sharedPrefsClient.getLastTemplateVersion()).isEqualTo(10L);
+  }
+
+  @Test
+  public void
+      fetch_bothCachesEmptyWithStaleStateAndBackendFailure_resetsTemplateVersionAndOmitsETag()
+          throws Exception {
+    sharedPrefsClient.updateLastFetchAsSuccessfulAt(FIRST_FETCH_TIME);
+    sharedPrefsClient.setLastFetchETag("Stale eTag");
+    sharedPrefsClient.setLastTemplateVersion(5L);
+    mockClock.setCurrentTime(FIRST_FETCH_TIME.getTime());
+    // Do not wait long enough for the cache to expire.
+    mockClock.advance(DEFAULT_CACHE_EXPIRATION_IN_MILLISECONDS - 1);
+
+    fetchCallToBackendThrowsException(HTTP_INTERNAL_ERROR);
+
+    assertThrowsServerException(fetchHandler.fetch(), HTTP_INTERNAL_ERROR, "internal server error");
+
+    verify(mockBackendFetchApiClient)
+        .fetch(
+            any(HttpURLConnection.class),
+            /* instanceId= */ any(),
+            /* instanceIdToken= */ any(),
+            /* analyticsUserProperties= */ any(),
+            /* lastFetchETag= */ eq(null),
+            /* customHeaders= */ any(),
+            /* firstOpenTime= */ any(),
+            /* currentTime= */ any(),
+            /* customSignals= */ any());
+    assertThat(sharedPrefsClient.getLastTemplateVersion()).isEqualTo(0L);
+  }
+
+  @Test
+  public void fetch_bothCachesEmptyWithOnlyETagInPrefs_omitsETagAndResetsTemplateVersion()
+      throws Exception {
+    sharedPrefsClient.setLastFetchETag("Stale eTag");
+    sharedPrefsClient.setLastTemplateVersion(4L);
+
+    fetchCallToBackendThrowsException(HTTP_INTERNAL_ERROR);
+
+    assertThrowsServerException(fetchHandler.fetch(), HTTP_INTERNAL_ERROR, "internal server error");
+
+    verify(mockBackendFetchApiClient)
+        .fetch(
+            any(HttpURLConnection.class),
+            /* instanceId= */ any(),
+            /* instanceIdToken= */ any(),
+            /* analyticsUserProperties= */ any(),
+            /* lastFetchETag= */ eq(null),
+            /* customHeaders= */ any(),
+            /* firstOpenTime= */ any(),
+            /* currentTime= */ any(),
+            /* customSignals= */ any());
+    assertThat(sharedPrefsClient.getLastTemplateVersion()).isEqualTo(0L);
+  }
+
+  @Test
+  public void
+      fetchNowWithTypeAndAttemptNumber_bothCachesEmptyWithStalePrefs_omitsETagAndResetsTemplateVersion()
+          throws Exception {
+    String staleETag = "Stale eTag";
+    String responseETag = "Response eTag";
+    loadETags(staleETag, responseETag);
+    sharedPrefsClient.updateLastFetchAsSuccessfulAt(FIRST_FETCH_TIME);
+    sharedPrefsClient.setLastTemplateVersion(7L);
+
+    fetchCallToBackendThrowsException(HTTP_INTERNAL_ERROR);
+
+    assertThrowsServerException(
+        fetchHandler.fetchNowWithTypeAndAttemptNumber(ConfigFetchHandler.FetchType.REALTIME, 1),
+        HTTP_INTERNAL_ERROR,
+        "internal server error");
+
+    verify(mockBackendFetchApiClient)
+        .fetch(
+            any(HttpURLConnection.class),
+            /* instanceId= */ any(),
+            /* instanceIdToken= */ any(),
+            /* analyticsUserProperties= */ any(),
+            /* lastFetchETag= */ eq(null),
+            /* customHeaders= */ any(),
+            /* firstOpenTime= */ any(),
+            /* currentTime= */ any(),
+            /* customSignals= */ any());
+    assertThat(sharedPrefsClient.getLastTemplateVersion()).isEqualTo(0L);
+  }
+
+  @Test
+  public void fetchNowWithTypeAndAttemptNumber_hasActivatedConfigs_sendsETag() throws Exception {
+    String requestETag = "Request eTag";
+    String responseETag = "Response eTag";
+    when(mockActivatedCache.get()).thenReturn(Tasks.forResult(firstFetchedContainer));
+    loadETags(requestETag, responseETag);
+    sharedPrefsClient.updateLastFetchAsSuccessfulAt(FIRST_FETCH_TIME);
+    sharedPrefsClient.setLastTemplateVersion(7L);
+    fetchCallToHttpClientUpdatesClockAndReturnsConfig(secondFetchedContainer);
+
+    assertWithMessage("fetchNowWithTypeAndAttemptNumber() failed!")
+        .that(
+            fetchHandler
+                .fetchNowWithTypeAndAttemptNumber(ConfigFetchHandler.FetchType.REALTIME, 1)
+                .isSuccessful())
+        .isTrue();
+
+    verifyETags(requestETag, responseETag);
+  }
+
+  @Test
+  public void fetch_onlyFetchedCacheHasConfigs_respectsCacheExpirationAndSendsETagWhenExpired()
+      throws Exception {
+    String requestETag = "Request eTag";
+    String responseETag = "Response eTag";
+    loadCacheAndClockWithConfig(mockFetchedCache, firstFetchedContainer);
+    loadETags(requestETag, responseETag);
+    sharedPrefsClient.setLastTemplateVersion(3L);
+
+    // Before expiration, local storage should be used and template version preserved.
+    mockClock.advance(DEFAULT_CACHE_EXPIRATION_IN_MILLISECONDS - 1);
+    assertThat(fetchHandler.fetch().isSuccessful()).isTrue();
+    verifyBackendIsNeverCalled();
+    assertThat(sharedPrefsClient.getLastTemplateVersion()).isEqualTo(3L);
+
+    // Once expired, backend should be called with the saved ETag.
+    mockClock.advance(1);
+    fetchCallToHttpClientReturnsConfigWithCurrentTime(secondFetchedContainer);
+    assertThat(fetchHandler.fetch().isSuccessful()).isTrue();
+    verifyETags(requestETag, responseETag);
+  }
+
+  @Test
+  public void fetch_onlyActivatedCacheHasConfigs_respectsCacheExpirationAndSendsETagWhenExpired()
+      throws Exception {
+    String requestETag = "Request eTag";
+    String responseETag = "Response eTag";
+    simulateFetchAndActivate(mockFetchedCache, firstFetchedContainer);
+    loadETags(requestETag, responseETag);
+    sharedPrefsClient.setLastTemplateVersion(3L);
+
+    // Before expiration, local storage should be used and template version preserved.
+    mockClock.advance(DEFAULT_CACHE_EXPIRATION_IN_MILLISECONDS - 1);
+    assertThat(fetchHandler.fetch().isSuccessful()).isTrue();
+    verifyBackendIsNeverCalled();
+    assertThat(sharedPrefsClient.getLastTemplateVersion()).isEqualTo(3L);
+
+    // Once expired, backend should be called with the saved ETag.
+    mockClock.advance(1);
+    fetchCallToHttpClientReturnsConfigWithCurrentTime(secondFetchedContainer);
+    assertThat(fetchHandler.fetch().isSuccessful()).isTrue();
+    verifyETags(requestETag, responseETag);
+  }
+
+  @Test
+  public void fetch_gettingActivatedCacheFailsAndFetchCacheEmpty_fetchesWithoutETag()
+      throws Exception {
+    String staleETag = "Stale eTag";
+    String responseETag = "Response eTag";
+    loadETags(staleETag, responseETag);
+    sharedPrefsClient.updateLastFetchAsSuccessfulAt(FIRST_FETCH_TIME);
+    mockClock.setCurrentTime(FIRST_FETCH_TIME.getTime());
+    mockClock.advance(DEFAULT_CACHE_EXPIRATION_IN_MILLISECONDS - 1);
+
+    when(mockActivatedCache.get())
+        .thenReturn(Tasks.forException(new IOException("Disk read failed.")));
+    fetchCallToHttpClientReturnsConfigWithCurrentTime(secondFetchedContainer);
+
+    assertWithMessage("Fetch() failed when activated cache could not be read!")
+        .that(fetchHandler.fetch().isSuccessful())
+        .isTrue();
+
+    verifyETags(/* requestETag= */ null, responseETag);
+  }
+
   private ConfigFetchHandler getNewFetchHandler(AnalyticsConnector analyticsConnector) {
     ConfigFetchHandler fetchHandler =
         spy(
@@ -803,12 +1004,22 @@ public class ConfigFetchHandlerTest {
                 mockClock,
                 mockRandom,
                 mockFetchedCache,
+                mockActivatedCache,
                 mockBackendFetchApiClient,
                 sharedPrefsClient,
                 /* customHttpHeaders= */ ImmutableMap.of()) {
               @Override
               public Task<FetchResponse> fetch(long minimumFetchIntervalInSeconds) {
                 Task<FetchResponse> task = super.fetch(minimumFetchIntervalInSeconds);
+                ShadowLooper.idleMainLooper();
+                return task;
+              }
+
+              @Override
+              public Task<FetchResponse> fetchNowWithTypeAndAttemptNumber(
+                  FetchType fetchType, int fetchAttemptNumber) {
+                Task<FetchResponse> task =
+                    super.fetchNowWithTypeAndAttemptNumber(fetchType, fetchAttemptNumber);
                 ShadowLooper.idleMainLooper();
                 return task;
               }
@@ -835,7 +1046,8 @@ public class ConfigFetchHandlerTest {
                 experiments,
                 rolloutMetadata,
                 responseETag,
-                container.getFetchTime()))
+                container.getFetchTime(),
+                container.getTemplateVersionNumber()))
         .when(mockBackendFetchApiClient)
         .fetch(
             any(HttpURLConnection.class),
@@ -1035,8 +1247,11 @@ public class ConfigFetchHandlerTest {
 
   private void simulateFetchAndActivate(ConfigCacheClient cacheClient, ConfigContainer container) {
     loadCacheAndClockWithConfig(cacheClient, container);
-    // During a successful activateFetched() call, the fetch cache is cleared.
-    when(cacheClient.getBlocking()).thenReturn(container);
+    // During a successful activate() call, the fetched configs are written to the activated cache
+    // and the fetch cache is cleared.
+    when(mockActivatedCache.getBlocking()).thenReturn(container);
+    when(mockActivatedCache.get()).thenReturn(Tasks.forResult(container));
+    when(cacheClient.getBlocking()).thenReturn(null);
     when(cacheClient.get()).thenReturn(Tasks.forResult(null));
   }
 
@@ -1096,21 +1311,25 @@ public class ConfigFetchHandlerTest {
       JSONArray experiments,
       JSONArray rolloutMetadata,
       String eTag,
-      Date currentTime)
+      Date currentTime,
+      long templateVersionNumber)
       throws Exception {
     JSONObject fetchResponse = new JSONObject();
     fetchResponse.put(STATE, status);
     fetchResponse.put(ENTRIES, entries);
     fetchResponse.put(EXPERIMENT_DESCRIPTIONS, experiments);
     fetchResponse.put(ROLLOUT_METADATA, rolloutMetadata);
-    ConfigContainer fetchedConfigs = extractConfigs(fetchResponse, currentTime);
+    ConfigContainer fetchedConfigs =
+        extractConfigs(fetchResponse, currentTime, templateVersionNumber);
     return FetchResponse.forBackendUpdatesFetched(fetchedConfigs, eTag);
   }
 
-  private static ConfigContainer extractConfigs(JSONObject fetchResponse, Date fetchTime)
-      throws Exception {
+  private static ConfigContainer extractConfigs(
+      JSONObject fetchResponse, Date fetchTime, long templateVersionNumber) throws Exception {
     ConfigContainer.Builder containerBuilder =
-        ConfigContainer.newBuilder().withFetchTime(fetchTime);
+        ConfigContainer.newBuilder()
+            .withFetchTime(fetchTime)
+            .withTemplateVersionNumber(templateVersionNumber);
 
     JSONObject entries = fetchResponse.getJSONObject(ENTRIES);
     containerBuilder = containerBuilder.replaceConfigsWith(entries);

@@ -1,5 +1,9 @@
 # Unreleased
 
+- [fixed] Fixed an issue where only default values were returned after an
+  Android Auto Backup restore when cached fetch metadata (such as the `ETag`)
+  was restored without the fetched config values. (#8956)
+
 # 24.0.2
 
 - [fixed] Fixed an issue where the real-time listener stopped receiving

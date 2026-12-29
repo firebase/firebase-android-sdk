@@ -95,6 +95,7 @@ public class ConfigFetchHandler {
   private final Clock clock;
   private final Random randomGenerator;
   private final ConfigCacheClient fetchedConfigsCache;
+  private final ConfigCacheClient activatedConfigsCache;
   private final ConfigFetchHttpClient frcBackendApiClient;
   private final ConfigSharedPrefsClient frcSharedPrefs;
 
@@ -108,6 +109,7 @@ public class ConfigFetchHandler {
       Clock clock,
       Random randomGenerator,
       ConfigCacheClient fetchedConfigsCache,
+      ConfigCacheClient activatedConfigsCache,
       ConfigFetchHttpClient frcBackendApiClient,
       ConfigSharedPrefsClient frcSharedPrefs,
       Map<String, String> customHttpHeaders) {
@@ -117,6 +119,7 @@ public class ConfigFetchHandler {
     this.clock = clock;
     this.randomGenerator = randomGenerator;
     this.fetchedConfigsCache = fetchedConfigsCache;
+    this.activatedConfigsCache = activatedConfigsCache;
     this.frcBackendApiClient = frcBackendApiClient;
     this.frcSharedPrefs = frcSharedPrefs;
     this.customHttpHeaders = customHttpHeaders;
@@ -164,13 +167,16 @@ public class ConfigFetchHandler {
     Map<String, String> copyOfCustomHttpHeaders = new HashMap<>(customHttpHeaders);
     copyOfCustomHttpHeaders.put(X_FIREBASE_RC_FETCH_TYPE, FetchType.BASE.getValue() + "/" + 1);
 
-    return fetchedConfigsCache
-        .get()
+    Task<ConfigContainer> fetchedConfigsTask = fetchedConfigsCache.get();
+    Task<ConfigContainer> activatedConfigsTask = activatedConfigsCache.get();
+
+    return Tasks.whenAllComplete(fetchedConfigsTask, activatedConfigsTask)
         .continueWithTask(
             executor,
-            (cachedFetchConfigsTask) ->
+            (unusedCompletedCacheTasks) ->
                 fetchIfCacheExpiredAndNotThrottled(
-                    cachedFetchConfigsTask,
+                    fetchedConfigsTask,
+                    activatedConfigsTask,
                     minimumFetchIntervalInSeconds,
                     copyOfCustomHttpHeaders));
   }
@@ -212,13 +218,16 @@ public class ConfigFetchHandler {
     copyOfCustomHttpHeaders.put(
         X_FIREBASE_RC_FETCH_TYPE, fetchType.getValue() + "/" + fetchAttemptNumber);
 
-    return fetchedConfigsCache
-        .get()
+    Task<ConfigContainer> fetchedConfigsTask = fetchedConfigsCache.get();
+    Task<ConfigContainer> activatedConfigsTask = activatedConfigsCache.get();
+
+    return Tasks.whenAllComplete(fetchedConfigsTask, activatedConfigsTask)
         .continueWithTask(
             executor,
-            (cachedFetchConfigsTask) ->
+            (unusedCompletedCacheTasks) ->
                 fetchIfCacheExpiredAndNotThrottled(
-                    cachedFetchConfigsTask,
+                    fetchedConfigsTask,
+                    activatedConfigsTask,
                     /* minimumFetchIntervalInSeconds= */ 0,
                     copyOfCustomHttpHeaders));
   }
@@ -232,10 +241,28 @@ public class ConfigFetchHandler {
    */
   private Task<FetchResponse> fetchIfCacheExpiredAndNotThrottled(
       Task<ConfigContainer> cachedFetchConfigsTask,
+      Task<ConfigContainer> cachedActivatedConfigsTask,
       long minimumFetchIntervalInSeconds,
       Map<String, String> customFetchHeaders) {
     Date currentTime = new Date(clock.currentTimeMillis());
+    boolean hasLocalConfigs =
+        (cachedFetchConfigsTask.isSuccessful() && cachedFetchConfigsTask.getResult() != null)
+            || (cachedActivatedConfigsTask.isSuccessful()
+                && cachedActivatedConfigsTask.getResult() != null);
+    boolean areBothCachesEmpty =
+        cachedFetchConfigsTask.isSuccessful()
+            && cachedFetchConfigsTask.getResult() == null
+            && cachedActivatedConfigsTask.isSuccessful()
+            && cachedActivatedConfigsTask.getResult() == null;
+    if (areBothCachesEmpty && hasPreviousFetchState()) {
+      // Both config caches are empty on disk while SharedPreferences still holds previous fetch
+      // metadata (for example, after backup restore). Treat local state as uninitialized so the
+      // backend returns the full template.
+      frcSharedPrefs.setLastTemplateVersion(0L);
+    }
+
     if (cachedFetchConfigsTask.isSuccessful()
+        && hasLocalConfigs
         && areCachedFetchConfigsValid(minimumFetchIntervalInSeconds, currentTime)) {
       // Keep the cached fetch values if the cache has not expired yet.
       return Tasks.forResult(FetchResponse.forLocalStorageUsed(currentTime));
@@ -278,7 +305,11 @@ public class ConfigFetchHandler {
                     String installationId = installationIdTask.getResult();
                     String installationToken = installationAuthTokenTask.getResult().getToken();
                     return fetchFromBackendAndCacheResponse(
-                        installationId, installationToken, currentTime, customFetchHeaders);
+                        installationId,
+                        installationToken,
+                        currentTime,
+                        customFetchHeaders,
+                        hasLocalConfigs);
                   });
     }
 
@@ -288,6 +319,14 @@ public class ConfigFetchHandler {
           updateLastFetchStatusAndTime(completedFetchTask, currentTime);
           return completedFetchTask;
         });
+  }
+
+  /**
+   * Returns true if {@link #frcSharedPrefs} holds fetch metadata from a previous fetch attempt.
+   */
+  private boolean hasPreviousFetchState() {
+    return !frcSharedPrefs.getLastSuccessfulFetchTime().equals(LAST_FETCH_TIME_NO_FETCH_YET)
+        || frcSharedPrefs.getLastFetchETag() != null;
   }
 
   /**
@@ -341,10 +380,12 @@ public class ConfigFetchHandler {
       String installationId,
       String installationToken,
       Date fetchTime,
-      Map<String, String> customFetchHeaders) {
+      Map<String, String> customFetchHeaders,
+      boolean hasLocalConfigs) {
     try {
       FetchResponse fetchResponse =
-          fetchFromBackend(installationId, installationToken, fetchTime, customFetchHeaders);
+          fetchFromBackend(
+              installationId, installationToken, fetchTime, customFetchHeaders, hasLocalConfigs);
       if (fetchResponse.getStatus() != Status.BACKEND_UPDATES_FETCHED) {
         return Tasks.forResult(fetchResponse);
       }
@@ -370,7 +411,8 @@ public class ConfigFetchHandler {
       String installationId,
       String installationToken,
       Date currentTime,
-      Map<String, String> customFetchHeaders)
+      Map<String, String> customFetchHeaders,
+      boolean hasLocalConfigs)
       throws FirebaseRemoteConfigException {
     try {
       HttpURLConnection urlConnection = frcBackendApiClient.createHttpURLConnection();
@@ -381,7 +423,7 @@ public class ConfigFetchHandler {
               installationId,
               installationToken,
               getUserProperties(),
-              frcSharedPrefs.getLastFetchETag(),
+              hasLocalConfigs ? frcSharedPrefs.getLastFetchETag() : null,
               customFetchHeaders,
               getFirstOpenTime(),
               currentTime,

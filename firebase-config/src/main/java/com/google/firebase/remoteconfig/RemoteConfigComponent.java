@@ -187,7 +187,7 @@ public class RemoteConfigComponent implements FirebaseRemoteConfigInterop {
         fetchedCacheClient,
         activatedCacheClient,
         defaultsCacheClient,
-        getFetchHandler(namespace, fetchedCacheClient, sharedPrefsClient),
+        getFetchHandler(namespace, fetchedCacheClient, activatedCacheClient, sharedPrefsClient),
         getHandler,
         sharedPrefsClient,
         rolloutsStateSubscriptionsHandler);
@@ -269,6 +269,7 @@ public class RemoteConfigComponent implements FirebaseRemoteConfigInterop {
   synchronized ConfigFetchHandler getFetchHandler(
       String namespace,
       ConfigCacheClient fetchedCacheClient,
+      ConfigCacheClient activatedCacheClient,
       ConfigSharedPrefsClient sharedPrefsClient) {
     return new ConfigFetchHandler(
         firebaseInstallations,
@@ -277,6 +278,7 @@ public class RemoteConfigComponent implements FirebaseRemoteConfigInterop {
         DEFAULT_CLOCK,
         DEFAULT_RANDOM,
         fetchedCacheClient,
+        activatedCacheClient,
         getFrcBackendApiClient(firebaseApp.getOptions().getApiKey(), namespace, sharedPrefsClient),
         sharedPrefsClient,
         this.customHeaders);

@@ -146,7 +146,8 @@ public class RemoteConfigComponentTest {
 
     ConfigFetchHandler fetchHandler =
         getNewFrcComponent()
-            .getFetchHandler(DEFAULT_NAMESPACE, mockFetchedCache, mockSharedPrefsClient);
+            .getFetchHandler(
+                DEFAULT_NAMESPACE, mockFetchedCache, mockActivatedCache, mockSharedPrefsClient);
 
     assertThat(fetchHandler.getAnalyticsConnector().get()).isNull();
   }
