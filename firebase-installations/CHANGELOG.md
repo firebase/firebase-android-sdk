@@ -1,8 +1,8 @@
 # Unreleased
 
 - [changed] Stopped attaching the `x-firebase-client` header to requests when
-  its value is empty, for example when default data collection is disabled
-  through `FirebaseApp.setDataCollectionDefaultEnabled()`. (#8957)
+  its value is empty, for example because of automatic data collection
+  settings. (#8957)
 
 # 20.0.1
 
