@@ -15,9 +15,18 @@
 package com.google.android.datatransport.runtime.backends;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.pm.PackageManager;
+import android.content.pm.ServiceInfo;
+import android.os.Bundle;
 import androidx.annotation.Nullable;
 import androidx.test.core.app.ApplicationProvider;
 import com.google.android.datatransport.runtime.time.TestClock;
@@ -66,5 +75,54 @@ public class BackendRegistryTest {
 
     fakeRegistry.get("unknown");
     verify(mockBackendFactory).create(creationContextFactory.create("unknown"));
+  }
+
+  @Test
+  public void get_queriesServiceInfoWithDirectBootFlags() throws Exception {
+    Context mockContext = mock(Context.class);
+    PackageManager mockPackageManager = mock(PackageManager.class);
+    when(mockContext.getPackageName()).thenReturn("com.example.app");
+    when(mockContext.getPackageManager()).thenReturn(mockPackageManager);
+    ServiceInfo serviceInfo = new ServiceInfo();
+    Bundle metadata = new Bundle();
+    metadata.putString("backend:" + TestBackendFactory.class.getName(), "testBackend");
+    serviceInfo.metaData = metadata;
+    when(mockPackageManager.getServiceInfo(any(ComponentName.class), anyInt()))
+        .thenReturn(serviceInfo);
+
+    BackendRegistry directBootRegistry =
+        new MetadataBackendRegistry(mockContext, creationContextFactory);
+
+    assertThat(directBootRegistry.get("testBackend"))
+        .isInstanceOf(TestBackendFactory.TestBackend.class);
+    verify(mockPackageManager)
+        .getServiceInfo(
+            eq(new ComponentName(mockContext, TransportBackendDiscovery.class)),
+            eq(
+                PackageManager.GET_META_DATA
+                    | PackageManager.MATCH_DIRECT_BOOT_AWARE
+                    | PackageManager.MATCH_DIRECT_BOOT_UNAWARE));
+  }
+
+  @Test
+  public void get_whenInitialDiscoveryFails_retriesOnSubsequentLookup() throws Exception {
+    Context mockContext = mock(Context.class);
+    PackageManager mockPackageManager = mock(PackageManager.class);
+    when(mockContext.getPackageName()).thenReturn("com.example.app");
+    when(mockContext.getPackageManager()).thenReturn(mockPackageManager);
+    ServiceInfo serviceInfo = new ServiceInfo();
+    Bundle metadata = new Bundle();
+    metadata.putString("backend:" + TestBackendFactory.class.getName(), "testBackend");
+    serviceInfo.metaData = metadata;
+    when(mockPackageManager.getServiceInfo(any(ComponentName.class), anyInt()))
+        .thenThrow(new PackageManager.NameNotFoundException("locked"))
+        .thenReturn(serviceInfo);
+
+    BackendRegistry retryingRegistry =
+        new MetadataBackendRegistry(mockContext, creationContextFactory);
+
+    assertThat(retryingRegistry.get("testBackend")).isNull();
+    assertThat(retryingRegistry.get("testBackend"))
+        .isInstanceOf(TestBackendFactory.TestBackend.class);
   }
 }

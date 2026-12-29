@@ -22,12 +22,16 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import android.content.Context;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import com.google.android.gms.tasks.Task;
 import com.google.common.collect.ImmutableSet;
+import com.google.firebase.FirebaseApp;
+import com.google.firebase.FirebaseOptions;
 import com.google.firebase.datastorage.JavaDataStorage;
 import com.google.firebase.platforminfo.UserAgentPublisher;
 import java.io.ByteArrayOutputStream;
@@ -40,6 +44,7 @@ import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.zip.GZIPOutputStream;
 import org.junit.Before;
 import org.junit.Test;
@@ -207,5 +212,122 @@ public class DefaultHeartBeatControllerTest {
     String expected = compress(str);
     assertThat(await(heartBeatController.getHeartBeatsHeader()).replace("\n", ""))
         .isEqualTo(expected);
+  }
+
+  @Test
+  public void registerHeartBeat_whenDataCollectionDisabled_doesNotStoreHeartBeat()
+      throws InterruptedException, TimeoutException {
+    DefaultHeartBeatController controller =
+        new DefaultHeartBeatController(
+            () -> storage, logSources, executor, () -> publisher, applicationContext, () -> false);
+
+    await(controller.registerHeartBeat());
+
+    verifyNoInteractions(storage);
+  }
+
+  @Config(sdk = 29)
+  @Test
+  public void getHeartBeatsHeader_whenDataCollectionDisabled_returnsEmptyString()
+      throws InterruptedException, TimeoutException {
+    ArrayList<HeartBeatResult> returnResults = new ArrayList<>();
+    returnResults.add(
+        HeartBeatResult.create("test-agent", Collections.singletonList("2015-02-03")));
+    when(storage.getAllHeartBeats()).thenReturn(returnResults);
+    DefaultHeartBeatController controller =
+        new DefaultHeartBeatController(
+            () -> storage, logSources, executor, () -> publisher, applicationContext, () -> false);
+
+    assertThat(await(controller.getHeartBeatsHeader())).isEmpty();
+    verifyNoInteractions(storage);
+  }
+
+  @Test
+  public void getHeartBeatsHeader_whenDataCollectionDisabled_completesWithoutExecutor() {
+    Executor neverRuns = command -> {};
+    DefaultHeartBeatController controller =
+        new DefaultHeartBeatController(
+            () -> storage, logSources, neverRuns, () -> publisher, applicationContext, () -> false);
+
+    Task<String> header = controller.getHeartBeatsHeader();
+
+    assertThat(header.isComplete()).isTrue();
+    assertThat(header.getResult()).isEmpty();
+    verifyNoInteractions(storage);
+  }
+
+  @Test
+  public void getHeartBeatCode_whenDataCollectionDisabled_returnsNone() {
+    when(storage.shouldSendGlobalHeartBeat(anyLong())).thenReturn(Boolean.TRUE);
+    DefaultHeartBeatController controller =
+        new DefaultHeartBeatController(
+            () -> storage, logSources, executor, () -> publisher, applicationContext, () -> false);
+
+    assertThat(controller.getHeartBeatCode("fire-iid")).isEqualTo(HeartBeatInfo.HeartBeat.NONE);
+    verifyNoInteractions(storage);
+  }
+
+  @Config(sdk = 29)
+  @Test
+  public void dataCollectionToggled_respectsLatestValue()
+      throws InterruptedException, TimeoutException {
+    AtomicBoolean dataCollectionEnabled = new AtomicBoolean(false);
+    ArrayList<HeartBeatResult> returnResults = new ArrayList<>();
+    returnResults.add(
+        HeartBeatResult.create("test-agent", Collections.singletonList("2015-02-03")));
+    when(storage.getAllHeartBeats()).thenReturn(returnResults);
+    when(storage.shouldSendGlobalHeartBeat(anyLong())).thenReturn(Boolean.TRUE);
+    DefaultHeartBeatController controller =
+        new DefaultHeartBeatController(
+            () -> storage,
+            logSources,
+            executor,
+            () -> publisher,
+            applicationContext,
+            dataCollectionEnabled::get);
+
+    await(controller.registerHeartBeat());
+    assertThat(await(controller.getHeartBeatsHeader())).isEmpty();
+    assertThat(controller.getHeartBeatCode("fire-iid")).isEqualTo(HeartBeatInfo.HeartBeat.NONE);
+    verifyNoInteractions(storage);
+
+    dataCollectionEnabled.set(true);
+    await(controller.registerHeartBeat());
+    verify(storage, times(1)).storeHeartBeat(anyLong(), anyString());
+    String expected =
+        compress(
+            "{\"heartbeats\":[{\"agent\":\"test-agent\",\"dates\":[\"2015-02-03\"]}],\"version\":\"2\"}");
+    assertThat(await(controller.getHeartBeatsHeader()).replace("\n", "")).isEqualTo(expected);
+    assertThat(controller.getHeartBeatCode("fire-iid")).isEqualTo(HeartBeatInfo.HeartBeat.GLOBAL);
+
+    dataCollectionEnabled.set(false);
+    await(controller.registerHeartBeat());
+    verify(storage, times(1)).storeHeartBeat(anyLong(), anyString());
+    assertThat(await(controller.getHeartBeatsHeader())).isEmpty();
+    assertThat(controller.getHeartBeatCode("fire-iid")).isEqualTo(HeartBeatInfo.HeartBeat.NONE);
+  }
+
+  @Config(sdk = 29)
+  @Test
+  public void firebaseAppSetDataCollectionDefaultEnabled_controlsHeartBeatController()
+      throws InterruptedException, TimeoutException {
+    FirebaseOptions options =
+        new FirebaseOptions.Builder().setApplicationId("1:123:android:abc").build();
+    FirebaseApp app =
+        FirebaseApp.initializeApp(applicationContext, options, "heartbeat-data-collection-test");
+    try {
+      HeartBeatController controller = app.get(HeartBeatController.class);
+      HeartBeatInfo heartBeatInfo = app.get(HeartBeatInfo.class);
+
+      app.setDataCollectionDefaultEnabled(false);
+      assertThat(await(controller.getHeartBeatsHeader())).isEmpty();
+      assertThat(heartBeatInfo.getHeartBeatCode("fire-iid"))
+          .isEqualTo(HeartBeatInfo.HeartBeat.NONE);
+
+      app.setDataCollectionDefaultEnabled(true);
+      assertThat(await(controller.getHeartBeatsHeader())).isNotEmpty();
+    } finally {
+      app.delete();
+    }
   }
 }

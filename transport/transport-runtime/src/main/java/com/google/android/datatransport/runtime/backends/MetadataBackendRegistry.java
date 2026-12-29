@@ -119,17 +119,22 @@ class MetadataBackendRegistry implements BackendRegistry {
 
     private Map<String, String> getBackendProviders() {
       if (backendProviders == null) {
-        backendProviders = discover(applicationContext);
+        Map<String, String> discovered = discover(applicationContext);
+        if (discovered == null) {
+          return Collections.emptyMap();
+        }
+        backendProviders = discovered;
       }
       return backendProviders;
     }
 
+    @Nullable
     private Map<String, String> discover(Context ctx) {
       Bundle metadata = getMetadata(ctx);
 
       if (metadata == null) {
         Log.w(TAG, "Could not retrieve metadata, returning empty list of transport backends.");
-        return Collections.emptyMap();
+        return null;
       }
 
       Map<String, String> backendNames = new HashMap<>();
@@ -158,7 +163,9 @@ class MetadataBackendRegistry implements BackendRegistry {
         ServiceInfo info =
             manager.getServiceInfo(
                 new ComponentName(context, TransportBackendDiscovery.class),
-                PackageManager.GET_META_DATA);
+                PackageManager.GET_META_DATA
+                    | PackageManager.MATCH_DIRECT_BOOT_AWARE
+                    | PackageManager.MATCH_DIRECT_BOOT_UNAWARE);
         if (info == null) {
           Log.w(TAG, "TransportBackendDiscovery has no service info.");
           return null;

@@ -28,6 +28,7 @@
             android:exported="false" />
         <service
             android:name=".backends.TransportBackendDiscovery"
+            android:directBootAware="true"
             android:exported="false" />
     </application>
 </manifest>
