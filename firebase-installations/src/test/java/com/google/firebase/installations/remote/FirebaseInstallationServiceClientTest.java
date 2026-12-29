@@ -20,6 +20,9 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.fail;
 
 import androidx.test.core.app.ApplicationProvider;
+import com.google.android.gms.tasks.Tasks;
+import com.google.firebase.heartbeatinfo.HeartBeatController;
+import com.google.firebase.inject.Provider;
 import com.google.firebase.installations.FirebaseInstallationsException;
 import com.google.firebase.installations.FirebaseInstallationsException.Status;
 import java.io.ByteArrayInputStream;
@@ -29,6 +32,10 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -46,6 +53,8 @@ public class FirebaseInstallationServiceClientTest {
   private static final String TEST_PROJECT_ID = "777777777777";
   private static final String TEST_APP_ID = "1:123456789:android:abcdef";
   private static final String TEST_REFRESH_TOKEN = "1:test-refresh-token";
+  private static final String TEST_HEARTBEAT_HEADER_VALUE = "test-heartbeat-payload";
+  private static final String HEART_BEAT_HEADER = "x-firebase-client";
 
   @Test
   public void parseTokenExpirationTimestamp_successful() {
@@ -130,6 +139,81 @@ public class FirebaseInstallationServiceClientTest {
     assertThat(client.connectionCount).isEqualTo(2);
   }
 
+  @Test
+  public void deleteFirebaseInstallation_doesNotAttachHeartbeatHeader() throws Exception {
+    AtomicInteger heartBeatCalls = new AtomicInteger(0);
+    HeartBeatController heartBeatController =
+        () -> {
+          heartBeatCalls.incrementAndGet();
+          return Tasks.forResult(TEST_HEARTBEAT_HEADER_VALUE);
+        };
+    FakeResponseServiceClient client = new FakeResponseServiceClient("", () -> heartBeatController);
+
+    runOnBackgroundThread(
+        () -> {
+          client.deleteFirebaseInstallation(
+              TEST_API_KEY, TEST_FID, TEST_PROJECT_ID, TEST_REFRESH_TOKEN);
+          return null;
+        });
+
+    assertThat(client.connectionCount).isEqualTo(1);
+    assertThat(client.lastConnection.getRequestMethod()).isEqualTo("DELETE");
+    assertThat(client.lastConnection.getRequestProperty(HEART_BEAT_HEADER)).isNull();
+    assertThat(heartBeatCalls.get()).isEqualTo(0);
+  }
+
+  @Test
+  public void createFirebaseInstallation_attachesHeartbeatHeader() throws Exception {
+    HeartBeatController heartBeatController = () -> Tasks.forResult(TEST_HEARTBEAT_HEADER_VALUE);
+    FakeResponseServiceClient client =
+        new FakeResponseServiceClient(
+            "{\"name\": \"projects/777777777777/installations/cccccccccccccccccccccc\", "
+                + "\"fid\": \"cccccccccccccccccccccc\", "
+                + "\"refreshToken\": \"1:test-refresh-token\", "
+                + "\"authToken\": {\"token\": \"fis.auth.token\", "
+                + "\"expiresIn\": \"604800s\"}}",
+            () -> heartBeatController);
+
+    runOnBackgroundThread(
+        () -> {
+          client.createFirebaseInstallation(
+              TEST_API_KEY, TEST_FID, TEST_PROJECT_ID, TEST_APP_ID, /* iidToken= */ null);
+          return null;
+        });
+
+    assertThat(client.connectionCount).isEqualTo(1);
+    assertThat(client.lastConnection.getRequestProperty(HEART_BEAT_HEADER))
+        .isEqualTo(TEST_HEARTBEAT_HEADER_VALUE);
+  }
+
+  @Test
+  public void generateAuthToken_attachesHeartbeatHeader() throws Exception {
+    HeartBeatController heartBeatController = () -> Tasks.forResult(TEST_HEARTBEAT_HEADER_VALUE);
+    FakeResponseServiceClient client =
+        new FakeResponseServiceClient(
+            "{\"token\": \"fis.auth.token\", \"expiresIn\": \"604800s\"}",
+            () -> heartBeatController);
+
+    runOnBackgroundThread(
+        () -> {
+          client.generateAuthToken(TEST_API_KEY, TEST_FID, TEST_PROJECT_ID, TEST_REFRESH_TOKEN);
+          return null;
+        });
+
+    assertThat(client.connectionCount).isEqualTo(1);
+    assertThat(client.lastConnection.getRequestProperty(HEART_BEAT_HEADER))
+        .isEqualTo(TEST_HEARTBEAT_HEADER_VALUE);
+  }
+
+  private static void runOnBackgroundThread(Callable<Void> action) throws Exception {
+    ExecutorService executor = Executors.newSingleThreadExecutor();
+    try {
+      executor.submit(action).get();
+    } finally {
+      executor.shutdownNow();
+    }
+  }
+
   /**
    * Asserts that a generateAuthToken call whose response contains the given body fails with
    * {@link Status#UNAVAILABLE} after one retry, instead of throwing a runtime exception.
@@ -153,16 +237,23 @@ public class FirebaseInstallationServiceClientTest {
   private static class FakeResponseServiceClient extends FirebaseInstallationServiceClient {
     private final String responseBody;
     int connectionCount;
+    FakeHttpURLConnection lastConnection;
 
     FakeResponseServiceClient(String responseBody) {
-      super(ApplicationProvider.getApplicationContext(), () -> null);
+      this(responseBody, () -> null);
+    }
+
+    FakeResponseServiceClient(
+        String responseBody, Provider<HeartBeatController> heartBeatProvider) {
+      super(ApplicationProvider.getApplicationContext(), heartBeatProvider);
       this.responseBody = responseBody;
     }
 
     @Override
     HttpURLConnection openConnection(URL url) {
       connectionCount++;
-      return new FakeHttpURLConnection(url, responseBody);
+      lastConnection = new FakeHttpURLConnection(url, responseBody);
+      return lastConnection;
     }
   }
 

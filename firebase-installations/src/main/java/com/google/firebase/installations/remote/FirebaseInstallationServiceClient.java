@@ -160,7 +160,8 @@ public class FirebaseInstallationServiceClient {
     for (int retryCount = 0; retryCount <= MAX_RETRIES; retryCount++) {
 
       TrafficStats.setThreadStatsTag(TRAFFIC_STATS_CREATE_INSTALLATION_TAG);
-      HttpURLConnection httpURLConnection = openHttpURLConnection(url, apiKey);
+      HttpURLConnection httpURLConnection =
+          openHttpURLConnection(url, apiKey, /* includeHeartbeat= */ true);
 
       try {
         httpURLConnection.setRequestMethod("POST");
@@ -329,7 +330,10 @@ public class FirebaseInstallationServiceClient {
     int retryCount = 0;
     while (retryCount <= MAX_RETRIES) {
       TrafficStats.setThreadStatsTag(TRAFFIC_STATS_DELETE_INSTALLATION_TAG);
-      HttpURLConnection httpURLConnection = openHttpURLConnection(url, apiKey);
+      // Do not read the heartbeats for delete requests. A read also removes them from storage, so
+      // they would not be available for the next request that reports them.
+      HttpURLConnection httpURLConnection =
+          openHttpURLConnection(url, apiKey, /* includeHeartbeat= */ false);
       try {
         httpURLConnection.setRequestMethod("DELETE");
         httpURLConnection.addRequestProperty("Authorization", "FIS_v2 " + refreshToken);
@@ -412,7 +416,8 @@ public class FirebaseInstallationServiceClient {
     for (int retryCount = 0; retryCount <= MAX_RETRIES; retryCount++) {
 
       TrafficStats.setThreadStatsTag(TRAFFIC_STATS_GENERATE_AUTH_TOKEN_TAG);
-      HttpURLConnection httpURLConnection = openHttpURLConnection(url, apiKey);
+      HttpURLConnection httpURLConnection =
+          openHttpURLConnection(url, apiKey, /* includeHeartbeat= */ true);
       try {
         httpURLConnection.setRequestMethod("POST");
         httpURLConnection.addRequestProperty("Authorization", "FIS_v2 " + refreshToken);
@@ -483,7 +488,7 @@ public class FirebaseInstallationServiceClient {
             + " initializing Firebase.");
   }
 
-  private HttpURLConnection openHttpURLConnection(URL url, String apiKey)
+  private HttpURLConnection openHttpURLConnection(URL url, String apiKey, boolean includeHeartbeat)
       throws FirebaseInstallationsException {
     HttpURLConnection httpURLConnection;
     try {
@@ -501,16 +506,18 @@ public class FirebaseInstallationServiceClient {
     httpURLConnection.addRequestProperty(CONTENT_ENCODING_HEADER_KEY, GZIP_CONTENT_ENCODING);
     httpURLConnection.addRequestProperty(CACHE_CONTROL_HEADER_KEY, CACHE_CONTROL_DIRECTIVE);
     httpURLConnection.addRequestProperty(X_ANDROID_PACKAGE_HEADER_KEY, context.getPackageName());
-    HeartBeatController heartBeatController = heartBeatProvider.get();
-    if (heartBeatController != null) {
-      try {
-        httpURLConnection.addRequestProperty(
-            HEART_BEAT_HEADER, Tasks.await(heartBeatController.getHeartBeatsHeader()));
-      } catch (ExecutionException e) {
-        Log.w(TAG, "Failed to get heartbeats header", e);
-      } catch (InterruptedException e) {
-        Thread.currentThread().interrupt();
-        Log.w(TAG, "Failed to get heartbeats header", e);
+    if (includeHeartbeat) {
+      HeartBeatController heartBeatController = heartBeatProvider.get();
+      if (heartBeatController != null) {
+        try {
+          httpURLConnection.addRequestProperty(
+              HEART_BEAT_HEADER, Tasks.await(heartBeatController.getHeartBeatsHeader()));
+        } catch (ExecutionException e) {
+          Log.w(TAG, "Failed to get heartbeats header", e);
+        } catch (InterruptedException e) {
+          Thread.currentThread().interrupt();
+          Log.w(TAG, "Failed to get heartbeats header", e);
+        }
       }
     }
     httpURLConnection.addRequestProperty(X_ANDROID_CERT_HEADER_KEY, getFingerprintHashForPackage());
