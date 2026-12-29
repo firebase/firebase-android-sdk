@@ -174,10 +174,6 @@ public class FirebaseClientGrpcMetadataProviderTest {
   @Test
   public void omitsClientAndHeartBeatHeadersWhenDataCollectionDisabled() {
     Metadata metadata = new Metadata();
-    when(mockUserAgentProvider.get()).thenReturn(mockUserAgent);
-    when(mockHeartBeatProvider.get()).thenReturn(mockHeartBeat);
-    when(mockHeartBeat.getHeartBeatCode(any())).thenReturn(HeartBeatInfo.HeartBeat.GLOBAL);
-    when(mockUserAgent.getUserAgent()).thenReturn("foo:1.2.1");
     GrpcMetadataProvider metadataProvider =
         new FirebaseClientGrpcMetadataProvider(
             mockUserAgentProvider, mockHeartBeatProvider, options, () -> false);
