@@ -513,10 +513,10 @@ public class FirebaseInstallationServiceClient {
           httpURLConnection.addRequestProperty(
               HEART_BEAT_HEADER, Tasks.await(heartBeatController.getHeartBeatsHeader()));
         } catch (ExecutionException e) {
-          Log.w(TAG, "Failed to get heartbeats header", e);
+          Log.w(FIS_TAG, "Failed to get heartbeats header", e);
         } catch (InterruptedException e) {
           Thread.currentThread().interrupt();
-          Log.w(TAG, "Failed to get heartbeats header", e);
+          Log.w(FIS_TAG, "Failed to get heartbeats header", e);
         }
       }
     }
