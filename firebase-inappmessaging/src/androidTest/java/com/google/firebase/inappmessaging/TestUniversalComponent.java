@@ -20,7 +20,6 @@ import com.google.firebase.inappmessaging.internal.injection.modules.AppMeasurem
 import com.google.firebase.inappmessaging.internal.injection.modules.ApplicationModule;
 import com.google.firebase.inappmessaging.internal.injection.modules.ExecutorsModule;
 import com.google.firebase.inappmessaging.internal.injection.modules.ProgrammaticContextualTriggerFlowableModule;
-import com.google.firebase.inappmessaging.internal.injection.modules.ProtoStorageClientModule;
 import com.google.firebase.inappmessaging.internal.injection.modules.RateLimitModule;
 import com.google.firebase.inappmessaging.internal.injection.modules.SchedulerModule;
 import dagger.Component;
@@ -32,6 +31,7 @@ import javax.inject.Singleton;
       // Test modules
       TestGrpcModule.class,
       TestForegroundFlowableModule.class,
+      TestProtoStorageClientModule.class,
       TestSystemClockModule.class,
 
       // Real modules
@@ -39,7 +39,6 @@ import javax.inject.Singleton;
       SchedulerModule.class,
       ApplicationModule.class,
       ProgrammaticContextualTriggerFlowableModule.class,
-      ProtoStorageClientModule.class,
       RateLimitModule.class,
       AppMeasurementModule.class,
       ExecutorsModule.class,

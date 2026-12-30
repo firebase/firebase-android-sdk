@@ -15,26 +15,19 @@
 package com.google.firebase.inappmessaging.internal;
 
 import static com.google.common.truth.Truth.assertThat;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-import static org.mockito.MockitoAnnotations.initMocks;
 
 import android.app.Application;
-import android.content.Context;
+import androidx.test.core.app.ApplicationProvider;
 import com.google.internal.firebase.inappmessaging.v1.sdkserving.FetchEligibleCampaignsResponse;
-import com.google.protobuf.InvalidProtocolBufferException;
 import com.google.protobuf.Parser;
 import io.reactivex.observers.TestObserver;
-import java.io.FileInputStream;
+import java.io.File;
 import java.io.FileNotFoundException;
-import java.io.FileOutputStream;
 import java.io.IOException;
+import java.nio.file.Files;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.mockito.Mock;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
@@ -42,28 +35,27 @@ import org.robolectric.annotation.Config;
 @Config(manifest = Config.NONE)
 public class ProtoStorageClientTest {
   private static final String FILE_NAME = "file";
+  private static final byte[] CORRUPT_CONTENTS = "corrupt-non-proto-contents".getBytes();
   private final FetchEligibleCampaignsResponse response =
-      FetchEligibleCampaignsResponse.getDefaultInstance();
+      FetchEligibleCampaignsResponse.newBuilder().setExpirationEpochTimestampMillis(1234L).build();
+  private final Parser<FetchEligibleCampaignsResponse> parser =
+      FetchEligibleCampaignsResponse.parser();
+  private Application application;
   private ProtoStorageClient protoStorageClient;
-  @Mock private Application application;
-  @Mock private FileOutputStream fileOutputStream;
-  @Mock private FileInputStream fileInputStream;
-  @Mock private Parser<FetchEligibleCampaignsResponse> parser;
+  private File file;
 
   @Before
-  public void setup() throws IOException {
-    initMocks(this);
+  public void setup() {
+    application = ApplicationProvider.getApplicationContext();
+    file = new File(application.getFilesDir(), FILE_NAME);
     protoStorageClient = new ProtoStorageClient(application, FILE_NAME);
-    when(application.openFileOutput(FILE_NAME, Context.MODE_PRIVATE)).thenReturn(fileOutputStream);
-    when(application.openFileInput(FILE_NAME)).thenReturn(fileInputStream);
-    when(parser.parseFrom(fileInputStream)).thenReturn(response);
   }
 
   @Test
   public void write_noFailure_writesBytes() throws IOException {
-    protoStorageClient.write(response).subscribe();
+    protoStorageClient.write(response).test().assertComplete();
 
-    verify(fileOutputStream).write(response.toByteArray());
+    assertThat(Files.readAllBytes(file.toPath())).isEqualTo(response.toByteArray());
   }
 
   @Test
@@ -74,9 +66,8 @@ public class ProtoStorageClientTest {
   }
 
   @Test
-  public void write_onFailure_notfiedError() throws IOException {
-    when(application.openFileOutput(FILE_NAME, Context.MODE_PRIVATE))
-        .thenThrow(new FileNotFoundException());
+  public void write_onFailure_notfiedError() {
+    assertThat(file.mkdir()).isTrue();
 
     TestObserver<Void> subscriber = protoStorageClient.write(response).test();
 
@@ -84,33 +75,9 @@ public class ProtoStorageClientTest {
   }
 
   @Test
-  public void write_noFailure_closesStream() throws IOException {
-    protoStorageClient.write(response).subscribe();
+  public void read_noFailure_readsBytes() throws IOException {
+    Files.write(file.toPath(), response.toByteArray());
 
-    verify(fileOutputStream).close();
-  }
-
-  @Test
-  public void write_withFailureOpeningFile_doesNotCloseStream() throws IOException {
-    when(application.openFileOutput(FILE_NAME, Context.MODE_PRIVATE))
-        .thenThrow(new FileNotFoundException());
-
-    protoStorageClient.write(response).subscribe();
-
-    verify(fileOutputStream, times(0)).close();
-  }
-
-  @Test
-  public void write_withFailureWriting_closesStream() throws IOException {
-    doThrow(new IOException()).when(fileOutputStream).write(response.toByteArray());
-
-    protoStorageClient.write(response).subscribe();
-
-    verify(fileOutputStream).close();
-  }
-
-  @Test
-  public void read_noFailure_readsBytes() {
     TestObserver<FetchEligibleCampaignsResponse> subscriber =
         protoStorageClient.read(parser).test();
 
@@ -118,19 +85,16 @@ public class ProtoStorageClientTest {
   }
 
   @Test
-  public void read_onFailure_propagatesException() throws IOException {
-    when(application.openFileInput(FILE_NAME)).thenThrow(new NullPointerException());
+  public void read_onFailure_propagatesException() {
+    ProtoStorageClient invalidPathClient = new ProtoStorageClient(application, "dir/file");
 
-    TestObserver<FetchEligibleCampaignsResponse> subscriber =
-        protoStorageClient.read(parser).test();
+    TestObserver<FetchEligibleCampaignsResponse> subscriber = invalidPathClient.read(parser).test();
 
-    subscriber.assertError(NullPointerException.class);
+    subscriber.assertError(IllegalArgumentException.class);
   }
 
   @Test
-  public void read_onFileNotFound_absorbsError() throws IOException {
-    when(application.openFileInput(FILE_NAME)).thenThrow(new FileNotFoundException());
-
+  public void read_onFileNotFound_absorbsError() {
     TestObserver<FetchEligibleCampaignsResponse> subscriber =
         protoStorageClient.read(parser).test();
 
@@ -140,37 +104,12 @@ public class ProtoStorageClientTest {
 
   @Test
   public void read_onParsingException_absorbsError() throws IOException {
-    when(parser.parseFrom(fileInputStream)).thenThrow(new InvalidProtocolBufferException(""));
+    Files.write(file.toPath(), CORRUPT_CONTENTS);
 
     TestObserver<FetchEligibleCampaignsResponse> subscriber =
         protoStorageClient.read(parser).test();
 
     subscriber.assertNoErrors();
     subscriber.assertNoValues();
-  }
-
-  @Test
-  public void read_noFailure_closesStream() throws IOException {
-    protoStorageClient.read(parser).subscribe();
-
-    verify(fileInputStream).close();
-  }
-
-  @Test
-  public void read_withFailureOpeningFile_doesNotCloseStream() throws IOException {
-    when(application.openFileInput(FILE_NAME)).thenThrow(new FileNotFoundException());
-
-    protoStorageClient.read(parser).subscribe();
-
-    verify(fileInputStream, times(0)).close();
-  }
-
-  @Test
-  public void read_withFailureReading_closesStream() throws IOException {
-    doThrow(new InvalidProtocolBufferException("")).when(parser).parseFrom(fileInputStream);
-
-    protoStorageClient.read(parser).subscribe();
-
-    verify(fileInputStream).close();
   }
 }

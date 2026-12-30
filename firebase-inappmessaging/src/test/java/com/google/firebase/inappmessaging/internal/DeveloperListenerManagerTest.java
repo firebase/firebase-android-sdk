@@ -14,10 +14,9 @@
 
 package com.google.firebase.inappmessaging.internal;
 
+import static com.google.common.truth.Truth.assertThat;
 import static com.google.firebase.inappmessaging.testutil.TestData.BANNER_MESSAGE_MODEL;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.timeout;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import com.google.firebase.concurrent.TestOnlyExecutors;
@@ -26,6 +25,8 @@ import com.google.firebase.inappmessaging.FirebaseInAppMessagingDismissListener;
 import com.google.firebase.inappmessaging.FirebaseInAppMessagingDisplayCallbacks;
 import com.google.firebase.inappmessaging.FirebaseInAppMessagingDisplayErrorListener;
 import com.google.firebase.inappmessaging.FirebaseInAppMessagingImpressionListener;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.Executor;
 import org.junit.Before;
 import org.junit.Test;
@@ -46,7 +47,8 @@ public class DeveloperListenerManagerTest {
   @Mock FirebaseInAppMessagingImpressionListener secondImpressionListener;
   @Mock FirebaseInAppMessagingDisplayErrorListener errorListener;
   @Mock FirebaseInAppMessagingDisplayErrorListener secondErrorListener;
-  @Mock Executor devExecutor;
+  private final List<Runnable> devExecutorTasks = new ArrayList<>();
+  private final Executor devExecutor = devExecutorTasks::add;
   DeveloperListenerManager developerListenerManager;
 
   @Before
@@ -100,7 +102,7 @@ public class DeveloperListenerManagerTest {
     developerListenerManager.addImpressionListener(impressionListener, devExecutor);
     developerListenerManager.impressionDetected(BANNER_MESSAGE_MODEL);
 
-    verify(devExecutor, times(1)).execute(any());
+    assertThat(devExecutorTasks).hasSize(1);
   }
 
   @Test
@@ -108,7 +110,7 @@ public class DeveloperListenerManagerTest {
     developerListenerManager.addClickListener(clickListener, devExecutor);
     developerListenerManager.messageClicked(BANNER_MESSAGE_MODEL, BANNER_MESSAGE_MODEL.getAction());
 
-    verify(devExecutor, times(1)).execute(any());
+    assertThat(devExecutorTasks).hasSize(1);
   }
 
   @Test
@@ -116,7 +118,7 @@ public class DeveloperListenerManagerTest {
     developerListenerManager.addDismissListener(dismissListener, devExecutor);
     developerListenerManager.messageDismissed(BANNER_MESSAGE_MODEL);
 
-    verify(devExecutor, times(1)).execute(any());
+    assertThat(devExecutorTasks).hasSize(1);
   }
 
   @Test
@@ -126,7 +128,7 @@ public class DeveloperListenerManagerTest {
         BANNER_MESSAGE_MODEL,
         FirebaseInAppMessagingDisplayCallbacks.InAppMessagingErrorReason.UNSPECIFIED_RENDER_ERROR);
 
-    verify(devExecutor, times(1)).execute(any());
+    assertThat(devExecutorTasks).hasSize(1);
   }
 
   @Test
