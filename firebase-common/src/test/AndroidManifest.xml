@@ -20,6 +20,9 @@
             <meta-data
                 android:name="com.google.firebase.components:com.google.firebase.concurrent.ExecutorTestsRegistrar"
                 android:value="com.google.firebase.components.ComponentRegistrar" />
+            <meta-data
+                android:name="com.google.firebase.components:com.google.firebase.FirebaseAppInitializationTest$EagerComponentRegistrar"
+                android:value="com.google.firebase.components.ComponentRegistrar" />
         </service>
     </application>
 </manifest>

@@ -232,6 +232,7 @@ public class FirebaseApp {
    */
   @Nullable
   public static FirebaseApp initializeApp(@NonNull Context context) {
+    FirebaseApp firebaseApp;
     synchronized (LOCK) {
       if (INSTANCES.containsKey(DEFAULT_APP_NAME)) {
         return getInstance();
@@ -245,8 +246,14 @@ public class FirebaseApp {
                 + "not applied to your gradle project.");
         return null;
       }
-      return initializeApp(context, firebaseOptions);
+      firebaseApp = createApp(context, firebaseOptions, DEFAULT_APP_NAME);
     }
+
+    // LOCK must not be held here: registering the listener and initializing the APIs can need the
+    // lock of BackgroundDetector, which is held while GlobalBackgroundStateListener waits for LOCK.
+    GlobalBackgroundStateListener.ensureBackgroundStateListenerRegistered(context);
+    firebaseApp.initializeAllApis();
+    return firebaseApp;
   }
 
   /**
@@ -277,6 +284,13 @@ public class FirebaseApp {
   public static FirebaseApp initializeApp(
       @NonNull Context context, @NonNull FirebaseOptions options, @NonNull String name) {
     GlobalBackgroundStateListener.ensureBackgroundStateListenerRegistered(context);
+    FirebaseApp firebaseApp = createApp(context, options, name);
+    firebaseApp.initializeAllApis();
+    return firebaseApp;
+  }
+
+  /** Creates an app and adds it to {@link #INSTANCES}, but doesn't initialize its APIs. */
+  private static FirebaseApp createApp(Context context, FirebaseOptions options, String name) {
     String normalizedName = normalize(name);
     final FirebaseApp firebaseApp;
     Context applicationContext;
@@ -295,8 +309,6 @@ public class FirebaseApp {
       firebaseApp = new FirebaseApp(applicationContext, normalizedName, options);
       INSTANCES.put(normalizedName, firebaseApp);
     }
-
-    firebaseApp.initializeAllApis();
     return firebaseApp;
   }
 
