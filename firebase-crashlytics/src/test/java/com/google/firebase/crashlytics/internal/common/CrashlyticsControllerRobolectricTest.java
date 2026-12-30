@@ -22,6 +22,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -71,11 +72,13 @@ import java.util.TreeSet;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.InOrder;
 import org.mockito.Mock;
+import org.mockito.MockedConstruction;
 import org.mockito.MockitoAnnotations;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.shadows.ShadowActivityManager;
@@ -316,29 +319,81 @@ public class CrashlyticsControllerRobolectricTest {
   public void testEnableProfilingManagerListener_nullProfilingManagerService_doesNotThrow() {
     AtomicBoolean serviceQueried = new AtomicBoolean(false);
     Context contextWithoutProfiling =
-        new ContextWrapper(testContext) {
-          @Override
-          public String getSystemServiceName(Class<?> serviceClass) {
-            if (ProfilingManager.class.equals(serviceClass)) {
-              return Context.PROFILING_SERVICE;
-            }
-            return super.getSystemServiceName(serviceClass);
-          }
-
-          @Override
-          public Object getSystemService(String name) {
-            if (Context.PROFILING_SERVICE.equals(name)) {
+        contextWithProfilingService(
+            () -> {
               serviceQueried.set(true);
               return null;
-            }
-            return super.getSystemService(name);
-          }
-        };
+            });
     CrashlyticsController controller =
         createController(contextWithoutProfiling, mockDataCollectionArbiter);
 
     controller.enableProfilingManagerListener();
     assertThat(serviceQueried.get()).isTrue();
+  }
+
+  @Test
+  public void testEnableProfilingManagerListener_nullSettingsProvider_registersListener() {
+    ProfilingManager mockProfilingManager = mock(ProfilingManager.class);
+    Context contextWithProfiling = contextWithProfilingService(() -> mockProfilingManager);
+    CrashlyticsController controller =
+        createController(contextWithProfiling, mockDataCollectionArbiter);
+
+    try (MockedConstruction<ProfilingTrigger.Builder> ignored =
+        mockConstruction(
+            ProfilingTrigger.Builder.class,
+            (builder, context) -> when(builder.build()).thenReturn(mock(ProfilingTrigger.class)))) {
+      controller.enableProfilingManagerListener();
+    }
+
+    verify(mockProfilingManager).addProfilingTriggers(any());
+    verify(mockProfilingManager)
+        .registerForAllProfilingResults(eq(crashlyticsWorkers.diskWrite.getExecutor()), any());
+  }
+
+  @Test
+  public void testEnableProfilingManagerListener_nullSettings_registersListener() throws Exception {
+    ProfilingManager mockProfilingManager = mock(ProfilingManager.class);
+    Context contextWithProfiling = contextWithProfilingService(() -> mockProfilingManager);
+    CrashlyticsController controller =
+        createController(contextWithProfiling, mockDataCollectionArbiter);
+    when(mockSettingsProvider.getSettingsSync()).thenReturn(null);
+
+    Thread.UncaughtExceptionHandler originalDefaultHandler =
+        Thread.getDefaultUncaughtExceptionHandler();
+    try (MockedConstruction<ProfilingTrigger.Builder> ignored =
+        mockConstruction(
+            ProfilingTrigger.Builder.class,
+            (builder, context) -> when(builder.build()).thenReturn(mock(ProfilingTrigger.class)))) {
+      controller.enableExceptionHandling(SESSION_ID, (thread, ex) -> {}, mockSettingsProvider);
+      controller.enableProfilingManagerListener();
+    } finally {
+      Thread.setDefaultUncaughtExceptionHandler(originalDefaultHandler);
+      awaitWorker(crashlyticsWorkers.common);
+    }
+
+    verify(mockProfilingManager).addProfilingTriggers(any());
+    verify(mockProfilingManager)
+        .registerForAllProfilingResults(eq(crashlyticsWorkers.diskWrite.getExecutor()), any());
+  }
+
+  private Context contextWithProfilingService(Supplier<Object> serviceSupplier) {
+    return new ContextWrapper(testContext) {
+      @Override
+      public String getSystemServiceName(Class<?> serviceClass) {
+        if (ProfilingManager.class.equals(serviceClass)) {
+          return Context.PROFILING_SERVICE;
+        }
+        return super.getSystemServiceName(serviceClass);
+      }
+
+      @Override
+      public Object getSystemService(String name) {
+        if (Context.PROFILING_SERVICE.equals(name)) {
+          return serviceSupplier.get();
+        }
+        return super.getSystemService(name);
+      }
+    };
   }
 
   @Test

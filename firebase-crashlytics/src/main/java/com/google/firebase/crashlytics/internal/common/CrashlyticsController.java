@@ -1138,13 +1138,16 @@ class CrashlyticsController {
   private void registerProfilingManagerListener(@Background Executor backgroundExecutor) {
     ProfilingManager profilingManager = context.getSystemService(ProfilingManager.class);
     if (profilingManager == null) {
-      Logger.getLogger().w("ProfilingManager service is unavailable.");
+      Logger.getLogger()
+          .w("ProfilingManager system service is null; skipping listener registration.");
       return;
     }
 
     Settings currentSettings = settingsProvider != null ? settingsProvider.getSettingsSync() : null;
     boolean isTriggerHeapDumpCollectionEnabled =
-        currentSettings != null && currentSettings.profiling.heapDumpCollectionEnabled;
+        currentSettings != null
+            && currentSettings.profiling != null
+            && currentSettings.profiling.heapDumpCollectionEnabled;
 
     Logger.getLogger()
         .i(

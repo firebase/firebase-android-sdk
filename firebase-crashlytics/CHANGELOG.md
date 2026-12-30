@@ -1,5 +1,9 @@
 # Unreleased
 
+- [fixed] Guarded against `ProfilingManager` registration errors during
+  initialization on API levels 37+ so `LinkageError` or `RuntimeException`
+  failures do not crash startup or disable Crashlytics.
+
 - [fixed] Prevented heap dumps on API levels 37+ from being queued while automatic data collection
   is disabled, cleared pending heap dump uploads on `deleteUnsentReports()`, re-checked server heap
   dump collection settings before uploading, and guarded against a `null` `ProfilingManager` service
