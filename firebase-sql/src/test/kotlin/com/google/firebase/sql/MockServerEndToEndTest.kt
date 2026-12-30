@@ -208,7 +208,7 @@ class MockServerEndToEndTest {
   }
 
   @Test
-  fun anErrorWithAnEmptyMessageIsThrownWithTheStatusAndTheBody() {
+  fun anErrorWithAnEmptyMessageIsThrownWithTheBody() {
     // An exception cannot have an empty message, yet PostgREST sends one for a function that runs
     // RAISE EXCEPTION USING MESSAGE = ''. Building the error used to throw on a thread of OkHttp,
     // which crashes the app, and the request then waited for its timeout of 100 seconds.
@@ -224,7 +224,7 @@ class MockServerEndToEndTest {
     assertThat(error.status).isEqualTo(400)
     assertThat(error.code).isEqualTo("P0001")
     assertThat(error.category).isEqualTo(FirebaseSqlExceptionCategory.POSTGREST)
-    assertThat(error).hasMessageThat().isEqualTo("HTTP 400: $body")
+    assertThat(error).hasMessageThat().isEqualTo(body)
   }
 
   @Test

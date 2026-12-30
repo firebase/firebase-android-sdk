@@ -59,8 +59,8 @@ import com.google.firebase.FirebaseException
  *   `403`, `NOT_FOUND` for `404`, `RESOURCE_EXHAUSTED` for `429`, `INTERNAL` for `500`,
  *   `UNIMPLEMENTED` for `501`, `UNAVAILABLE` for `503`, `DEADLINE_EXCEEDED` for `504`, and `OTHER`
  *   for the other statuses. So does a Firebase SQL service error without `status`. Its message is
- *   `HTTP <status>: <body>`, or `HTTP <status>` for an empty body. A body of more than 1,000
- *   characters is cut to its first 1,000 characters, followed by `…`.
+ *   the body, or `HTTP <status>` for an empty body. A body of more than 1,000 characters is cut to
+ *   its first 1,000 characters, followed by `…`.
  *
  * For HTTP error responses, [details] is `null` when the server omits the `details` field or sends
  * JSON `null`. An empty string stays empty.

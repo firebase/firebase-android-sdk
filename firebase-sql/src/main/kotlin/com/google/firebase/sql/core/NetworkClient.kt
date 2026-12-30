@@ -107,12 +107,11 @@ internal interface NetworkClient {
  * the Google API layer in front of PostgREST, `{"error": {...}}`, gives its `message`, its `status`
  * as the code, and its `details`. In both formats, [FirebaseSqlException.details] is `null` if the
  * server omits the `details` field or sends JSON `null`, regardless of the HTTP status text. When
- * an error has no message, or a blank one, the message is `HTTP <status>: <body>`, with the body
- * truncated to 1,000 characters, or `HTTP <status>` when the body is blank. A request that gets no
- * response, for example because the server is unreachable, returns a status of 0 and the
- * [IOException] as its error. A response that cannot be read because of another exception gives a
- * [FirebaseSqlException] of the category [FirebaseSqlExceptionCategory.CLIENT], with the HTTP
- * status and that exception as its cause.
+ * an error has no message, or a blank one, the message is the body, truncated to 1,000 characters,
+ * or `HTTP <status>` when the body is blank. A request that gets no response, for example because
+ * the server is unreachable, returns a status of 0 and the [IOException] as its error. A response
+ * that cannot be read because of another exception gives a [FirebaseSqlException] of the category
+ * [FirebaseSqlExceptionCategory.CLIENT], with the HTTP status and that exception as its cause.
  *
  * Cancelling the coroutine of a request cancels its HTTP call.
  *
@@ -243,7 +242,7 @@ internal class OkHttpNetworkClient(private val okHttpClient: OkHttpClient) : Net
     fun parseError(status: Int, body: String, proxyStatus: String?): FirebaseSqlException {
       val excerpt =
         if (body.length <= MAX_ERROR_BODY_CHARS) body else body.take(MAX_ERROR_BODY_CHARS) + "…"
-      val fallbackMessage = if (body.isBlank()) "HTTP $status" else "HTTP $status: $excerpt"
+      val fallbackMessage = if (body.isBlank()) "HTTP $status" else excerpt
       val proxyStatusCode = proxyStatus?.let { PROXY_STATUS_ERROR.find(it) }?.groupValues?.get(1)
       if (body.isBlank() && proxyStatusCode != null) {
         return FirebaseSqlException(

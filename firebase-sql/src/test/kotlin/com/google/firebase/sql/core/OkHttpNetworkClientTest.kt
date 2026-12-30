@@ -515,14 +515,14 @@ class OkHttpNetworkClientTest {
   }
 
   @Test
-  fun usesTheStatusAndTheBodyAsTheMessageOfAnErrorWithoutMessage() {
+  fun usesTheBodyAsTheMessageOfAnErrorWithoutMessage() {
     val body = """{"code":"XX000"}"""
 
     val (response, _) =
       send(response = MockResponse().setStatus("HTTP/1.1 500 Internal Server Error").setBody(body))
 
     val error = response.error as FirebaseSqlException
-    assertThat(error).hasMessageThat().isEqualTo("HTTP 500: $body")
+    assertThat(error).hasMessageThat().isEqualTo(body)
     assertThat(error.code).isEqualTo("XX000")
     // A code is enough to recognize a PostgREST error.
     assertThat(error.category).isEqualTo(FirebaseSqlExceptionCategory.POSTGREST)
@@ -536,7 +536,7 @@ class OkHttpNetworkClientTest {
       send(response = MockResponse().setStatus("HTTP/1.1 503 Service Unavailable").setBody(body))
 
     val error = response.error as FirebaseSqlException
-    assertThat(error).hasMessageThat().isEqualTo("HTTP 503: $body")
+    assertThat(error).hasMessageThat().isEqualTo(body)
     assertThat(error.code).isEqualTo("UNAVAILABLE")
     assertThat(error.category).isEqualTo(FirebaseSqlExceptionCategory.PLATFORM)
   }
@@ -552,7 +552,7 @@ class OkHttpNetworkClientTest {
       assertThat(response.status).isEqualTo(502)
       assertThat(response.body).isNull()
       val error = response.error as FirebaseSqlException
-      assertThat(error).hasMessageThat().isEqualTo("HTTP 502: $body")
+      assertThat(error).hasMessageThat().isEqualTo(body)
       assertThat(error.status).isEqualTo(502)
       assertThat(error.code).isEqualTo("OTHER")
       assertThat(error.details).isNull()
@@ -607,7 +607,7 @@ class OkHttpNetworkClientTest {
 
       val error = response.error as FirebaseSqlException
       assertWithMessage(body).that(error.code).isEqualTo(code)
-      assertWithMessage(body).that(error).hasMessageThat().isEqualTo("HTTP $status: $body")
+      assertWithMessage(body).that(error).hasMessageThat().isEqualTo(body)
       assertWithMessage(body).that(error.category).isEqualTo(FirebaseSqlExceptionCategory.PLATFORM)
     }
   }
@@ -744,7 +744,7 @@ class OkHttpNetworkClientTest {
   fun a404WithAnEmptyBodyOrAnEmptyArrayIsAnError() {
     // A 404 is an error even without an error body: an empty array is not a PostgREST error, and
     // an empty body is how the error of a HEAD request arrives. Neither becomes a success.
-    for ((body, message) in listOf("" to "HTTP 404", "[]" to "HTTP 404: []")) {
+    for ((body, message) in listOf("" to "HTTP 404", "[]" to "[]")) {
       val (response, _) =
         send(response = MockResponse().setStatus("HTTP/1.1 404 Not Found").setBody(body))
 
@@ -765,13 +765,13 @@ class OkHttpNetworkClientTest {
     val exactLimit = "x".repeat(1_000)
     val (atLimit, _) =
       send(response = MockResponse().setStatus("HTTP/1.1 502 Bad Gateway").setBody(exactLimit))
-    assertThat(atLimit.error).hasMessageThat().isEqualTo("HTTP 502: $exactLimit")
+    assertThat(atLimit.error).hasMessageThat().isEqualTo(exactLimit)
 
     val longBody = "<html>" + "a".repeat(2_500) + "</html>"
     val (overLimit, _) =
       send(response = MockResponse().setStatus("HTTP/1.1 502 Bad Gateway").setBody(longBody))
     val error = overLimit.error as FirebaseSqlException
-    assertThat(error).hasMessageThat().isEqualTo("HTTP 502: ${longBody.take(1_000)}…")
+    assertThat(error).hasMessageThat().isEqualTo("${longBody.take(1_000)}…")
     assertThat(error.status).isEqualTo(502)
     assertThat(error.category).isEqualTo(FirebaseSqlExceptionCategory.PLATFORM)
   }
