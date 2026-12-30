@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 plugins {
   kotlin("jvm")
   id("firebase-java-library")
@@ -35,7 +37,9 @@ firebaseLibrary {
 
 tasks.test { useJUnitPlatform() }
 
-kotlin { jvmToolchain(17) }
+// Target JVM 17 bytecode so the processor works for consumers building on JDK 17,
+// even when published from a newer JDK.
+kotlin { compilerOptions { jvmTarget = JvmTarget.JVM_17 } }
 
 java {
   sourceCompatibility = JavaVersion.VERSION_17
