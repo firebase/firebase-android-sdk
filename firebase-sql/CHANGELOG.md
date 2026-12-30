@@ -5,3 +5,6 @@
   its functions, through PostgREST. Each request sends the Firebase
   Authentication and Firebase App Check tokens of the app. (#8839)
 
+- [fixed] Fixed `FirebaseSqlException.details` to return `null` instead of
+  HTTP status text when the server provides no error details.
+

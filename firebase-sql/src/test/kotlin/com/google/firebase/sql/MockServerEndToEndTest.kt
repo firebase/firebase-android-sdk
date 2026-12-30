@@ -203,13 +203,12 @@ class MockServerEndToEndTest {
     assertThat(error)
       .hasMessageThat()
       .isEqualTo("Could not find the table 'public.product' in the schema cache")
-    // The body has no details, so the error gets the status text.
-    assertThat(error.details).isEqualTo("Not Found")
+    assertThat(error.details).isNull()
     assertThat(error.hint).isEqualTo("Perhaps you meant the table 'public.products'")
   }
 
   @Test
-  fun anErrorWithAnEmptyMessageIsThrownWithTheStatusAndTheBody() {
+  fun anErrorWithAnEmptyMessageIsThrownWithTheBody() {
     // An exception cannot have an empty message, yet PostgREST sends one for a function that runs
     // RAISE EXCEPTION USING MESSAGE = ''. Building the error used to throw on a thread of OkHttp,
     // which crashes the app, and the request then waited for its timeout of 100 seconds.
@@ -225,7 +224,7 @@ class MockServerEndToEndTest {
     assertThat(error.status).isEqualTo(400)
     assertThat(error.code).isEqualTo("P0001")
     assertThat(error.category).isEqualTo(FirebaseSqlExceptionCategory.POSTGREST)
-    assertThat(error).hasMessageThat().isEqualTo("HTTP 400: $body")
+    assertThat(error).hasMessageThat().isEqualTo(body)
   }
 
   @Test
