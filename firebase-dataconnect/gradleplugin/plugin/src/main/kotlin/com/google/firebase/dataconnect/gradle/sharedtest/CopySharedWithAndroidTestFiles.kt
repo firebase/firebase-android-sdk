@@ -57,7 +57,7 @@ abstract class CopySharedWithAndroidTestFiles : DefaultTask() {
 
     if (outputDirectory.exists()) {
       logger.info("Deleting output directory: {}", outputDirectory.absolutePath)
-      fileSystemOperations.delete { it.delete(outputDirectory) }
+      fileSystemOperations.delete { delete(outputDirectory) }
       if (outputDirectory.exists()) {
         throw OutputDirectoryDeleteFailedException(
           "Deleting output directory failed: ${outputDirectory.absolutePath}"
