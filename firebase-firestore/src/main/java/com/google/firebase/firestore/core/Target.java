@@ -174,7 +174,8 @@ public final class Target {
           case NOT_IN:
           case NOT_EQUAL:
             values.put(segment.getFieldPath(), fieldFilter.getValue());
-            return values.values(); // NotIn/NotEqual is always a suffix
+            // Additional orderBy fields can follow this prefix in the index.
+            return values.values();
         }
       }
     }

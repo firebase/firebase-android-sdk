@@ -1,5 +1,8 @@
 # Unreleased
 
+- [fixed] Fixed a crash when a query used a local cache index with a `!=` or
+  `not-in` filter and an additional `orderBy` field after the filtered field.
+  (#8831)
 - [fixed] Stopped attaching the `x-firebase-client`,
   `x-firebase-client-log-type`, and `x-firebase-gmpid` headers to gRPC requests
   when data collection is disabled by automatic data collection settings.
