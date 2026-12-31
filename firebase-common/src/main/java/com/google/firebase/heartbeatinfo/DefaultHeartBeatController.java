@@ -192,6 +192,10 @@ public class DefaultHeartBeatController implements HeartBeatController, HeartBea
   @Override
   @NonNull
   public synchronized HeartBeat getHeartBeatCode(@NonNull String heartBeatTag) {
+    boolean inDirectBoot = !UserManagerCompat.isUserUnlocked(applicationContext);
+    if (inDirectBoot) {
+      return HeartBeat.NONE;
+    }
     if (!isDataCollectionDefaultEnabled()) {
       return HeartBeat.NONE;
     }
