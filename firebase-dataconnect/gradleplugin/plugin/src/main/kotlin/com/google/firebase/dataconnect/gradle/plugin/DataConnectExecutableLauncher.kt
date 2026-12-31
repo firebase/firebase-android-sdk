@@ -55,52 +55,50 @@ fun Task.runDataConnectExecutable(
   val logFileStream = logFile?.outputStream()
 
   try {
-    execOperations.exec { execSpec ->
-      execSpec.run {
-        executable(dataConnectExecutable)
-        isIgnoreExitValue = false
+    execOperations.exec {
+      executable(dataConnectExecutable)
+      isIgnoreExitValue = false
 
-        if (logger.isDebugEnabled) {
-          args("-v").args("9")
-          args("-logtostderr")
-        } else if (logger.isInfoEnabled) {
-          args("-v").args("2")
-          args("-logtostderr")
-        } else if (logFileStream !== null) {
-          args("-v").args("2")
-          args("-logtostderr")
-          standardOutput = logFileStream
-          errorOutput = logFileStream
+      if (logger.isDebugEnabled) {
+        args("-v").args("9")
+        args("-logtostderr")
+      } else if (logger.isInfoEnabled) {
+        args("-v").args("2")
+        args("-logtostderr")
+      } else if (logFileStream !== null) {
+        args("-v").args("2")
+        args("-logtostderr")
+        standardOutput = logFileStream
+        errorOutput = logFileStream
+      }
+
+      args(subCommand)
+
+      args("-config_dir=$configDirectory")
+
+      config.outputDirectory?.let { args("-output_dir=${it.path}") }
+      config.connectors.let {
+        if (it.isNotEmpty()) {
+          args("-connectors=${it.joinToString(",")}")
         }
-
-        args(subCommand)
-
-        args("-config_dir=$configDirectory")
-
-        config.outputDirectory?.let { args("-output_dir=${it.path}") }
-        config.connectors.let {
-          if (it.isNotEmpty()) {
-            args("-connectors=${it.joinToString(",")}")
-          }
+      }
+      config.connectorId.let {
+        if (it.isNotEmpty()) {
+          args("-connector_id=${it.joinToString(",")}")
         }
-        config.connectorId.let {
-          if (it.isNotEmpty()) {
-            args("-connector_id=${it.joinToString(",")}")
-          }
-        }
-        config.listen?.let { args("-listen=${it}") }
-        config.platform?.let { args("-platform=${it}") }
-        config.localConnectionString?.let { args("-local_connection_string=${it}") }
-        config.schemaExtensionsOutputEnabled?.let { args("-enable_output_schema_extensions=${it}") }
+      }
+      config.listen?.let { args("-listen=${it}") }
+      config.platform?.let { args("-platform=${it}") }
+      config.localConnectionString?.let { args("-local_connection_string=${it}") }
+      config.schemaExtensionsOutputEnabled?.let { args("-enable_output_schema_extensions=${it}") }
 
-        if (previewFlags.isNotEmpty()) {
-          // Set both environment variables to support both old and new emulator versions.
-          // The variable was renamed to SQL_CONNECT_PREVIEW in cl/944678266 (July 2026).
-          val previewFlagsStr = previewFlags.joinToString(",")
-          environment("DATA_CONNECT_PREVIEW", previewFlagsStr)
-          environment("SQL_CONNECT_PREVIEW", previewFlagsStr)
-          environment("SQL_CONNECT_SDK_PREVIEW", previewFlagsStr)
-        }
+      if (previewFlags.isNotEmpty()) {
+        // Set both environment variables to support both old and new emulator versions.
+        // The variable was renamed to SQL_CONNECT_PREVIEW in cl/944678266 (July 2026).
+        val previewFlagsStr = previewFlags.joinToString(",")
+        environment("DATA_CONNECT_PREVIEW", previewFlagsStr)
+        environment("SQL_CONNECT_PREVIEW", previewFlagsStr)
+        environment("SQL_CONNECT_SDK_PREVIEW", previewFlagsStr)
       }
     }
   } catch (e: Exception) {

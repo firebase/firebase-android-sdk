@@ -84,11 +84,11 @@ object DataConnectExecutableVersionsRegistry {
 
     override fun deserialize(decoder: Decoder): OperatingSystem =
       decoder.decodeString().let { serializedValue ->
-        OperatingSystem.entries.singleOrNull { it.serializedValue == serializedValue }
+        OperatingSystem.values().singleOrNull { it.serializedValue == serializedValue }
           ?: throw DataConnectGradleException(
             "nd5z2jk4hr",
             "Unknown operating system: $serializedValue " +
-              "(must be one of ${OperatingSystem.entries.joinToString { it.serializedValue }})",
+              "(must be one of ${OperatingSystem.values().joinToString { it.serializedValue }})",
           )
       }
 
@@ -105,11 +105,11 @@ object DataConnectExecutableVersionsRegistry {
 
     override fun deserialize(decoder: Decoder): CpuArchitecture =
       decoder.decodeString().let { serializedValue ->
-        CpuArchitecture.entries.singleOrNull { it.serializedValue == serializedValue }
+        CpuArchitecture.values().singleOrNull { it.serializedValue == serializedValue }
           ?: throw DataConnectGradleException(
             "yxnvjm2nxe",
             "Unknown CPU architecture: $serializedValue " +
-              "(must be one of ${CpuArchitecture.entries.joinToString { it.serializedValue }})",
+              "(must be one of ${CpuArchitecture.values().joinToString { it.serializedValue }})",
           )
       }
 

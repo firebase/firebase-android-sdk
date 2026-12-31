@@ -136,16 +136,14 @@ private fun DataConnectGenerateCodeTask.runKtfmt(
   val logFileStream = logFile.outputStream()
 
   try {
-    execOperations.javaexec { execSpec ->
-      execSpec.run {
-        classpath(ktfmtJarFile)
-        mainClass.set("com.facebook.ktfmt.cli.Main")
-        args("--google-style")
-        args(directory.absolutePath)
-        isIgnoreExitValue = false
-        standardOutput = logFileStream
-        errorOutput = logFileStream
-      }
+    execOperations.javaexec {
+      classpath(ktfmtJarFile)
+      mainClass.set("com.facebook.ktfmt.cli.Main")
+      args("--google-style")
+      args(directory.absolutePath)
+      isIgnoreExitValue = false
+      standardOutput = logFileStream
+      errorOutput = logFileStream
     }
   } catch (e: Exception) {
     logFileStream.close()
@@ -185,7 +183,7 @@ private fun determineCallingConvention(
   )
 
   val callingConventionResults =
-    CallingConvention.entries.map { callingConvention ->
+    CallingConvention.values().map { callingConvention ->
       val logFile =
         File(workDirectory, "$callingConvention.log.txt").also { it.parentFile.mkdirs() }
       logger.info(
@@ -198,16 +196,14 @@ private fun determineCallingConvention(
       val exitCode: Int =
         logFile.outputStream().use { logFileStream ->
           execOperations
-            .exec { execSpec ->
-              execSpec.run {
-                executable(dataConnectExecutable)
-                isIgnoreExitValue = true
-                standardOutput = logFileStream
-                errorOutput = logFileStream
-                when (callingConvention) {
-                  CallingConvention.GRADLE -> args("gradle", "help", "generate")
-                  CallingConvention.SDK_GENERATE -> args("sdk", "help", "generate")
-                }
+            .exec {
+              executable(dataConnectExecutable)
+              isIgnoreExitValue = true
+              standardOutput = logFileStream
+              errorOutput = logFileStream
+              when (callingConvention) {
+                CallingConvention.GRADLE -> args("gradle", "help", "generate")
+                CallingConvention.SDK_GENERATE -> args("sdk", "help", "generate")
               }
             }
             .exitValue

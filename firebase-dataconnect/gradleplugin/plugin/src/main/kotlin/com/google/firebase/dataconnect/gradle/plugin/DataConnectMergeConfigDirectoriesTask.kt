@@ -63,7 +63,7 @@ abstract class DataConnectMergeConfigDirectoriesTask : DefaultTask() {
     logger.info("mergedDirectory: {}", mergedDirectory?.absolutePath)
 
     logger.info("Deleting build directory: {}", buildDirectory)
-    fileSystemOperations.delete { it.delete(buildDirectory) }
+    fileSystemOperations.delete { delete(buildDirectory) }
 
     val configDirectories = buildList {
       addAll(defaultConfigDirectories)
@@ -113,9 +113,9 @@ abstract class DataConnectMergeConfigDirectoriesTask : DefaultTask() {
       mergedDirectory.absolutePath,
     )
     fileSystemOperations.copy {
-      it.from(existingConfigDirectories)
-      it.into(mergedDirectory)
-      it.duplicatesStrategy = DuplicatesStrategy.FAIL
+      from(existingConfigDirectories)
+      into(mergedDirectory)
+      duplicatesStrategy = DuplicatesStrategy.FAIL
     }
   }
 }

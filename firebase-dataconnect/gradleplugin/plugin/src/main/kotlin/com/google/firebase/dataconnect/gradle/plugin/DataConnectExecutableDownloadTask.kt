@@ -75,7 +75,7 @@ abstract class DataConnectExecutableDownloadTask : DefaultTask() {
     logger.info("outputFile: {}", outputFile)
 
     logger.info("Deleting build directory: {}", buildDirectory)
-    fileSystemOperations.delete { it.delete(buildDirectory) }
+    fileSystemOperations.delete { delete(buildDirectory) }
 
     if (inputFile !== null && version !== null) {
       throw DataConnectGradleException(
@@ -204,9 +204,9 @@ abstract class DataConnectExecutableDownloadTask : DefaultTask() {
 
     logger.info("Copying {} to {}", inputFile, outputFile)
     fileSystemOperations.copy {
-      it.from(inputFile)
-      it.into(outputFile.parentFile)
-      it.rename(Pattern.quote(inputFile.name), Pattern.quote(outputFile.name))
+      from(inputFile)
+      into(outputFile.parentFile)
+      rename(Pattern.quote(inputFile.name), Pattern.quote(outputFile.name))
     }
   }
 
@@ -294,11 +294,9 @@ abstract class DataConnectExecutableDownloadTask : DefaultTask() {
       }
 
       if (operatingSystem != OperatingSystem.Windows) {
-        execOperations.exec { execSpec ->
-          execSpec.run {
-            executable = "chmod"
-            args = listOf("a+x", outputFile.absolutePath)
-          }
+        execOperations.exec {
+          executable = "chmod"
+          args = listOf("a+x", outputFile.absolutePath)
         }
       }
     }
