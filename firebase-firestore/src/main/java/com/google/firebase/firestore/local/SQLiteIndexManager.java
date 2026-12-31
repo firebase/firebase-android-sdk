@@ -538,17 +538,19 @@ final class SQLiteIndexManager implements IndexManager {
       Object[] upperBoundEncoded = encodeBound(fieldIndex, subTarget, upperBound);
       String upperBoundOp = upperBound.isInclusive() ? "<=" : "<";
       Object[] notInEncoded = encodeValues(fieldIndex, subTarget, notInValues);
+      boolean notInIsPrefix =
+          notInValues != null && notInValues.size() < fieldIndex.getDirectionalSegments().size();
 
       Object[] subQueryAndBindings =
           generateQueryAndBindings(
-              subTarget,
               fieldIndex.getIndexId(),
               arrayValues,
               lowerBoundEncoded,
               lowerBoundOp,
               upperBoundEncoded,
               upperBoundOp,
-              notInEncoded);
+              notInEncoded,
+              notInIsPrefix);
       subQueries.add(String.valueOf(subQueryAndBindings[0]));
       bindings.addAll(Arrays.asList(subQueryAndBindings).subList(1, subQueryAndBindings.length));
     }
@@ -566,7 +568,7 @@ final class SQLiteIndexManager implements IndexManager {
     // same document_key appears multiple times.
     String unionSubTargets =
         TextUtils.join(" UNION ", subQueries)
-            + "ORDER BY directional_value, document_key "
+            + " ORDER BY directional_value, document_key "
             + (target.getKeyOrder().equals(Direction.ASCENDING) ? "asc " : "desc ");
 
     String queryString = "SELECT DISTINCT document_key FROM (" + unionSubTargets + ")";
@@ -591,14 +593,14 @@ final class SQLiteIndexManager implements IndexManager {
    * query string as the first element, followed by binding arguments.
    */
   private Object[] generateQueryAndBindings(
-      Target target,
       int indexId,
       @Nullable List<Value> arrayValues,
       Object[] lowerBounds,
       String lowerBoundOp,
       Object[] upperBounds,
       String upperBoundOp,
-      @Nullable Object[] notIn) {
+      @Nullable Object[] notIn,
+      boolean notInIsPrefix) {
     // The number of total statements we union together. This is similar to a distributed normal
     // form, but adapted for array values. We create a single statement per value in an
     // ARRAY_CONTAINS or ARRAY_CONTAINS_ANY filter combined with the values from the query bounds.
@@ -619,11 +621,17 @@ final class SQLiteIndexManager implements IndexManager {
     StringBuilder sql = repeatSequence(statement, statementCount, " UNION ");
 
     if (notIn != null) {
-      // Wrap the statement in a NOT-IN call.
       sql = new StringBuilder("SELECT document_key, directional_value FROM (").append(sql);
-      sql.append(") WHERE directional_value NOT IN (");
-      sql.append(repeatSequence("?", notIn.length, ", "));
-      sql.append(")");
+      sql.append(") WHERE ");
+      if (notInIsPrefix) {
+        // Trailing orderBy fields follow the excluded value. Reject each encoded prefix before
+        // applying the limit. For BLOBs, instr returns 1 only for a match at the first byte.
+        sql.append(repeatSequence("instr(directional_value, ?) != 1", notIn.length, " AND "));
+      } else {
+        sql.append("directional_value NOT IN (");
+        sql.append(repeatSequence("?", notIn.length, ", "));
+        sql.append(")");
+      }
     }
 
     // Fill in the bind ("question marks") variables.
@@ -739,9 +747,9 @@ final class SQLiteIndexManager implements IndexManager {
     List<IndexByteEncoder> encoders = new ArrayList<>();
     encoders.add(new IndexByteEncoder());
 
-    Iterator<Value> position = values.iterator();
-    for (FieldIndex.Segment segment : fieldIndex.getDirectionalSegments()) {
-      Value value = position.next();
+    Iterator<FieldIndex.Segment> segments = fieldIndex.getDirectionalSegments().iterator();
+    for (Value value : values) {
+      FieldIndex.Segment segment = segments.next();
       for (IndexByteEncoder encoder : encoders) {
         if (isInFilter(target, segment.getFieldPath()) && isArray(value)) {
           encoders = expandIndexValues(encoders, segment, value);

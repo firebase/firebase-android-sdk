@@ -257,6 +257,39 @@ public class SQLiteIndexManagerTest extends IndexManagerTestCase {
   }
 
   @Test
+  public void testNotEqualsWithTrailingOrderBy() {
+    Query query =
+        query("coll")
+            .filter(filter("group", "==", "a"))
+            .filter(filter("score", "!=", 3))
+            .orderBy(orderBy("score", "desc"))
+            .orderBy(orderBy("createdAt"))
+            .limitToFirst(1);
+    indexManager.createTargetIndexes(query.toTarget());
+    addDoc("coll/excluded", map("group", "a", "score", 3, "createdAt", 1));
+    addDoc("coll/a", map("group", "a", "score", 2, "createdAt", 3));
+    addDoc("coll/b", map("group", "a", "score", 2, "createdAt", 2));
+
+    verifyResults(query, "coll/b");
+  }
+
+  @Test
+  public void testNotEqualToNullWithTrailingOrderBy() {
+    Query query =
+        query("coll")
+            .filter(filter("group", "==", "a"))
+            .filter(filter("score", "!=", null))
+            .orderBy(orderBy("score", "desc"))
+            .orderBy(orderBy("createdAt"))
+            .limitToFirst(1);
+    indexManager.createTargetIndexes(query.toTarget());
+    addDoc("coll/a", map("group", "a", "score", null, "createdAt", 1));
+    addDoc("coll/b", map("group", "a", "score", 2, "createdAt", 2));
+
+    verifyResults(query, "coll/b");
+  }
+
+  @Test
   public void testNestedFieldEqualityFilter() {
     indexManager.addFieldIndex(fieldIndex("coll", "a.b", Kind.ASCENDING));
     addDoc("coll/doc1", map("a", map("b", 1)));
@@ -400,6 +433,21 @@ public class SQLiteIndexManagerTest extends IndexManagerTestCase {
     setUpSingleValueFilter();
     Query query = query("coll").filter(filter("count", "not-in", Arrays.asList(1, 2)));
     verifyResults(query, "coll/val3");
+  }
+
+  @Test
+  public void testNotInWithTrailingOrderBy() {
+    Query query =
+        query("coll")
+            .filter(filter("name", "not-in", Arrays.asList("a", "long")))
+            .orderBy(orderBy("name"))
+            .orderBy(orderBy("tag"));
+    indexManager.createTargetIndexes(query.toTarget());
+    addDoc("coll/first", map("name", "a", "tag", "x"));
+    addDoc("coll/second", map("name", "long", "tag", "y"));
+    addDoc("coll/kept", map("name", "ab", "tag", "long"));
+
+    verifyResults(query, "coll/kept");
   }
 
   @Test
