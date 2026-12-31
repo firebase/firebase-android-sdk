@@ -262,6 +262,10 @@ public final class RemoteStore implements WatchChangeAggregator.TargetMetadataPr
     if (canUseNetwork()) {
       writeStream.setLastStreamToken(localStore.getLastStreamToken());
 
+      // Reset gRPC channel backoff before restarting streams so reconnects do not stall in
+      // TRANSIENT_FAILURE.
+      datastore.enterIdleIfTransientFailure();
+
       if (shouldStartWatchStream()) {
         startWatchStream();
       } else {

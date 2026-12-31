@@ -144,6 +144,28 @@ public class GrpcCallProvider {
         task -> Tasks.forResult(task.getResult().newCall(methodDescriptor, callOptions)));
   }
 
+  /**
+   * Transitions the underlying gRPC channel to IDLE if it is in TRANSIENT_FAILURE so the next RPC
+   * reconnects immediately instead of waiting out gRPC's backoff timer.
+   */
+  void enterIdleIfTransientFailure() {
+    asyncQueue.verifyIsCurrentThread();
+    // Skip while channel initialization is still pending or failed to avoid blocking or throwing.
+    if (!channelTask.isSuccessful()) {
+      return;
+    }
+
+    ManagedChannel channel = channelTask.getResult();
+    if (channel != null
+        && channel.getState(/* requestConnection= */ false)
+            == ConnectivityState.TRANSIENT_FAILURE) {
+      Logger.debug(
+          LOG_TAG,
+          "gRPC channel is in TRANSIENT_FAILURE; entering IDLE to reset connection backoff.");
+      channel.enterIdle();
+    }
+  }
+
   /** Shuts down the gRPC channel and the internal worker queue. */
   public void shutdown() {
     // Handling shutdown synchronously to avoid re-enqueuing on the AsyncQueue after shutdown has

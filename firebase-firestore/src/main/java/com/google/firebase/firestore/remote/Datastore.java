@@ -106,6 +106,12 @@ public class Datastore {
     channel.shutdown();
   }
 
+  void enterIdleIfTransientFailure() {
+    if (channel != null) {
+      channel.enterIdleIfTransientFailure();
+    }
+  }
+
   @VisibleForTesting(otherwise = VisibleForTesting.NONE)
   AsyncQueue getWorkerQueue() {
     return workerQueue;

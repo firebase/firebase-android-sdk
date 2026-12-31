@@ -26,11 +26,15 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.res.Configuration;
 import android.net.ConnectivityManager;
+import android.net.LinkProperties;
 import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.RouteInfo;
 import android.os.Build;
 import android.os.Bundle;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import com.google.firebase.firestore.util.Consumer;
 import com.google.firebase.firestore.util.Logger;
 import java.util.ArrayList;
@@ -49,6 +53,7 @@ final class AndroidConnectivityMonitor implements ConnectivityMonitor {
 
   private final Context context;
   @Nullable private final ConnectivityManager connectivityManager;
+  @Nullable private ConnectivityManager.NetworkCallback defaultNetworkCallback;
   @Nullable private Runnable unregisterRunnable;
   private final List<Consumer<NetworkStatus>> callbacks = new ArrayList<>();
 
@@ -79,14 +84,24 @@ final class AndroidConnectivityMonitor implements ConnectivityMonitor {
     }
   }
 
+  @VisibleForTesting
+  @Nullable
+  ConnectivityManager.NetworkCallback getDefaultNetworkCallback() {
+    return defaultNetworkCallback;
+  }
+
   private void configureNetworkMonitoring() {
     // Android N added the registerDefaultNetworkCallback API to listen to changes in the device's
     // default network. For earlier Android API levels, use the BroadcastReceiver API.
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && connectivityManager != null) {
-      final DefaultNetworkCallback defaultNetworkCallback = new DefaultNetworkCallback();
-      connectivityManager.registerDefaultNetworkCallback(defaultNetworkCallback);
+      final DefaultNetworkCallback callback = new DefaultNetworkCallback();
+      defaultNetworkCallback = callback;
+      connectivityManager.registerDefaultNetworkCallback(callback);
       unregisterRunnable =
-          () -> connectivityManager.unregisterNetworkCallback(defaultNetworkCallback);
+          () -> {
+            connectivityManager.unregisterNetworkCallback(callback);
+            defaultNetworkCallback = null;
+          };
     } else {
       NetworkReceiver networkReceiver = new NetworkReceiver();
       @SuppressWarnings("deprecation")
@@ -167,14 +182,127 @@ final class AndroidConnectivityMonitor implements ConnectivityMonitor {
   /** Respond to changes in the default network. Only used on API levels 24+. */
   @TargetApi(Build.VERSION_CODES.N)
   private class DefaultNetworkCallback extends ConnectivityManager.NetworkCallback {
+    @Nullable private Network activeNetwork;
+    @Nullable private Boolean lastBlocked;
+    @Nullable private Boolean lastValidated;
+    @Nullable private Integer lastNonVpnTransportMask;
+    @Nullable private Boolean lastRoutable;
+
     @Override
-    public void onAvailable(Network network) {
+    public void onAvailable(@NonNull Network network) {
+      resetNetworkState(network);
       raiseCallbacks(/* connected= */ true);
     }
 
     @Override
-    public void onLost(Network network) {
+    public void onLost(@NonNull Network network) {
+      if (network.equals(activeNetwork)) {
+        resetNetworkState(null);
+      }
       raiseCallbacks(/* connected= */ false);
+    }
+
+    @Override
+    public void onBlockedStatusChanged(@NonNull Network network, boolean blocked) {
+      if (!network.equals(activeNetwork)) {
+        resetNetworkState(network);
+      }
+
+      // Ignore the initial post-onAvailable status and block transitions; only emit on recovery.
+      boolean becameUnblocked = Boolean.TRUE.equals(lastBlocked) && !blocked;
+      lastBlocked = blocked;
+      if (becameUnblocked) {
+        raiseCallbacks(/* connected= */ true);
+      }
+    }
+
+    @Override
+    public void onCapabilitiesChanged(
+        @NonNull Network network, @NonNull NetworkCapabilities capabilities) {
+      if (!network.equals(activeNetwork)) {
+        resetNetworkState(network);
+      }
+
+      boolean validated = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+      boolean becameValidated = Boolean.FALSE.equals(lastValidated) && validated;
+      lastValidated = validated;
+
+      // Track non-VPN transports underneath a VPN so underlying network recovery triggers a probe.
+      boolean vpnTransportRecovered = false;
+      if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) {
+        int transportMask = nonVpnTransportMask(capabilities);
+        vpnTransportRecovered =
+            lastNonVpnTransportMask != null
+                && transportMask != 0
+                && transportMask != lastNonVpnTransportMask;
+        lastNonVpnTransportMask = transportMask;
+      } else {
+        lastNonVpnTransportMask = null;
+      }
+
+      if (becameValidated || vpnTransportRecovered) {
+        raiseCallbacks(/* connected= */ true);
+      }
+    }
+
+    @Override
+    public void onLinkPropertiesChanged(
+        @NonNull Network network, @NonNull LinkProperties linkProperties) {
+      if (!network.equals(activeNetwork)) {
+        resetNetworkState(network);
+      }
+
+      boolean routable = isRoutable(linkProperties);
+      boolean becameRoutable = Boolean.FALSE.equals(lastRoutable) && routable;
+      lastRoutable = routable;
+      if (becameRoutable) {
+        raiseCallbacks(/* connected= */ true);
+      }
+    }
+
+    private void resetNetworkState(@Nullable Network network) {
+      activeNetwork = network;
+      lastBlocked = null;
+      lastValidated = null;
+      lastNonVpnTransportMask = null;
+      lastRoutable = null;
+    }
+
+    private int nonVpnTransportMask(NetworkCapabilities capabilities) {
+      int mask = 0;
+      if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
+        mask |= 1 << NetworkCapabilities.TRANSPORT_WIFI;
+      }
+      if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) {
+        mask |= 1 << NetworkCapabilities.TRANSPORT_CELLULAR;
+      }
+      if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) {
+        mask |= 1 << NetworkCapabilities.TRANSPORT_ETHERNET;
+      }
+      if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_BLUETOOTH)) {
+        mask |= 1 << NetworkCapabilities.TRANSPORT_BLUETOOTH;
+      }
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+          && capabilities.hasTransport(NetworkCapabilities.TRANSPORT_USB)) {
+        mask |= 1 << NetworkCapabilities.TRANSPORT_USB;
+      }
+      return mask;
+    }
+
+    private boolean isRoutable(LinkProperties linkProperties) {
+      return linkProperties.getInterfaceName() != null && hasReachableRoute(linkProperties);
+    }
+
+    private boolean hasReachableRoute(LinkProperties linkProperties) {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        for (RouteInfo route : linkProperties.getRoutes()) {
+          if (route.getType() == RouteInfo.RTN_UNICAST) {
+            return true;
+          }
+        }
+        return false;
+      }
+      return !linkProperties.getRoutes().isEmpty();
     }
   }
 

@@ -18,14 +18,28 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import android.content.Context;
 import androidx.test.core.app.ApplicationProvider;
 import com.google.android.gms.tasks.Task;
+import com.google.android.gms.tasks.TaskCompletionSource;
 import com.google.android.gms.tasks.Tasks;
+import com.google.firebase.firestore.auth.CredentialsProvider;
+import com.google.firebase.firestore.auth.User;
 import com.google.firebase.firestore.core.DatabaseInfo;
+import com.google.firebase.firestore.local.LocalStore;
+import com.google.firebase.firestore.local.MemoryPersistence;
+import com.google.firebase.firestore.local.Persistence;
+import com.google.firebase.firestore.local.QueryEngine;
 import com.google.firebase.firestore.model.DatabaseId;
+import com.google.firebase.firestore.remote.ConnectivityMonitor.NetworkStatus;
 import com.google.firebase.firestore.util.AsyncQueue;
+import com.google.firebase.firestore.util.Consumer;
 import com.google.firebase.firestore.util.Supplier;
 import com.google.firestore.v1.FirestoreGrpc;
 import com.google.firestore.v1.ListenRequest;
@@ -33,6 +47,7 @@ import com.google.firestore.v1.ListenResponse;
 import io.grpc.CallCredentials;
 import io.grpc.CallOptions;
 import io.grpc.ClientCall;
+import io.grpc.ConnectivityState;
 import io.grpc.EquivalentAddressGroup;
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
@@ -398,5 +413,189 @@ public class GrpcCallProviderTest {
     } finally {
       shutdownProvider(grpcCallProvider);
     }
+  }
+
+  @Test
+  public void enterIdleIfTransientFailure_whenTransientFailure_callsEnterIdle() throws Exception {
+    AsyncQueue asyncQueue = new AsyncQueue();
+    ManagedChannel mockChannel = mock(ManagedChannel.class);
+    when(mockChannel.getState(/* requestConnection= */ false))
+        .thenReturn(ConnectivityState.TRANSIENT_FAILURE);
+
+    GrpcCallProvider provider =
+        createProviderWithChannelTask(asyncQueue, Tasks.forResult(mockChannel));
+
+    asyncQueue.runSync(provider::enterIdleIfTransientFailure);
+
+    verify(mockChannel).getState(/* requestConnection= */ false);
+    verify(mockChannel).enterIdle();
+    ShadowLooper.idleMainLooper();
+  }
+
+  @Test
+  public void enterIdleIfTransientFailure_whenNotTransientFailure_isNoOp() throws Exception {
+    ConnectivityState[] nonTransientFailureStates = {
+      ConnectivityState.READY,
+      ConnectivityState.CONNECTING,
+      ConnectivityState.IDLE,
+      ConnectivityState.SHUTDOWN
+    };
+
+    for (ConnectivityState state : nonTransientFailureStates) {
+      AsyncQueue asyncQueue = new AsyncQueue();
+      ManagedChannel mockChannel = mock(ManagedChannel.class);
+      when(mockChannel.getState(/* requestConnection= */ false)).thenReturn(state);
+
+      GrpcCallProvider provider =
+          createProviderWithChannelTask(asyncQueue, Tasks.forResult(mockChannel));
+
+      asyncQueue.runSync(provider::enterIdleIfTransientFailure);
+
+      verify(mockChannel).getState(/* requestConnection= */ false);
+      verify(mockChannel, never()).enterIdle();
+    }
+
+    ShadowLooper.idleMainLooper();
+  }
+
+  @Test
+  public void enterIdleIfTransientFailure_whenChannelTaskPendingFailedOrShutdown_doesNotThrow()
+      throws Exception {
+    AsyncQueue asyncQueue = new AsyncQueue();
+
+    // Pending channel initialization
+    TaskCompletionSource<ManagedChannel> pendingSource = new TaskCompletionSource<>();
+    GrpcCallProvider pendingProvider =
+        createProviderWithChannelTask(asyncQueue, pendingSource.getTask());
+    asyncQueue.runSync(pendingProvider::enterIdleIfTransientFailure);
+
+    // Failed channel initialization
+    GrpcCallProvider failedProvider =
+        createProviderWithChannelTask(
+            asyncQueue, Tasks.forException(new RuntimeException("channel init failed")));
+    asyncQueue.runSync(failedProvider::enterIdleIfTransientFailure);
+
+    // Real provider after shutdown()
+    Context context = ApplicationProvider.getApplicationContext();
+    DatabaseInfo databaseInfo =
+        new DatabaseInfo(DatabaseId.forProject("project"), "key", "host", true, 512 * 1024);
+    GrpcCallProvider shutdownProvider =
+        new GrpcCallProvider(
+            asyncQueue, context, databaseInfo, Mockito.mock(CallCredentials.class));
+    awaitChannel(shutdownProvider);
+    shutdownProvider(shutdownProvider);
+    asyncQueue.runSync(shutdownProvider::enterIdleIfTransientFailure);
+
+    ShadowLooper.idleMainLooper();
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  public void remoteStoreEnableNetwork_entersIdleThroughDatastoreAndChannel() throws Exception {
+    AsyncQueue asyncQueue = new AsyncQueue();
+    DatabaseId databaseId = DatabaseId.forProject("project");
+    ManagedChannel mockChannel = mock(ManagedChannel.class);
+    when(mockChannel.getState(/* requestConnection= */ false))
+        .thenReturn(ConnectivityState.TRANSIENT_FAILURE);
+
+    GrpcCallProvider provider =
+        createProviderWithChannelTask(asyncQueue, Tasks.forResult(mockChannel));
+    FirestoreChannel firestoreChannel =
+        new FirestoreChannel(
+            asyncQueue,
+            mock(CredentialsProvider.class),
+            mock(CredentialsProvider.class),
+            databaseId,
+            /* metadataProvider= */ null,
+            provider);
+    Datastore datastore =
+        new Datastore(asyncQueue, new RemoteSerializer(databaseId), firestoreChannel);
+    AtomicReference<Consumer<NetworkStatus>> connectivityCallback = new AtomicReference<>();
+    ConnectivityMonitor connectivityMonitor =
+        new ConnectivityMonitor() {
+          @Override
+          public void addCallback(Consumer<NetworkStatus> callback) {
+            connectivityCallback.set(callback);
+          }
+
+          @Override
+          public void shutdown() {}
+        };
+    RemoteStore remoteStore =
+        new RemoteStore(
+            databaseId,
+            mock(RemoteStore.RemoteStoreCallback.class),
+            createLocalStore(),
+            datastore,
+            asyncQueue,
+            connectivityMonitor);
+
+    asyncQueue.runSync(remoteStore::enableNetwork);
+    verify(mockChannel, times(1)).enterIdle();
+
+    // Verify disableNetwork() never calls enterIdle().
+    asyncQueue.runSync(remoteStore::disableNetwork);
+    verify(mockChannel, times(1)).enterIdle();
+
+    // Re-enable network, then verify a REACHABLE notification triggers restartNetwork() ->
+    // enableNetwork() -> enterIdle().
+    asyncQueue.runSync(remoteStore::enableNetwork);
+    verify(mockChannel, times(2)).enterIdle();
+
+    connectivityCallback.get().accept(NetworkStatus.REACHABLE);
+    asyncQueue.runSync(() -> {});
+    verify(mockChannel, times(3)).enterIdle();
+    ShadowLooper.idleMainLooper();
+  }
+
+  @Test
+  public void datastoreEnterIdleIfTransientFailure_whenChannelIsNull_isSafeNoOp() throws Exception {
+    AsyncQueue asyncQueue = new AsyncQueue();
+    DatabaseId databaseId = DatabaseId.forProject("project");
+    Datastore datastore =
+        new Datastore(asyncQueue, new RemoteSerializer(databaseId), /* channel= */ null);
+    RemoteStore remoteStore =
+        new RemoteStore(
+            databaseId,
+            mock(RemoteStore.RemoteStoreCallback.class),
+            createLocalStore(),
+            datastore,
+            asyncQueue,
+            mock(ConnectivityMonitor.class));
+
+    asyncQueue.runSync(datastore::enterIdleIfTransientFailure);
+    asyncQueue.runSync(remoteStore::enableNetwork);
+
+    ShadowLooper.idleMainLooper();
+  }
+
+  private static GrpcCallProvider createProviderWithChannelTask(
+      AsyncQueue asyncQueue, Task<ManagedChannel> replacementTask) throws Exception {
+    Context context = ApplicationProvider.getApplicationContext();
+    DatabaseInfo databaseInfo =
+        new DatabaseInfo(DatabaseId.forProject("project"), "key", "host", true, 512 * 1024);
+    GrpcCallProvider provider =
+        new GrpcCallProvider(
+            asyncQueue, context, databaseInfo, Mockito.mock(CallCredentials.class));
+
+    // Shut down the initial background-created channel before swapping channelTask so no stray
+    // state-change callbacks or threads leak into the test.
+    ManagedChannel initialChannel = awaitChannel(provider);
+    asyncQueue.runSync(() -> {});
+    initialChannel.shutdownNow();
+    asyncQueue.runSync(() -> {});
+
+    Field taskField = GrpcCallProvider.class.getDeclaredField("channelTask");
+    taskField.setAccessible(true);
+    taskField.set(provider, replacementTask);
+    return provider;
+  }
+
+  private static LocalStore createLocalStore() {
+    Persistence persistence = MemoryPersistence.createEagerGcMemoryPersistence();
+    persistence.start();
+    LocalStore localStore = new LocalStore(persistence, new QueryEngine(), User.UNAUTHENTICATED);
+    localStore.start();
+    return localStore;
   }
 }
