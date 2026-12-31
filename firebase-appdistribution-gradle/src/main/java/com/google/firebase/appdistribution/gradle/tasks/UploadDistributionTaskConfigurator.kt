@@ -140,7 +140,7 @@ object UploadDistributionTaskConfigurator {
     }
   }
 
-  private fun capitalizedVariantName(variant: ApplicationVariant) =
+  internal fun capitalizedVariantName(variant: ApplicationVariant) =
     variant.name.replaceFirstChar {
       if (it.isLowerCase()) it.titlecase(Locale.ROOT) else it.toString()
     }

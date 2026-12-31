@@ -1,5 +1,7 @@
 ### Unreleased
 
+* {{fixed}} The upload task name no longer depends on the default locale. With a Turkish or Azerbaijani locale, a variant named `internal` got the task `appDistributionUploadİnternal` instead of `appDistributionUploadInternal`.
+
 ### App Distribution Gradle plugin version 5.3.1
 
 * {{changed}} Updated HTTP transport initialization to use the default JVM certificate trust store instead of the deprecated `GoogleUtils.getCertificateTrustStore()`. (#8745)
