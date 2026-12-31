@@ -16,8 +16,6 @@
 
 package com.google.firebase.appdistribution.gradle
 
-import com.github.tomakehurst.wiremock.junit.WireMockRule
-import com.google.firebase.appdistribution.gradle.ApiStubs.Companion.WIRE_MOCK_PORT
 import com.google.firebase.appdistribution.gradle.TestGroovyBuild.Companion.OLDER_AGP_VERSION
 import com.google.firebase.appdistribution.gradle.TestGroovyBuild.Companion.OLDER_COMPILE_SDK_VERSION
 import com.google.firebase.appdistribution.gradle.TestGroovyBuild.Companion.OLDER_GOOGLE_SERVICES_VERSION
@@ -42,7 +40,7 @@ import org.junit.runner.RunWith
 
 @RunWith(TestParameterInjector::class)
 class UploadDistributionTaskTest {
-  @get:Rule val wireMockRule = WireMockRule(WIRE_MOCK_PORT)
+  @get:Rule val wireMockRule = ApiStubs.createWireMockRule()
 
   @get:Rule val testGradleProject = TestGradleProject()
   val testGroovyBuild = TestGroovyBuild(testGradleProject)
@@ -110,7 +108,10 @@ class UploadDistributionTaskTest {
 
   @Before
   fun setup() {
-    System.setProperty("FIREBASE_APP_DISTRIBUTION_API_URL", "http://localhost:${WIRE_MOCK_PORT}")
+    System.setProperty(
+      "FIREBASE_APP_DISTRIBUTION_API_URL",
+      "http://localhost:${wireMockRule.port()}",
+    )
   }
 
   @Test

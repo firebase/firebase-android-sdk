@@ -15,7 +15,6 @@
  */
 package com.google.firebase.appdistribution.gradle
 
-import com.github.tomakehurst.wiremock.junit.WireMockRule
 import com.google.firebase.appdistribution.gradle.TestGradleProject.Companion.writeFile
 import kotlin.test.assertFailsWith
 import org.gradle.testkit.runner.GradleRunner
@@ -32,7 +31,7 @@ class RemoveTestersTaskTest {
   @get:Rule val testGradleProject = TestGradleProject()
   val testGroovyBuild = TestGroovyBuild(testGradleProject)
 
-  @get:Rule val wireMockRule = WireMockRule(ApiStubs.WIRE_MOCK_PORT)
+  @get:Rule val wireMockRule = ApiStubs.createWireMockRule()
 
   private val apiStubs = ApiStubs(testGradleProject)
 
@@ -40,7 +39,7 @@ class RemoveTestersTaskTest {
   fun setup() {
     System.setProperty(
       "FIREBASE_APP_DISTRIBUTION_API_URL",
-      "http://localhost:${ApiStubs.WIRE_MOCK_PORT}",
+      "http://localhost:${wireMockRule.port()}",
     )
   }
 

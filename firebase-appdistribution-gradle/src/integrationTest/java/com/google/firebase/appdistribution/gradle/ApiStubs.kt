@@ -21,6 +21,8 @@ import com.github.tomakehurst.wiremock.client.WireMock.get
 import com.github.tomakehurst.wiremock.client.WireMock.post
 import com.github.tomakehurst.wiremock.client.WireMock.stubFor
 import com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo
+import com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig
+import com.github.tomakehurst.wiremock.junit.WireMockRule
 import com.google.gson.JsonArray
 
 class ApiStubs(testGradleProject: TestGradleProject) {
@@ -258,8 +260,13 @@ class ApiStubs(testGradleProject: TestGradleProject) {
     )
 
   companion object {
-    const val WIRE_MOCK_PORT = 8089
     private const val RELEASE_ID = "mock_release_id"
     private const val RELEASE_TEST_ID = "mock_release_test_id"
+    // WireMock defaults Jetty's stop timeout to 0 ms, which skips waiting for worker threads to
+    // exit and logs spurious "Couldn't stop Thread" warnings during teardown.
+    private const val JETTY_STOP_TIMEOUT_MS: Long = 5_000
+
+    fun createWireMockRule() =
+      WireMockRule(wireMockConfig().dynamicPort().jettyStopTimeout(JETTY_STOP_TIMEOUT_MS))
   }
 }
