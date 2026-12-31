@@ -18,11 +18,13 @@ package com.google.firebase.appdistribution.gradle
 import com.google.api.client.http.GenericUrl
 
 object ApiEndpoints {
-  private val API_URL =
-    System.getProperty(
-      "FIREBASE_APP_DISTRIBUTION_API_URL",
-      "https://firebaseappdistribution.googleapis.com",
-    )
+  // Read on each access so overrides take effect when a Gradle daemon is reused across builds.
+  private val API_URL: String
+    get() =
+      System.getProperty(
+        "FIREBASE_APP_DISTRIBUTION_API_URL",
+        "https://firebaseappdistribution.googleapis.com",
+      )
 
   @JvmStatic val SCOPES = listOf("https://www.googleapis.com/auth/cloud-platform")
 
