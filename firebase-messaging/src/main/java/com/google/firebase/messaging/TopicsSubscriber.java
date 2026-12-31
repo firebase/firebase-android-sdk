@@ -270,7 +270,9 @@ class TopicsSubscriber {
       // Operation failed, retry failed only if errors from backend are server related error
       if (TopicSubscriptionClient.ERROR_SERVICE_NOT_AVAILABLE.equals(e.getMessage())
           || TopicSubscriptionClient.ERROR_INTERNAL_SERVER_ERROR.equals(e.getMessage())
-          || TopicSubscriptionClient.ERROR_TOO_MANY_REQUESTS.equals(e.getMessage())) {
+          || TopicSubscriptionClient.ERROR_TOO_MANY_REQUESTS.equals(e.getMessage())
+          // Also retry transient failures to fetch the FIS auth token or to register the app.
+          || GmsRegistrationClient.isRetryableRegistrationFailure(e)) {
         Log.e(TAG, "Topic operation failed: " + e.getMessage() + ". Will retry Topic operation.");
 
         return false; // will retry

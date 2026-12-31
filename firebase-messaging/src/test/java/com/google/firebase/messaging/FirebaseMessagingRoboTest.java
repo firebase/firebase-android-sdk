@@ -59,6 +59,7 @@ import com.google.firebase.heartbeatinfo.HeartBeatInfo;
 import com.google.firebase.iid.internal.FirebaseInstanceIdInternal;
 import com.google.firebase.inject.Provider;
 import com.google.firebase.installations.FirebaseInstallationsApi;
+import com.google.firebase.installations.FirebaseInstallationsException;
 import com.google.firebase.messaging.reporting.MessagingClientEventExtension;
 import com.google.firebase.messaging.shadows.ShadowPreconditions;
 import com.google.firebase.messaging.testing.FakeScheduledExecutorService;
@@ -1328,6 +1329,89 @@ public final class FirebaseMessagingRoboTest {
     assertThat(fakeScheduledExecutorService.isEmpty()).isTrue();
     verifyOnNewTokenNotInvoked();
     assertThat(messaging.getTokenWithoutTriggeringSync()).isNull();
+  }
+
+  /** Test that auto-init retries getting a token, with backoff, after a transient failure. */
+  @Test
+  @SuppressWarnings("GuardedBy") // Required while importing to G3
+  public void testAutoInitEnabled_transientFailure_retries() throws Exception {
+    resetForTokenTests();
+    editManifestApplicationMetadata().putBoolean("firebase_messaging_auto_init_enabled", true);
+
+    FirebaseMessaging.syncExecutor = fakeScheduledExecutorService;
+
+    GmsRpc mockGmsRpc = mock(GmsRpc.class);
+    when(mockGmsRpc.getToken(false))
+        .thenReturn(Tasks.forException(new IOException("SERVICE_NOT_AVAILABLE")))
+        .thenReturn(Tasks.forException(new IOException("SERVICE_NOT_AVAILABLE")))
+        .thenReturn(Tasks.forResult("fake_token"));
+
+    FirebaseMessaging messaging =
+        new FirebaseMessaging(
+            FirebaseApp.getInstance(),
+            /* iid= */ null,
+            EMPTY_TRANSPORT_FACTORY,
+            mock(Subscriber.class),
+            new Metadata(context),
+            mockGmsRpc,
+            mock(FirebaseInstallationsApi.class),
+            Runnable::run,
+            Runnable::run,
+            Runnable::run);
+
+    fakeScheduledExecutorService.simulateNormalOperationFor(0, SECONDS);
+    verify(mockGmsRpc, times(1)).getToken(false);
+
+    fakeScheduledExecutorService.simulateNormalOperationFor(30, SECONDS);
+    verify(mockGmsRpc, times(2)).getToken(false);
+
+    fakeScheduledExecutorService.simulateNormalOperationFor(60, SECONDS);
+    verify(mockGmsRpc, times(3)).getToken(false);
+    assertThat(messaging.getTokenWithoutTriggeringSync().token).isEqualTo("fake_token");
+    verifyOnNewTokenInvoked("fake_token");
+  }
+
+  /** Test that auto-init retries registering after the FIS auth token could not be fetched. */
+  @Test
+  @SuppressWarnings("GuardedBy") // Required while importing to G3
+  public void testAutoInitEnabled_v1Flow_transientFisFailure_retries() throws Exception {
+    resetForTokenTests();
+    editManifestApplicationMetadata()
+        .putBoolean("firebase_messaging_installation_id_enabled", true);
+    editManifestApplicationMetadata().putBoolean("firebase_messaging_auto_init_enabled", true);
+
+    FirebaseMessaging.syncExecutor = fakeScheduledExecutorService;
+
+    Metadata mockMetadata = mock(Metadata.class);
+    when(mockMetadata.isGmscorePresent()).thenReturn(true);
+    when(mockMetadata.getGmsVersionCode()).thenReturn(261200000); // support V1
+
+    FirebaseInstallationsApi mockFis = mock(FirebaseInstallationsApi.class);
+    when(mockFis.getId()).thenReturn(Tasks.forResult("fake_fid"));
+    when(mockFis.getToken(false))
+        .thenReturn(
+            Tasks.forException(
+                new FirebaseInstallationsException(
+                    FirebaseInstallationsException.Status.UNAVAILABLE)));
+
+    FirebaseMessaging unused =
+        new FirebaseMessaging(
+            FirebaseApp.getInstance(),
+            /* iid= */ null,
+            EMPTY_TRANSPORT_FACTORY,
+            mock(Subscriber.class),
+            mockMetadata,
+            mock(GmsRpc.class),
+            mockFis,
+            Runnable::run,
+            Runnable::run,
+            Runnable::run);
+
+    fakeScheduledExecutorService.simulateNormalOperationFor(0, SECONDS);
+    verify(mockFis, times(1)).getToken(false);
+
+    fakeScheduledExecutorService.simulateNormalOperationFor(30, SECONDS);
+    verify(mockFis, times(2)).getToken(false);
   }
 
   private Bundle editManifestApplicationMetadata() {
