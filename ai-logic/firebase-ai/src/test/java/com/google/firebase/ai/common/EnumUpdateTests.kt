@@ -16,9 +16,12 @@
 
 package com.google.firebase.ai.common
 
+import com.google.firebase.ai.type.FunctionResponseScheduling
 import com.google.firebase.ai.type.HarmBlockMethod
 import com.google.firebase.ai.type.HarmBlockThreshold
 import com.google.firebase.ai.type.HarmCategory
+import com.google.firebase.ai.type.LiveFunctionBehavior
+import com.google.firebase.ai.type.PublicPreviewAPI
 import org.junit.Test
 
 /**
@@ -67,6 +70,20 @@ internal class EnumUpdateTests {
   @Test
   fun `HarmBlockThreshold#toInternal() covers all values`() {
     val values = getEnumValues<HarmBlockThreshold>()
+    values.forEach { it.toInternal() }
+  }
+
+  @OptIn(PublicPreviewAPI::class)
+  @Test
+  fun `LiveFunctionBehavior#toInternal() covers all values`() {
+    val values = getEnumValues<LiveFunctionBehavior>()
+    values.forEach { it.toInternal() }
+  }
+
+  @OptIn(PublicPreviewAPI::class)
+  @Test
+  fun `FunctionResponseScheduling#toInternal() covers all values`() {
+    val values = getEnumValues<FunctionResponseScheduling>()
     values.forEach { it.toInternal() }
   }
 }

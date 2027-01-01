@@ -1,5 +1,9 @@
 # Unreleased
 
+- [feature] Added preview `LiveFunctionBehavior`,
+  `FunctionResponseScheduling`, and `InteractionStatus` support for
+  non-blocking function calling and interaction status updates in the Live API.
+
 - [feature] Added `usageMetadata` (`UsageMetadata`) to `LiveServerMessage`
   and its subtypes to report token usage in the Live API. (#8918)
 

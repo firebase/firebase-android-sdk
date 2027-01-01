@@ -375,6 +375,7 @@ internal constructor(
 }
 
 /** Represents function call output to be returned to the model when it requests a function call. */
+@OptIn(PublicPreviewAPI::class)
 public class FunctionResponsePart
 internal constructor(
   public val name: String,
@@ -383,12 +384,14 @@ internal constructor(
   public val parts: List<Part> = emptyList(),
   public override val isThought: Boolean,
   public val thoughtSignature: String?,
+  @PublicPreviewAPI public val scheduling: FunctionResponseScheduling? = null,
 ) : Part {
 
   /**
    * @param name The name of the called function.
    * @param response The response produced by the function as a [JSONObject].
    * @param id Matching `id` for a [FunctionCallPart], if one was provided.
+   * @param parts Additional response parts, if any.
    */
   @JvmOverloads
   public constructor(
@@ -396,7 +399,25 @@ internal constructor(
     response: JsonObject,
     id: String? = null,
     parts: List<Part> = emptyList(),
-  ) : this(name, response, id, parts, false, null)
+  ) : this(name, response, id, parts, false, null, null)
+
+  /**
+   * @param name The name of the called function.
+   * @param response The response produced by the function as a [JsonObject].
+   * @param id Matching `id` for a [FunctionCallPart], if one was provided.
+   * @param parts Additional response parts, if any.
+   * @param scheduling Optional scheduling policy for responses to
+   *   [LiveFunctionBehavior.NON_BLOCKING] function calls in a Live API session. When `null`,
+   *   omitted from the request so the server uses the model's default behavior. Not supported by
+   *   all models.
+   */
+  public constructor(
+    name: String,
+    response: JsonObject,
+    id: String? = null,
+    parts: List<Part> = emptyList(),
+    scheduling: FunctionResponseScheduling?,
+  ) : this(name, response, id, parts, false, null, scheduling)
 
   @Serializable
   internal data class Internal(
@@ -411,15 +432,22 @@ internal constructor(
       val response: JsonObject,
       val id: String? = null,
       val parts: List<InternalPart>? = null,
+      val scheduling: FunctionResponseScheduling.Internal? = null,
     )
   }
 
   internal fun toInternalFunctionResponse(): Internal.FunctionResponse {
-    return Internal.FunctionResponse(name, response, id, parts.map { it.toInternal(true) })
+    return Internal.FunctionResponse(
+      name,
+      response,
+      id,
+      parts.map { it.toInternal(true) },
+      scheduling?.toInternal(),
+    )
   }
 
   internal fun normalizeAgainstCall(call: FunctionCallPart): FunctionResponsePart {
-    return FunctionResponsePart(call.name, this.response, call.id, this.parts)
+    return FunctionResponsePart(call.name, this.response, call.id, this.parts, this.scheduling)
   }
 
   public companion object {
@@ -582,6 +610,7 @@ internal fun Part.toInternal(ignoreThoughtFlag: Boolean = false): InternalPart {
           response,
           id,
           if (parts.isEmpty()) null else parts.map { it.toInternal(true) },
+          scheduling?.toInternal(),
         ),
         thought,
         thoughtSignature,
@@ -658,6 +687,7 @@ internal fun InternalPart.toPublic(): Part {
         functionResponse.parts?.map { it.toPublic() } ?: emptyList(),
         thought ?: false,
         thoughtSignature,
+        functionResponse.scheduling?.toPublic(),
       )
     is FileDataPart.Internal ->
       FileDataPart(fileData.fileUri, fileData.mimeType, thought ?: false, thoughtSignature)
