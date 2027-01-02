@@ -21,6 +21,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import android.content.Context;
+import android.content.ContextWrapper;
+import android.os.Build.VERSION;
+import android.os.Build.VERSION_CODES;
+import android.os.ProfilingManager;
 import android.util.Log;
 import androidx.test.core.app.ApplicationProvider;
 import com.google.android.gms.tasks.Task;
@@ -43,12 +47,15 @@ import com.google.firebase.crashlytics.internal.settings.SettingsProvider;
 import java.util.Collections;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.shadows.ShadowLog;
+import org.robolectric.util.ReflectionHelpers;
 
 @RunWith(RobolectricTestRunner.class)
 public class CrashlyticsCoreRobolectricTest {
@@ -179,9 +186,46 @@ public class CrashlyticsCoreRobolectricTest {
     return core;
   }
 
+  @Test
+  public void onPreExecute_profilingManagerThrowsLinkageError_succeedsAndLogsWarning() {
+    Context contextThrowingLinkageError =
+        contextThrowingForProfilingService(() -> new NoSuchMethodError("Missing ProfilingManager"));
+    CrashlyticsCore core = createCore(contextThrowingLinkageError);
+
+    boolean result = runOnCinnamonBun(() -> core.onPreExecute(createAppData(), settingsProvider));
+
+    assertThat(result).isTrue();
+    assertThat(core.getController()).isNotNull();
+    assertThat(countWarningsMentioning("ProfilingManager is unavailable on this device"))
+        .isEqualTo(1L);
+    assertThat(countWarningsMentioning("Failed to register ProfilingManager listener"))
+        .isEqualTo(0L);
+  }
+
+  @Test
+  public void onPreExecute_profilingManagerThrowsRuntimeException_succeedsAndLogsWarning() {
+    Context contextThrowingRuntimeException =
+        contextThrowingForProfilingService(
+            () -> new SecurityException("ProfilingManager permission denied"));
+    CrashlyticsCore core = createCore(contextThrowingRuntimeException);
+
+    boolean result = runOnCinnamonBun(() -> core.onPreExecute(createAppData(), settingsProvider));
+
+    assertThat(result).isTrue();
+    assertThat(core.getController()).isNotNull();
+    assertThat(countWarningsMentioning("Failed to register ProfilingManager listener"))
+        .isEqualTo(1L);
+    assertThat(countWarningsMentioning("ProfilingManager is unavailable on this device"))
+        .isEqualTo(0L);
+  }
+
   private CrashlyticsCore createCore() {
+    return createCore(context);
+  }
+
+  private CrashlyticsCore createCore(Context targetContext) {
     FirebaseApp app = mock(FirebaseApp.class);
-    when(app.getApplicationContext()).thenReturn(context);
+    when(app.getApplicationContext()).thenReturn(targetContext);
     when(app.getOptions())
         .thenReturn(new FirebaseOptions.Builder().setApplicationId(GOOGLE_APP_ID).build());
 
@@ -201,10 +245,44 @@ public class CrashlyticsCoreRobolectricTest {
         arbiter,
         mock(BreadcrumbSource.class),
         mock(AnalyticsEventLogger.class),
-        new FileStore(context),
+        new FileStore(targetContext),
         mock(CrashlyticsAppQualitySessionsSubscriber.class),
         remoteConfigDeferredProxy,
         crashlyticsWorkers);
+  }
+
+  private Context contextThrowingForProfilingService(Supplier<Throwable> errorSupplier) {
+    return new ContextWrapper(context) {
+      @Override
+      public String getSystemServiceName(Class<?> serviceClass) {
+        if (ProfilingManager.class.equals(serviceClass)) {
+          return Context.PROFILING_SERVICE;
+        }
+        return super.getSystemServiceName(serviceClass);
+      }
+
+      @Override
+      public Object getSystemService(String name) {
+        if (Context.PROFILING_SERVICE.equals(name)) {
+          Throwable error = errorSupplier.get();
+          if (error instanceof Error) {
+            throw (Error) error;
+          }
+          throw (RuntimeException) error;
+        }
+        return super.getSystemService(name);
+      }
+    };
+  }
+
+  private static boolean runOnCinnamonBun(BooleanSupplier action) {
+    int originalSdkInt = VERSION.SDK_INT;
+    ReflectionHelpers.setStaticField(VERSION.class, "SDK_INT", VERSION_CODES.CINNAMON_BUN);
+    try {
+      return action.getAsBoolean();
+    } finally {
+      ReflectionHelpers.setStaticField(VERSION.class, "SDK_INT", originalSdkInt);
+    }
   }
 
   private static AppData createAppData() {

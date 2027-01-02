@@ -219,7 +219,19 @@ public class CrashlyticsCore {
           sessionIdentifier, Thread.getDefaultUncaughtExceptionHandler(), settingsProvider);
 
       if (VERSION.SDK_INT >= VERSION_CODES.CINNAMON_BUN) {
-        controller.enableProfilingManagerListener();
+        try {
+          controller.enableProfilingManagerListener();
+        } catch (LinkageError e) {
+          Logger.getLogger()
+              .w(
+                  "ProfilingManager is unavailable on this device; skipping listener registration.",
+                  e);
+        } catch (RuntimeException e) {
+          Logger.getLogger()
+              .w(
+                  "Failed to register ProfilingManager listener; skipping listener registration.",
+                  e);
+        }
       }
 
       if (initializeSynchronously && CommonUtils.canTryConnection(context)) {
