@@ -131,6 +131,14 @@ public class FirestoreChannel {
   }
 
   /**
+   * Transitions the underlying gRPC channel to IDLE if it is in TRANSIENT_FAILURE so the next RPC
+   * reconnects immediately.
+   */
+  void enterIdleIfTransientFailure() {
+    callProvider.enterIdleIfTransientFailure();
+  }
+
+  /**
    * Creates and starts a new bi-directional streaming RPC. The stream cannot accept message before
    * the observer's `onOpen()` callback is invoked.
    */
