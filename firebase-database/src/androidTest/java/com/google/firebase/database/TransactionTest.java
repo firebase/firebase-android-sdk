@@ -1535,7 +1535,7 @@ public class TransactionTest {
 
   @Test
   public void testLocalServerValuesEventuallyButNotImmediatelyMatchServerWithTxns()
-      throws DatabaseException, InterruptedException {
+      throws DatabaseException, TestFailure, TimeoutException, InterruptedException {
     List<DatabaseReference> refs = IntegrationTestHelpers.getRandomNode(2);
     DatabaseReference writer = refs.get(0);
     DatabaseReference reader = refs.get(1);
@@ -1598,12 +1598,14 @@ public class TransactionTest {
 
     assertEquals(readSnaps.size(), 1);
     assertEquals(writeSnaps.size(), 2);
-    assertTrue(Math.abs(System.currentTimeMillis() - (Long) writeSnaps.get(0).getValue()) < 3000);
-    assertTrue(
-        Math.abs(System.currentTimeMillis() - (Double) writeSnaps.get(0).getPriority()) < 3000);
-    assertTrue(Math.abs(System.currentTimeMillis() - (Long) writeSnaps.get(1).getValue()) < 3000);
-    assertTrue(
-        Math.abs(System.currentTimeMillis() - (Double) writeSnaps.get(1).getPriority()) < 3000);
+    IntegrationTestHelpers.assertLocalOrServerTimestampDriftWithinTolerance(
+        writer, (Long) writeSnaps.get(0).getValue());
+    IntegrationTestHelpers.assertLocalOrServerTimestampDriftWithinTolerance(
+        writer, ((Double) writeSnaps.get(0).getPriority()).longValue());
+    IntegrationTestHelpers.assertServerTimestampDriftWithinTolerance(
+        writer, (Long) writeSnaps.get(1).getValue());
+    IntegrationTestHelpers.assertServerTimestampDriftWithinTolerance(
+        writer, ((Double) writeSnaps.get(1).getPriority()).longValue());
     assertFalse(writeSnaps.get(0).getValue().equals(writeSnaps.get(1).getValue()));
     assertFalse(writeSnaps.get(0).getPriority().equals(writeSnaps.get(1).getPriority()));
     assertEquals(writeSnaps.get(1).getValue(), readSnaps.get(0).getValue());
